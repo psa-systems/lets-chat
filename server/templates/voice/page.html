@@ -15,7 +15,7 @@
      data-ice-servers="{{ ice_servers }}"
      {# LC-1232: may this viewer lower OTHER people's raised hands? voice.js hides
         the lower controls when 0; the server enforces is_room_moderator regardless. #}
-     data-lc-can-manage="{% if can_manage_overrides %}1{% else %}0{% endif %}">
+     data-lc-can-manage="{% if can_moderate_call %}1{% else %}0{% endif %}">
   {# LC-416: in-call control bar. Three clear clusters - media controls
      (devices / Mute / Start video / Share screen), transcription (Transcribe
      toggle + Transcript panel), and the isolated destructive Leave - so nothing
