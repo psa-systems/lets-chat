@@ -74,6 +74,8 @@
   var avatarVersions = {};
   var selfMuted = false;  // LC-402: our own mic state, broadcast to the channel
   var selfSharing = false; // LC-408: our own screen-share state, broadcast too
+  var selfHandRaised = false; // LC-1232: our own raise-hand state, broadcast too
+  var handQueue = [];     // LC-1232: user_ids with a raised hand, in raise order
   var sfuCamOn = false;   // LC-610: our SFU camera state (localStream is null there)
   // LC-1129: per-REMOTE-peer screen-receive diagnostics. Keyed by user id, with
   // { recv, blackoutTimer, blackoutFired } per active share. The SFU path has no
@@ -106,6 +108,7 @@
     wsSend({ type: 'voice_join', room_id: cfg.roomId });
     if (selfMuted) wsSend({ type: 'voice_mute', room_id: cfg.roomId, muted: true });
     if (selfSharing) wsSend({ type: 'voice_screen', room_id: cfg.roomId, sharing: true });
+    if (selfHandRaised) wsSend({ type: 'voice_hand', room_id: cfg.roomId, raised: true }); // LC-1232
   });
 
   function wsSend(obj) {
@@ -569,8 +572,142 @@
       if (t.getAttribute('data-lc-voice-tile') === cfg.selfId) return;
       t.removeAttribute('data-screen');
       t.removeAttribute('data-muted');
+      t.removeAttribute('data-hand'); // LC-1232
     });
+    // LC-1232: drop other peers' raised hands; the server re-seeds the current
+    // queue on the voice_join we send right after, and we re-announce our own.
+    handQueue = handQueue.filter(function (uid) { return uid === cfg.selfId; });
+    renderHandIndicator();
     syncStage();
+  }
+
+  // ---- LC-1232: raise hand -------------------------------------------------
+  // A persistent raised-hand badge on a participant's tile + an ordered host
+  // queue (who raised first). `handQueue` holds user_ids in raise order.
+  // Signalled over the chat WS (voice_hand), so it is engine-agnostic (mesh +
+  // SFU) and the server seeds the current queue on join. Reactions (the smiley
+  // tray, LC-825) stay separate and transient; this is the persistent flag.
+  function canModerateHands() { return !!(cfg && cfg.canModerate); }
+  function setTileHand(userId, raised) {
+    var g = grid();
+    var t = g && g.querySelector('[data-lc-voice-tile="' + cssEscape(userId) + '"]');
+    if (!t) return;
+    if (raised) t.setAttribute('data-hand', '');
+    else t.removeAttribute('data-hand');
+  }
+  function handName(userId) {
+    if (cfg && userId === cfg.selfId) return cfg.selfName || window.__lcS('voiceYou', 'You');
+    return (participants && participants[userId]) || window.__lcS('voiceSomeone', 'Someone');
+  }
+  var lastHandAnnounce = 0;
+  function announceHand(userId) {
+    var live = document.querySelector('[data-lc-hands-live]');
+    if (!live) return;
+    var now = Date.now();
+    if (now - lastHandAnnounce < 1500) return; // coalesce a burst, don't spam
+    lastHandAnnounce = now;
+    live.textContent = window.__lcS('callHandRaisedBy', '%name% raised their hand')
+      .replace('%name%', handName(userId));
+  }
+  function renderHandList() {
+    var list = document.querySelector('[data-lc-hands-list]');
+    if (!list) return;
+    var canMod = canModerateHands();
+    list.replaceChildren();
+    for (var i = 0; i < handQueue.length; i++) {
+      var uid = handQueue[i];
+      var li = document.createElement('li');
+      li.className = 'lc-hands-row';
+      var pos = document.createElement('span');
+      pos.className = 'lc-hands-pos'; pos.setAttribute('aria-hidden', 'true');
+      pos.textContent = (i + 1) + '.';
+      var nm = document.createElement('span');
+      nm.className = 'lc-hands-name'; nm.textContent = handName(uid);
+      li.appendChild(pos); li.appendChild(nm);
+      if (canMod) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'lc-hands-lower btn-icon';
+        b.setAttribute('data-lc-hand-lower', ''); b.setAttribute('data-uid', uid);
+        b.setAttribute('aria-label', window.__lcS('callLowerHand', 'Lower hand'));
+        b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>';
+        li.appendChild(b);
+      }
+      list.appendChild(li);
+    }
+    var all = document.querySelector('[data-lc-hands-lower-all]');
+    if (all) toggle(all, canMod && handQueue.length > 0);
+  }
+  function renderHandIndicator() {
+    var ind = document.querySelector('[data-lc-hands-indicator]');
+    var n = handQueue.length;
+    if (ind) {
+      toggle(ind, n > 0);
+      var c = ind.querySelector('[data-lc-hands-count]');
+      if (c) c.textContent = String(n);
+      ind.setAttribute('aria-label',
+        window.__lcS('callHandsRaisedN', '%n% hands raised').replace('%n%', n));
+    }
+    if (n === 0) {
+      var pop = document.querySelector('[data-lc-hands-popover]');
+      if (pop) pop.hidden = true;
+    }
+    renderHandList();
+  }
+  function handRaise(userId) {
+    if (handQueue.indexOf(userId) === -1) handQueue.push(userId);
+    setTileHand(userId, true);
+    renderHandIndicator();
+  }
+  function handLower(userId) {
+    var i = handQueue.indexOf(userId);
+    if (i !== -1) handQueue.splice(i, 1);
+    setTileHand(userId, false);
+    renderHandIndicator();
+  }
+  function clearHandQueue() {
+    handQueue = [];
+    var g = grid();
+    if (g) {
+      Array.prototype.forEach.call(g.querySelectorAll('[data-hand]'), function (t) {
+        t.removeAttribute('data-hand');
+      });
+    }
+    renderHandIndicator();
+  }
+  // Receiver: a peer (or our own echo, or a moderator lowering someone) changed
+  // hand state. Keeps our own button + flag in sync when the change is ours.
+  function applyHand(userId, raised) {
+    var was = handQueue.indexOf(userId) !== -1;
+    if (raised) handRaise(userId); else handLower(userId);
+    if (cfg && userId === cfg.selfId) { selfHandRaised = raised; setHandBtn(); }
+    if (raised && !was && !(cfg && userId === cfg.selfId)) announceHand(userId);
+  }
+  // Our toggle: optimistic local update + broadcast; the server echoes it back.
+  function toggleHand() {
+    if (!joined || !cfg) return;
+    selfHandRaised = !selfHandRaised;
+    applyHand(cfg.selfId, selfHandRaised);
+    wsSend({ type: 'voice_hand', room_id: cfg.roomId, raised: selfHandRaised });
+    setHandBtn();
+    voiceDiag(selfHandRaised ? 'hand: raised' : 'hand: lowered', 'diag');
+  }
+  function setHandBtn() {
+    var btn = q('[data-lc-voice-hand]');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', selfHandRaised ? 'true' : 'false');
+    setLabel(btn, selfHandRaised
+      ? window.__lcS('callLowerHand', 'Lower hand')
+      : window.__lcS('callRaiseHand', 'Raise hand'));
+  }
+  function toggleHandsPopover() {
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (pop) pop.hidden = !pop.hidden;
+  }
+  function lowerHand(uid) {
+    if (cfg && uid) wsSend({ type: 'voice_lower_hand', room_id: cfg.roomId, target_user_id: uid });
+  }
+  function lowerAllHands() {
+    if (cfg) wsSend({ type: 'voice_lower_all_hands', room_id: cfg.roomId });
   }
 
   // ---- LC-1175: viewer-local tile reorder --------------------------------
@@ -1398,6 +1535,7 @@
       joined = true;
       selfMuted = false; // LC-402: fresh session starts unmuted
       selfSharing = false; // LC-408
+      selfHandRaised = false; // LC-1232: a fresh session starts with hand down
       // Record ourselves so the preview is correct if we leave before any
       // VoiceJoined echoes back; the roster event will overwrite this.
       participants[cfg.selfId] = cfg.selfName;
@@ -1433,6 +1571,7 @@
     sfu = true;
     selfMuted = false;
     selfSharing = false;
+    selfHandRaised = false; // LC-1232
     sfuCamOn = false;
     participants[cfg.selfId] = cfg.selfName;
     showJoinedUi(true);
@@ -1559,6 +1698,7 @@
       sfu = false;
       selfMuted = false;
       selfSharing = false;
+      selfHandRaised = false; // LC-1232
       sfuCamOn = false;
       window.LetsChatHuddleSfu.stop();
       wsSend({ type: 'voice_leave', room_id: cfg.roomId });
@@ -1579,6 +1719,8 @@
     }
     selfMuted = false;
     selfSharing = false;
+    selfHandRaised = false; // LC-1232
+    clearHandQueue();       // LC-1232: drop every raised-hand badge on leave
     stopSpeaking();
     stopMuteMonitor(); // LC-1196
     stopQuality();
@@ -2253,6 +2395,10 @@
       if (window.LetsChatCallReactions) window.LetsChatCallReactions.receive(root, userId, reactName, payload || '');
       return;
     }
+    if (kind === 'hand') { // LC-1232: a participant raised/lowered their hand
+      applyHand(userId, payload === '1');
+      return;
+    }
     if (kind === 'offer') onOffer(userId, username, payload);
     else if (kind === 'answer') onAnswer(userId, payload);
     else if (kind === 'ice') onIce(userId, payload);
@@ -2278,6 +2424,11 @@
       // LC-610: the server sets this from `livekit::available()`. Absent (an
       // enclave voice channel page, or an older render) reads as mesh.
       sfu: el.getAttribute('data-lc-huddle-sfu') === '1',
+      // LC-1232: whether THIS viewer may lower other people's hands. Server sets
+      // it from is_room_moderator (the same gate the lower frames enforce), so a
+      // non-moderator never sees the lower controls. The server rejects the frame
+      // regardless, so this is UX only.
+      canModerate: el.getAttribute('data-lc-can-manage') === '1',
     };
     joined = false;
     if (cfg.selfId && cfg.selfVersion) avatarVersions[cfg.selfId] = cfg.selfVersion; // LC-784

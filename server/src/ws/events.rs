@@ -539,6 +539,17 @@ pub enum ChatEvent {
         user_id: String,
         sharing: bool,
     },
+    /// LC-1232: a participant raised or lowered their hand (or a moderator
+    /// lowered it, or they left). A persistent per-participant flag like
+    /// `VoiceScreenChanged`; broadcast to the room so every tile shows the raised
+    /// hand and the host queue stays in sync. The raise ORDER lives in the hub
+    /// (`voice_hands`); the client keeps its own ordered queue from the event
+    /// stream, seeded from the page render on join.
+    VoiceHandChanged {
+        room_id: i64,
+        user_id: String,
+        raised: bool,
+    },
     /// LC-855: a huddle remote-control session started or ended. Broadcast to
     /// the whole room so every viewer (not just the two parties) can label the
     /// sharer's tile "{controller} is controlling" while it is active - the

@@ -136,6 +136,17 @@ enum ClientFrame {
     /// call's participants as [`ChatEvent::VoiceReaction`]. Never stored.
     #[serde(rename = "voice_reaction")]
     VoiceReaction { room_id: i64, emoji: String },
+    /// LC-1232: a participant raised or lowered their OWN hand; broadcast as
+    /// [`ChatEvent::VoiceHandChanged`] so every tile + the host queue update.
+    #[serde(rename = "voice_hand")]
+    VoiceHand { room_id: i64, raised: bool },
+    /// LC-1232: a moderator lowers one participant's hand. Gated on
+    /// `is_room_moderator`.
+    #[serde(rename = "voice_lower_hand")]
+    VoiceLowerHand { room_id: i64, target_user_id: String },
+    /// LC-1232: a moderator lowers EVERY raised hand in the room ("lower all").
+    #[serde(rename = "voice_lower_all_hands")]
+    VoiceLowerAllHands { room_id: i64 },
     /// LC-869: the browser observed a voice connection error the server cannot
     /// see on its own (ICE reaching 'failed', a getUserMedia/track error while
     /// establishing audio). Logged to `voice_events` as kind `error` so it
@@ -964,6 +975,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 | ChatEvent::VoiceMuteChanged { .. }
                                 | ChatEvent::VoiceScreenChanged { .. }
                                 | ChatEvent::VoiceControlChanged { .. }
+                                | ChatEvent::VoiceHandChanged { .. }
                                 | ChatEvent::VoiceReaction { .. } => render_voice_event(&e),
                                 // LC-494: re-render the stage roster per viewer
                                 // (host controls + own-state differ per viewer).
@@ -1370,6 +1382,74 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                             state.hub.broadcast_to_user(&uid, &event);
                                         }
                                     }
+                                }
+                            }
+                        }
+                        ClientFrame::VoiceHand { room_id, raised } => {
+                            // LC-1232: self raise/lower. Same participant gate as
+                            // mute/screen; broadcast only a real state change.
+                            if state.hub.is_in_voice_room(conn_id, room_id)
+                                && state.hub.set_voice_hand(room_id, &user.id, raised)
+                            {
+                                state.hub.broadcast_to_room(
+                                    room_id,
+                                    &ChatEvent::VoiceHandChanged {
+                                        room_id,
+                                        user_id: user.id.clone(),
+                                        raised,
+                                    },
+                                );
+                            }
+                        }
+                        ClientFrame::VoiceLowerHand {
+                            room_id,
+                            target_user_id,
+                        } => {
+                            // LC-1232: a moderator lowers one hand. Participant
+                            // gate + the room-moderator gate (fail closed on a DB
+                            // error). Broadcast only when it was actually raised.
+                            if state.hub.is_in_voice_room(conn_id, room_id)
+                                && db::room_rbac::is_room_moderator(
+                                    &state.chat,
+                                    room_id,
+                                    &user.id,
+                                    &user.role,
+                                )
+                                .await
+                                .unwrap_or(false)
+                                && state.hub.set_voice_hand(room_id, &target_user_id, false)
+                            {
+                                state.hub.broadcast_to_room(
+                                    room_id,
+                                    &ChatEvent::VoiceHandChanged {
+                                        room_id,
+                                        user_id: target_user_id,
+                                        raised: false,
+                                    },
+                                );
+                            }
+                        }
+                        ClientFrame::VoiceLowerAllHands { room_id } => {
+                            // LC-1232: a moderator lowers every raised hand.
+                            if state.hub.is_in_voice_room(conn_id, room_id)
+                                && db::room_rbac::is_room_moderator(
+                                    &state.chat,
+                                    room_id,
+                                    &user.id,
+                                    &user.role,
+                                )
+                                .await
+                                .unwrap_or(false)
+                            {
+                                for uid in state.hub.clear_voice_hands(room_id) {
+                                    state.hub.broadcast_to_room(
+                                        room_id,
+                                        &ChatEvent::VoiceHandChanged {
+                                            room_id,
+                                            user_id: uid,
+                                            raised: false,
+                                        },
+                                    );
                                 }
                             }
                         }
@@ -3419,6 +3499,23 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
         }
         .render()
         .ok(),
+        // LC-1232: raise-hand state rides the same one-tick voice bus; voice.js
+        // sets/clears the tile hand badge + updates the host queue from it.
+        ChatEvent::VoiceHandChanged {
+            room_id,
+            user_id,
+            raised,
+        } => VoiceEventFragment {
+            room_id: *room_id,
+            kind: "hand",
+            user_id,
+            username: "",
+            avatar_version: "",
+            peers_json: "",
+            payload: Some(if *raised { "1" } else { "0" }),
+        }
+        .render()
+        .ok(),
         // LC-855: control-active state rides the same one-tick voice bus.
         // user_id is the sharer's tile to label, username the controller's
         // display name, payload the active flag.
@@ -3694,6 +3791,19 @@ pub async fn handle_voice_join(
             peers,
         },
     );
+    // LC-1232: seed the joiner with the hands already raised (in raise order),
+    // so their tiles + host queue reflect state from before they joined. Sent
+    // only to the joiner, after the roster so the tiles it targets exist.
+    for raised_user in state.hub.voice_hands(room_id) {
+        state.hub.broadcast_to_user(
+            &user.id,
+            &ChatEvent::VoiceHandChanged {
+                room_id,
+                user_id: raised_user,
+                raised: true,
+            },
+        );
+    }
     // Existing voice members learn about the joiner and await its offer (the
     // newest joiner is always the mesh offerer). The event also fans out to
     // anyone just *viewing* the voice page so their participants preview
@@ -3778,6 +3888,18 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
         .any(|u| u == &user_id)
     {
         state.hub.set_voice_screen(room_id, &user_id, false);
+        // LC-1232: auto-lower a raised hand when its owner leaves the call
+        // (Zoom-like). Only broadcast when it was actually raised.
+        if state.hub.set_voice_hand(room_id, &user_id, false) {
+            state.hub.broadcast_to_room(
+                room_id,
+                &ChatEvent::VoiceHandChanged {
+                    room_id,
+                    user_id: user_id.clone(),
+                    raised: false,
+                },
+            );
+        }
         state.hub.clear_control_pending_for(room_id, &user_id);
         let st = state.clone();
         let uid = user_id.clone();
