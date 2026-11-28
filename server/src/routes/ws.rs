@@ -143,7 +143,10 @@ enum ClientFrame {
     /// LC-1232: a moderator lowers one participant's hand. Gated on
     /// `is_room_moderator`.
     #[serde(rename = "voice_lower_hand")]
-    VoiceLowerHand { room_id: i64, target_user_id: String },
+    VoiceLowerHand {
+        room_id: i64,
+        target_user_id: String,
+    },
     /// LC-1232: a moderator lowers EVERY raised hand in the room ("lower all").
     #[serde(rename = "voice_lower_all_hands")]
     VoiceLowerAllHands { room_id: i64 },

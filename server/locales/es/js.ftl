@@ -103,6 +103,11 @@ js-device-blur = Difuminar mi fondo
 js-device-blur-slow = Se desactivó el desenfoque de fondo para mantener el vídeo fluido.
 
 js-voice-you = Tú
+js-voice-someone = Alguien
+js-call-raise-hand = Levantar la mano
+js-call-lower-hand = Bajar la mano
+js-call-hands-raised-n = %n% manos levantadas
+js-call-hand-raised-by = %name% levantó la mano
 js-voice-waiting = Esperando a que se unan otros...
 js-voice-presenting = Presentando
 js-voice-focus-tile = Ampliar mosaico

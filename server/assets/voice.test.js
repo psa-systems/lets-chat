@@ -232,6 +232,7 @@ function load(opts) {
     join: () => controls['[data-lc-voice-join]'](),
     screenClick: () => controls['[data-lc-voice-screen]'](),
     switchClick: () => controls['[data-lc-voice-screen-switch]'](), // LC-1226
+    handClick: () => controls['[data-lc-voice-hand]'](), // LC-1232
     toasts,
     sfuHooks: () => sfuHooks,
     // Deliver one inbound server frame as a bus node (data-* attributes), the
@@ -515,6 +516,39 @@ test('a huddle screen-share session on the mesh path can switch source without d
   assert.equal(second.stopped, false, 'the new source stays live - the share never dropped');
   assert.equal(h.toasts.length, 0, 'switching source is not a fault');
 
+  h.leaveClick();
+});
+
+// LC-1232: a peer's raise-hand event sets a persistent badge on their tile, and
+// lowering clears it. The badge rides the same voice bus as mute/screen.
+test('LC-1232: a hand event toggles the raised-hand badge on a peer tile', () => {
+  const h = joined();
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  h.sfuHooks().addTile('u2', 'Bob');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  assert.equal(tile.hasAttribute('data-hand'), false, 'no hand to start');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '1' });
+  assert.equal(tile.hasAttribute('data-hand'), true, 'the raised hand shows on the tile');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '0' });
+  assert.equal(tile.hasAttribute('data-hand'), false, 'lowering clears the badge');
+  h.leaveClick();
+});
+
+// LC-1232: our own raise-hand toggle broadcasts a voice_hand frame and flips the
+// button's pressed state; toggling again lowers it.
+test('LC-1232: the raise-hand control broadcasts and toggles', () => {
+  const h = joined();
+  h.handClick();
+  let hands = h.sent.filter((f) => f.type === 'voice_hand');
+  assert.equal(hands.length, 1, 'one voice_hand frame');
+  assert.equal(hands[0].raised, true, 'raised');
+
+  h.handClick();
+  hands = h.sent.filter((f) => f.type === 'voice_hand');
+  assert.equal(hands.length, 2, 'a second frame on the second toggle');
+  assert.equal(hands[1].raised, false, 'lowered');
   h.leaveClick();
 });
 

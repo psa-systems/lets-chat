@@ -10,6 +10,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ### Added
 
+- **Raise your hand in a call, plus the existing quick reactions (LC-1232).** A new "Raise hand" button in the call bar puts a persistent hand on your tile that everyone sees, so you can ask to speak without interrupting. It stays up until you lower it (or a room moderator does); a "hands raised" count opens an ordered queue showing who raised first, and moderators can lower one hand or all of them. Your hand lowers automatically when you leave, and stays up when you unmute (like Zoom). The quick floating reactions (the smiley/React button) are unchanged. Works in the pop-out call window too.
 - **Change what you're sharing mid-share, without stopping (LC-1226).** While you're sharing your screen in a call, a "Change source" button now lets you pick a different screen or window (or, in a Chromium browser, a different tab) and swap to it in place - viewers keep seeing your share with no drop or restart. The picker is the browser/OS one, so it only ever offers sources that environment can actually capture: in a web browser that includes a specific tab, but in the desktop app it is screens and windows only (the native webview can't capture a browser tab). The control appears only while you're sharing, and only where screen sharing is available in the first place.
 
 ### Fixed

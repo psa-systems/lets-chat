@@ -1122,6 +1122,37 @@ mod tests {
         assert!(!hub.control_pending_active(1));
     }
 
+    // LC-1232: raise-hand state is an ordered per-room queue. Raising appends
+    // (preserving who-raised-first), re-raising is a no-op, lowering removes just
+    // that one, lower-all clears and reports who was lowered, and rooms are
+    // independent. set_voice_hand returns whether it actually changed state so
+    // the handler only broadcasts a real toggle.
+    #[test]
+    fn voice_hands_are_an_ordered_queue() {
+        let hub = Hub::new();
+        let q = |h: &Hub| h.voice_hands(7).join(",");
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+        assert!(hub.set_voice_hand(7, "carol", true));
+        assert_eq!(q(&hub), "alice,bob,carol");
+        // Re-raising an already-raised hand never reorders or duplicates.
+        assert!(!hub.set_voice_hand(7, "bob", true));
+        assert_eq!(q(&hub), "alice,bob,carol");
+        // Lowering removes only that one, order preserved.
+        assert!(hub.set_voice_hand(7, "bob", false));
+        assert_eq!(q(&hub), "alice,carol");
+        // Lowering an unraised hand is a no-op.
+        assert!(!hub.set_voice_hand(7, "bob", false));
+        // Lower-all clears the room and reports who was lowered.
+        assert_eq!(hub.clear_voice_hands(7).join(","), "alice,carol");
+        assert!(hub.voice_hands(7).is_empty());
+        // Rooms are independent.
+        hub.set_voice_hand(1, "x", true);
+        hub.set_voice_hand(2, "y", true);
+        assert_eq!(hub.voice_hands(1).join(","), "x");
+        assert_eq!(hub.voice_hands(2).join(","), "y");
+    }
+
     // LC-176: a user dropped from a topic stops receiving its events on every
     // one of their connections, while other users on the topic are unaffected.
     #[test]

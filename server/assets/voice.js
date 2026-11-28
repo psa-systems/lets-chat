@@ -295,6 +295,11 @@
     var screenLabel = document.createElement('span');
     screenLabel.textContent = window.__lcS('voicePresenting', 'Presenting');
     screen.appendChild(screenLabel);
+    // LC-1232: raised-hand badge, revealed via [data-hand] on the tile.
+    var hand = document.createElement('span');
+    hand.className = 'lc-voice-hand-badge';
+    hand.setAttribute('aria-hidden', 'true');
+    hand.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 112 0v5a.5.5 0 001 0V2a1 1 0 112 0v6a.5.5 0 001 0V4a1 1 0 112 0v7a6 6 0 01-6 6 6 6 0 01-4.243-1.757l-2.83-2.83a1 1 0 011.415-1.414L7 10.586V3z"/></svg>';
     var name = document.createElement('span');
     name.className = 'lc-voice-name';
     // LC-410: per-peer connection-quality glyph. Hidden until the tile gets a
@@ -363,6 +368,7 @@
     tile.appendChild(avatar);
     tile.appendChild(mute);
     tile.appendChild(screen);
+    tile.appendChild(hand);
     tile.appendChild(name);
     tile.appendChild(focusBtn);
     tile.appendChild(dragHandle);
@@ -626,7 +632,7 @@
       li.appendChild(pos); li.appendChild(nm);
       if (canMod) {
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'lc-hands-lower btn-icon';
+        b.type = 'button'; b.className = 'lc-hands-lower';
         b.setAttribute('data-lc-hand-lower', ''); b.setAttribute('data-uid', uid);
         b.setAttribute('aria-label', window.__lcS('callLowerHand', 'Lower hand'));
         b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>';
@@ -701,7 +707,10 @@
   }
   function toggleHandsPopover() {
     var pop = document.querySelector('[data-lc-hands-popover]');
-    if (pop) pop.hidden = !pop.hidden;
+    if (!pop) return;
+    pop.hidden = !pop.hidden;
+    var btn = q('[data-lc-hands-indicator]');
+    if (btn) btn.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
   }
   function lowerHand(uid) {
     if (cfg && uid) wsSend({ type: 'voice_lower_hand', room_id: cfg.roomId, target_user_id: uid });
@@ -826,9 +835,14 @@
     toggle(q('[data-lc-voice-mute]'), on);
     toggle(q('[data-lc-voice-camera]'), on);
     toggle(q('[data-lc-voice-screen]'), on);
+    toggle(q('[data-lc-voice-hand]'), on);          // LC-1232 raise hand
     toggle(q('[data-lc-voice-leave]'), on);
     toggle(q('[data-lc-huddle-popout]'), on);       // LC-822 pop-out
     toggle(q('[data-lc-react-wrap]'), on);          // LC-825 reactions
+    if (on) setHandBtn();                            // LC-1232 initial label
+    // LC-1232: leaving clears every raised hand + the queue indicator, so no
+    // stale hand lingers into the lobby or the next call.
+    if (!on) clearHandQueue();
     // LC-825: leaving tears the reaction layer down (no floats or badges linger
     // into the lobby, and nothing leaks into the next call).
     if (!on && window.LetsChatCallReactions) window.LetsChatCallReactions.reset(root);
@@ -2592,6 +2606,12 @@
     '[data-lc-voice-camera]': function () { toggleCamera(); },
     '[data-lc-voice-screen]': function () { toggleScreen(); },
     '[data-lc-voice-screen-switch]': function () { switchScreenSource(); },
+    // LC-1232: raise-hand toggle, the hands-queue popover, and the moderator
+    // lower controls. All delegated, so they work in the pop-out dock too.
+    '[data-lc-voice-hand]': function () { toggleHand(); },
+    '[data-lc-hands-indicator]': function () { toggleHandsPopover(); },
+    '[data-lc-hand-lower]': function (el) { lowerHand(el.getAttribute('data-uid')); },
+    '[data-lc-hands-lower-all]': function () { lowerAllHands(); },
   });
 
   function onReady(fn) {
