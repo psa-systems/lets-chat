@@ -15,7 +15,7 @@
      data-self-version="{{ user.id|avatar_version }}"
      data-ice-servers="{{ ice_servers }}"
      data-lc-huddle-sfu="{% if huddle_sfu %}1{% else %}0{% endif %}"
-     data-lc-can-manage="{% if can_manage_overrides %}1{% else %}0{% endif %}"{# LC-1232 #}
+     data-lc-can-manage="{% if can_moderate_call %}1{% else %}0{% endif %}"{# LC-1232 #}
      class="lc-huddle hidden border-t border-border bg-surface-sunken">
   {# LC-820: drag handle on the dock's top edge. Dragging (or the arrow keys,
      ARIA window-splitter pattern) sets the participant area's height, which the

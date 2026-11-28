@@ -34,6 +34,14 @@ pub struct VoicePage<'a> {
     /// (boosted) navigation into a voice room. Mirrors the room page's
     /// `can_manage_overrides`.
     pub can_manage_overrides: bool,
+    /// LC-1233: whether THIS viewer may lower other participants' raised hands -
+    /// exactly `is_room_moderator` for this room, the same gate the WS
+    /// `voice_lower_hand` / `voice_lower_all_hands` handlers enforce. The call bar
+    /// exposes it as `data-lc-can-manage` so voice.js shows the lower controls to
+    /// precisely the users the server will honor (no moderator without controls,
+    /// no control that no-ops). Distinct from `can_manage_overrides` (the
+    /// room-settings right), which does not match the moderator gate.
+    pub can_moderate_call: bool,
     pub sidebar_current_enclave: Option<i64>,
     pub sidebar_rooms: &'a [SidebarRoom],
     pub sidebar_peers: &'a [SidebarPeer],
