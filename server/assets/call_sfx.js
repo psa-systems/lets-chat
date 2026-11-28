@@ -94,6 +94,17 @@
       beep(783.99, 0, 0.09, 0.08, 'sine');
     }
   }
+  // LC-1232: someone else raised their hand. A gentle two-note rising sine
+  // chime - softer and shorter than the join cue so it reads as a polite "psst,
+  // a hand went up", never startling. Self-gates on the sound preference; the
+  // caller additionally suppresses it for your own hand and while you are the
+  // active speaker, and debounces a burst (see voice.js applyHand).
+  function playHandRaise() {
+    if (soundEnabled() && ac()) {
+      beep(659.25, 0, 0.1, 0.1, 'sine');    // E5
+      beep(987.77, 0.09, 0.15, 0.11, 'sine'); // B5
+    }
+  }
   // LC-1196: you are talking while muted. A short two-note rising nudge (soft
   // triangle) - bright enough to catch your attention over your own speech, but
   // quieter and shorter than the join cue so it reads as a gentle reminder, not
@@ -155,6 +166,7 @@
     playJoin: playJoin,
     playLeave: playLeave,
     playMessage: playMessage,
+    playHandRaise: playHandRaise,
     playMutedNudge: playMutedNudge,
     startRing: startRing,
     stopRing: stopRing,

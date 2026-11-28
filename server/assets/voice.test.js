@@ -552,6 +552,22 @@ test('LC-1232: the raise-hand control broadcasts and toggles', () => {
   h.leaveClick();
 });
 
+// LC-1232: a peer raising a hand rings the soft cue for everyone else; raising
+// your OWN hand stays silent (no need to beep at yourself). The cue reuses
+// LetsChatSfx, which self-gates on the notify-sound preference.
+test('LC-1232: a peer hand plays the cue, your own hand is silent', () => {
+  const h = joined();
+  let plays = 0;
+  h.win.LetsChatSfx = { playHandRaise: () => { plays += 1; } };
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '1' });
+  assert.equal(plays, 1, 'a peer raising a hand rings the cue');
+
+  h.handClick();
+  assert.equal(plays, 1, 'raising your own hand does not ring the cue');
+  h.leaveClick();
+});
+
 test('LC-870: switching enclaves mid-call floats the live dock and marks the new room busy, never leaves', () => {
   const h = joined();
 

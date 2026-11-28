@@ -144,9 +144,13 @@
            the dock is collapsed. voice_dock.js fills it; cleared when chat opens. #}
         <span data-lc-chat-unread-count class="lc-chat-unread-count" hidden aria-hidden="true"></span>
       </button>
-      {# LC-1232: raise hand - a persistent non-verbal "I'd like to speak" signal,
-         beside React. Hidden until joined (voice.js reveals it). Toggles your own
-         hand; a persistent badge then shows on your tile for everyone. #}
+      {# LC-1232: the raise-hand cluster - your own raise/lower toggle paired with
+         the shared raised-hands roster chip, grouped tight so they read as one
+         "hands" unit beside React (not two stray buttons). #}
+      <div class="lc-hand-group">
+      {# raise hand - a persistent non-verbal "I'd like to speak" signal. Hidden
+         until joined (voice.js reveals it). Toggles your own hand; a persistent
+         badge then shows on your tile for everyone. #}
       <button type="button" data-lc-voice-hand aria-pressed="false"
               aria-label="{{ "voice-raise-hand"|t }}" data-lc-tip="{{ "voice-raise-hand"|t }}" data-lc-tip-pos="bottom"
               class="hidden lc-cbtn">
@@ -161,10 +165,11 @@
         <button type="button" data-lc-hands-indicator aria-haspopup="true" aria-expanded="false"
               aria-label="{{ "voice-hands-raised"|t }}"
                 class="hidden lc-cbtn lc-hands-chip">
-          <span class="lc-cbtn-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 112 0v5a.5.5 0 001 0V2a1 1 0 112 0v6a.5.5 0 001 0V4a1 1 0 112 0v7a6 6 0 01-6 6 6 6 0 01-4.243-1.757l-2.83-2.83a1 1 0 011.415-1.414L7 10.586V3z"/></svg></span>
+          <span class="lc-cbtn-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg></span>
           <span data-lc-hands-count class="lc-hands-count">0</span>
         </button>
         <div data-lc-hands-popover hidden class="lc-hands-popover">
+          <span class="lc-hands-arrow" aria-hidden="true"></span>
           <div class="lc-hands-head">
             <span class="lc-hands-title">{{ "voice-hands-raised"|t }}</span>
             <button type="button" data-lc-hands-lower-all hidden class="lc-hands-lowerall">{{ "voice-lower-all-hands"|t }}</button>
@@ -172,6 +177,7 @@
           <ul data-lc-hands-list class="lc-hands-list"></ul>
         </div>
       </div>
+      </div>{# /lc-hand-group #}
       {# LC-825/LC-880: floating reactions (partials/react_tray.html). #}
       {% let tip_pos = "bottom" %}
       {% include "partials/react_tray.html" %}

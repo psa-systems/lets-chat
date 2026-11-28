@@ -686,7 +686,23 @@
     var was = handQueue.indexOf(userId) !== -1;
     if (raised) handRaise(userId); else handLower(userId);
     if (cfg && userId === cfg.selfId) { selfHandRaised = raised; setHandBtn(); }
-    if (raised && !was && !(cfg && userId === cfg.selfId)) announceHand(userId);
+    if (raised && !was && !(cfg && userId === cfg.selfId)) { announceHand(userId); handSound(); }
+  }
+  // LC-1232: the audible counterpart to announceHand - a soft chime when
+  // SOMEONE ELSE raises a hand (never your own; applyHand already excludes
+  // self). Suppressed while you are the active speaker so it never clips your
+  // own sentence, and debounced on the same 1500ms window as the live region so
+  // a burst of hands does not machine-gun. LetsChatSfx.playHandRaise self-gates
+  // on the notify-sound preference (the same DND/mute gate as every call cue).
+  var lastHandSound = 0;
+  function handSound() {
+    var sfx = window.LetsChatSfx;
+    if (!sfx || !sfx.playHandRaise) return;
+    var now = Date.now();
+    if (now - lastHandSound < 1500) return;
+    if (window.__lcLastLocalSpeechAt && now - window.__lcLastLocalSpeechAt < 1200) return;
+    lastHandSound = now;
+    sfx.playHandRaise();
   }
   // Our toggle: optimistic local update + broadcast; the server echoes it back.
   function toggleHand() {
@@ -711,6 +727,23 @@
     pop.hidden = !pop.hidden;
     var btn = q('[data-lc-hands-indicator]');
     if (btn) btn.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+    if (!pop.hidden) placeHandsPopover(pop);
+  }
+  // LC-1232: anchor the queue popover to its chip and keep it on-screen. The
+  // popover is CSS-anchored above the chip by default (bottom-docked bars:
+  // huddle, pop-out). On a top-docked bar (the voice page) there is no headroom,
+  // so flip it below; then clamp horizontally if it would spill past either
+  // window edge. Mirrors call_reactions.js placeTray so both call popovers
+  // behave the same.
+  function placeHandsPopover(pop) {
+    var wrap = pop.closest('.lc-hands-wrap');
+    if (!wrap) return;
+    var r = wrap.getBoundingClientRect();
+    pop.classList.toggle('lc-hands-popover--below', r.top < 300);
+    // Default anchors to the chip's right edge; if that pushes it off the left
+    // of a narrow window, re-anchor to the left edge instead.
+    pop.classList.remove('lc-hands-popover--left');
+    if (pop.getBoundingClientRect().left < 4) pop.classList.add('lc-hands-popover--left');
   }
   function lowerHand(uid) {
     if (cfg && uid) wsSend({ type: 'voice_lower_hand', room_id: cfg.roomId, target_user_id: uid });
