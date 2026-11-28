@@ -108,6 +108,12 @@ pub struct Hub {
     /// to route a control request to the sharer, so it is authoritative enough
     /// to fail closed on: an empty or ambiguous set refuses the request.
     voice_screens: DashMap<i64, HashSet<String>>,
+    /// LC-1232: room_id -> user_ids with a raised hand, in RAISE ORDER (the
+    /// speaking queue). Ephemeral like `voice_screens` - set by the `voice_hand`
+    /// frame, cleared on lower, on moderator lower / lower-all, on voice-leave,
+    /// and on disconnect. A Vec (not a set) so the order who-raised-first is the
+    /// host's queue.
+    voice_hands: DashMap<i64, Vec<String>>,
     /// LC-853: room_id -> the single pending remote-control request for that
     /// huddle (requester waiting on the sharer's Allow/Deny). One slot per
     /// room, never a queue: a second request while one is pending is refused
@@ -186,6 +192,7 @@ impl Hub {
             ringing: DashMap::new(),
             stages: DashMap::new(),
             voice_screens: DashMap::new(),
+            voice_hands: DashMap::new(),
             control_pending: DashMap::new(),
             transcript_agents: DashMap::new(),
             open_transcripts: DashMap::new(),
@@ -390,6 +397,51 @@ impl Hub {
         self.voice_screens
             .get(&room_id)
             .map(|set| set.iter().cloned().collect())
+            .unwrap_or_default()
+    }
+
+    /// LC-1232: raise or lower `user_id`'s hand in `room_id`. Returns true when
+    /// the state actually changed (so the caller only broadcasts a real toggle,
+    /// not a no-op re-raise). Raising appends to the end of the queue; it never
+    /// reorders an already-raised hand.
+    pub fn set_voice_hand(&self, room_id: i64, user_id: &str, raised: bool) -> bool {
+        if raised {
+            let mut q = self.voice_hands.entry(room_id).or_default();
+            if q.iter().any(|u| u == user_id) {
+                return false;
+            }
+            q.push(user_id.to_string());
+            true
+        } else {
+            let mut changed = false;
+            if let Some(mut q) = self.voice_hands.get_mut(&room_id) {
+                let before = q.len();
+                q.retain(|u| u != user_id);
+                changed = q.len() != before;
+            }
+            self.voice_hands.retain(|_, q| !q.is_empty());
+            changed
+        }
+    }
+
+    /// LC-1232: lower every raised hand in `room_id` (moderator "lower all").
+    /// Returns the user_ids whose hands were lowered, so the caller can announce
+    /// each one.
+    pub fn clear_voice_hands(&self, room_id: i64) -> Vec<String> {
+        let lowered = self
+            .voice_hands
+            .get(&room_id)
+            .map(|q| q.clone())
+            .unwrap_or_default();
+        self.voice_hands.remove(&room_id);
+        lowered
+    }
+
+    /// LC-1232: the user_ids with a raised hand in `room_id`, in raise order.
+    pub fn voice_hands(&self, room_id: i64) -> Vec<String> {
+        self.voice_hands
+            .get(&room_id)
+            .map(|q| q.clone())
             .unwrap_or_default()
     }
 
@@ -1068,6 +1120,37 @@ mod tests {
             Some("req".to_string())
         );
         assert!(!hub.control_pending_active(1));
+    }
+
+    // LC-1232: raise-hand state is an ordered per-room queue. Raising appends
+    // (preserving who-raised-first), re-raising is a no-op, lowering removes just
+    // that one, lower-all clears and reports who was lowered, and rooms are
+    // independent. set_voice_hand returns whether it actually changed state so
+    // the handler only broadcasts a real toggle.
+    #[test]
+    fn voice_hands_are_an_ordered_queue() {
+        let hub = Hub::new();
+        let q = |h: &Hub| h.voice_hands(7).join(",");
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+        assert!(hub.set_voice_hand(7, "carol", true));
+        assert_eq!(q(&hub), "alice,bob,carol");
+        // Re-raising an already-raised hand never reorders or duplicates.
+        assert!(!hub.set_voice_hand(7, "bob", true));
+        assert_eq!(q(&hub), "alice,bob,carol");
+        // Lowering removes only that one, order preserved.
+        assert!(hub.set_voice_hand(7, "bob", false));
+        assert_eq!(q(&hub), "alice,carol");
+        // Lowering an unraised hand is a no-op.
+        assert!(!hub.set_voice_hand(7, "bob", false));
+        // Lower-all clears the room and reports who was lowered.
+        assert_eq!(hub.clear_voice_hands(7).join(","), "alice,carol");
+        assert!(hub.voice_hands(7).is_empty());
+        // Rooms are independent.
+        hub.set_voice_hand(1, "x", true);
+        hub.set_voice_hand(2, "y", true);
+        assert_eq!(hub.voice_hands(1).join(","), "x");
+        assert_eq!(hub.voice_hands(2).join(","), "y");
     }
 
     // LC-176: a user dropped from a topic stops receiving its events on every

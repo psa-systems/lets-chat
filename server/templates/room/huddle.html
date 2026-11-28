@@ -15,6 +15,7 @@
      data-self-version="{{ user.id|avatar_version }}"
      data-ice-servers="{{ ice_servers }}"
      data-lc-huddle-sfu="{% if huddle_sfu %}1{% else %}0{% endif %}"
+     data-lc-can-manage="{% if can_manage_overrides %}1{% else %}0{% endif %}"{# LC-1232 #}
      class="lc-huddle hidden border-t border-border bg-surface-sunken">
   {# LC-820: drag handle on the dock's top edge. Dragging (or the arrow keys,
      ARIA window-splitter pattern) sets the participant area's height, which the
@@ -93,6 +94,29 @@
         <span class="lc-cbtn-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2 4.75A2.75 2.75 0 014.75 2h10.5A2.75 2.75 0 0118 4.75v7.5A2.75 2.75 0 0115.25 15H8.06l-3.03 2.78A.75.75 0 013.75 17.2V15A2.75 2.75 0 011 12.25v-7.5A.75.75 0 002 4.75zm3.5 2.5a.75.75 0 000 1.5h7a.75.75 0 000-1.5h-7zm0 3a.75.75 0 000 1.5h4a.75.75 0 000-1.5h-4z" clip-rule="evenodd"/></svg></span>
         <span class="lc-cbtn-label">{{ "voice-transcript-panel"|t }}</span>
       </button>
+      {# LC-1232: raise hand, beside React. Hidden until joined (voice.js). #}
+      <button type="button" data-lc-voice-hand aria-pressed="false"
+              aria-label="{{ "voice-raise-hand"|t }}" data-lc-tip="{{ "voice-raise-hand"|t }}" data-lc-tip-pos="top"
+              class="hidden lc-cbtn">
+        <span class="lc-cbtn-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 112 0v5a.5.5 0 001 0V2a1 1 0 112 0v6a.5.5 0 001 0V4a1 1 0 112 0v7a6 6 0 01-6 6 6 6 0 01-4.243-1.757l-2.83-2.83a1 1 0 011.415-1.414L7 10.586V3z"/></svg></span>
+        <span class="lc-cbtn-label">{{ "voice-raise-hand"|t }}</span>
+      </button>
+      {# LC-1232: raised-hands queue chip + ordered popover (host lower controls). #}
+      <div class="lc-hands-wrap">
+        <button type="button" data-lc-hands-indicator aria-haspopup="true" aria-expanded="false"
+              aria-label="{{ "voice-hands-raised"|t }}"
+                class="hidden lc-cbtn lc-hands-chip">
+          <span class="lc-cbtn-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 112 0v5a.5.5 0 001 0V2a1 1 0 112 0v6a.5.5 0 001 0V4a1 1 0 112 0v7a6 6 0 01-6 6 6 6 0 01-4.243-1.757l-2.83-2.83a1 1 0 011.415-1.414L7 10.586V3z"/></svg></span>
+          <span data-lc-hands-count class="lc-hands-count">0</span>
+        </button>
+        <div data-lc-hands-popover hidden class="lc-hands-popover">
+          <div class="lc-hands-head">
+            <span class="lc-hands-title">{{ "voice-hands-raised"|t }}</span>
+            <button type="button" data-lc-hands-lower-all hidden class="lc-hands-lowerall">{{ "voice-lower-all-hands"|t }}</button>
+          </div>
+          <ul data-lc-hands-list class="lc-hands-list"></ul>
+        </div>
+      </div>
       {# LC-825/LC-880: floating reactions (partials/react_tray.html). #}
       {% let tip_pos = "top" %}
       {% include "partials/react_tray.html" %}
@@ -151,6 +175,7 @@
     <div data-lc-react-layer class="lc-react-layer" aria-hidden="true"></div>
   </div>
   <div data-lc-react-live class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div data-lc-hands-live class="sr-only" aria-live="polite" aria-atomic="true"></div>{# LC-1232 #}
   {# LC-1196: assertive region for the muted-speech nudge announcement. #}
   <div data-lc-mute-live class="sr-only" aria-live="assertive" aria-atomic="true"></div>
 </div>
