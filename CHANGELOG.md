@@ -8,6 +8,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+## [v0.18.0] - 2026-11-29
+
 ### Added
 
 - **Raise your hand in a call, plus the existing quick reactions (LC-1232).** A new "Raise hand" button in the call bar puts a persistent hand on your tile that everyone sees, so you can ask to speak without interrupting. It stays up until you lower it (or a room moderator does); a "hands raised" count opens an ordered queue showing who raised first, and moderators can lower one hand or all of them. Your hand lowers automatically when you leave, and stays up when you unmute (like Zoom). The quick floating reactions (the smiley/React button) are unchanged. Works in the pop-out call window too.
@@ -16,6 +18,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 ### Fixed
 
 - **The call diagnostics log no longer flags normal transcription as errors (LC-1227).** The per-call voice log (Admin > Voice log) was marking expected transcription conditions as errors - the server-side speech-to-text hitting its rate limit and backing off (which is the load limit working as designed), a live mic with no captions (usually just a quiet moment), and the browser recognizer falling back to the server engine. A healthy call could show dozens of "errors" with nothing actually wrong. These are now recorded as informational entries, so the error view reflects real faults (a blocked microphone, a failed connection) and a genuinely bad call stands out instead of drowning in noise.
+- **Saving your profile no longer fails because of a handle you already had (LC-1229).** A user whose handle was grandfathered in above the 18-character limit could not save any profile change - display name, bio, pronouns, timezone, avatar, or email - because the save re-checked the length of their existing, unchanged handle and rejected the whole form. An unchanged handle is now left alone, so those saves go through; changing a handle to an over-length value is still rejected as before.
 
 ## [v0.17.0] - 2026-11-23
 
