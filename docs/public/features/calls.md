@@ -8,6 +8,8 @@ Direct calls go through WebRTC in a simple mesh. The caller sees a ring state an
 
 Both sides pick mic, camera, and speaker in the pre-join sheet. Floating emoji reactions during a call are a lightweight way to signal without interrupting.
 
+A separate Raise hand button puts a persistent marker on your tile, visible to everyone, until you lower it. A hands-raised chip shows the ordered queue of who raised first; a call moderator can lower one hand or all of them. Raising your hand survives muting and unmuting, and clears automatically when you leave the call.
+
 ## Huddles
 
 A huddle is a multi-party voice channel inside a room. Joining a huddle rings the room's members who are not already viewing the room so they can drop in. A huddle persists until the last person leaves.

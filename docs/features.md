@@ -23,6 +23,7 @@ surfaces is in [configuration.md](configuration.md).
 
 - 1:1 audio and video calls over WebRTC, with mic/camera/speaker selection
 - 1:1 calls play a ringtone on ring, show a running duration, and support floating emoji reactions during the call
+- Raise your hand during a call: a persistent badge appears on your tile until you lower it (or a moderator does); a hands-raised chip opens an ordered queue of who raised first, and a moderator can lower one hand or all of them. Your hand stays up if you mute or unmute, and lowers automatically when you leave.
 - Huddles: multi-party enclave voice channels, with a ring notification to room members who are not already viewing the room
 - Per-room stage mode: speaker roles and request-to-speak, with audio carried by a self-hosted LiveKit SFU when `LETS_CHAT_LIVEKIT_*` is configured (the mesh path caps at a handful of peers)
 - Call transcription, either in the speaker's browser (Web Speech) or server-side against a transcription endpoint you run
