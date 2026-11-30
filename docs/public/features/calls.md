@@ -12,7 +12,7 @@ A separate Raise hand button puts a persistent marker on your tile, visible to e
 
 ## Huddles
 
-A huddle is a multi-party voice channel inside a room. Joining a huddle rings the room's members who are not already viewing the room so they can drop in. A huddle persists until the last person leaves.
+A huddle is a multi-party voice channel inside a room. Starting a huddle rings the room's members so they can drop in - everyone except the starter, and skipping anyone whose room mute silences it; a later person joining an existing huddle does not re-ring. A persistent enclave voice channel never rings. A huddle persists until the last person leaves.
 
 Huddles above a handful of participants require a LiveKit Selective Forwarding Unit (see `LETS_CHAT_LIVEKIT_*` in [Configuration](../configuration.md)). Without LiveKit the mesh path works for small huddles but degrades past a certain size.
 
@@ -42,10 +42,10 @@ Captions appear during a call either from the speaker's browser (Web Speech API,
 
 ## Remote control
 
-During a 1:1 call, one participant can request keyboard and mouse control of a peer's shared screen. Shipping constraints:
+During a 1:1 call or a huddle, one participant can request keyboard and mouse control of a peer's shared screen. Shipping constraints:
 
 - Desktop app only, Windows only.
-- Off by default. An administrator enables remote control at `/admin/remote-control` before any user can request control.
+- Off by default. An administrator turns remote control on from `/admin/feature-flags` before any user can request control. (`/admin/remote-control` is the read-only consent audit, not the on/off switch.)
 - Only verified-email accounts can request control.
 - The controlling party can revoke control at any time.
 - The admin can review every consent event on the audit page.
