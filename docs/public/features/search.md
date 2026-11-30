@@ -7,32 +7,32 @@ Two kinds of search in one box: lexical by default, semantic when the operator w
 Every message you can read is indexed for full-text search as it posts. The search box at the top of the sidebar queries that index.
 
 Supported syntax:
-- `word` matches the word.
-- `"two words"` matches the exact phrase.
-- `from:@user` scopes to one author.
-- `in:#room` scopes to one room.
-- `has:file`, `has:image`, `has:link` filters by attachment kind.
+- `word` matches the word. Several words all have to match. Quotes are not a phrase operator: `"two words"` matches the two words separately, in any order, not as an exact phrase.
+- `from:alice` scopes to one author by handle, with no `@`.
+- `before:YYYY-MM-DD` and `after:YYYY-MM-DD` scope by date.
+- `in:thread` limits to threaded replies. To scope to one room, use the search box in that room's header rather than an operator.
+- `has:file` and `has:link` filter by attachment kind.
 
-Results are grouped by room with the matching message highlighted. Clicking a result jumps to the message in context.
+Results are a single flat list, each row labeled with the room it came from and the matching terms highlighted. Clicking a result jumps to the message in context.
 
 ## Semantic search
 
-If the operator has set `LETS_CHAT_EMBEDDINGS_URL`, the server stores an embedding for every message and the search box adds a semantic path. A query like `the escalation runbook from last Thursday` returns messages whose meaning matches, not only their words.
+If the operator has set `LETS_CHAT_EMBEDDINGS_URL` and turned on the AI features flag, the server stores an embedding for every message and a "Semantic" toggle appears in a room's header search. A query like `the escalation runbook from last Thursday` returns messages whose meaning matches, not only their words.
 
-Semantic results are mixed with lexical results and ranked together. Semantic search runs only on messages you can read; it does not leak content from rooms you are not in.
+Semantic is opt-in per search and scoped to the room you run it in: with the toggle on, it replaces the full-text ranking for that query rather than blending the two. It runs only on messages you can read, so it never surfaces content from rooms you are not in.
 
 ## Find related
 
-Right-clicking a message gives "Find related". That query is a semantic search seeded by the message's embedding. Useful for picking up a thread that is not strictly a reply, like earlier discussions of the same incident.
+The message action menu has a "Find related" item. That query is a semantic search seeded by the message's embedding. Useful for picking up a thread that is not strictly a reply, like earlier discussions of the same incident.
 
 ## What is not indexed
 
-- File contents. Lets chat does not extract text from uploaded PDFs or documents; only file names and link previews are searchable.
+- File contents, file names, and link metadata. Only message text is indexed; lets chat does not extract text from uploaded PDFs or documents, and `has:file` / `has:link` filter by kind rather than searching names or previews.
 - Deleted messages. A tombstone remains in the room but the body is gone.
 - Direct messages you are not a party to. DMs are private to their participants.
 
 ## Index maintenance
 
-The index updates in-line as messages post. There is no background reindex to run.
+The full-text index updates in-line as messages post. There is no reindex to run.
 
-If you turn on an embeddings endpoint on an existing deployment, run the one-shot backfill at `/admin/search/backfill`. It walks every message, computes a vector, and stores it. The backfill is idempotent and resumable.
+If you turn on an embeddings endpoint on an existing deployment, the server backfills embeddings on its own: a background task embeds up to 50 not-yet-embedded messages every 60 seconds until the backlog clears. There is no manual backfill route or command.

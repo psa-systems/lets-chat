@@ -26,15 +26,17 @@ With the four values set:
 ```
 docker run -d \
   --name lets-chat \
-  -p 443:443 \
+  -p 8080:8080 \
   -v /srv/lets-chat/data:/data \
   --env-file ./lets-chat.env \
   dev.a8n.run/psa-systems-private/lets-chat:latest
 ```
 
+The server speaks plain HTTP on port `8080` (`EXPOSE 8080`); it does not terminate TLS itself. For anything public, put a reverse proxy (Caddy, nginx, Traefik) in front to terminate TLS for your hostname and forward to `8080` - that is where the TLS certificate from the prerequisites lives. The `-p 8080:8080` above exposes it directly for a first local test.
+
 The container writes SQLite databases and uploaded files under `/data`. Mount that path on durable storage (not a tmpfs).
 
-The server's health probe is at `GET /healthz`. The orchestrator should treat non-200 as unhealthy; a clean boot takes one or two seconds after the container starts.
+The server's health probe is at `GET /healthz` on port `8080`. The orchestrator should treat non-200 as unhealthy; a clean boot takes one or two seconds after the container starts.
 
 ## First sign-in
 
