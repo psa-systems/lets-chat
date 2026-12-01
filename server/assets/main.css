@@ -5858,6 +5858,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     /* Keep each button at full label width and scroll the row, don't squash. */
     .lc-callbar-controls .lc-cbtn,
     .lc-callbar-controls .lc-callbar-group,
+    .lc-callbar-controls .lc-hand-group,
     .lc-callbar-controls .lc-callbar-sep { flex: none; }
     /* Comfortable touch target. */
     .lc-cbtn { min-height: 2.5rem; }
