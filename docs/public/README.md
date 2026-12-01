@@ -25,4 +25,4 @@ Chat features, calls, email ingress, protocol bridges (Matrix), a server-side tr
 - **End user**: [Features overview](features/overview.md), then the feature pages under it.
 - **Operator, something is wrong**: [Troubleshooting](troubleshooting.md).
 
-Everything on docs.a8n.systems under `/docs/lets-chat` is current shipping behavior. Internal design material and roadmap live outside this tree and are not published here.
+Everything under `/docs/lets-chat` is current shipping behavior. Internal design material and roadmap live outside this tree and are not published here.
