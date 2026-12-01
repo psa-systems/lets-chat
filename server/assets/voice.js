@@ -724,11 +724,35 @@
   function toggleHandsPopover() {
     var pop = document.querySelector('[data-lc-hands-popover]');
     if (!pop) return;
-    pop.hidden = !pop.hidden;
+    if (!pop.hidden) { closeHandsPopover(); return; }
+    pop.hidden = false;
     var btn = q('[data-lc-hands-indicator]');
-    if (btn) btn.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
-    if (!pop.hidden) placeHandsPopover(pop);
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    placeHandsPopover(pop);
   }
+  // Mirrors reactions.js's close()/isOpen() pair so the raised-hands queue
+  // popover dismisses the same way as the sibling reaction-tray popover.
+  function closeHandsPopover() {
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (!pop || pop.hidden) return;
+    pop.hidden = true;
+    var btn = q('[data-lc-hands-indicator]');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (!pop || pop.hidden) return;
+    var wrap = pop.closest('.lc-hands-wrap');
+    if (wrap && wrap.contains(e.target)) return;
+    closeHandsPopover();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (!pop || pop.hidden) return;
+    e.stopPropagation();
+    closeHandsPopover();
+  });
   // LC-1232: anchor the queue popover to its chip and keep it on-screen. The
   // popover is CSS-anchored above the chip by default (bottom-docked bars:
   // huddle, pop-out). On a top-docked bar (the voice page) there is no headroom,

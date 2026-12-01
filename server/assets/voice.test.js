@@ -22,6 +22,23 @@ const { El } = require('./test_dom.js');
 // The room huddle dock as room/huddle.html renders it. `sfu` picks the join
 // path; the enclave voice channel page (voice/page.html) differs only in the
 // attributes it omits, which voice.js reads as mesh.
+// The raised-hands chip + popover, as room/huddle.html renders it. A bare
+// subset - just the bits toggleHandsPopover/closeHandsPopover and the
+// dismissal listeners touch.
+function makeHandsWrap() {
+  const wrap = new El('div');
+  wrap.className = 'lc-hands-wrap';
+  const chip = new El('button');
+  chip.setAttribute('data-lc-hands-indicator', '');
+  chip.setAttribute('aria-expanded', 'false');
+  wrap.appendChild(chip);
+  const pop = new El('div');
+  pop.setAttribute('data-lc-hands-popover', '');
+  pop.hidden = true;
+  wrap.appendChild(pop);
+  return wrap;
+}
+
 function makeDock(roomId, sfu) {
   const root = new El('div');
   root.setAttribute('data-lc-voice-root', '');
@@ -37,6 +54,7 @@ function makeDock(roomId, sfu) {
   const join = new El('button');
   join.setAttribute('data-lc-voice-join', '');
   bar.appendChild(join);
+  bar.appendChild(makeHandsWrap());
   root.appendChild(bar);
   root.appendChild(new El('video'));
   // The tile grid: createTile / updateTileMedia render into this, so a test
@@ -75,6 +93,7 @@ function load(opts) {
   main.setAttribute('id', 'main');
   body.appendChild(main);
   const bodyListeners = {};
+  const documentListeners = {};
   const sent = [];
   const sfuCalls = [];
   const toasts = [];
@@ -91,7 +110,7 @@ function load(opts) {
     styleSheets: [],
     createElement: (t) => new El(t),
     getElementById: () => null,
-    addEventListener: () => {},
+    addEventListener: (type, fn) => { (documentListeners[type] = documentListeners[type] || []).push(fn); },
     dispatchEvent: () => true,
     querySelector: (sel) => body.querySelector(sel),
     querySelectorAll: (sel) => body.querySelectorAll(sel),
@@ -216,6 +235,12 @@ function load(opts) {
   const fire = (type, detail) => {
     (bodyListeners[type] || []).forEach((fn) => fn({ type, detail, target: body }));
   };
+  // Drives the document-level pointerdown/keydown listeners (the
+  // close-on-outside-click / close-on-Escape behavior) with a fake event
+  // carrying whatever target/key a test needs.
+  const fireDoc = (type, evt) => {
+    (documentListeners[type] || []).forEach((fn) => fn(Object.assign({ type, stopPropagation: () => {} }, evt)));
+  };
   // A live socket, as layout.html's htmx:wsOpen handler supplies one.
   fire('htmx:wsOpen', { socketWrapper: { send: (s) => sent.push(JSON.parse(s)) } });
 
@@ -226,6 +251,7 @@ function load(opts) {
     sfuCalls,
     tracks,
     fire,
+    fireDoc,
     win: window,
     voice: window.LetsChatVoice,
     popout: window.LetsChatHuddlePopout,
@@ -233,6 +259,7 @@ function load(opts) {
     screenClick: () => controls['[data-lc-voice-screen]'](),
     switchClick: () => controls['[data-lc-voice-screen-switch]'](), // LC-1226
     handClick: () => controls['[data-lc-voice-hand]'](), // LC-1232
+    handsChipClick: () => controls['[data-lc-hands-indicator]'](),
     toasts,
     sfuHooks: () => sfuHooks,
     // Deliver one inbound server frame as a bus node (data-* attributes), the
@@ -565,6 +592,60 @@ test('LC-1232: a peer hand plays the cue, your own hand is silent', () => {
 
   h.handClick();
   assert.equal(plays, 1, 'raising your own hand does not ring the cue');
+  h.leaveClick();
+});
+
+// Escape closes the open raised-hands popover and drops aria-expanded,
+// mirroring reactions.js's keydown handler.
+test('Escape closes the open hands popover', () => {
+  const h = joined();
+  const chip = h.dock.querySelector('[data-lc-hands-indicator]');
+  const pop = h.dock.querySelector('[data-lc-hands-popover]');
+  h.handsChipClick();
+  assert.equal(pop.hidden, false, 'setup: the chip opened the popover');
+  assert.equal(chip.getAttribute('aria-expanded'), 'true');
+
+  h.fireDoc('keydown', { key: 'Escape' });
+
+  assert.equal(pop.hidden, true, 'Escape closed it');
+  assert.equal(chip.getAttribute('aria-expanded'), 'false');
+  h.leaveClick();
+});
+
+// A pointerdown outside .lc-hands-wrap closes the open popover without
+// touching any hand state, mirroring reactions.js's pointerdown handler.
+test('an outside pointerdown closes the open hands popover without raising or lowering a hand', () => {
+  const h = joined();
+  const chip = h.dock.querySelector('[data-lc-hands-indicator]');
+  const pop = h.dock.querySelector('[data-lc-hands-popover]');
+  h.handsChipClick();
+  assert.equal(pop.hidden, false, 'setup: the chip opened the popover');
+
+  h.fireDoc('pointerdown', { target: h.body });
+
+  assert.equal(pop.hidden, true, 'the outside pointerdown closed it');
+  assert.equal(chip.getAttribute('aria-expanded'), 'false');
+  assert.equal(h.sent.filter((f) => f.type === 'voice_hand').length, 0, 'no hand was raised or lowered');
+  h.leaveClick();
+});
+
+// A pointerdown inside the wrap (e.g. on the trigger chip itself) is left
+// alone by the new outside-pointerdown listener; the existing click handler
+// on the chip still toggles the popover closed, so there is no regression of
+// the pre-existing toggle behavior.
+test('clicking the hands chip itself still toggles the popover closed', () => {
+  const h = joined();
+  const chip = h.dock.querySelector('[data-lc-hands-indicator]');
+  const pop = h.dock.querySelector('[data-lc-hands-popover]');
+  h.handsChipClick();
+  assert.equal(pop.hidden, false, 'setup: open');
+
+  h.fireDoc('pointerdown', { target: chip });
+  assert.equal(pop.hidden, false, 'a pointerdown on the chip itself does not close it early');
+
+  h.handsChipClick();
+  assert.equal(pop.hidden, true, 'the click still toggles it closed');
+  assert.equal(chip.getAttribute('aria-expanded'), 'false');
   h.leaveClick();
 });
 
