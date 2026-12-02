@@ -2721,5 +2721,7 @@
     iceOkLabel: iceOkLabel,
     iceFailLabel: iceFailLabel,
     framesLabel: framesLabel,
+    // Raise-hand queue order, exported for unit testing.
+    handQueue: function () { return handQueue.slice(); },
   };
 })();
