@@ -536,6 +536,40 @@ test('LC-1232: a hand event toggles the raised-hand badge on a peer tile', () =>
   h.leaveClick();
 });
 
+// A dropped-then-reconnected hand must not lose its queue position on the
+// client either: a reconnect clears the local queue down to self (as every
+// reconnect already does for peer mute/screen state) and the server reseeds
+// the rest, but the resent self raise must land back where it was, not
+// behind peers who raised after the drop.
+test('a reconnect while selfHandRaised is true does not reorder the local handQueue', () => {
+  const h = joined();
+  h.handClick(); // self (u1) raises first
+  assert.equal(h.voice.handQueue().join(','), 'u1', 'setup: self raised first');
+
+  // A peer raises after us.
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '1' });
+  assert.equal(h.voice.handQueue().join(','), 'u1,u2', 'setup: u2 queued behind self');
+
+  // The socket drops and reopens. Like every other reconnect, the client
+  // drops its view of peer state (resetRemoteCallState) down to just itself
+  // and resends its own raise.
+  const before = h.sent.filter((f) => f.type === 'voice_hand').length;
+  h.fire('htmx:wsOpen', { socketWrapper: { send: (s) => h.sent.push(JSON.parse(s)) } });
+  const hands = h.sent.filter((f) => f.type === 'voice_hand');
+  assert.equal(hands.length, before + 1, 'the reconnect resends our raise');
+  assert.equal(hands[hands.length - 1].raised, true);
+
+  // The server reseeds the queue it still holds for everyone but self (u2,
+  // who never dropped), then the resent raise comes back restored to its
+  // held index rather than appended behind u2.
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '1' });
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u1', 'data-payload': '1' });
+
+  assert.equal(h.voice.handQueue().join(','), 'u1,u2',
+    'the reconnect must not push self behind a peer who kept their place');
+  h.leaveClick();
+});
+
 // LC-1232: our own raise-hand toggle broadcasts a voice_hand frame and flips the
 // button's pressed state; toggling again lowers it.
 test('LC-1232: the raise-hand control broadcasts and toggles', () => {

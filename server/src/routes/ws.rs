@@ -1391,9 +1391,16 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                         ClientFrame::VoiceHand { room_id, raised } => {
                             // LC-1232: self raise/lower. Same participant gate as
                             // mute/screen; broadcast only a real state change.
-                            if state.hub.is_in_voice_room(conn_id, room_id)
-                                && state.hub.set_voice_hand(room_id, &user.id, raised)
-                            {
+                            // A raise restores a held queue position from a
+                            // recent reconnect instead of always appending to
+                            // the back.
+                            let changed = state.hub.is_in_voice_room(conn_id, room_id)
+                                && if raised {
+                                    state.hub.restore_or_raise_voice_hand(room_id, &user.id)
+                                } else {
+                                    state.hub.set_voice_hand(room_id, &user.id, raised)
+                                };
+                            if changed {
                                 state.hub.broadcast_to_room(
                                     room_id,
                                     &ChatEvent::VoiceHandChanged {
@@ -3893,15 +3900,41 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
         state.hub.set_voice_screen(room_id, &user_id, false);
         // LC-1232: auto-lower a raised hand when its owner leaves the call
         // (Zoom-like). Only broadcast when it was actually raised.
-        if state.hub.set_voice_hand(room_id, &user_id, false) {
-            state.hub.broadcast_to_room(
-                room_id,
-                &ChatEvent::VoiceHandChanged {
+        // An explicit "left" (voice_leave frame) lowers immediately, same as
+        // before. A "dropped" connection (socket close / disconnect) instead
+        // holds the queue position for VOICE_HAND_HOLD_GRACE, so a reconnect
+        // within the window can restore it in place via
+        // `restore_or_raise_voice_hand` without ever broadcasting a change
+        // the other participants would see as a flicker. If no reconnect
+        // claims the hold before it expires, the spawned task below lowers it
+        // for real.
+        if reason == "left" {
+            if state.hub.set_voice_hand(room_id, &user_id, false) {
+                state.hub.broadcast_to_room(
                     room_id,
-                    user_id: user_id.clone(),
-                    raised: false,
-                },
-            );
+                    &ChatEvent::VoiceHandChanged {
+                        room_id,
+                        user_id: user_id.clone(),
+                        raised: false,
+                    },
+                );
+            }
+        } else if state.hub.hold_voice_hand(room_id, &user_id) {
+            let st = state.clone();
+            let uid = user_id.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(crate::ws::hub::VOICE_HAND_HOLD_GRACE).await;
+                if st.hub.expire_voice_hand_hold(room_id, &uid) {
+                    st.hub.broadcast_to_room(
+                        room_id,
+                        &ChatEvent::VoiceHandChanged {
+                            room_id,
+                            user_id: uid,
+                            raised: false,
+                        },
+                    );
+                }
+            });
         }
         state.hub.clear_control_pending_for(room_id, &user_id);
         let st = state.clone();

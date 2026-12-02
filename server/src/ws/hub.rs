@@ -144,7 +144,22 @@ pub struct Hub {
     /// session instead of once per live caption. Cleared when the session
     /// finalizes (mirrors `transcript_agents`'s lifetime).
     speaker_labels: DashMap<i64, HashMap<String, String>>,
+    /// (room_id, user_id) -> (remembered queue index, hold expiry)
+    /// for a hand that was raised when its owner's last connection dropped.
+    /// `handle_voice_leave` populates this instead of lowering the hand
+    /// outright on a `"dropped"` departure; a reconnect within
+    /// [`VOICE_HAND_HOLD_GRACE`] restores the hand at that index via
+    /// `restore_or_raise_voice_hand` rather than appending to the back of the
+    /// queue. Absent on an explicit `"left"` departure, which lowers the hand
+    /// immediately with no grace window.
+    voice_hand_holds: DashMap<(i64, String), (usize, Instant)>,
 }
+
+/// How long a dropped connection's raised-hand queue position is
+/// held before it is actually lowered, giving a reconnect (mobile network
+/// handoff, Wi-Fi blip, backgrounded tab) time to restore it in place. Matches
+/// the reconnect gap the mic/screen re-assertion on `htmx:wsOpen` already assumes.
+pub const VOICE_HAND_HOLD_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// LC-853: one pending huddle control request (see `Hub::control_pending`).
 struct ControlPending {
@@ -197,6 +212,7 @@ impl Hub {
             transcript_agents: DashMap::new(),
             open_transcripts: DashMap::new(),
             speaker_labels: DashMap::new(),
+            voice_hand_holds: DashMap::new(),
         }
     }
 
@@ -443,6 +459,66 @@ impl Hub {
             .get(&room_id)
             .map(|q| q.clone())
             .unwrap_or_default()
+    }
+
+    /// `user_id`'s last connection in `room_id` just dropped. If
+    /// their hand was raised, remove it from the queue and remember its index
+    /// under a grace-window hold instead of broadcasting a lower - a
+    /// reconnect within the window restores it via
+    /// `restore_or_raise_voice_hand`. Returns `true` when a hold was actually
+    /// recorded (hand was raised); the caller only needs to schedule the
+    /// expiry task in that case.
+    pub fn hold_voice_hand(&self, room_id: i64, user_id: &str) -> bool {
+        let idx = {
+            let Some(mut q) = self.voice_hands.get_mut(&room_id) else {
+                return false;
+            };
+            let Some(idx) = q.iter().position(|u| u == user_id) else {
+                return false;
+            };
+            q.remove(idx);
+            idx
+        };
+        self.voice_hands.retain(|_, q| !q.is_empty());
+        self.voice_hand_holds.insert(
+            (room_id, user_id.to_string()),
+            (idx, Instant::now() + VOICE_HAND_HOLD_GRACE),
+        );
+        true
+    }
+
+    /// Raise `user_id`'s hand in `room_id`, restoring it at its held
+    /// index if a grace-window hold from a recent drop is still live (an
+    /// expired hold is treated the same as no hold). Otherwise behaves like
+    /// `set_voice_hand(room_id, user_id, true)` (appends to the back).
+    /// Returns whether the hand ended up raised when it was not already
+    /// (same "did state change" contract as `set_voice_hand`).
+    pub fn restore_or_raise_voice_hand(&self, room_id: i64, user_id: &str) -> bool {
+        if let Some((_, (idx, expiry))) = self
+            .voice_hand_holds
+            .remove(&(room_id, user_id.to_string()))
+        {
+            if Instant::now() < expiry {
+                let mut q = self.voice_hands.entry(room_id).or_default();
+                if q.iter().any(|u| u == user_id) {
+                    return false;
+                }
+                let idx = idx.min(q.len());
+                q.insert(idx, user_id.to_string());
+                return true;
+            }
+        }
+        self.set_voice_hand(room_id, user_id, true)
+    }
+
+    /// Called after `VOICE_HAND_HOLD_GRACE` elapses on a held hand.
+    /// If the hold is still present (no reconnect restored or otherwise
+    /// cleared it), consumes it and returns `true` so the caller broadcasts
+    /// the hand as lowered; otherwise returns `false` (nothing to do).
+    pub fn expire_voice_hand_hold(&self, room_id: i64, user_id: &str) -> bool {
+        self.voice_hand_holds
+            .remove(&(room_id, user_id.to_string()))
+            .is_some()
     }
 
     // ---- LC-859 transcription-agent presence --------------------------
@@ -1151,6 +1227,63 @@ mod tests {
         hub.set_voice_hand(2, "y", true);
         assert_eq!(hub.voice_hands(1).join(","), "x");
         assert_eq!(hub.voice_hands(2).join(","), "y");
+    }
+
+    // A reconnect within the grace window restores a held hand at its
+    // original index instead of appending it to the back of the queue, so a
+    // dropped connection (mobile network handoff, Wi-Fi blip, backgrounded
+    // tab) does not cost its owner their place in line.
+    #[test]
+    fn restore_or_raise_voice_hand_keeps_queue_position_across_a_held_drop() {
+        let hub = Hub::new();
+        let q = |h: &Hub| h.voice_hands(7).join(",");
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+        assert!(hub.set_voice_hand(7, "carol", true));
+        assert_eq!(q(&hub), "alice,bob,carol");
+
+        // alice's last connection drops: her hand leaves the live queue, but
+        // the hold remembers her index (0) under a grace window rather than
+        // broadcasting a lower.
+        assert!(hub.hold_voice_hand(7, "alice"));
+        assert_eq!(q(&hub), "bob,carol");
+
+        // Reconnecting within the window restores her at index 0, ahead of
+        // bob and carol who kept raising/queueing while she was dropped -
+        // never a bare append to the back.
+        assert!(hub.restore_or_raise_voice_hand(7, "alice"));
+        assert_eq!(q(&hub), "alice,bob,carol");
+
+        // The hold is consumed by the restore, so a later expiry check for
+        // the same user is a no-op (nothing left to lower).
+        assert!(!hub.expire_voice_hand_hold(7, "alice"));
+    }
+
+    // A dropped connection whose hold is never reclaimed by a reconnect
+    // within the grace window still ends up lowered once the window expires
+    // (modeled here by directly calling the expiry check the leave handler's
+    // spawned task uses), so a genuine departure does not leave a
+    // permanently stale raised hand.
+    #[test]
+    fn expired_voice_hand_hold_lowers_for_real() {
+        let hub = Hub::new();
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+
+        assert!(hub.hold_voice_hand(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob");
+
+        // No reconnect arrives before the window elapses: the hold fires
+        // once and reports that the caller should broadcast a lower.
+        assert!(hub.expire_voice_hand_hold(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob");
+        // A second expiry check for the same hold is a no-op.
+        assert!(!hub.expire_voice_hand_hold(7, "alice"));
+
+        // A later raise with no live hold behaves like a fresh raise: append
+        // to the back, not a restore.
+        assert!(hub.restore_or_raise_voice_hand(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob,alice");
     }
 
     // LC-176: a user dropped from a topic stops receiving its events on every
