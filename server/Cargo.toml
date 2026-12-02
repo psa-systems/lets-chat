@@ -68,6 +68,7 @@ thiserror = "1"
 infer = "0.16"
 tokio-util = { version = "0.7", features = ["io"] }
 sha2 = "0.10"
+sha1 = "0.10" # LC-1219: coturn's TURN REST API credential scheme is HMAC-SHA1
 linkify = "0.10"
 # LC-296: Unicode emoji dataset (shortcodes + names) for the composer's
 # :shortcode: autocomplete. Embeds the gemoji set; no runtime fetch.
@@ -144,6 +145,9 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
+# LC-1208: a real WebSocket client for the close-reason log test. Already in the
+# tree through axum's `ws` feature (same version), so this adds no new download.
+tokio-tungstenite = "0.29"
 # LC-629: name async_trait in an integration test to implement a correcting
 # LlmClient double (input-dependent, unlike the crate's fixed MockLlmClient).
 # Already a normal dependency; this only makes it visible to the test crates.

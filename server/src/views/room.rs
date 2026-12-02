@@ -1403,6 +1403,11 @@ pub struct RoomPage<'a> {
     /// LC-84: viewer is allowed to grant/revoke per-room role overrides.
     /// Drives the "Moderators" link in the room header.
     pub can_manage_overrides: bool,
+    /// LC-1233: whether this viewer may lower other participants' raised hands in
+    /// a huddle - exactly `is_room_moderator`, matching the WS lower-hand gate.
+    /// Exposed as `data-lc-can-manage` so the moderator controls show for exactly
+    /// the users the server honors. See [`crate::views::voice::VoicePage`].
+    pub can_moderate_call: bool,
     /// LC-85: viewer is allowed to post in this room given the room's
     /// `posting_allowed_for` policy and their effective role. Drives the
     /// compose-box render: when false the composer is replaced with a

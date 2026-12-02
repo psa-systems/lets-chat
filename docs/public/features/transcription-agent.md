@@ -4,7 +4,7 @@ Server-side call transcription. Off by default. Only call captions and post-call
 
 ## What it does
 
-The transcription agent joins a call as an invisible participant, transcribes the audio stream, and writes the resulting captions to the voice room. Call participants see captions appear in the UI during the call; after the call ends, a transcript message is posted in the voice room with the final text.
+The transcription agent joins a call as an invisible participant, captures the call audio, and posts short audio clips to the app. The app's own server-side speech-to-text (the `LETS_CHAT_STT_URL` endpoint) turns those clips into captions and fans them to the call; the agent itself does no transcription. Call participants see captions appear in the UI during the call; after the call ends, the app posts a short "transcript saved" notice in the voice room that links to the full transcript page.
 
 ## When to enable it
 
@@ -16,9 +16,11 @@ If none of those apply, leave the agent off and let the browser do captions.
 
 ## Requirements
 
+- The Transcription feature flag turned on at `/admin/feature-flags`; it is off by default.
+- A server-side speech-to-text endpoint, `LETS_CHAT_STT_URL`. The agent only captures audio; the app does the transcription, so without this endpoint there are no server-side captions.
 - A configured LiveKit Selective Forwarding Unit (`LETS_CHAT_LIVEKIT_*` variables; see [Configuration](../configuration.md)).
 - A shared token the app and the agent both hold: `LETS_CHAT_TRANSCRIBE_AGENT_TOKEN`.
-- A matching agent identity name: `LETS_CHAT_TRANSCRIBE_AGENT_NAME`, defaulting to `transcriber`.
+- A matching agent identity name: `LETS_CHAT_TRANSCRIBE_AGENT_NAME`, which defaults to `transcriber` if unset.
 
 The agent is its own container. The repo ships a compose overlay at `compose.transcription-agent.yml` that stands it up alongside the app:
 
@@ -26,11 +28,11 @@ The agent is its own container. The repo ships a compose overlay at `compose.tra
 docker compose -f compose.yml -f compose.transcription-agent.yml up
 ```
 
-The overlay reads the four LiveKit variables, the shared token, and the agent name. The guards in the overlay refuse to start if any of them is unset.
+The overlay reads three LiveKit variables (`LETS_CHAT_LIVEKIT_URL`, `LETS_CHAT_LIVEKIT_API_KEY`, `LETS_CHAT_LIVEKIT_API_SECRET`) and the shared token, and refuses to start if any of those four is unset. The agent name is optional: left unset it defaults to `transcriber`.
 
 ## How it joins a call
 
-The app dispatches the agent by name onto the LiveKit room a call creates. The agent authenticates to LiveKit with the API key and secret, authenticates to the app with the shared token, listens to the audio stream, and posts captions back to the room through the app's API.
+The app dispatches the agent by name onto the LiveKit room a call creates. The agent authenticates to LiveKit with the API key and secret, authenticates to the app with the shared token, captures the call audio, and posts clips back to the app's API; the app runs speech-to-text on them and fans the captions to the room.
 
 There is no direct caller-to-agent handshake. If dispatch fails (wrong agent name, wrong token, agent is down), captions do not appear; the call still works.
 
@@ -40,10 +42,10 @@ There is no direct caller-to-agent handshake. If dispatch fails (wrong agent nam
 
 ## Where captions live
 
-During the call: in the caption bar of the call UI. After the call ends: in the voice room as a dedicated transcript message, pinnable like any other message.
+During the call: in the caption bar of the call UI. After the call ends: the voice room gets a short "transcript saved" notice linking to the full transcript page, pinnable like any other message.
 
 ## What the agent does not do
 
-- It does not store audio. The agent transcribes in-stream and discards the audio.
+- It does not store audio. The captured audio is transcribed into captions and then discarded; no recording is kept.
 - It does not translate. Captions come out in the spoken language.
 - It is not a call recorder. Recording calls is a separate feature outside this doc.
