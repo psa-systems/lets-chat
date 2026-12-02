@@ -84,7 +84,7 @@ transcript-page-title = Transcripción de la llamada
 transcript-heading = Transcripción de la llamada
 transcript-in-progress = en curso
 transcript-empty = No se capturó ningún audio.
-transcript-toggle = Transcribir
+transcript-toggle = Iniciar transcripción
 transcript-toggle-on = Detener transcripción
 transcript-banner = Esta llamada se está transcribiendo
 transcript-unsupported = La transcripción en vivo no es compatible con este navegador.
@@ -201,7 +201,9 @@ voice-chat-transcript-note = La transcripción está activa: los mensajes que en
 voice-dock-label = Paneles de llamada
 voice-dock-collapse = Contraer panel
 voice-transcript-empty-title = Aún no hay transcripción
-voice-transcript-empty-sub = El audio hablado aparecerá aquí cuando la transcripción esté activa.
+voice-transcript-empty-sub = Escuchando: el audio hablado aparecerá aquí.
+voice-transcript-empty-off-title = La transcripción está desactivada
+voice-transcript-empty-off-sub = Inicia la transcripción para capturar esta llamada.
 # LC-590: shown in the drawer when a clip fails server-side transcription.
 voice-transcript-clip-failed = No se pudo transcribir parte del audio. Los subtítulos pueden estar incompletos.
 # LC-765: la transcripción es captura local por cliente (cada navegador
