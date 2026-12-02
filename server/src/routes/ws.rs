@@ -1418,6 +1418,10 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             // LC-1232: a moderator lowers one hand. Participant
                             // gate + the room-moderator gate (fail closed on a DB
                             // error). Broadcast only when it was actually raised.
+                            // A target mid-grace-window (dropped but not yet
+                            // expired) is held, not in the live queue, so also
+                            // clear their hold or the lower would silently
+                            // no-op and the hand would reappear on reconnect.
                             if state.hub.is_in_voice_room(conn_id, room_id)
                                 && db::room_rbac::is_room_moderator(
                                     &state.chat,
@@ -1427,7 +1431,13 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 )
                                 .await
                                 .unwrap_or(false)
-                                && state.hub.set_voice_hand(room_id, &target_user_id, false)
+                                && {
+                                    let was_live =
+                                        state.hub.set_voice_hand(room_id, &target_user_id, false);
+                                    let was_held =
+                                        state.hub.clear_voice_hand_hold(room_id, &target_user_id);
+                                    was_live || was_held
+                                }
                             {
                                 state.hub.broadcast_to_room(
                                     room_id,

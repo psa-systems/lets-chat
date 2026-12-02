@@ -442,14 +442,26 @@ impl Hub {
 
     /// LC-1232: lower every raised hand in `room_id` (moderator "lower all").
     /// Returns the user_ids whose hands were lowered, so the caller can announce
-    /// each one.
+    /// each one. Also clears any mid-grace-window holds for the room, so a
+    /// user dropped (but not yet expired) at the moment of a lower-all
+    /// cannot restore their hand on a later reconnect.
     pub fn clear_voice_hands(&self, room_id: i64) -> Vec<String> {
-        let lowered = self
+        let mut lowered = self
             .voice_hands
             .get(&room_id)
             .map(|q| q.clone())
             .unwrap_or_default();
         self.voice_hands.remove(&room_id);
+        let held: Vec<String> = self
+            .voice_hand_holds
+            .iter()
+            .filter(|e| e.key().0 == room_id)
+            .map(|e| e.key().1.clone())
+            .collect();
+        for user_id in &held {
+            self.voice_hand_holds.remove(&(room_id, user_id.clone()));
+        }
+        lowered.extend(held);
         lowered
     }
 
@@ -516,6 +528,17 @@ impl Hub {
     /// cleared it), consumes it and returns `true` so the caller broadcasts
     /// the hand as lowered; otherwise returns `false` (nothing to do).
     pub fn expire_voice_hand_hold(&self, room_id: i64, user_id: &str) -> bool {
+        self.voice_hand_holds
+            .remove(&(room_id, user_id.to_string()))
+            .is_some()
+    }
+
+    /// Removes `user_id`'s mid-grace-window hold in `room_id`, if any,
+    /// without touching the live queue. Used by `VoiceLowerHand` so a
+    /// moderator lowering a hand that dropped moments ago (held, not in the
+    /// live queue) actually lowers it instead of silently no-opping, leaving
+    /// it to reappear if the user reconnects within the window.
+    pub fn clear_voice_hand_hold(&self, room_id: i64, user_id: &str) -> bool {
         self.voice_hand_holds
             .remove(&(room_id, user_id.to_string()))
             .is_some()
@@ -1284,6 +1307,55 @@ mod tests {
         // to the back, not a restore.
         assert!(hub.restore_or_raise_voice_hand(7, "alice"));
         assert_eq!(hub.voice_hands(7).join(","), "bob,alice");
+    }
+
+    // Lowering a single hand must also clear a mid-grace-window hold
+    // for that user, or the moderator's lower is a silent no-op (the user is
+    // already out of the live queue while held) and the hand reappears if
+    // they reconnect within the window.
+    #[test]
+    fn clear_voice_hand_hold_lets_a_moderator_lower_a_held_hand() {
+        let hub = Hub::new();
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+
+        // alice drops and is held, not in the live queue.
+        assert!(hub.hold_voice_hand(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob");
+        // A moderator lowering her hand while she's held must actually clear
+        // the hold, not silently no-op on the empty live-queue check.
+        assert!(hub.clear_voice_hand_hold(7, "alice"));
+        // A later reconnect-triggered raise no longer finds a hold to
+        // restore from, so it behaves like a fresh raise (back of the queue).
+        assert!(!hub.expire_voice_hand_hold(7, "alice"));
+        assert!(hub.restore_or_raise_voice_hand(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob,alice");
+    }
+
+    // A moderator "lower all" must also clear any mid-grace-window
+    // holds for the room, or a user dropped moments before the lower-all can
+    // still restore their hand on a later reconnect, defeating the lower-all.
+    #[test]
+    fn clear_voice_hands_also_clears_held_hands_in_the_room() {
+        let hub = Hub::new();
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+        assert!(hub.set_voice_hand(7, "carol", true));
+
+        // bob drops and is held just before the moderator lowers all hands.
+        assert!(hub.hold_voice_hand(7, "bob"));
+        assert_eq!(hub.voice_hands(7).join(","), "alice,carol");
+
+        let mut lowered = hub.clear_voice_hands(7);
+        lowered.sort();
+        assert_eq!(lowered, vec!["alice", "bob", "carol"]);
+        assert!(hub.voice_hands(7).is_empty());
+
+        // bob's hold is gone too: reconnecting now behaves like a fresh
+        // raise, not a restore into a position that was supposedly cleared.
+        assert!(!hub.expire_voice_hand_hold(7, "bob"));
+        assert!(hub.restore_or_raise_voice_hand(7, "bob"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob");
     }
 
     // LC-176: a user dropped from a topic stops receiving its events on every
