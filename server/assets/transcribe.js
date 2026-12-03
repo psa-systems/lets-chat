@@ -279,8 +279,14 @@
     if (on) scrollToLive();
   }
   function setToggle(on) {
-    var t = q('[data-lc-transcribe-toggle]');
-    if (t) t.setAttribute('aria-pressed', on ? 'true' : 'false');
+    // LC-1240: there are now several transcribe toggles that must stay in sync -
+    // the transcript panel's start/stop control, the panel empty-state start
+    // button, and the stage-mode control - so set aria-pressed on all of them,
+    // not just the first match. CSS keys the recording state off aria-pressed.
+    var toggles = document.querySelectorAll('[data-lc-transcribe-toggle]');
+    for (var i = 0; i < toggles.length; i++) {
+      toggles[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
     // LC-1209: a body-level flag for "transcription is recording for this call"
     // (set on local start AND on the auto-activation when another participant
     // turns it on, since both go through setToggle). CSS reveals the in-call chat

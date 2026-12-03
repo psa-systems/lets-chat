@@ -4275,26 +4275,10 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     color: var(--danger-content);
 }
 .lc-cbtn--leave:hover { background: var(--danger); filter: brightness(0.94); }
-/* Transcribe: idle is the quiet neutral .lc-cbtn; when recording it is an
-   affirmative, saturated "on" - a solid red fill (the same solid --danger /
-   --danger-content pairing as Leave, so it reads as live, not disabled, in
-   every theme) with the record glyph's core pulsing. LC-416 follow-up: the old
-   pale --danger-surface fill read as a hover-ghost / disabled control, putting
-   the strongest emphasis on the inactive buttons instead of the live one. */
-.lc-cbtn--rec[aria-pressed="true"] {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: var(--danger-content);
-}
-.lc-cbtn--rec[aria-pressed="true"]:hover { background: var(--danger); filter: brightness(0.94); }
-/* LC-416: Transcribe uses a record glyph (ring + core). Off-state inherits the
-   button text colour; the active (recording) state recolours via lc-cbtn--rec
-   above and the inner core pulses, so the toggle reads as a live record button
-   and pairs with the drawer header dot. */
-.lc-rec-glyph svg { height: 1.05rem; width: 1.05rem; }
-.lc-cbtn--rec[aria-pressed="true"] .lc-rec-core {
-    animation: lc-rec-pulse 1.6s ease-in-out infinite;
-}
+/* LC-1240: the record-button styles (.lc-cbtn--rec / .lc-rec-glyph) are gone
+   with the standalone call-bar Transcribe button they dressed; the start/stop
+   control now lives in the transcript drawer (.lc-transcript-start, below). The
+   record glyph's core (.lc-rec-core) is reused there. */
 
 /* LC-1196: muted-speech nudge. voice.js adds .lc-cbtn--nudge to the Mute button
    when it detects we are talking while muted: the button pulses amber and the
@@ -5635,6 +5619,77 @@ body.lc-transcript-open .lc-support-root { right: calc(1.25rem + 20rem); }
 .lc-transcript-empty-ico { height: 2rem; width: 2rem; color: var(--content-subtle); margin-bottom: 0.25rem; }
 .lc-transcript-empty-title { font-size: 0.875rem; font-weight: 600; color: var(--content); }
 .lc-transcript-empty-sub { font-size: 0.8125rem; color: var(--content-muted); max-width: 16rem; }
+/* LC-1240: the start/stop transcription control, now inside the drawer body so
+   it shows on every surface (the head is hidden under the call dock). The off/on
+   label swaps on aria-pressed; the record glyph fills danger and pulses while on. */
+.lc-transcript-controls {
+    flex: none;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+.lc-transcript-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.lc-transcript-start:hover { background: var(--surface-sunken); }
+.lc-transcript-start:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.lc-transcript-start-ico { display: inline-flex; line-height: 0; color: var(--danger); }
+.lc-transcript-start-ico svg { height: 1rem; width: 1rem; }
+.lc-transcript-start-on { display: none; }
+.lc-transcript-start[aria-pressed="true"] {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--danger-content);
+}
+.lc-transcript-start[aria-pressed="true"] .lc-transcript-start-ico { color: var(--danger-content); }
+.lc-transcript-start[aria-pressed="true"] .lc-rec-core { animation: lc-rec-pulse 1.6s ease-in-out infinite; }
+.lc-transcript-start[aria-pressed="true"] .lc-transcript-start-off { display: none; }
+.lc-transcript-start[aria-pressed="true"] .lc-transcript-start-on { display: inline; }
+/* LC-1240: the empty state is state-aware - "off, start here" vs "recording,
+   listening" - swapped by the body.lc-transcribing flag transcribe.js sets. */
+.lc-transcript-empty-on { display: none; }
+body.lc-transcribing .lc-transcript-empty-off { display: none; }
+body.lc-transcribing .lc-transcript-empty-on { display: block; }
+.lc-transcript-empty-start {
+    margin-top: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.875rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--accent);
+    background: var(--accent-surface);
+    color: var(--accent-surface-content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.lc-transcript-empty-start:hover { filter: brightness(0.97); }
+.lc-transcript-empty-start:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+/* LC-1240: a subtle recording dot on the call-bar Transcript opener while a
+   session is live, so transcription-on is visible without the old Transcribe
+   button. CSS-only, keyed off the same body.lc-transcribing flag. */
+.lc-transcript-opener { position: relative; }
+body.lc-transcribing .lc-transcript-opener::after {
+    content: "";
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    height: 0.4rem;
+    width: 0.4rem;
+    border-radius: 9999px;
+    background: var(--danger);
+    animation: lc-rec-pulse 1.6s ease-in-out infinite;
+}
 .lc-transcript-head {
     display: flex;
     align-items: center;
@@ -5651,12 +5706,16 @@ body.lc-transcript-open .lc-support-root { right: calc(1.25rem + 20rem); }
     font-size: 0.875rem;
 }
 .lc-transcript-rec {
+    display: none;
     height: 0.5rem;
     width: 0.5rem;
     border-radius: 9999px;
     background: var(--danger);
     animation: lc-rec-pulse 1.6s ease-in-out infinite;
 }
+/* LC-1240: show the head's recording dot only while actually recording, so
+   opening the panel without a session never implies transcription is on. */
+body.lc-transcribing .lc-transcript-rec { display: inline-block; }
 .lc-transcript-close {
     margin-left: auto;
     display: inline-flex;
@@ -5817,6 +5876,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
 }
 @media (prefers-reduced-motion: reduce) {
     .lc-rec-core, .lc-transcript-rec,
+    .lc-transcript-opener::after,
     .lc-voice-tile[data-quality="reconnecting"] .lc-voice-quality { animation: none; }
     .lc-transcript, #main { transition: none; }
     /* LC-1134: no live pulsing for reduced-motion; a speaking tile shows a plain
@@ -5858,6 +5918,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     /* Keep each button at full label width and scroll the row, don't squash. */
     .lc-callbar-controls .lc-cbtn,
     .lc-callbar-controls .lc-callbar-group,
+    .lc-callbar-controls .lc-hand-group,
     .lc-callbar-controls .lc-callbar-sep { flex: none; }
     /* Comfortable touch target. */
     .lc-cbtn { min-height: 2.5rem; }

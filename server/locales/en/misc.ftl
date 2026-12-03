@@ -86,7 +86,7 @@ transcript-page-title = Call transcript
 transcript-heading = Call transcript
 transcript-in-progress = in progress
 transcript-empty = No speech was captured.
-transcript-toggle = Transcribe
+transcript-toggle = Start transcribing
 transcript-toggle-on = Stop transcription
 transcript-banner = This call is being transcribed
 transcript-unsupported = Live transcription is not supported in this browser.
@@ -203,7 +203,9 @@ voice-chat-transcript-note = Transcription is on - messages you send are saved t
 voice-dock-label = Call panels
 voice-dock-collapse = Collapse panel
 voice-transcript-empty-title = No transcript yet
-voice-transcript-empty-sub = Spoken audio will appear here once transcription is on.
+voice-transcript-empty-sub = Listening - spoken audio will appear here.
+voice-transcript-empty-off-title = Transcription is off
+voice-transcript-empty-off-sub = Start transcribing to capture this call.
 # LC-590: shown in the drawer when a clip fails server-side transcription.
 voice-transcript-clip-failed = Some audio could not be transcribed. Captions may be incomplete.
 # LC-765: transcription is per-client local capture (each browser transcribes
