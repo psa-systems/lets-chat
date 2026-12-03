@@ -8,6 +8,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+## [v0.19.0] - 2026-12-02
+
+### Changed
+
+- **Start and stop call transcription from the transcript panel (LC-1240).** The call bar used to carry two similarly named buttons - Transcribe (start/stop) and Transcript (open the panel) - and people clicked Transcript expecting transcription to begin, then had to find Transcribe separately. The standalone Transcribe button is gone; the start/stop control now lives inside the transcript panel with a clear "Start transcribing" / "Stop transcription" state, so opening the transcript and starting it are one path. A recording dot on the call bar's Transcript button shows when transcription is on, and an opened-but-not-started panel explains how to begin instead of looking blank. How transcription works is unchanged - only where you start it.
+
+### Fixed
+
+- **Raise-hand refinements (LC-1237, LC-1239).** The raised-hands queue popover now closes on Escape or a click outside it, and a raised hand keeps its place in the queue if your connection briefly drops and reconnects, instead of going to the back.
+
 ## [v0.18.0] - 2026-11-29
 
 ### Added
