@@ -28,7 +28,7 @@ On Linux screen share requires PipeWire and `xdg-desktop-portal` with a matching
 
 On first run the desktop app asks which server to point at. The operator distributes the server URL alongside the installer. Once set the choice sticks; it can be changed from the desktop app's About screen.
 
-The URL must be the public base URL of the server, matching `LETS_CHAT_PUBLIC_URL`. A mismatched URL leads to the sign-in loop described in [Troubleshooting](troubleshooting.md).
+The URL must be the public base URL of the server, matching `LETS_CHAT_BASE_URL`. A mismatched URL leads to the sign-in loop described in [Troubleshooting](troubleshooting.md).
 
 ## Sign-in
 

@@ -45,7 +45,7 @@ Boot requires that the data directory already exists and is writable. The server
 
 The desktop app is a thin shell around the same web UI. Each platform has an installer:
 
-- Windows: `.msi`
+- Windows: `.exe` (NSIS installer)
 - macOS: `.dmg`
 - Linux: `.deb`, raw binary, or `.AppImage`
 

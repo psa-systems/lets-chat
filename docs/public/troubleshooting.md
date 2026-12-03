@@ -8,7 +8,7 @@ Symptom: a user clicks sign in, lands on Bunyip, approves, returns to lets chat,
 
 Likely causes:
 - The configured `LETS_CHAT_BUNYIP_SSO_REDIRECT_URI` does not match the URI registered on the Bunyip client, character for character (trailing slash, http vs https, port).
-- The `LETS_CHAT_PUBLIC_URL` differs from the hostname the browser used, so the session cookie is set on a different host than the one the user is on.
+- The `LETS_CHAT_BASE_URL` differs from the hostname the browser used, so the session cookie is set on a different host than the one the user is on.
 - A reverse proxy strips or rewrites the session cookie.
 
 Fix: verify the four SSO variables exactly match the Bunyip client registration. Verify the cookie lands on the right host (browser dev tools, Application tab). If a reverse proxy is in the path, verify it forwards `Set-Cookie` headers from the server unmodified.
