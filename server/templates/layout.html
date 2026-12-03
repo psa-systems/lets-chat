@@ -267,6 +267,24 @@
         <span class="lc-transcript-start-on">{{ "transcript-toggle-on"|t }}</span>
       </button>
     </div>
+    {# LC-1243: turning transcription on starts it for EVERYONE in the call,
+       including later joiners - a real consent moment, so it reads as a weighted
+       callout rather than muted body text. Shown only while off (moot once it is
+       recording). #}
+    <div class="lc-transcript-consent">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="lc-transcript-consent-ico"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clip-rule="evenodd"/></svg>
+      <span>{{ "voice-transcript-consent"|t }}</span>
+    </div>
+    {# LC-1243: first-start consent confirm, once per browser (transcribe.js gates
+       it on a localStorage flag and reuses the normal start path). Hidden until
+       the first start click; a later start never shows it again. #}
+    <div data-lc-transcribe-confirm hidden class="lc-transcript-confirm" role="group" aria-label="{{ "voice-transcribe-confirm-label"|t }}">
+      <p class="lc-transcript-confirm-body">{{ "voice-transcribe-confirm-body"|t }}</p>
+      <div class="lc-transcript-confirm-actions">
+        <button type="button" data-lc-transcribe-confirm-start class="lc-transcript-confirm-go">{{ "transcript-toggle"|t }}</button>
+        <button type="button" data-lc-transcribe-confirm-cancel class="lc-transcript-confirm-cancel">{{ "action-cancel"|t }}</button>
+      </div>
+    </div>
     {# LC-765: transcription is per-client local capture - each browser only
        transcribes its own microphone, and the server has no tap on remote
        tracks. Shown while a session is active (the drawer is only revealed
@@ -284,13 +302,17 @@
        operator STT). Fast = in-browser Web Speech (instant, audio goes to the
        browser vendor's cloud); Accurate = server STT clips (~5s delay, audio
        stays on this server). Persisted per browser in localStorage. #}
-    <label data-lc-engine-wrap hidden class="px-3 pb-1 text-xs text-content-muted flex items-center gap-2">
-      <span>{{ "voice-engine-label"|t }}</span>
-      <select data-lc-engine-pref class="input">
-        <option value="fast">{{ "voice-engine-fast"|t }}</option>
-        <option value="accurate">{{ "voice-engine-accurate"|t }}</option>
-      </select>
-    </label>
+    <div data-lc-engine-wrap hidden class="lc-transcript-engine">
+      <label class="lc-transcript-engine-row">
+        <span>{{ "voice-engine-label"|t }}</span>
+        <select data-lc-engine-pref class="input">
+          <option value="fast">{{ "voice-engine-fast"|t }}</option>
+          <option value="accurate">{{ "voice-engine-accurate"|t }}</option>
+        </select>
+      </label>
+      {# LC-1243: the privacy trade-off at a glance - where your audio goes. #}
+      <p class="lc-transcript-engine-hint">{{ "voice-engine-hint"|t }}</p>
+    </div>
     {# LC-590: server-STT failure indicator. The /audio route now answers non-2xx
        once its retries are exhausted (it used to answer 200 with an empty body,
        which read as "you were silent"), and transcribe.js reveals this line.

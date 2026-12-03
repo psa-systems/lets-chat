@@ -165,6 +165,28 @@
   }
   var enginePref = readPref();
 
+  // LC-1243: a once-per-browser consent confirm before the FIRST start. Turning
+  // transcription on starts it for everyone in the call (and later joiners), so
+  // the first start swaps in an inline confirm instead of starting straight
+  // away; a stored flag means it never nags again. Per-browser (localStorage),
+  // like the engine preference, since there is no per-call server state for it.
+  var CONSENT_KEY = 'lc-transcribe-consent';
+  function consentGiven() {
+    try { return localStorage.getItem(CONSENT_KEY) === '1'; } catch (e) { return false; }
+  }
+  function rememberConsent() {
+    try { localStorage.setItem(CONSENT_KEY, '1'); } catch (e) {}
+  }
+  // The toggle whose start we are holding while the confirm is up, so the start
+  // keeps that toggle's room / stage scope (data-lc-room, data-lc-stage-transcribe).
+  var pendingStartToggle = null;
+  function showConfirm(on) {
+    var box = q('[data-lc-transcribe-confirm]');
+    if (box) box.hidden = !on;
+    document.body.classList.toggle('lc-transcribe-confirming', !!on);
+    if (on) { var b = q('[data-lc-transcribe-confirm-start]'); if (b) { try { b.focus(); } catch (e) {} } }
+  }
+
   // LC-843: the one engine decision, pure so the matrix is unit-testable.
   // Priority: a dead browser engine always yields to the server fallback (a
   // 'fast' preference cannot resurrect a recognizer whose cloud is
@@ -730,9 +752,20 @@
     ? window.LetsChatDelegate.onClick
     : function (fn) { document.addEventListener('click', fn); };
   regClick(function (e) {
+    // LC-1243: the inline first-time consent confirm.
+    if (e.target.closest && e.target.closest('[data-lc-transcribe-confirm-cancel]')) {
+      pendingStartToggle = null; showConfirm(false); return;
+    }
+    if (e.target.closest && e.target.closest('[data-lc-transcribe-confirm-start]')) {
+      rememberConsent(); showConfirm(false);
+      var held = pendingStartToggle; pendingStartToggle = null; startSession(held); return;
+    }
     var t = e.target.closest && e.target.closest('[data-lc-transcribe-toggle]');
     if (!t) return;
-    if (transcriptId == null) startSession(t); else endSession();
+    if (transcriptId != null) { endSession(); return; }
+    // Starting: gate the first start per browser on the consent confirm.
+    if (!consentGiven()) { pendingStartToggle = t; showConfirm(true); return; }
+    startSession(t);
   });
 
   // ---- transcript control bus (started / ended) -------------------------

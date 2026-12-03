@@ -208,15 +208,16 @@ voice-transcript-empty-off-title = Transcription is off
 voice-transcript-empty-off-sub = Start transcribing to capture this call.
 # LC-590: shown in the drawer when a clip fails server-side transcription.
 voice-transcript-clip-failed = Some audio could not be transcribed. Captions may be incomplete.
-# LC-765: transcription is per-client local capture (each browser transcribes
-# only its own mic). Turning it on now auto-activates it for everyone in the
-# call, including late joiners (each client starts its own capture), so one
-# person's Transcribe covers the whole call.
-# LC-962: the Fast engine transcribes on-device, but the Accurate engine
-# (see voice-engine-accurate) sends the mic clips to this server, so this
-# string can no longer claim universal on-device-only transcription. State
-# the per-engine boundary instead, matching the engine picker's own copy.
-voice-transcript-local-only = Only your own microphone is transcribed: on your device with the Fast engine, or sent to this server with Accurate. Turning on Transcribe activates it for everyone in the call automatically, including people who join later.
+# LC-765 / LC-1243: the mic-capture mechanism, kept as a muted line. The
+# "activates for everyone" consent moved to the weighted voice-transcript-consent
+# callout, and the per-engine "where your audio goes" to voice-engine-hint.
+voice-transcript-local-only = Only your own microphone is transcribed, never anyone else's directly.
+# LC-1243: the consent moment, emphasized (not muted body text): starting it
+# turns transcription on for the whole call, including late joiners.
+voice-transcript-consent = Starting transcription turns it on for everyone in the call, including people who join later.
+# LC-1243: the inline first-start confirm (shown once per browser).
+voice-transcribe-confirm-label = Confirm starting transcription
+voice-transcribe-confirm-body = This transcribes the call for everyone, including people who join later. Start?
 # LC-860: live captions are a distinct presentation with no accuracy guarantee;
 # the saved transcript of record is assembled separately (server-side, on a
 # delay) and never contains this live text. State the boundary in the drawer so
@@ -227,6 +228,8 @@ voice-caption-live-note = Live captions are approximate. The saved transcript is
 voice-engine-label = Engine
 voice-engine-fast = Fast (instant, in-browser)
 voice-engine-accurate = Accurate (~5s delay, on this server)
+# LC-1243: the privacy trade-off at a glance, by the engine dropdown.
+voice-engine-hint = Fast transcribes in your browser; Accurate sends your audio to this server.
 voice-in-call = In call
 # LC-493: ad-hoc huddles (group text rooms).
 huddle-label = Huddle
