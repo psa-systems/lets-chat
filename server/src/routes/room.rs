@@ -237,6 +237,12 @@ async fn get_voice_room(
             .map(|m| m.role);
         crate::perms::room_can_manage_overrides(enclave_role, &user.role)
     };
+    // LC-1233: the raise-hand lower controls gate on room moderation, the same
+    // check the WS lower-hand handlers enforce (fail closed on a DB error).
+    let can_moderate_call =
+        db::room_rbac::is_room_moderator(&state.chat, room.id, &user.id, &user.role)
+            .await
+            .unwrap_or(false);
     // LC-1118: the in-call live diagnostics drawer - site admin only, and only
     // while the CALL_DIAGNOSTICS flag is on. Seed it with the current open
     // call's events; live rows append from the `call_diag:{room}` WS feed,
@@ -253,6 +259,9 @@ async fn get_voice_room(
     } else {
         Vec::new()
     };
+    // LC-1219: STUN list + an ephemeral TURN credential for this user, if TURN
+    // is configured. Bound here so the &str field can borrow it.
+    let ice_servers = state.ice_servers_for(&user.id);
     let page = crate::views::voice::VoicePage {
         user,
         room,
@@ -262,12 +271,13 @@ async fn get_voice_room(
         sidebar_starred_peers: &sidebar_starred_peers,
         can_manage_sidebar_categories,
         can_manage_overrides,
+        can_moderate_call,
         sidebar_current_enclave,
         sidebar_rooms: &sidebar_rooms,
         sidebar_peers: &sidebar_peers,
         switcher: &switcher,
         asset_version: &state.asset_version,
-        ice_servers: &state.ice_servers,
+        ice_servers: &ice_servers,
         participants: &participants,
         remote_control_enabled,
         show_call_diag,
@@ -601,6 +611,12 @@ pub async fn get_room(
         };
         crate::perms::room_can_manage_overrides(enclave_role, &user.role)
     };
+    // LC-1233: the huddle raise-hand lower controls gate on room moderation, the
+    // same check the WS lower-hand handlers enforce (fail closed on a DB error).
+    let can_moderate_call =
+        db::room_rbac::is_room_moderator(&state.chat, room_id, &user.id, &user.role)
+            .await
+            .unwrap_or(false);
 
     // LC-85: whether to render the composer vs a read-only notice. LC-480: the
     // raw policy is handed to the template, which picks the localized banner +
@@ -723,6 +739,9 @@ pub async fn get_room(
     // LC-1065: one GIF-availability read feeds both the picker gate and the
     // admin-only "not configured" teaser.
     let gif_available = crate::gif::available(&state).await;
+    // LC-1219: STUN list + an ephemeral TURN credential for this user, if TURN
+    // is configured. Bound here so the &str field can borrow it.
+    let ice_servers = state.ice_servers_for(&user.id);
     let page = RoomPage {
         user: &user,
         room: &room,
@@ -740,6 +759,7 @@ pub async fn get_room(
         mute_mode,
         pinned_strip_html,
         can_manage_overrides,
+        can_moderate_call,
         can_post,
         posting_policy: &room.posting_allowed_for,
         initial_draft: &initial_draft,
@@ -755,7 +775,7 @@ pub async fn get_room(
         room_seen_bar_html,
         huddle_enabled,
         remote_control_enabled,
-        ice_servers: &state.ice_servers,
+        ice_servers: &ice_servers,
         huddle_sfu: crate::livekit::available(),
         huddle_participants,
         stage_enabled,

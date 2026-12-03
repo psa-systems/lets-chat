@@ -33,9 +33,9 @@ jobs:
       && startsWith(github.event.pull_request.head.ref, 'release/v')
     # Pinned to the SHA the `common` submodule points at (`git ls-tree HEAD
     # common`); bump both together.
-    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/create-release.yml@3112139d5fa154e2c1c9c7e63d1c355cc85b3613  # main
+    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/create-release.yml@f6faba529a74bac9d68f0aa022cae2d874d1d970  # main
     # MEDIUM: tags and publishes a release through the API; compiles nothing.
-    runs-on: ${{ vars.RUNS_ON_OPENSUSE_BASE_MEDIUM }}
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     # The called workflow reads only FORGEJO_PAT, so pass nothing else.
     secrets:
       FORGEJO_PAT: ${{ secrets.FORGEJO_PAT }}

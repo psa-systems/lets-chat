@@ -74,6 +74,8 @@
   var avatarVersions = {};
   var selfMuted = false;  // LC-402: our own mic state, broadcast to the channel
   var selfSharing = false; // LC-408: our own screen-share state, broadcast too
+  var selfHandRaised = false; // LC-1232: our own raise-hand state, broadcast too
+  var handQueue = [];     // LC-1232: user_ids with a raised hand, in raise order
   var sfuCamOn = false;   // LC-610: our SFU camera state (localStream is null there)
   // LC-1129: per-REMOTE-peer screen-receive diagnostics. Keyed by user id, with
   // { recv, blackoutTimer, blackoutFired } per active share. The SFU path has no
@@ -106,6 +108,7 @@
     wsSend({ type: 'voice_join', room_id: cfg.roomId });
     if (selfMuted) wsSend({ type: 'voice_mute', room_id: cfg.roomId, muted: true });
     if (selfSharing) wsSend({ type: 'voice_screen', room_id: cfg.roomId, sharing: true });
+    if (selfHandRaised) wsSend({ type: 'voice_hand', room_id: cfg.roomId, raised: true }); // LC-1232
   });
 
   function wsSend(obj) {
@@ -292,11 +295,18 @@
     var screenLabel = document.createElement('span');
     screenLabel.textContent = window.__lcS('voicePresenting', 'Presenting');
     screen.appendChild(screenLabel);
+    // LC-1232: raised-hand badge, revealed via [data-hand] on the tile.
+    var hand = document.createElement('span');
+    hand.className = 'lc-voice-hand-badge';
+    hand.setAttribute('aria-hidden', 'true');
+    hand.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 112 0v5a.5.5 0 001 0V2a1 1 0 112 0v6a.5.5 0 001 0V4a1 1 0 112 0v7a6 6 0 01-6 6 6 6 0 01-4.243-1.757l-2.83-2.83a1 1 0 011.415-1.414L7 10.586V3z"/></svg>';
     var name = document.createElement('span');
     name.className = 'lc-voice-name';
     // LC-410: per-peer connection-quality glyph. Hidden until the tile gets a
-    // data-quality (set by the quality monitor); never set on the self tile,
-    // which has no peer connection. Signal bars, recoloured by CSS per state.
+    // data-quality (set by the quality monitor). Signal bars, recoloured by CSS
+    // per state. LC-1218: the self tile gets one too, driven by an aggregate of
+    // the peer connections (your own link has no single pc to measure, but a bad
+    // local uplink/downlink shows up across every peer - see updateSelfQuality).
     var quality = document.createElement('span');
     quality.className = 'lc-voice-quality';
     quality.setAttribute('data-lc-voice-quality', '');
@@ -358,6 +368,7 @@
     tile.appendChild(avatar);
     tile.appendChild(mute);
     tile.appendChild(screen);
+    tile.appendChild(hand);
     tile.appendChild(name);
     tile.appendChild(focusBtn);
     tile.appendChild(dragHandle);
@@ -567,8 +578,178 @@
       if (t.getAttribute('data-lc-voice-tile') === cfg.selfId) return;
       t.removeAttribute('data-screen');
       t.removeAttribute('data-muted');
+      t.removeAttribute('data-hand'); // LC-1232
     });
+    // LC-1232: drop other peers' raised hands; the server re-seeds the current
+    // queue on the voice_join we send right after, and we re-announce our own.
+    handQueue = handQueue.filter(function (uid) { return uid === cfg.selfId; });
+    renderHandIndicator();
     syncStage();
+  }
+
+  // ---- LC-1232: raise hand -------------------------------------------------
+  // A persistent raised-hand badge on a participant's tile + an ordered host
+  // queue (who raised first). `handQueue` holds user_ids in raise order.
+  // Signalled over the chat WS (voice_hand), so it is engine-agnostic (mesh +
+  // SFU) and the server seeds the current queue on join. Reactions (the smiley
+  // tray, LC-825) stay separate and transient; this is the persistent flag.
+  function canModerateHands() { return !!(cfg && cfg.canModerate); }
+  function setTileHand(userId, raised) {
+    var g = grid();
+    var t = g && g.querySelector('[data-lc-voice-tile="' + cssEscape(userId) + '"]');
+    if (!t) return;
+    if (raised) t.setAttribute('data-hand', '');
+    else t.removeAttribute('data-hand');
+  }
+  function handName(userId) {
+    if (cfg && userId === cfg.selfId) return cfg.selfName || window.__lcS('voiceYou', 'You');
+    return (participants && participants[userId]) || window.__lcS('voiceSomeone', 'Someone');
+  }
+  var lastHandAnnounce = 0;
+  function announceHand(userId) {
+    var live = document.querySelector('[data-lc-hands-live]');
+    if (!live) return;
+    var now = Date.now();
+    if (now - lastHandAnnounce < 1500) return; // coalesce a burst, don't spam
+    lastHandAnnounce = now;
+    live.textContent = window.__lcS('callHandRaisedBy', '%name% raised their hand')
+      .replace('%name%', handName(userId));
+  }
+  function renderHandList() {
+    var list = document.querySelector('[data-lc-hands-list]');
+    if (!list) return;
+    var canMod = canModerateHands();
+    list.replaceChildren();
+    for (var i = 0; i < handQueue.length; i++) {
+      var uid = handQueue[i];
+      var li = document.createElement('li');
+      li.className = 'lc-hands-row';
+      var pos = document.createElement('span');
+      pos.className = 'lc-hands-pos'; pos.setAttribute('aria-hidden', 'true');
+      pos.textContent = (i + 1) + '.';
+      var nm = document.createElement('span');
+      nm.className = 'lc-hands-name'; nm.textContent = handName(uid);
+      li.appendChild(pos); li.appendChild(nm);
+      if (canMod) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'lc-hands-lower';
+        b.setAttribute('data-lc-hand-lower', ''); b.setAttribute('data-uid', uid);
+        b.setAttribute('aria-label', window.__lcS('callLowerHand', 'Lower hand'));
+        b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>';
+        li.appendChild(b);
+      }
+      list.appendChild(li);
+    }
+    var all = document.querySelector('[data-lc-hands-lower-all]');
+    if (all) toggle(all, canMod && handQueue.length > 0);
+  }
+  function renderHandIndicator() {
+    var ind = document.querySelector('[data-lc-hands-indicator]');
+    var n = handQueue.length;
+    if (ind) {
+      toggle(ind, n > 0);
+      var c = ind.querySelector('[data-lc-hands-count]');
+      if (c) c.textContent = String(n);
+      ind.setAttribute('aria-label',
+        window.__lcS('callHandsRaisedN', '%n% hands raised').replace('%n%', n));
+    }
+    if (n === 0) {
+      var pop = document.querySelector('[data-lc-hands-popover]');
+      if (pop) pop.hidden = true;
+    }
+    renderHandList();
+  }
+  function handRaise(userId) {
+    if (handQueue.indexOf(userId) === -1) handQueue.push(userId);
+    setTileHand(userId, true);
+    renderHandIndicator();
+  }
+  function handLower(userId) {
+    var i = handQueue.indexOf(userId);
+    if (i !== -1) handQueue.splice(i, 1);
+    setTileHand(userId, false);
+    renderHandIndicator();
+  }
+  function clearHandQueue() {
+    handQueue = [];
+    var g = grid();
+    if (g) {
+      Array.prototype.forEach.call(g.querySelectorAll('[data-hand]'), function (t) {
+        t.removeAttribute('data-hand');
+      });
+    }
+    renderHandIndicator();
+  }
+  // Receiver: a peer (or our own echo, or a moderator lowering someone) changed
+  // hand state. Keeps our own button + flag in sync when the change is ours.
+  function applyHand(userId, raised) {
+    var was = handQueue.indexOf(userId) !== -1;
+    if (raised) handRaise(userId); else handLower(userId);
+    if (cfg && userId === cfg.selfId) { selfHandRaised = raised; setHandBtn(); }
+    if (raised && !was && !(cfg && userId === cfg.selfId)) { announceHand(userId); handSound(); }
+  }
+  // LC-1232: the audible counterpart to announceHand - a soft chime when
+  // SOMEONE ELSE raises a hand (never your own; applyHand already excludes
+  // self). Suppressed while you are the active speaker so it never clips your
+  // own sentence, and debounced on the same 1500ms window as the live region so
+  // a burst of hands does not machine-gun. LetsChatSfx.playHandRaise self-gates
+  // on the notify-sound preference (the same DND/mute gate as every call cue).
+  var lastHandSound = 0;
+  function handSound() {
+    var sfx = window.LetsChatSfx;
+    if (!sfx || !sfx.playHandRaise) return;
+    var now = Date.now();
+    if (now - lastHandSound < 1500) return;
+    if (window.__lcLastLocalSpeechAt && now - window.__lcLastLocalSpeechAt < 1200) return;
+    lastHandSound = now;
+    sfx.playHandRaise();
+  }
+  // Our toggle: optimistic local update + broadcast; the server echoes it back.
+  function toggleHand() {
+    if (!joined || !cfg) return;
+    selfHandRaised = !selfHandRaised;
+    applyHand(cfg.selfId, selfHandRaised);
+    wsSend({ type: 'voice_hand', room_id: cfg.roomId, raised: selfHandRaised });
+    setHandBtn();
+    voiceDiag(selfHandRaised ? 'hand: raised' : 'hand: lowered', 'diag');
+  }
+  function setHandBtn() {
+    var btn = q('[data-lc-voice-hand]');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', selfHandRaised ? 'true' : 'false');
+    setLabel(btn, selfHandRaised
+      ? window.__lcS('callLowerHand', 'Lower hand')
+      : window.__lcS('callRaiseHand', 'Raise hand'));
+  }
+  function toggleHandsPopover() {
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (!pop) return;
+    pop.hidden = !pop.hidden;
+    var btn = q('[data-lc-hands-indicator]');
+    if (btn) btn.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+    if (!pop.hidden) placeHandsPopover(pop);
+  }
+  // LC-1232: anchor the queue popover to its chip and keep it on-screen. The
+  // popover is CSS-anchored above the chip by default (bottom-docked bars:
+  // huddle, pop-out). On a top-docked bar (the voice page) there is no headroom,
+  // so flip it below; then clamp horizontally if it would spill past either
+  // window edge. Mirrors call_reactions.js placeTray so both call popovers
+  // behave the same.
+  function placeHandsPopover(pop) {
+    var wrap = pop.closest('.lc-hands-wrap');
+    if (!wrap) return;
+    var r = wrap.getBoundingClientRect();
+    pop.classList.toggle('lc-hands-popover--below', r.top < 300);
+    // Default anchors to the chip's right edge; if that pushes it off the left
+    // of a narrow window, re-anchor to the left edge instead.
+    pop.classList.remove('lc-hands-popover--left');
+    if (pop.getBoundingClientRect().left < 4) pop.classList.add('lc-hands-popover--left');
+  }
+  function lowerHand(uid) {
+    if (cfg && uid) wsSend({ type: 'voice_lower_hand', room_id: cfg.roomId, target_user_id: uid });
+  }
+  function lowerAllHands() {
+    if (cfg) wsSend({ type: 'voice_lower_all_hands', room_id: cfg.roomId });
   }
 
   // ---- LC-1175: viewer-local tile reorder --------------------------------
@@ -687,13 +868,20 @@
     toggle(q('[data-lc-voice-mute]'), on);
     toggle(q('[data-lc-voice-camera]'), on);
     toggle(q('[data-lc-voice-screen]'), on);
+    toggle(q('[data-lc-voice-hand]'), on);          // LC-1232 raise hand
     toggle(q('[data-lc-voice-leave]'), on);
     toggle(q('[data-lc-huddle-popout]'), on);       // LC-822 pop-out
     toggle(q('[data-lc-react-wrap]'), on);          // LC-825 reactions
+    if (on) setHandBtn();                            // LC-1232 initial label
+    // LC-1232: leaving clears every raised hand + the queue indicator, so no
+    // stale hand lingers into the lobby or the next call.
+    if (!on) clearHandQueue();
     // LC-825: leaving tears the reaction layer down (no floats or badges linger
     // into the lobby, and nothing leaks into the next call).
     if (!on && window.LetsChatCallReactions) window.LetsChatCallReactions.reset(root);
-    toggle(q('[data-lc-transcribe-toggle]'), on); // LC-393 Phase 2
+    // LC-1240: the transcribe start/stop control moved into the transcript drawer
+    // (shown when the drawer opens), so it is no longer a join-revealed call-bar
+    // button. Only the Transcript opener is revealed on join now.
     toggle(q('[data-lc-voice-sep]'), on);              // LC-402 control grouping
     toggle(q('[data-lc-transcript-panel-toggle]'), on); // LC-402 transcript drawer
     toggle(q('[data-lc-chat-toggle]'), on);             // LC-1124 in-call chat
@@ -1014,6 +1202,46 @@
       el.setAttribute('aria-label', label);
     }
   }
+  // LC-1218: the self tile has no RTCPeerConnection of its own to measure, so
+  // derive its signal from the peer connections. Each peer records `selfSignal`
+  // - what that path says about MY link: my receive loss/RTT from them PLUS the
+  // loss the far end reports on the stream I SEND (remote-inbound-rtp = my
+  // uplink, the "can they hear me" signal). We flag the self tile only when the
+  // trouble is SHARED across at least half the peers; a single struggling remote
+  // peer is their problem, not yours, so one bad path never reddens your own
+  // indicator. Alone in the call there is nothing to measure, so it stays hidden.
+  var SELF_SEV = { good: 0, degraded: 1, reconnecting: 2, failed: 3 };
+  function setSelfQuality(q) {
+    if (!cfg || !cfg.selfId) return;
+    if (!q) {
+      var t = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(cfg.selfId) + '"]');
+      if (t) t.removeAttribute('data-quality'); // nothing to measure -> hide
+      return;
+    }
+    setQuality(cfg.selfId, q); // same tile setter + tooltip as the remote tiles
+  }
+  // Pure aggregation (exported for unit testing): given each peer's selfSignal
+  // vote, decide the self tile's bucket - null when there is nothing to show
+  // (alone, or no measurement yet). Flagged only when at least half the peers
+  // agree the path is bad, so one struggling remote peer can never redden your
+  // own indicator; when flagged it shows the worst bucket seen.
+  function selfQualityBucket(vals) {
+    if (!vals || !vals.length) return null;
+    var bad = 0, worst = 'good';
+    vals.forEach(function (q) {
+      if (SELF_SEV[q] > 0) bad += 1;
+      if (SELF_SEV[q] > SELF_SEV[worst]) worst = q;
+    });
+    return bad * 2 >= vals.length ? worst : 'good';
+  }
+  function updateSelfQuality() {
+    var vals = [];
+    Object.keys(peers).forEach(function (uid) {
+      var q = peers[uid] && peers[uid].selfSignal;
+      if (q) vals.push(q);
+    });
+    setSelfQuality(selfQualityBucket(vals));
+  }
   // Map a non-connected RTCPeerConnection state to a quality bucket.
   function stateQuality(state) {
     if (state === 'failed') return 'failed';
@@ -1030,13 +1258,26 @@
       var p = peers[uid];
       if (!p || !p.pc) return;
       var state = p.pc.connectionState;
-      if (state !== 'connected') { applyConnectionState(uid, state); return; }
+      if (state !== 'connected') {
+        applyConnectionState(uid, state);
+        // LC-1218: a non-connected peer also feeds the self aggregate.
+        var sq = stateQuality(state);
+        if (sq) { p.selfSignal = sq; updateSelfQuality(); }
+        return;
+      }
       p.pc.getStats().then(function (report) {
         var lost = 0, recv = 0, rtt = null;
+        // LC-1218: uplink as the far end sees it (my send path = "can they hear me").
+        var upLost = 0, sent = 0, upRtt = null;
         report.forEach(function (s) {
           if (s.type === 'inbound-rtp') {
             if (typeof s.packetsLost === 'number') lost += s.packetsLost;
             if (typeof s.packetsReceived === 'number') recv += s.packetsReceived;
+          } else if (s.type === 'remote-inbound-rtp') {
+            if (typeof s.packetsLost === 'number') upLost += s.packetsLost;
+            if (typeof s.roundTripTime === 'number') upRtt = s.roundTripTime;
+          } else if (s.type === 'outbound-rtp') {
+            if (typeof s.packetsSent === 'number') sent += s.packetsSent;
           } else if (s.type === 'candidate-pair' && s.nominated &&
                      typeof s.currentRoundTripTime === 'number') {
             rtt = s.currentRoundTripTime;
@@ -1049,6 +1290,16 @@
         var lossRatio = (dLost + dRecv) > 0 ? dLost / (dLost + dRecv) : 0;
         var degraded = lossRatio > 0.03 || (rtt != null && rtt > 0.35);
         setQuality(uid, degraded ? 'degraded' : 'good');
+        // LC-1218: fold in the uplink loss the peer reports for my stream, then
+        // let this peer vote on the self tile's aggregate signal.
+        var uprev = p.upstats || { lost: 0, sent: 0 };
+        var dUpLost = Math.max(0, upLost - uprev.lost);
+        var dSent = Math.max(0, sent - uprev.sent);
+        p.upstats = { lost: upLost, sent: sent };
+        var upRatio = (dUpLost + dSent) > 0 ? dUpLost / (dUpLost + dSent) : 0;
+        var upDegraded = upRatio > 0.03 || (upRtt != null && upRtt > 0.35);
+        p.selfSignal = (degraded || upDegraded) ? 'degraded' : 'good';
+        updateSelfQuality();
       }).catch(function (e) {
         // getStats failed on this poll: the quality dot freezes at its last
         // value, so log rather than let it look like a steady connection.
@@ -1242,6 +1493,7 @@
     }
     delete peers[userId];
     removeTile(userId);
+    updateSelfQuality(); // LC-1218: a departed peer no longer votes on my signal
   }
 
   // LC-1138: tear down and rebuild one peer's RTCPeerConnection WITHOUT removing
@@ -1332,6 +1584,7 @@
       joined = true;
       selfMuted = false; // LC-402: fresh session starts unmuted
       selfSharing = false; // LC-408
+      selfHandRaised = false; // LC-1232: a fresh session starts with hand down
       // Record ourselves so the preview is correct if we leave before any
       // VoiceJoined echoes back; the roster event will overwrite this.
       participants[cfg.selfId] = cfg.selfName;
@@ -1367,6 +1620,7 @@
     sfu = true;
     selfMuted = false;
     selfSharing = false;
+    selfHandRaised = false; // LC-1232
     sfuCamOn = false;
     participants[cfg.selfId] = cfg.selfName;
     showJoinedUi(true);
@@ -1493,6 +1747,7 @@
       sfu = false;
       selfMuted = false;
       selfSharing = false;
+      selfHandRaised = false; // LC-1232
       sfuCamOn = false;
       window.LetsChatHuddleSfu.stop();
       wsSend({ type: 'voice_leave', room_id: cfg.roomId });
@@ -1513,6 +1768,8 @@
     }
     selfMuted = false;
     selfSharing = false;
+    selfHandRaised = false; // LC-1232
+    clearHandQueue();       // LC-1232: drop every raised-hand badge on leave
     stopSpeaking();
     stopMuteMonitor(); // LC-1196
     stopQuality();
@@ -1805,6 +2062,11 @@
     var on = sfu ? selfSharing : isSharingScreen();
     setLabel(btn, on ? window.__lcS('callStopSharing', 'Stop sharing') : window.__lcS('callShareScreen', 'Share screen'));
     btn.setAttribute('aria-pressed', on ? 'true' : 'false'); // LC-402 on/off state
+    // LC-1226: the "Change source" control shows only while a share is live, and
+    // only where the native picker exists (so it never appears on a webview with
+    // no getDisplayMedia - which also cannot start a share in the first place).
+    var sw = q('[data-lc-voice-screen-switch]');
+    if (sw) toggle(sw, on && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia));
   }
 
   // Camera on/off mid-call: acquire or release the video track and add it to
@@ -2018,6 +2280,82 @@
     });
   }
 
+  // LC-1226: change what's being shared mid-share without stopping. Re-invokes
+  // the native OS/webview picker and swaps the shared track via replaceTrack, so
+  // viewers see the new source without the share dropping. Screen track ONLY: the
+  // camera is never touched here, so this never hits the WKWebView
+  // camera-reacquire bug (LC-1165). The old track is stopped only AFTER the swaps
+  // settle, reusing toggleScreen's ordering so no black frame is sent. The picker
+  // offers whatever the environment has (screen/window, plus a tab in a Chromium
+  // browser; screen/window only in the native webviews) - we never render our own
+  // source list, so we never promise a source the environment cannot capture.
+  function switchScreenSource() {
+    // Gate identically to starting a share: no getDisplayMedia -> nothing to pick
+    // (e.g. the macOS <=12 desktop webview, LC-1166 - which cannot share at all).
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      var onDesktop = isDesktopShell();
+      window.__lcNotify('err', onDesktop
+        ? window.__lcS('callNoScreenshareDesktop', 'Screen sharing is not available in the desktop app on this version of macOS (it needs macOS 13 or newer). Open Let’s Chat in a web browser to share your screen.')
+        : window.__lcS('callNoScreenshare', 'Screen sharing is not supported by your browser.'));
+      return;
+    }
+    if (sfu) {
+      if (!selfSharing) return;
+      window.LetsChatHuddleSfu.switchScreen().then(function () {
+        setScreenBtn();
+        voiceDiag('screen: switched source', 'diag');
+      }).catch(function (e) {
+        var name = e && e.name ? e.name : 'error';
+        console.warn('voice: SFU switch screen failed', e);
+        voiceDiag('switch screen failed: ' + name, 'error');
+        window.__lcNotify('err', window.__lcS('callScreenshareFailed', 'Screen sharing failed (%error%).').replace('%error%', name));
+      });
+      return;
+    }
+    if (!joined || !localStream || !isSharingScreen()) return;
+    var oldTrack = screenTrack;
+    navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (dstream) {
+      var dtrack = dstream.getVideoTracks()[0];
+      if (!dtrack) return;
+      // Share ended while the picker was open: discard the new pick, change nothing.
+      if (!joined || !localStream || !isSharingScreen()) { try { dtrack.stop(); } catch (e) {} return; }
+      try { dtrack.contentHint = 'detail'; } catch (e) {}
+      // Detach the OLD track's auto-end handler first, so stopping it below is not
+      // read as the user clicking the browser's "Stop sharing".
+      if (oldTrack) oldTrack.onended = null;
+      localStream.addTrack(dtrack);
+      screenTrack = dtrack;
+      dtrack.onended = function () { endScreenShare(); };
+      var sv = tileVideo(cfg.selfId);
+      if (sv) { sv.srcObject = null; sv.srcObject = localStream; }
+      updateTileMedia(cfg.selfId);
+      // Swap every peer's outgoing video slot to the new track (replaceTrack, no
+      // renegotiation) while the old track is still live, then drop the old one.
+      var swaps = Object.keys(peers).map(function (uid) {
+        return swapPeerVideo(peers[uid].pc, dtrack);
+      });
+      Promise.all(swaps).then(function () {
+        if (oldTrack) {
+          try { oldTrack.stop(); } catch (e) {}
+          try { if (localStream) localStream.removeTrack(oldTrack); } catch (e) {}
+        }
+        if (!localStream) return;
+        var sv2 = tileVideo(cfg.selfId);
+        if (sv2) { sv2.srcObject = null; sv2.srcObject = localStream; }
+        updateTileMedia(cfg.selfId);
+      });
+      voiceDiag('screen: switched source', 'diag');
+    }).catch(function (e) {
+      // User-cancel from the picker: keep the current share unchanged.
+      var name = e && e.name ? e.name : 'error';
+      if (name !== 'NotAllowedError' && name !== 'AbortError') {
+        console.warn('voice: switch getDisplayMedia failed', e);
+        voiceDiag('switch screen failed: ' + name, 'error');
+        window.__lcNotify('err', window.__lcS('callScreenshareFailed', 'Screen sharing failed (%error%).').replace('%error%', name));
+      }
+    });
+  }
+
   function stopScreen() {
     if (screenTrack) {
       screenTrack.onended = null;
@@ -2187,6 +2525,10 @@
       if (window.LetsChatCallReactions) window.LetsChatCallReactions.receive(root, userId, reactName, payload || '');
       return;
     }
+    if (kind === 'hand') { // LC-1232: a participant raised/lowered their hand
+      applyHand(userId, payload === '1');
+      return;
+    }
     if (kind === 'offer') onOffer(userId, username, payload);
     else if (kind === 'answer') onAnswer(userId, payload);
     else if (kind === 'ice') onIce(userId, payload);
@@ -2212,6 +2554,11 @@
       // LC-610: the server sets this from `livekit::available()`. Absent (an
       // enclave voice channel page, or an older render) reads as mesh.
       sfu: el.getAttribute('data-lc-huddle-sfu') === '1',
+      // LC-1232: whether THIS viewer may lower other people's hands. Server sets
+      // it from is_room_moderator (the same gate the lower frames enforce), so a
+      // non-moderator never sees the lower controls. The server rejects the frame
+      // regardless, so this is UX only.
+      canModerate: el.getAttribute('data-lc-can-manage') === '1',
     };
     joined = false;
     if (cfg.selfId && cfg.selfVersion) avatarVersions[cfg.selfId] = cfg.selfVersion; // LC-784
@@ -2293,6 +2640,13 @@
     '[data-lc-voice-mute]': function () { toggleMute(); },
     '[data-lc-voice-camera]': function () { toggleCamera(); },
     '[data-lc-voice-screen]': function () { toggleScreen(); },
+    '[data-lc-voice-screen-switch]': function () { switchScreenSource(); },
+    // LC-1232: raise-hand toggle, the hands-queue popover, and the moderator
+    // lower controls. All delegated, so they work in the pop-out dock too.
+    '[data-lc-voice-hand]': function () { toggleHand(); },
+    '[data-lc-hands-indicator]': function () { toggleHandsPopover(); },
+    '[data-lc-hand-lower]': function (el) { lowerHand(el.getAttribute('data-uid')); },
+    '[data-lc-hands-lower-all]': function () { lowerAllHands(); },
   });
 
   function onReady(fn) {
@@ -2363,9 +2717,13 @@
     shouldAutoIceRestart: shouldAutoIceRestart,
     // LC-1196: pure muted-speech nudge decision, exported for unit testing.
     muteNudgeStep: muteNudgeStep,
+    // LC-1218: pure self-tile connection-quality aggregation, for unit testing.
+    selfQualityBucket: selfQualityBucket,
     summarizeStats: summarizeStats,
     iceOkLabel: iceOkLabel,
     iceFailLabel: iceFailLabel,
     framesLabel: framesLabel,
+    // Raise-hand queue order, exported for unit testing.
+    handQueue: function () { return handQueue.slice(); },
   };
 })();

@@ -107,6 +107,11 @@ js-device-blur = Blur my background
 js-device-blur-slow = Background blur was turned off to keep your video smooth.
 
 js-voice-you = You
+js-voice-someone = Someone
+js-call-raise-hand = Raise hand
+js-call-lower-hand = Lower hand
+js-call-hands-raised-n = %n% hands raised
+js-call-hand-raised-by = %name% raised their hand
 js-voice-waiting = Waiting for others to join...
 js-voice-presenting = Presenting
 js-voice-focus-tile = Expand tile

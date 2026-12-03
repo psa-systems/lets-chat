@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use askama::Template;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -135,6 +136,20 @@ enum ClientFrame {
     /// call's participants as [`ChatEvent::VoiceReaction`]. Never stored.
     #[serde(rename = "voice_reaction")]
     VoiceReaction { room_id: i64, emoji: String },
+    /// LC-1232: a participant raised or lowered their OWN hand; broadcast as
+    /// [`ChatEvent::VoiceHandChanged`] so every tile + the host queue update.
+    #[serde(rename = "voice_hand")]
+    VoiceHand { room_id: i64, raised: bool },
+    /// LC-1232: a moderator lowers one participant's hand. Gated on
+    /// `is_room_moderator`.
+    #[serde(rename = "voice_lower_hand")]
+    VoiceLowerHand {
+        room_id: i64,
+        target_user_id: String,
+    },
+    /// LC-1232: a moderator lowers EVERY raised hand in the room ("lower all").
+    #[serde(rename = "voice_lower_all_hands")]
+    VoiceLowerAllHands { room_id: i64 },
     /// LC-869: the browser observed a voice connection error the server cannot
     /// see on its own (ICE reaching 'failed', a getUserMedia/track error while
     /// establishing audio). Logged to `voice_events` as kind `error` so it
@@ -537,6 +552,13 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         page: page.clone(),
     };
     let (mut tx, mut rx_ws) = socket.split();
+    // LC-1208: when this connection started, and (in ms since then) when the send
+    // task last wrote a frame. The close log compares the latter with the last
+    // inbound frame, which tells a stalled server loop (nothing sent for a long
+    // time) from frames lost between server and browser (sent, never received).
+    let opened_at = Instant::now();
+    let last_out_ms = Arc::new(AtomicU64::new(0));
+    let send_last_out = last_out_ms.clone();
 
     let send_state = state.clone();
     let send_account = account.clone();
@@ -562,6 +584,9 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         // Bounding the render keeps the ping punctual; a render over budget is
         // skipped and the LC-1200 resync catches that connection up.
         const RENDER_BUDGET: Duration = Duration::from_secs(10);
+        let mark_sent =
+            || send_last_out.store(opened_at.elapsed().as_millis() as u64, Ordering::Relaxed);
+        // LC-1208: the loop's value is why the send task ended, for the close log.
         loop {
             tokio::select! {
                 evt = rx.recv() => {
@@ -572,7 +597,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             // LC-979: a ban of this user ends the socket now.
                             if matches!(&e, ChatEvent::UserBanned { user_id } if user_id == &send_user.id) {
                                 let _ = tx.send(Message::Close(None)).await;
-                                break;
+                                break "user banned";
                             }
                             // LC-337: snapshot this connection's current enclave
                             // (Copy) so the guard is not held across the awaits
@@ -953,6 +978,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 | ChatEvent::VoiceMuteChanged { .. }
                                 | ChatEvent::VoiceScreenChanged { .. }
                                 | ChatEvent::VoiceControlChanged { .. }
+                                | ChatEvent::VoiceHandChanged { .. }
                                 | ChatEvent::VoiceReaction { .. } => render_voice_event(&e),
                                 // LC-494: re-render the stage roster per viewer
                                 // (host controls + own-state differ per viewer).
@@ -1014,8 +1040,9 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             };
                             if let Some(html) = rendered {
                                 if tx.send(Message::Text(html.into())).await.is_err() {
-                                    break;
+                                    break "event write failed";
                                 }
+                                mark_sent();
                             }
                         }
                         Err(tokio::sync::broadcast::error::RecvError::Lagged(skipped)) => {
@@ -1026,7 +1053,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             let send_user: Arc<User> = send_account.lock().unwrap().clone();
                             if user_is_currently_banned(&send_state, &send_user.id).await {
                                 let _ = tx.send(Message::Close(None)).await;
-                                break;
+                                break "user banned";
                             }
                             // LC-1200: this connection fell behind and `skipped`
                             // live events were dropped from its queue - the cause
@@ -1046,8 +1073,9 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 .await
                                 .is_err()
                             {
-                                break;
+                                break "resync write failed";
                             }
+                            mark_sent();
                             continue;
                         }
                         Err(_) => {
@@ -1057,7 +1085,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 user = %send_account.lock().unwrap().id,
                                 "ws send loop: broadcast channel closed"
                             );
-                            break;
+                            break "broadcast channel closed";
                         }
                     }
                 }
@@ -1067,8 +1095,9 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                     // half-open watchdog. Comments are not `fragment.children`
                     // for `htmx-ext-ws`, so the swap path renders a no-op.
                     if tx.send(Message::Text("<!-- ping -->".into())).await.is_err() {
-                        break;
+                        break "ping write failed";
                     }
+                    mark_sent();
                 }
             }
         }
@@ -1080,19 +1109,47 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
     // counting as online. The send-side ping only notices a dead socket when
     // the kernel finally fails the write, which can take many minutes.
     const READ_TIMEOUT: Duration = Duration::from_secs(90);
-    while let Some(Ok(msg)) = tokio::select! {
-        _ = &mut send => None,
-        m = tokio::time::timeout(READ_TIMEOUT, rx_ws.next()) => m.unwrap_or_else(|_| {
-            // LC-1057: half-open / abandoned. LC-1200: info-level (was debug) with
-            // the user, so the "kicked out" disconnects show up in production logs.
-            tracing::info!(
-                conn_id,
-                user = %account.lock().unwrap().id,
-                "ws read timeout (no inbound for 90s); closing connection"
-            );
-            None
-        }),
-    } {
+    // LC-1208: why the read loop ended. Every exit sets it and the connection's
+    // close is logged once below, so a "kicked out" drop always leaves a line.
+    let mut close_code: Option<u16> = None;
+    let mut close_text = String::new();
+    let mut last_in = opened_at;
+    let mut frames_in: u64 = 0;
+    let mut send_finished = false;
+    let end_reason: String = loop {
+        let next = tokio::select! {
+            joined = &mut send => {
+                send_finished = true;
+                break match joined {
+                    Ok(why) => format!("send task ended: {why}"),
+                    Err(e) => format!("send task failed: {e}"),
+                };
+            }
+            m = tokio::time::timeout(READ_TIMEOUT, rx_ws.next()) => m,
+        };
+        let msg = match next {
+            Err(_) => {
+                // LC-1057: half-open / abandoned. LC-1200: info-level (was debug) with
+                // the user, so the "kicked out" disconnects show up in production logs.
+                tracing::info!(
+                    conn_id,
+                    user = %account.lock().unwrap().id,
+                    "ws read timeout (no inbound for 90s); closing connection"
+                );
+                break "read timeout".into();
+            }
+            // The peer or something between (a proxy, the network) dropped the
+            // TCP connection without a WebSocket close frame.
+            Ok(None) => {
+                break "stream ended without a close frame".into();
+            }
+            Ok(Some(Err(e))) => {
+                break format!("socket error: {e}");
+            }
+            Ok(Some(Ok(m))) => m,
+        };
+        last_in = Instant::now();
+        frames_in += 1;
         match msg {
             Message::Text(text) => {
                 if let Ok(frame) = serde_json::from_str::<ClientFrame>(text.as_str()) {
@@ -1153,7 +1210,9 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             // A deleted account closes the socket.
                             let user = match refresh_account(&state, conn_id, &account).await {
                                 Some(u) => u,
-                                None => break,
+                                None => {
+                                    break "account no longer exists".into();
+                                }
                             };
                             let moved =
                                 apply_page_context(&state, &user, conn_id, &scope, ctx).await;
@@ -1329,6 +1388,91 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 }
                             }
                         }
+                        ClientFrame::VoiceHand { room_id, raised } => {
+                            // LC-1232: self raise/lower. Same participant gate as
+                            // mute/screen; broadcast only a real state change.
+                            // A raise restores a held queue position from a
+                            // recent reconnect instead of always appending to
+                            // the back.
+                            let changed = state.hub.is_in_voice_room(conn_id, room_id)
+                                && if raised {
+                                    state.hub.restore_or_raise_voice_hand(room_id, &user.id)
+                                } else {
+                                    state.hub.set_voice_hand(room_id, &user.id, raised)
+                                };
+                            if changed {
+                                state.hub.broadcast_to_room(
+                                    room_id,
+                                    &ChatEvent::VoiceHandChanged {
+                                        room_id,
+                                        user_id: user.id.clone(),
+                                        raised,
+                                    },
+                                );
+                            }
+                        }
+                        ClientFrame::VoiceLowerHand {
+                            room_id,
+                            target_user_id,
+                        } => {
+                            // LC-1232: a moderator lowers one hand. Participant
+                            // gate + the room-moderator gate (fail closed on a DB
+                            // error). Broadcast only when it was actually raised.
+                            // A target mid-grace-window (dropped but not yet
+                            // expired) is held, not in the live queue, so also
+                            // clear their hold or the lower would silently
+                            // no-op and the hand would reappear on reconnect.
+                            if state.hub.is_in_voice_room(conn_id, room_id)
+                                && db::room_rbac::is_room_moderator(
+                                    &state.chat,
+                                    room_id,
+                                    &user.id,
+                                    &user.role,
+                                )
+                                .await
+                                .unwrap_or(false)
+                                && {
+                                    let was_live =
+                                        state.hub.set_voice_hand(room_id, &target_user_id, false);
+                                    let was_held =
+                                        state.hub.clear_voice_hand_hold(room_id, &target_user_id);
+                                    was_live || was_held
+                                }
+                            {
+                                state.hub.broadcast_to_room(
+                                    room_id,
+                                    &ChatEvent::VoiceHandChanged {
+                                        room_id,
+                                        user_id: target_user_id,
+                                        raised: false,
+                                    },
+                                );
+                            }
+                        }
+                        ClientFrame::VoiceLowerAllHands { room_id } => {
+                            // LC-1232: a moderator lowers every raised hand.
+                            if state.hub.is_in_voice_room(conn_id, room_id)
+                                && db::room_rbac::is_room_moderator(
+                                    &state.chat,
+                                    room_id,
+                                    &user.id,
+                                    &user.role,
+                                )
+                                .await
+                                .unwrap_or(false)
+                            {
+                                for uid in state.hub.clear_voice_hands(room_id) {
+                                    state.hub.broadcast_to_room(
+                                        room_id,
+                                        &ChatEvent::VoiceHandChanged {
+                                            room_id,
+                                            user_id: uid,
+                                            raised: false,
+                                        },
+                                    );
+                                }
+                            }
+                        }
                         ClientFrame::VoiceDiag {
                             room_id,
                             detail,
@@ -1366,10 +1510,38 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                     }
                 }
             }
-            Message::Close(_) => break,
+            Message::Close(frame) => {
+                // 4000 `lc-half-open` is layout.html's 60s watchdog; a navigation
+                // closes with no code, which arrives as no frame.
+                if let Some(f) = frame {
+                    close_code = Some(f.code);
+                    close_text = f.reason.to_string();
+                }
+                break "client sent close".into();
+            }
             _ => {}
         }
-    }
+    };
+
+    // LC-1208: one line per connection end. `last_out_s` against `last_in_s`
+    // separates a stalled send loop (both large) from frames sent but never
+    // received by the browser (`last_out_s` small when the client gives up).
+    let now_ms = opened_at.elapsed().as_millis() as u64;
+    let last_out = last_out_ms.load(Ordering::Relaxed);
+    tracing::info!(
+        conn_id,
+        user = %account.lock().unwrap().id,
+        reason = %end_reason,
+        close_code = ?close_code,
+        close_reason = %close_text,
+        age_s = now_ms / 1000,
+        last_in_s = last_in.elapsed().as_secs(),
+        // -1: the send task never wrote a frame on this connection.
+        last_out_s = if last_out == 0 { -1 } else { (now_ms.saturating_sub(last_out) / 1000) as i64 },
+        frames_in,
+        send_task_done = send_finished,
+        "ws connection closed"
+    );
 
     handle_voice_leave(&state, conn_id, "dropped");
     if let Some(uid) = state.hub.disconnect(conn_id) {
@@ -1892,6 +2064,9 @@ async fn render_new_message(
     let mut out = render_template(&NewMessageFragment {
         message: &view,
         client_id: echo_client_id,
+        // LC-1214: voice rooms get a room-scoped list id so the call dock's OOB
+        // append never lands in another room's #messages (private-chat leak).
+        is_voice: ctx.room.is_voice,
     })
     .ok()?;
     // LC-489: a new message resets the room's "Seen by" bar (only the author is
@@ -3344,6 +3519,23 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
         }
         .render()
         .ok(),
+        // LC-1232: raise-hand state rides the same one-tick voice bus; voice.js
+        // sets/clears the tile hand badge + updates the host queue from it.
+        ChatEvent::VoiceHandChanged {
+            room_id,
+            user_id,
+            raised,
+        } => VoiceEventFragment {
+            room_id: *room_id,
+            kind: "hand",
+            user_id,
+            username: "",
+            avatar_version: "",
+            peers_json: "",
+            payload: Some(if *raised { "1" } else { "0" }),
+        }
+        .render()
+        .ok(),
         // LC-855: control-active state rides the same one-tick voice bus.
         // user_id is the sharer's tile to label, username the controller's
         // display name, payload the active flag.
@@ -3619,6 +3811,19 @@ pub async fn handle_voice_join(
             peers,
         },
     );
+    // LC-1232: seed the joiner with the hands already raised (in raise order),
+    // so their tiles + host queue reflect state from before they joined. Sent
+    // only to the joiner, after the roster so the tiles it targets exist.
+    for raised_user in state.hub.voice_hands(room_id) {
+        state.hub.broadcast_to_user(
+            &user.id,
+            &ChatEvent::VoiceHandChanged {
+                room_id,
+                user_id: raised_user,
+                raised: true,
+            },
+        );
+    }
     // Existing voice members learn about the joiner and await its offer (the
     // newest joiner is always the mesh offerer). The event also fans out to
     // anyone just *viewing* the voice page so their participants preview
@@ -3703,6 +3908,44 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
         .any(|u| u == &user_id)
     {
         state.hub.set_voice_screen(room_id, &user_id, false);
+        // LC-1232: auto-lower a raised hand when its owner leaves the call
+        // (Zoom-like). Only broadcast when it was actually raised.
+        // An explicit "left" (voice_leave frame) lowers immediately, same as
+        // before. A "dropped" connection (socket close / disconnect) instead
+        // holds the queue position for VOICE_HAND_HOLD_GRACE, so a reconnect
+        // within the window can restore it in place via
+        // `restore_or_raise_voice_hand` without ever broadcasting a change
+        // the other participants would see as a flicker. If no reconnect
+        // claims the hold before it expires, the spawned task below lowers it
+        // for real.
+        if reason == "left" {
+            if state.hub.set_voice_hand(room_id, &user_id, false) {
+                state.hub.broadcast_to_room(
+                    room_id,
+                    &ChatEvent::VoiceHandChanged {
+                        room_id,
+                        user_id: user_id.clone(),
+                        raised: false,
+                    },
+                );
+            }
+        } else if state.hub.hold_voice_hand(room_id, &user_id) {
+            let st = state.clone();
+            let uid = user_id.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(crate::ws::hub::VOICE_HAND_HOLD_GRACE).await;
+                if st.hub.expire_voice_hand_hold(room_id, &uid) {
+                    st.hub.broadcast_to_room(
+                        room_id,
+                        &ChatEvent::VoiceHandChanged {
+                            room_id,
+                            user_id: uid,
+                            raised: false,
+                        },
+                    );
+                }
+            });
+        }
         state.hub.clear_control_pending_for(room_id, &user_id);
         let st = state.clone();
         let uid = user_id.clone();
