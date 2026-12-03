@@ -102,10 +102,11 @@ async fn asset_is_gzipped_and_much_smaller() {
     let br = bytes(get(&app, "/assets/main.css", Some("br")).await).await;
     // LC-1134: a bloat ceiling, not a tight budget. main.css had grown to within
     // ~150 bytes of the old 60 KB cap, so any small CSS addition tripped it;
-    // raised with real headroom (raw is ~260 KB, so this still asserts a ~4x
+    // raised with real headroom (raw is ~288 KB, so this still asserts a ~4x
     // brotli win). Bump again if a feature legitimately needs more, do not shave
-    // comments to squeeze under it.
-    assert!(br.len() < 66_000, "brotli size {}", br.len());
+    // comments to squeeze under it. LC-1240: the in-panel transcription controls
+    // (plus the recent call-UI work) took it to ~66 KB, so the ceiling is 68 KB.
+    assert!(br.len() < 68_000, "brotli size {}", br.len());
     let mut plain = Vec::new();
     flate2::read::GzDecoder::new(&body[..])
         .read_to_end(&mut plain)
