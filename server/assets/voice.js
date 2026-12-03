@@ -879,7 +879,9 @@
     // LC-825: leaving tears the reaction layer down (no floats or badges linger
     // into the lobby, and nothing leaks into the next call).
     if (!on && window.LetsChatCallReactions) window.LetsChatCallReactions.reset(root);
-    toggle(q('[data-lc-transcribe-toggle]'), on); // LC-393 Phase 2
+    // LC-1240: the transcribe start/stop control moved into the transcript drawer
+    // (shown when the drawer opens), so it is no longer a join-revealed call-bar
+    // button. Only the Transcript opener is revealed on join now.
     toggle(q('[data-lc-voice-sep]'), on);              // LC-402 control grouping
     toggle(q('[data-lc-transcript-panel-toggle]'), on); // LC-402 transcript drawer
     toggle(q('[data-lc-chat-toggle]'), on);             // LC-1124 in-call chat

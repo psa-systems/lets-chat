@@ -169,15 +169,12 @@
         </div>
         <div class="lc-callbar-sep"></div>
         <div class="lc-callbar-group">
-          {# LC-393: transcription toggle. Disabled + titled with the unsupported
-             note by transcribe.js when the browser has no SpeechRecognition. #}
-          <button type="button" data-lc-transcribe-toggle aria-pressed="false" data-lc-unsupported="{{ "transcript-unsupported"|t }}" aria-label="{{ "voice-transcribe-tip"|t }}" data-lc-tip="{{ "voice-transcribe-tip"|t }}" class="lc-cbtn lc-cbtn--rec">
-            <span class="lc-cbtn-ico lc-rec-glyph" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><circle class="lc-rec-core" cx="10" cy="10" r="3.25" fill="currentColor"/></svg></span>
-            <span class="lc-cbtn-label">{{ "transcript-toggle"|t }}</span>
-          </button>
-          {# LC-412: reopen the transcript drawer after closing it (it auto-opens
-             when a session starts). transcribe.js handles the click + close. #}
-          <button type="button" data-lc-transcript-panel-toggle aria-pressed="false" data-lc-tip="{{ "voice-transcript-tip"|t }}" aria-label="{{ "voice-transcript-tip"|t }}" class="lc-cbtn">
+          {# LC-1240: the start/stop transcription control moved into the transcript
+             panel, so the call bar no longer carries a separate Transcribe button
+             that looked like it would start transcription. This Transcript button
+             opens the panel (where the start/stop toggle now lives) and shows a
+             recording dot (CSS, body.lc-transcribing) while a session is live. #}
+          <button type="button" data-lc-transcript-panel-toggle aria-pressed="false" data-lc-tip="{{ "voice-transcript-tip"|t }}" aria-label="{{ "voice-transcript-tip"|t }}" class="lc-cbtn lc-transcript-opener">
             <span class="lc-cbtn-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2 4.75A2.75 2.75 0 014.75 2h10.5A2.75 2.75 0 0118 4.75v7.5A2.75 2.75 0 0115.25 15H8.06l-3.03 2.78A.75.75 0 013.75 17.2V15A2.75 2.75 0 011 12.25v-7.5A.75.75 0 002 4.75zm3.5 2.5a.75.75 0 000 1.5h7a.75.75 0 000-1.5h-7zm0 3a.75.75 0 000 1.5h4a.75.75 0 000-1.5h-4z" clip-rule="evenodd"/></svg></span>
             <span class="lc-cbtn-label">{{ "voice-transcript-panel"|t }}</span>
           </button>
@@ -254,6 +251,22 @@
         </svg>
       </button>
     </div>
+    {# LC-1240: the start/stop transcription control. Lives in the drawer BODY
+       (not the head, which body.lc-has-call-dock hides on the voice-channel page
+       in favour of the dock tab strip), so it shows on every surface: the dock's
+       Transcript tab, the huddle drawer, and the 1:1 call drawer. It is the same
+       data-lc-transcribe-toggle transcribe.js binds and drives; with no
+       data-lc-room it resolves the room from window.__lcSessionRoom (set on join
+       by call.js / voice.js). The off/on label swaps on aria-pressed in CSS. #}
+    <div class="lc-transcript-controls">
+      <button type="button" data-lc-transcribe-toggle aria-pressed="false"
+              data-lc-unsupported="{{ "transcript-unsupported"|t }}"
+              class="lc-transcript-start">
+        <span class="lc-transcript-start-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><circle class="lc-rec-core" cx="10" cy="10" r="3.25" fill="currentColor"/></svg></span>
+        <span class="lc-transcript-start-off">{{ "transcript-toggle"|t }}</span>
+        <span class="lc-transcript-start-on">{{ "transcript-toggle-on"|t }}</span>
+      </button>
+    </div>
     {# LC-765: transcription is per-client local capture - each browser only
        transcribes its own microphone, and the server has no tap on remote
        tracks. Shown while a session is active (the drawer is only revealed
@@ -306,8 +319,21 @@
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="lc-transcript-empty-ico">
           <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3.75h6m-6.75 6 3-3h6a2.25 2.25 0 002.25-2.25V6A2.25 2.25 0 0016.5 3.75H4.5A2.25 2.25 0 002.25 6v9.75A2.25 2.25 0 004.5 18h.75v3z"/>
         </svg>
-        <p class="lc-transcript-empty-title">{{ "voice-transcript-empty-title"|t }}</p>
-        <p class="lc-transcript-empty-sub">{{ "voice-transcript-empty-sub"|t }}</p>
+        {# LC-1240: an opened-but-not-started panel explains itself instead of
+           looking blank. Off: say it is off and offer the start control right
+           here. Recording but no line yet: say we are listening. The two swap on
+           body.lc-transcribing in CSS. #}
+        <div class="lc-transcript-empty-off">
+          <p class="lc-transcript-empty-title">{{ "voice-transcript-empty-off-title"|t }}</p>
+          <p class="lc-transcript-empty-sub">{{ "voice-transcript-empty-off-sub"|t }}</p>
+          <button type="button" data-lc-transcribe-toggle aria-pressed="false"
+                  data-lc-unsupported="{{ "transcript-unsupported"|t }}"
+                  class="lc-transcript-empty-start">{{ "transcript-toggle"|t }}</button>
+        </div>
+        <div class="lc-transcript-empty-on">
+          <p class="lc-transcript-empty-title">{{ "voice-transcript-empty-title"|t }}</p>
+          <p class="lc-transcript-empty-sub">{{ "voice-transcript-empty-sub"|t }}</p>
+        </div>
       </div>
       <button type="button" data-lc-jump-live class="lc-transcript-jump">{{ "voice-jump-live"|t }}
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true">

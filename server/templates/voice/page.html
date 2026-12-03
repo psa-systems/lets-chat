@@ -114,19 +114,13 @@
 
     {# transcription controls #}
     <div class="lc-callbar-group">
-      {# LC-393 Phase 2: transcription toggle. Hidden until joined; data-lc-room
-         tells transcribe.js which room to open a session for. The record glyph +
-         danger on-state (lc-cbtn--rec) pulse together and tie it to the drawer. #}
-      <button type="button" data-lc-transcribe-toggle data-lc-room="{{ room.id }}"
-              aria-pressed="false" data-lc-unsupported="{{ "transcript-unsupported"|t }}"
-              aria-label="{{ "voice-transcribe-tip"|t }}" data-lc-tip="{{ "voice-transcribe-tip"|t }}" data-lc-tip-pos="bottom"
-              class="hidden lc-cbtn lc-cbtn--rec">
-        <span class="lc-cbtn-ico lc-rec-glyph" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><circle class="lc-rec-core" cx="10" cy="10" r="3.25" fill="currentColor"/></svg></span>
-        <span class="lc-cbtn-label">{{ "transcript-toggle"|t }}</span>
-      </button>
+      {# LC-1240: start/stop transcription moved into the transcript panel, so the
+         call bar no longer has a separate Transcribe button mistaken for the way
+         to begin. The Transcript button opens the panel (where the toggle lives)
+         and shows a recording dot (CSS, body.lc-transcribing) while live. #}
       <button type="button" data-lc-transcript-panel-toggle aria-pressed="false"
               data-lc-tip="{{ "voice-transcript-tip"|t }}" data-lc-tip-pos="bottom" aria-label="{{ "voice-transcript-tip"|t }}"
-              class="hidden lc-cbtn">
+              class="hidden lc-cbtn lc-transcript-opener">
         <span class="lc-cbtn-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2 4.75A2.75 2.75 0 014.75 2h10.5A2.75 2.75 0 0118 4.75v7.5A2.75 2.75 0 0115.25 15H8.06l-3.03 2.78A.75.75 0 013.75 17.2V15A2.75 2.75 0 011 12.25v-7.5A.75.75 0 002 4.75zm3.5 2.5a.75.75 0 000 1.5h7a.75.75 0 000-1.5h-7zm0 3a.75.75 0 000 1.5h4a.75.75 0 000-1.5h-4z" clip-rule="evenodd"/></svg></span>
         <span class="lc-cbtn-label">{{ "voice-transcript-panel"|t }}</span>
       </button>

@@ -306,8 +306,10 @@
     peerName = null;
     peerAvatarVersion = null; // LC-784
     // LC-393: the call is over - let transcribe.js finalize any open session.
+    // LC-1240: the transcribe toggle lives in the shared transcript drawer now
+    // and reads the room from __lcSessionRoom, so there is no call-bar toggle to
+    // stamp a data-lc-room onto.
     window.__lcSessionRoom = null;
-    var __tt = q('[data-lc-transcribe-toggle]'); if (__tt) __tt.removeAttribute('data-lc-room');
     // LC-613: `surface: 'call'` marks a sole-participant session, so transcribe.js
     // finalizes the shared transcript (a huddle 'voice' end only stops local
     // capture, since others may still be on the line).
@@ -562,7 +564,6 @@
         // huddle_ring.js reacts off it; `surface` in the detail preserves the
         // per-surface behaviour each listener needs.
         window.__lcSessionRoom = roomId;
-        var __tt = q('[data-lc-transcribe-toggle]'); if (__tt) __tt.setAttribute('data-lc-room', roomId);
         try { document.dispatchEvent(new CustomEvent('lc:rtc-session-started', { detail: { surface: 'call', room: roomId } })); } catch (e) {}
         // The server resolves glare; if an invite arrived while we were
         // acquiring media the phase has already flipped to 'incoming'.
@@ -608,7 +609,6 @@
         // huddle_ring.js reacts off it; `surface` in the detail preserves the
         // per-surface behaviour each listener needs.
         window.__lcSessionRoom = roomId;
-        var __tt = q('[data-lc-transcribe-toggle]'); if (__tt) __tt.setAttribute('data-lc-room', roomId);
         try { document.dispatchEvent(new CustomEvent('lc:rtc-session-started', { detail: { surface: 'call', room: roomId } })); } catch (e) {}
         setStatus(window.__lcS('callConnecting', 'Connecting...'));
         signal('accept');
