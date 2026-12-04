@@ -86,6 +86,13 @@
   // cloud recognizer was unreachable/blocked) and we fell back to the server
   // engine, so we don't keep retrying the dead browser engine. Reset on stop.
   var serverFallback = false;
+  // LC-1244: sticky within a capture, set the first time the browser engine
+  // hits a TERMINAL error (not-allowed / audio-capture / network /
+  // service-not-allowed). It stops onend from restarting a recognizer that will
+  // only fail again (the "speech error not-allowed" storm: a dozen identical
+  // errors a second), and de-dups the diag so one line, not a flood, explains
+  // it. Reset on stop.
+  var browserEngineDead = false;
   // LC-1172: back off the server-STT audio upload when the server rejects it,
   // so a rate-limited (429) or gone (404) transcript is not hammered once per
   // clip (the console filled with repeated 404/429). `audioBackoffUntil` pauses
@@ -482,11 +489,13 @@
     // Re-arm the browser engine for the next capture; a fresh mic (or a recovered
     // network) deserves another shot at the low-latency path.
     serverFallback = false;
+    browserEngineDead = false; // LC-1244
   }
 
   // Browser engine: Web Speech API, final results posted as text (Phase 1/2).
   function startBrowserCapture() {
     if (!SR) return;
+    browserEngineDead = false; // LC-1244: a fresh recognizer starts clean
     try { recog = new SR(); } catch (e) { return; }
     recog.continuous = true;
     recog.interimResults = false;
@@ -508,27 +517,34 @@
     // server engine when the operator has one, rather than capture nothing.
     recog.onerror = function (ev) {
       var err = ev && ev.error;
-      // LC-1129/LC-1227: surface the speech errors that explain missing captions.
-      // A blocked / unavailable mic ('not-allowed', 'audio-capture') is a genuine
-      // fault - no engine can transcribe this user - so it stays an error. The
-      // browser cloud recognizer being unreachable ('network', 'service-not-allowed')
-      // is recovered below by the server-engine fallback when one is configured, so
-      // log it as a diag there (not a scary error for a condition we auto-handle);
-      // only when there is no server engine to fall back to is it a real error.
-      if (err === 'not-allowed' || err === 'audio-capture') {
-        callDiag('transcribe: speech error ' + err, 'error');
-      } else if (err === 'network' || err === 'service-not-allowed') {
-        callDiag('transcribe: speech error ' + err, sttServer ? 'diag' : 'error');
-      }
-      if ((err === 'network' || err === 'service-not-allowed') && sttServer && MR && !serverFallback) {
+      // 'no-speech' / 'aborted' fire routinely and recover via onend's restart;
+      // ignore them. The rest are terminal for this session: the browser engine
+      // will not produce text until the user re-grants / the network recovers,
+      // and a continuous recognizer re-fires them on every restart, so handle
+      // them ONCE and stop the restart loop (LC-1244).
+      var terminal = err === 'not-allowed' || err === 'audio-capture'
+        || err === 'network' || err === 'service-not-allowed';
+      if (!terminal || browserEngineDead) return;
+      browserEngineDead = true; // onend will not restart past this; log once
+      // The server engine captures the same (already-granted) call mic via
+      // MediaRecorder, so it recovers every terminal browser error EXCEPT
+      // 'audio-capture', which means there is no working input device at all.
+      var canFallback = err !== 'audio-capture' && sttServer && !!MR && !serverFallback;
+      // LC-1129/LC-1227: a condition we auto-handle (fall back) is a diag, not a
+      // scary error; a dead browser engine with nothing to fall back to is a
+      // real error - but only logged once now, not once per futile restart.
+      callDiag('transcribe: speech error ' + err, canFallback ? 'diag' : 'error');
+      if (canFallback) {
         serverFallback = true;
         dbg('browser engine error (' + err + '); falling back to server engine');
         stopBrowserCapture();   // clears onend + nulls recog, so it will not restart
         startServerCapture();   // capturing stays true; begins clip capture
+      } else {
+        stopBrowserCapture();   // stop the futile restart loop; one error logged
       }
     };
     recog.onend = function () {
-      if (capturing && !serverFallback) { try { recog.start(); } catch (e) {} }
+      if (capturing && !serverFallback && !browserEngineDead) { try { recog.start(); } catch (e) {} }
     };
     capturing = true;
     try { recog.start(); } catch (e) { capturing = false; }
