@@ -297,20 +297,47 @@ test('LC-1227: a recoverable browser speech error (network, with a server engine
   assert.equal(errs[0].level, 'diag', 'recovered by the server fallback, so a diag, not an error');
 });
 
-// LC-1227: a blocked / unavailable mic IS a genuine fault - no engine can
-// transcribe this user - so it stays an error even with a server engine present.
-test('LC-1227: a mic-blocked speech error (not-allowed) stays an error', async () => {
+// LC-1244: 'not-allowed' blocks the browser recognizer, but the call mic is
+// already granted, so the server engine recovers it. With a server engine
+// configured it falls back and logs ONE diag - even though the browser re-fires
+// the same error on every restart (the not-allowed storm), the sticky latch
+// de-dups it to a single line and stops the restart loop.
+test('LC-1244: not-allowed with a server engine falls back and logs once (diag, no storm)', async () => {
   const t = loadRich({ agentActive: false, withSR: true });
   await t.flush();
   t.fireDoc('lc:rtc-session-started', { room: 7 });
   await t.flush();
   assert.ok(t.recogInstances.length >= 1, 'the browser recognizer started');
+  const recog = t.recogInstances[0];
 
-  t.recogInstances[0].onerror({ error: 'not-allowed' });
+  recog.onerror({ error: 'not-allowed' });
+  // The storm: the recognizer ends and the browser re-fires the same error.
+  if (typeof recog.onend === 'function') recog.onend();
+  recog.onerror({ error: 'not-allowed' });
 
-  const errs = t.frames.filter((f) => f.type === 'voice_diag' && f.detail === 'transcribe: speech error not-allowed');
-  assert.equal(errs.length, 1, 'the mic-blocked error is logged once');
-  assert.equal(errs[0].level, 'error', 'a blocked mic is a genuine fault');
+  const logs = t.frames.filter((f) => f.type === 'voice_diag' && f.detail === 'transcribe: speech error not-allowed');
+  assert.equal(logs.length, 1, 'logged exactly once despite the repeated error (no storm)');
+  assert.equal(logs[0].level, 'diag', 'recovered by the server fallback, so a diag, not an error');
+});
+
+// LC-1244: 'audio-capture' means no working input device, so the server engine
+// cannot help either - a genuine fault that stays an error. It is still logged
+// just once and does not restart-loop.
+test('LC-1244: audio-capture is a genuine fault with no fallback - one error, no storm', async () => {
+  const t = loadRich({ agentActive: false, withSR: true });
+  await t.flush();
+  t.fireDoc('lc:rtc-session-started', { room: 7 });
+  await t.flush();
+  assert.ok(t.recogInstances.length >= 1, 'the browser recognizer started');
+  const recog = t.recogInstances[0];
+
+  recog.onerror({ error: 'audio-capture' });
+  if (typeof recog.onend === 'function') recog.onend();
+  recog.onerror({ error: 'audio-capture' });
+
+  const errs = t.frames.filter((f) => f.type === 'voice_diag' && f.detail === 'transcribe: speech error audio-capture');
+  assert.equal(errs.length, 1, 'one error, not a per-restart flood');
+  assert.equal(errs[0].level, 'error', 'no input device is a real fault');
 });
 
 // LC-1129/LC-1227: the "talking but not picked up" watchdog. With the browser
