@@ -173,7 +173,12 @@
       // ever handles remote audio - no echo.
       var el = track.attach();
       el.autoplay = true;
+      // LC-1245: tag the sink element with its participant so voice.js's
+      // per-listener volume / mute-for-me control can find and gate it, then
+      // apply this viewer's saved preference to the freshly-attached audio.
+      el.setAttribute('data-lc-audio-uid', uid);
       hooks.audioSink().appendChild(el);
+      if (hooks.applyAudioPrefs) hooks.applyAudioPrefs(uid);
       return;
     }
     // Video (camera or screen) goes onto the participant's tile.
