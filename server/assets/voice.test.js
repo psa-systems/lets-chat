@@ -253,6 +253,7 @@ function load(opts) {
     fire,
     fireDoc,
     win: window,
+    localStorage: sandbox.localStorage, // LC-1245: voice.js reads the bare global
     voice: window.LetsChatVoice,
     popout: window.LetsChatHuddlePopout,
     join: () => controls['[data-lc-voice-join]'](),
@@ -1341,4 +1342,37 @@ test('LC-1201: the first socket open before joining does not re-assert presence'
   h.fire('htmx:wsOpen', { socketWrapper: { send: (s) => h.sent.push(JSON.parse(s)) } });
   assert.equal(h.sent.filter((f) => f.type === 'voice_join').length, 0,
     'no voice_join until the user actually joins the call');
+});
+
+// LC-1245: a listener's saved per-participant volume + "mute for me" is private,
+// client-side, and re-applied to that participant's tile audio when their tile
+// is (re)created - so it sticks across the call and a rejoin. No WS frame.
+test('LC-1245: a saved per-participant volume/mute applies to the tile audio on join', () => {
+  const h = joined();
+  // This viewer's stored preference for u2, set before their tile exists.
+  h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 40, m: true }));
+  const before = h.sent.length;
+
+  h.sfuHooks().addTile('u2', 'Bob');
+
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  const video = tile.querySelector('[data-lc-voice-video]');
+  assert.equal(video.volume, 0.4, 'the saved volume is applied as playback gain');
+  assert.equal(video.muted, true, 'the saved local mute is applied');
+  assert.ok(tile.querySelector('[data-lc-voice-vol]'), 'the volume slider control is present');
+  assert.ok(tile.querySelector('[data-lc-voice-localmute]'), 'the mute-for-me toggle is present');
+  assert.equal(h.sent.length, before, 'purely local - no WS frame is sent');
+  h.leaveClick();
+});
+
+// LC-1245: the self tile never gets a per-participant audio menu (you do not
+// volume-control yourself).
+test('LC-1245: the self tile has no per-participant audio menu', () => {
+  const h = joined();
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const selfTile = grid.querySelector('[data-lc-voice-tile="u1"]');
+  assert.ok(selfTile, 'the self tile exists');
+  assert.equal(selfTile.querySelector('[data-lc-voice-audio-btn]'), null, 'no audio menu on the self tile');
+  h.leaveClick();
 });

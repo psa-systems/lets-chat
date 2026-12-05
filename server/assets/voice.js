@@ -263,6 +263,64 @@
     return '/avatars/' + encodeURIComponent(uid) + (v ? '?v=' + encodeURIComponent(v) : '');
   }
 
+  // LC-1245: per-listener volume + local "mute for me" for each remote
+  // participant. Private to this viewer, persisted per participant in
+  // localStorage, and applied as playback gain/mute on whatever element plays
+  // that participant - the tile <video> on the mesh path, the SFU audio-sink
+  // <audio> (tagged data-lc-audio-uid) on the SFU path - so one code path
+  // covers both engines with no server or signaling involvement.
+  var AUDIO_PREF_KEY = 'lc-voice-audio:'; // + userId -> {v:0-100, m:bool}
+  function audioPref(uid) {
+    try {
+      var o = JSON.parse(localStorage.getItem(AUDIO_PREF_KEY + uid) || '{}');
+      var v = typeof o.v === 'number' ? Math.max(0, Math.min(100, o.v)) : 100;
+      return { v: v, m: !!o.m };
+    } catch (e) { return { v: 100, m: false }; }
+  }
+  function saveAudioPref(uid, p) {
+    try { localStorage.setItem(AUDIO_PREF_KEY + uid, JSON.stringify({ v: p.v, m: p.m })); } catch (e) {}
+  }
+  // Every element that plays this participant's audio, across both engines.
+  function audioElementsFor(uid) {
+    var els = [];
+    var g = grid();
+    var t = g && g.querySelector('[data-lc-voice-tile="' + cssEscape(uid) + '"]');
+    var v = t && t.querySelector('[data-lc-voice-video]');
+    if (v) els.push(v);
+    var sinks = document.querySelectorAll('[data-lc-audio-uid="' + cssEscape(uid) + '"]');
+    for (var i = 0; i < sinks.length; i++) els.push(sinks[i]);
+    return els;
+  }
+  function applyAudioPrefs(uid) {
+    if (!uid || (cfg && uid === cfg.selfId)) return; // never gate our own audio
+    var p = audioPref(uid);
+    var els = audioElementsFor(uid);
+    for (var i = 0; i < els.length; i++) {
+      try { els[i].volume = p.v / 100; els[i].muted = p.m; } catch (e) {}
+    }
+  }
+  function closeAudioMenu(menu, btn) {
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    var d = menu.ownerDocument || document;
+    if (menu.__lcClose) { d.removeEventListener('click', menu.__lcClose, true); menu.__lcClose = null; }
+    if (menu.__lcKey) { d.removeEventListener('keydown', menu.__lcKey, true); menu.__lcKey = null; }
+  }
+  function toggleAudioMenu(menu, btn) {
+    if (!menu.hidden) { closeAudioMenu(menu, btn); return; }
+    menu.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    var d = menu.ownerDocument || document;
+    // Capture-phase, added mid-dispatch so the opening click (which stops its own
+    // propagation) never self-closes. ownerDocument so it also works in the
+    // pop-out dock window.
+    menu.__lcClose = function (e) { if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) closeAudioMenu(menu, btn); };
+    menu.__lcKey = function (e) { if (e.key === 'Escape') { closeAudioMenu(menu, btn); try { btn.focus(); } catch (x) {} } };
+    d.addEventListener('click', menu.__lcClose, true);
+    d.addEventListener('keydown', menu.__lcKey, true);
+  }
+
   function createTile(userId, label, isSelf) {
     var g = grid();
     if (!g) return;
@@ -372,9 +430,73 @@
     tile.appendChild(name);
     tile.appendChild(focusBtn);
     tile.appendChild(dragHandle);
+    // LC-1245: per-participant local audio menu (volume + mute-for-me). Not on
+    // the self tile - you do not volume-control yourself. Private + client-side.
+    if (!isSelf) tile.appendChild(buildAudioMenu(userId, label));
     g.appendChild(tile);
     pushOrder(userId); // LC-1175: track arrival order; applyOrder() keeps CSS in sync
+    if (!isSelf) applyAudioPrefs(userId); // restore this viewer's saved volume/mute
     updateWaiting();
+  }
+
+  // LC-1245: the per-tile audio control - a speaker button that opens a popover
+  // with a 0-100% volume slider and a "Mute for me" toggle. Everything here is
+  // this viewer's private playback preference; nothing is sent to peers.
+  function buildAudioMenu(userId, label) {
+    var pref = audioPref(userId);
+    var wrap = document.createElement('div');
+    wrap.className = 'lc-voice-audio';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'lc-voice-audio-btn';
+    btn.setAttribute('data-lc-voice-audio-btn', '');
+    btn.setAttribute('aria-haspopup', 'true');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', window.__lcS('voiceAudioMenu', 'Audio for %name%').replace('%name%', label));
+    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 3.5a.75.75 0 00-1.26-.55L5.2 6.25H3.25A1.25 1.25 0 002 7.5v5a1.25 1.25 0 001.25 1.25H5.2l3.54 3.3A.75.75 0 0010 16.5v-13z"/><path d="M13.5 6.2a.75.75 0 011.06.02 5.5 5.5 0 010 7.56.75.75 0 11-1.08-1.04 4 4 0 000-5.5.75.75 0 01.02-1.04z"/></svg>';
+    var menu = document.createElement('div');
+    menu.className = 'lc-voice-audio-menu';
+    menu.hidden = true;
+    var vrow = document.createElement('label');
+    vrow.className = 'lc-voice-audio-vol';
+    var vlab = document.createElement('span');
+    vlab.textContent = window.__lcS('voiceVolume', 'Volume');
+    var slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0'; slider.max = '100'; slider.step = '5';
+    slider.value = String(pref.v);
+    slider.setAttribute('data-lc-voice-vol', '');
+    slider.setAttribute('aria-label', window.__lcS('voiceVolume', 'Volume'));
+    vrow.appendChild(vlab);
+    vrow.appendChild(slider);
+    var muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.className = 'lc-voice-audio-mute';
+    muteBtn.setAttribute('data-lc-voice-localmute', '');
+    muteBtn.setAttribute('aria-pressed', pref.m ? 'true' : 'false');
+    function muteText(m) { return m ? window.__lcS('voiceUnmuteForMe', 'Unmute for me') : window.__lcS('voiceMuteForMe', 'Mute for me'); }
+    muteBtn.textContent = muteText(pref.m);
+    menu.appendChild(vrow);
+    menu.appendChild(muteBtn);
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggleAudioMenu(menu, btn); });
+    slider.addEventListener('input', function () {
+      var p = audioPref(userId);
+      p.v = parseInt(slider.value, 10) || 0;
+      saveAudioPref(userId, p);
+      applyAudioPrefs(userId);
+    });
+    muteBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      var p = audioPref(userId);
+      p.m = !p.m;
+      saveAudioPref(userId, p);
+      applyAudioPrefs(userId);
+      muteBtn.setAttribute('aria-pressed', p.m ? 'true' : 'false');
+      muteBtn.textContent = muteText(p.m);
+    });
+    return wrap;
   }
 
   // LC-402: "Waiting for others" placeholder while joined but alone.
@@ -493,6 +615,9 @@
       v.srcObject = new MediaStream(tracks);
       // LC-144: route this peer's audio to the user's pinned speaker.
       if (window.LetsChatDevices) window.LetsChatDevices.applySpeaker(v);
+      // LC-1245: a fresh srcObject keeps the element's volume/muted, but reassert
+      // this viewer's saved preference so a reconnect/track-swap never drops it.
+      applyAudioPrefs(userId);
     }
     updateTileMedia(userId);
   }
@@ -1692,6 +1817,10 @@
         }
         return el;
       },
+      // LC-1245: after huddle_sfu.js tags a remote audio <audio> with its uid in
+      // the sink, apply this viewer's saved volume/mute to it (the SFU engine
+      // path for the local per-participant control).
+      applyAudioPrefs: applyAudioPrefs,
       addTile: function (uid, label) {
         if (!uid || uid === cfg.selfId) return;
         participants[uid] = label;
