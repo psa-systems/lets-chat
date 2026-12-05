@@ -92,7 +92,7 @@ These tune the server-side transcription endpoint named by `LETS_CHAT_STT_URL` (
 | `LETS_CHAT_STT_MIN_LOGPROB` | Confidence gate: segments below this average-logprob floor are dropped. Built-in default if unset or unparseable. |
 | `LETS_CHAT_STT_MAX_NO_SPEECH` | Confidence gate: segments above this no-speech probability ceiling are dropped. Built-in default if unset or unparseable. |
 
-## AI assistant (optional)
+## LLM assistant (optional)
 
 Configuring these only makes the capability available; an admin must also turn on "AI features" in Admin > Settings before anyone sees it. Every endpoint below is operator-trusted and not SSRF-filtered, so it may point at `localhost` or an internal host; never point one at an untrusted host.
 
