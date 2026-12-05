@@ -1376,3 +1376,39 @@ test('LC-1245: the self tile has no per-participant audio menu', () => {
   assert.equal(selfTile.querySelector('[data-lc-voice-audio-btn]'), null, 'no audio menu on the self tile');
   h.leaveClick();
 });
+
+// LC-1246: a host force-mute is enforced on every RECEIVER (mesh has no server
+// media): the target's tile is marked and this viewer silences them; lifting it
+// restores them. Rides the same voice bus as mute/hand.
+test('LC-1246: a host force-mute silences a remote tile and marks it, lifting restores it', () => {
+  const h = joined();
+  h.sfuHooks().addTile('u2', 'Bob');
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  const video = tile.querySelector('[data-lc-voice-video]');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'forcemute', 'data-user-id': 'u2', 'data-username': 'Alice', 'data-payload': '1' });
+  assert.equal(tile.hasAttribute('data-force-muted'), true, 'the tile is marked host-muted');
+  assert.equal(video.muted, true, 'this receiver silences the target');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'forcemute', 'data-user-id': 'u2', 'data-payload': '0' });
+  assert.equal(tile.hasAttribute('data-force-muted'), false, 'the mark is cleared on lift');
+  assert.equal(video.muted, false, 'the target is audible again');
+  h.leaveClick();
+});
+
+// LC-1246: being force-muted marks OUR OWN tile (the self path runs: it also
+// mutes our mic and locks the unmute, driven off the same selfForceMuted state).
+test('LC-1246: being force-muted marks our own tile, cleared when the host lifts it', () => {
+  const h = joined();
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const selfTile = grid.querySelector('[data-lc-voice-tile="u1"]');
+  assert.ok(selfTile, 'the self tile exists');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'forcemute', 'data-user-id': 'u1', 'data-username': 'Alice', 'data-payload': '1' });
+  assert.equal(selfTile.hasAttribute('data-force-muted'), true, 'our own tile shows host-muted');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'forcemute', 'data-user-id': 'u1', 'data-payload': '0' });
+  assert.equal(selfTile.hasAttribute('data-force-muted'), false, 'cleared when the host lifts it');
+  h.leaveClick();
+});

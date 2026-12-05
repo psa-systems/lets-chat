@@ -75,6 +75,12 @@
   var selfMuted = false;  // LC-402: our own mic state, broadcast to the channel
   var selfSharing = false; // LC-408: our own screen-share state, broadcast too
   var selfHandRaised = false; // LC-1232: our own raise-hand state, broadcast too
+  // LC-1246: host force-mute. `forceMuted` is the set of user_ids a host has
+  // force-muted (receiver enforcement silences them regardless of this viewer's
+  // local pref); `selfForceMuted` is whether WE are force-muted (locks our own
+  // unmute). Both seeded on join and cleared on leave.
+  var forceMuted = {};
+  var selfForceMuted = false;
   var handQueue = [];     // LC-1232: user_ids with a raised hand, in raise order
   var sfuCamOn = false;   // LC-610: our SFU camera state (localStream is null there)
   // LC-1129: per-REMOTE-peer screen-receive diagnostics. Keyed by user id, with
@@ -295,8 +301,11 @@
     if (!uid || (cfg && uid === cfg.selfId)) return; // never gate our own audio
     var p = audioPref(uid);
     var els = audioElementsFor(uid);
+    // LC-1246: a host force-mute silences the target for everyone, over and
+    // above this viewer's own volume/mute preference.
+    var muted = p.m || !!forceMuted[uid];
     for (var i = 0; i < els.length; i++) {
-      try { els[i].volume = p.v / 100; els[i].muted = p.m; } catch (e) {}
+      try { els[i].volume = p.v / 100; els[i].muted = muted; } catch (e) {}
     }
   }
   function closeAudioMenu(menu, btn) {
@@ -478,9 +487,23 @@
     muteBtn.textContent = muteText(pref.m);
     menu.appendChild(vrow);
     menu.appendChild(muteBtn);
+    // LC-1246: moderator force-mute actions, only for a viewer who can moderate.
+    // Rebuilt each time the menu opens so the action matches the live state.
+    var modActions = null;
+    if (cfg && cfg.canModerate) {
+      modActions = document.createElement('div');
+      modActions.className = 'lc-voice-audio-mod';
+      modActions.setAttribute('data-lc-mod-actions', '');
+      menu.appendChild(modActions);
+    }
     wrap.appendChild(btn);
     wrap.appendChild(menu);
-    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggleAudioMenu(menu, btn); });
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (modActions) renderModActions(userId, modActions);
+      toggleAudioMenu(menu, btn);
+    });
     slider.addEventListener('input', function () {
       var p = audioPref(userId);
       p.v = parseInt(slider.value, 10) || 0;
@@ -704,11 +727,18 @@
       t.removeAttribute('data-screen');
       t.removeAttribute('data-muted');
       t.removeAttribute('data-hand'); // LC-1232
+      t.removeAttribute('data-force-muted'); // LC-1246
     });
     // LC-1232: drop other peers' raised hands; the server re-seeds the current
     // queue on the voice_join we send right after, and we re-announce our own.
     handQueue = handQueue.filter(function (uid) { return uid === cfg.selfId; });
     renderHandIndicator();
+    // LC-1246: drop all force-mute enforcement; the server cleared our own flag
+    // when the connection dropped and re-seeds the room's current force-mutes on
+    // the voice_join we send right after.
+    forceMuted = {};
+    selfForceMuted = false;
+    setMuteBtnLock();
     syncStage();
   }
 
@@ -1901,6 +1931,7 @@
       selfMuted = false;
       selfSharing = false;
       selfHandRaised = false; // LC-1232
+      forceMuted = {}; selfForceMuted = false; // LC-1246
       sfuCamOn = false;
       window.LetsChatHuddleSfu.stop();
       wsSend({ type: 'voice_leave', room_id: cfg.roomId });
@@ -1922,6 +1953,7 @@
     selfMuted = false;
     selfSharing = false;
     selfHandRaised = false; // LC-1232
+    forceMuted = {}; selfForceMuted = false; setMuteBtnLock(); // LC-1246
     clearHandQueue();       // LC-1232: drop every raised-hand badge on leave
     stopSpeaking();
     stopMuteMonitor(); // LC-1196
@@ -1966,6 +1998,12 @@
   }
 
   function toggleMute() {
+    // LC-1246: while a host has force-muted us, we cannot unmute ourselves until
+    // they lift it. The button is also disabled; this guards the keyboard/API path.
+    if (selfForceMuted) {
+      window.__lcNotify('warn', window.__lcS('callMutedByHost', 'You were muted by the host.'));
+      return;
+    }
     // LC-610: on the SFU, huddle_sfu.js owns the mic and reflects the tile +
     // remote peers; just sync the button off the state it returns.
     if (sfu) {
@@ -2005,6 +2043,75 @@
     if (!userId) return;
     var t = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(userId) + '"]');
     if (t) t.setAttribute('data-muted', muted ? 'true' : 'false');
+  }
+
+  // LC-1246: a host force-muted (or lifted it on) a participant. For a remote
+  // target, enforce the silence this receiver-side (mesh has no server media to
+  // stop). For OURSELVES, stop our own mic and lock the unmute until the host
+  // lifts it; who muted us is shown in a toast + the tile badge.
+  function applyForceMute(uid, on, by) {
+    if (!uid) return;
+    if (on) forceMuted[uid] = true; else delete forceMuted[uid];
+    var t = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(uid) + '"]');
+    if (t) { if (on) t.setAttribute('data-force-muted', ''); else t.removeAttribute('data-force-muted'); }
+    if (cfg && uid === cfg.selfId) {
+      if (on) {
+        // Stop our mic while we still can (toggleMute refuses once the lock is
+        // on), then lock the unmute. A failure to flip the mic must not skip the
+        // lock, so guard it.
+        if (!selfMuted) { try { toggleMute(); } catch (e) {} }
+        selfForceMuted = true;
+        var who = by && by !== 'Someone' ? by : window.__lcS('callAHost', 'A host');
+        window.__lcNotify('warn', window.__lcS('callForceMutedBy', '%by% muted you for everyone.').replace('%by%', who));
+      } else {
+        selfForceMuted = false;
+        window.__lcNotify('info', window.__lcS('callForceUnmuted', 'The host let you unmute - unmute when you are ready.'));
+      }
+      setMuteBtnLock();
+    } else {
+      applyAudioPrefs(uid); // receiver enforcement: (un)silence their playback
+    }
+  }
+  // LC-1246: a host asked a (self-muted) participant to unmute. Advisory only -
+  // never changes the mic. Shown just to the target.
+  function applyUnmuteRequest(uid, by) {
+    if (!cfg || uid !== cfg.selfId) return;
+    var who = by && by !== 'Someone' ? by : window.__lcS('callAHost', 'A host');
+    window.__lcNotify('info', window.__lcS('callUnmuteRequested', '%by% asked you to unmute.').replace('%by%', who));
+  }
+  // LC-1246: while force-muted, our own mute button cannot unmute us. Disable it
+  // so the lock is visible + keyboard-safe; toggleMute also refuses as a guard.
+  function setMuteBtnLock() {
+    var b = q('[data-lc-voice-mute]');
+    if (!b) return;
+    if (selfForceMuted) { b.setAttribute('disabled', ''); b.setAttribute('data-lc-host-muted', ''); }
+    else { b.removeAttribute('disabled'); b.removeAttribute('data-lc-host-muted'); }
+  }
+  // LC-1246: moderator actions - send the gated frames; the server enforces
+  // is_room_moderator and broadcasts the change back, which drives the UI.
+  function forceMute(uid) { if (cfg && uid) wsSend({ type: 'voice_force_mute', room_id: cfg.roomId, target_user_id: uid }); }
+  function forceUnmute(uid) { if (cfg && uid) wsSend({ type: 'voice_force_unmute', room_id: cfg.roomId, target_user_id: uid }); }
+  function askUnmute(uid) { if (cfg && uid) wsSend({ type: 'voice_unmute_request', room_id: cfg.roomId, target_user_id: uid }); }
+  // LC-1246: (re)populate a tile's moderator actions from the live state: lift if
+  // force-muted, else offer force-mute (plus "ask to unmute" when the target has
+  // self-muted). The server re-gates every action, so this is presentation only.
+  function renderModActions(uid, container) {
+    container.replaceChildren();
+    var tile = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(uid) + '"]');
+    function act(key, fb, danger, fn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lc-voice-audio-mod-btn' + (danger ? ' lc-voice-audio-mod-btn--danger' : '');
+      b.textContent = window.__lcS(key, fb);
+      b.addEventListener('click', function (e) { e.preventDefault(); fn(uid); });
+      container.appendChild(b);
+    }
+    if (forceMuted[uid]) {
+      act('callLetUnmute', 'Let them unmute', false, forceUnmute);
+    } else {
+      act('callMuteForEveryone', 'Mute for everyone', true, forceMute);
+      if (tile && tile.getAttribute('data-muted') === 'true') act('callAskUnmute', 'Ask to unmute', false, askUnmute);
+    }
   }
 
   // LC-1129: a REMOTE peer's screen became active. Log that we are receiving it
@@ -2680,6 +2787,14 @@
     }
     if (kind === 'hand') { // LC-1232: a participant raised/lowered their hand
       applyHand(userId, payload === '1');
+      return;
+    }
+    if (kind === 'forcemute') { // LC-1246: host force-muted/unmuted a participant
+      applyForceMute(userId, payload === '1', username);
+      return;
+    }
+    if (kind === 'unmuterequest') { // LC-1246: host asked a participant to unmute
+      applyUnmuteRequest(userId, username);
       return;
     }
     if (kind === 'offer') onOffer(userId, username, payload);
