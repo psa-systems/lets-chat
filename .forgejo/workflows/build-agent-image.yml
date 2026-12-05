@@ -52,7 +52,7 @@ jobs:
 
     steps:
       - name: Clone the repository
-        uses: https://code.forgejo.org/actions/checkout@v5
+        uses: https://code.forgejo.org/actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -75,7 +75,7 @@ jobs:
       - name: Export Actions runtime env for buildx gha cache
         # See build-oci-image.yml: a raw `docker buildx build` does not inject
         # the gha cache backend's env, so re-export it into GITHUB_ENV.
-        uses: https://github.com/crazy-max/ghaction-github-runtime@v3
+        uses: https://github.com/crazy-max/ghaction-github-runtime@v4
 
       - name: Set environment variables
         shell: nu {0}

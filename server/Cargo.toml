@@ -64,7 +64,7 @@ time = "0.3"
 mime_guess = "2"
 percent-encoding = "2"
 async-trait = "0.1"
-thiserror = "1"
+thiserror = "2.0.21"
 infer = "0.16"
 tokio-util = { version = "0.7", features = ["io"] }
 sha2 = "0.10"
@@ -78,7 +78,7 @@ scraper = "0.20"
 url = "2"
 regex = "1"
 unicode-normalization = "0.1"
-totp-rs = { version = "5", features = ["qr", "otpauth", "gen_secret"] }
+totp-rs = { version = "6.0.0", features = ["qr", "otpauth", "gen_secret"] }
 aes-gcm = "0.10"
 web-push-native = "0.4"
 p256 = { version = "0.13", features = ["pkcs8", "pem", "ecdh"] }
@@ -108,7 +108,7 @@ lettre = { version = "0.11", default-features = false, features = ["smtp-transpo
 # change parsing tolerance or surface a regression: re-run the LC-77
 # mail-parser corpus spike under spike/lc-77-mail-parser-corpus before
 # any version bump.
-mail-parser = "=0.10.2"
+mail-parser = "=1.0.4"
 # LC-77: async IMAP client for the email-ingress poll loop.
 #
 # Pinned EXACTLY to 0.10.4 with `=`. The LC-77 spike B drove the 7-step
@@ -128,14 +128,14 @@ tokio-rustls = "0.26"
 # periodically and we want to pick up new CAs on a routine cargo update
 # without re-running the spike. The data is the root list itself, not
 # code: it cannot regress in a way the spike would catch.
-webpki-roots = "0.26"
+webpki-roots = "1.0.12"
 hmac = { version = "0.12" }
 hex = { version = "0.4" }
 # LC-22: used by `bunyip_sso` to verify EdDSA `id_token` signatures against
 # bunyip-api's JWKS, and (when the `saas` feature is on) by `saas_auth.rs` for
 # its existing JWT path. Non-feature-gated so the standalone build that runs
 # SSO has access without re-shuffling features.
-jsonwebtoken = { version = "10", default-features = false, features = ["use_pem", "aws_lc_rs"] }
+jsonwebtoken = { version = "12.0.0", default-features = false, features = ["use_pem", "aws_lc_rs"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
 # Pinned to v2 deliberately. v3+ reshuffled the SimpleFileOptions /
 # ZipWriter API and our backup module is intentionally feature-light

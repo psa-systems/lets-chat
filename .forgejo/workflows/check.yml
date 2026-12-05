@@ -31,7 +31,7 @@ jobs:
 
     steps:
       - name: Clone the repository
-        uses: https://code.forgejo.org/actions/checkout@v5
+        uses: https://code.forgejo.org/actions/checkout@v7
         with:
           # Full history so the migration-immutability guard can compute the
           # merge-base with origin/main (LC-515).

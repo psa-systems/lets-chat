@@ -94,7 +94,7 @@ jobs:
           print $"All ($required | length) required values are present."
 
       - name: Clone the repository
-        uses: https://code.forgejo.org/actions/checkout@v5
+        uses: https://code.forgejo.org/actions/checkout@v7
         with:
           fetch-depth: 0
 
