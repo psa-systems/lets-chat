@@ -42,7 +42,7 @@ jobs:
 
       - name: Classify diff
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@3112139d5fa154e2c1c9c7e63d1c355cc85b3613 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@d59874dd7502a00a5e551449b532b6827d8d69a0 # main
 
   desktop-check:
     name: desktop (fmt + clippy + tests)
