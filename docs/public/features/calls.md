@@ -32,6 +32,10 @@ On Linux, screen share needs PipeWire and the right portal backend installed. Se
 
 Each tile in a mesh call (1:1 calls and small huddles) shows a signal-bars indicator worked out from that peer's connection stats. Your own tile shows one too, derived from what every other participant reports about your link, and only turns yellow or red when the trouble looks shared rather than tied to one peer.
 
+## Local volume and mute-for-me
+
+Each remote participant's tile has a speaker button that opens a volume slider (0-100%) and a "Mute for me" toggle. Both are private to you: nothing is sent to other participants, and the setting is remembered per participant across the call and future calls. This is separate from your own mic mute and from a room moderator's mute, which affect what others hear; this only affects what you hear. It is also separate from a host force-mute, which is not yet shipped.
+
 ## In-call chat
 
 Chat is one tab in the call's unified dock, alongside Transcript and Diagnostics; selecting the Chat tab in the dock's tab strip shows the panel where anyone in the call can send and read messages. Those messages post to the voice room's own message channel so they persist after the call ends.
