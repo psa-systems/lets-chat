@@ -8,6 +8,21 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+## [v0.20.0] - 2026-12-06
+
+### Added
+
+- **Set how loud each person is, or mute them just for you, in a call (LC-1245).** Each tile now has an audio menu (the speaker button) with a volume slider and a "Mute for me" toggle. It is entirely local and private: it changes only what you hear, sends nothing to anyone, and your choice per person is remembered across the call and a rejoin. Works on both the mesh and SFU call paths.
+- **Hosts can mute a participant for the whole call (LC-1246).** A room moderator can force-mute someone from the audio menu on their tile. It is a real moderation action, so the muted person is told who muted them and cannot unmute themselves until the host lifts it; lifting it does not silently turn their microphone back on (they choose to speak again), and a separate "ask to unmute" just prompts a self-muted person without touching their mic. Enforced for everyone in the call.
+
+### Changed
+
+- **The in-call transcript panel is clearer (LC-1243).** Follow-up polish to the start/stop consolidation: one Start control instead of two, a weighted notice that starting transcription turns it on for everyone in the call (including late joiners) with a one-time confirm, and a short hint by the engine picker explaining that Fast transcribes in your browser while Accurate sends your audio to this server.
+
+### Fixed
+
+- **A call no longer floods the diagnostics log with repeated speech errors (LC-1244).** When a participant's browser blocks the built-in speech recognizer, the client used to retry it in a tight loop and log the same "speech error" dozens of times. It now logs once, stops the futile retries, and - when a server-side transcription endpoint is configured - falls back to it so that participant's captions still come through.
+
 ## [v0.19.0] - 2026-12-02
 
 ### Changed
