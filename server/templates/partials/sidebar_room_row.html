@@ -1,7 +1,7 @@
 {# LC-1054: the row pill (hover + active fill) lives on the whole row, so the
    hover controls sit inside it and the pill spans the sidebar gutter. #}
 <div class="lc-sb-row flex items-center group{% if room.active %} lc-room-row-active{% endif %}">
-  <a href="/room/{{ room.id }}" {% include "partials/nav_boost.html" %}{% if room.active %} aria-current="page"{% endif %} data-lc-density-tight="row-dense" class="flex-1 min-w-0 flex items-center gap-2.5 px-2 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-ring{% if room.active %}{% else if room.unread > 0 && room.mute_mode == "none" %} font-semibold text-content{% else if room.mute_mode != "none" %} text-content-subtle{% endif %}">
+  <a href="/room/{{ room.id }}" {% include "partials/nav_boost.html" %}{% if room.active %} aria-current="page"{% endif %} data-lc-density-tight="row-dense" class="flex-1 min-w-0 flex items-center gap-2.5 px-2 py-1.5 rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring{% if room.active %}{% else if room.unread > 0 && room.mute_mode == "none" %} font-semibold text-content{% else if room.mute_mode != "none" %} text-content-subtle{% endif %}">
     {# LC-371: fixed-width leading glyph so room rows align with the DM avatars. #}
     <span class="w-6 text-center shrink-0 text-content-subtle">{% if room.is_voice %}&#128266;{% else %}#{% endif %}</span>
     {% if room.is_voice %}
