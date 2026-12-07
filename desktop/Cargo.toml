@@ -83,7 +83,7 @@ open = "5"
 # signal. Pinned to "2" (= libwebkit2gtk-4.1) to match the system .so
 # that wry links against.
 [target.'cfg(target_os = "linux")'.dependencies]
-webkit2gtk = "2"
+webkit2gtk = "3"
 
 # Windows-only: WebView2 surfaces media-stream consent through the
 # CoreWebView2 PermissionRequested COM event. webview2-com + the
