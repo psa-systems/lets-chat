@@ -249,7 +249,7 @@
     // call UI (not the inverted light default), rounded to match the dialog, and
     // full-width. appearance-none drops the native arrow for the CHEVRON overlay
     // rowFor adds; pr-9 leaves room for it. aria-label replaces the removed text.
-    sel.className = 'w-full appearance-none rounded-lg border border-border bg-surface-sunken py-2 pl-3 pr-9 text-sm text-content focus:outline-none focus:ring-2 focus:ring-ring';
+    sel.className = 'w-full appearance-none rounded-lg border border-border bg-surface-sunken py-2 pl-3 pr-9 text-sm text-content focus:outline-hidden focus:ring-2 focus:ring-ring';
     sel.setAttribute('aria-label', KIND_LABEL[kind]);
     var current = get(kind);
     var def = document.createElement('option');
@@ -316,7 +316,7 @@
     text.textContent = title;
     var cb = document.createElement('input');
     cb.type = 'checkbox';
-    cb.className = 'h-4 w-4 rounded border border-border bg-surface-sunken text-accent focus:outline-none focus:ring-2 focus:ring-ring';
+    cb.className = 'h-4 w-4 rounded border border-border bg-surface-sunken text-accent focus:outline-hidden focus:ring-2 focus:ring-ring';
     cb.checked = getBlur();
     cb.setAttribute('aria-label', title);
     cb.addEventListener('change', function () { setBlur(cb.checked); });
