@@ -34,7 +34,7 @@ Each tile in a mesh call (1:1 calls and small huddles) shows a signal-bars indic
 
 ## Local volume and mute-for-me
 
-Each remote participant's tile has a speaker button that opens a volume slider (0-100%) and a "Mute for me" toggle. Both are private to you: nothing is sent to other participants, and the setting is remembered per participant across the call and future calls. This is separate from your own mic mute and from a room moderator's mute, which affect what others hear; this only affects what you hear.
+Each remote participant's tile has a speaker button that opens a volume slider (0-100%) and a "Mute for me" toggle. Both are private to you: nothing is sent to other participants, and the setting is remembered per participant across the call and future calls. This is separate from your own mic mute and from a room moderator's mute, which affect what others hear; this only affects what you hear. It is also separate from a host force-mute, which is not yet shipped.
 
 ## In-call chat
 
