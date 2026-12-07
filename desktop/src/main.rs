@@ -704,7 +704,9 @@ fn set_linux_gtk_env() {}
 // through Tauri's per-platform hooks once that build path lands (LC-133 tracker).
 #[cfg(target_os = "linux")]
 fn install_media_permission_handler(window: &tauri::WebviewWindow) -> tauri::Result<()> {
-    use webkit2gtk::glib::Cast;
+    // LC-1250: webkit2gtk 3 uses glib 0.22, which moved the Cast trait off the
+    // glib root to glib::object::Cast (re-exported in glib::prelude).
+    use webkit2gtk::glib::prelude::Cast;
     use webkit2gtk::{PermissionRequestExt, UserMediaPermissionRequest, WebViewExt};
     window.with_webview(|webview| {
         let wv = webview.inner();

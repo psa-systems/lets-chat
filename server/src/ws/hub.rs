@@ -114,6 +114,13 @@ pub struct Hub {
     /// and on disconnect. A Vec (not a set) so the order who-raised-first is the
     /// host's queue.
     voice_hands: DashMap<i64, Vec<String>>,
+    /// LC-1246: room_id -> the user_ids a host has force-muted for the whole
+    /// call. Ephemeral like `voice_hands`: set by `voice_force_mute` (moderator
+    /// only), cleared on `voice_force_unmute`, and on the target's voice-leave /
+    /// disconnect so a fresh rejoin is not stale. Mesh has no server media, so
+    /// this flag drives client enforcement (every receiver silences the target)
+    /// rather than a server-side track stop; a joiner is seeded from it.
+    voice_force_muted: DashMap<i64, Vec<String>>,
     /// LC-853: room_id -> the single pending remote-control request for that
     /// huddle (requester waiting on the sharer's Allow/Deny). One slot per
     /// room, never a queue: a second request while one is pending is refused
@@ -208,6 +215,7 @@ impl Hub {
             stages: DashMap::new(),
             voice_screens: DashMap::new(),
             voice_hands: DashMap::new(),
+            voice_force_muted: DashMap::new(),
             control_pending: DashMap::new(),
             transcript_agents: DashMap::new(),
             open_transcripts: DashMap::new(),
@@ -470,6 +478,39 @@ impl Hub {
         self.voice_hands
             .get(&room_id)
             .map(|q| q.clone())
+            .unwrap_or_default()
+    }
+
+    /// LC-1246: set (or clear) a host force-mute for `user_id` in `room_id`.
+    /// Returns whether the state actually changed, so the caller only
+    /// broadcasts a real toggle (not a no-op re-mute of someone already muted).
+    pub fn set_voice_force_mute(&self, room_id: i64, user_id: &str, muted: bool) -> bool {
+        if muted {
+            let mut set = self.voice_force_muted.entry(room_id).or_default();
+            if set.iter().any(|u| u == user_id) {
+                return false;
+            }
+            set.push(user_id.to_string());
+            true
+        } else {
+            let mut changed = false;
+            if let Some(mut set) = self.voice_force_muted.get_mut(&room_id) {
+                let before = set.len();
+                set.retain(|u| u != user_id);
+                changed = set.len() != before;
+            }
+            self.voice_force_muted.retain(|_, s| !s.is_empty());
+            changed
+        }
+    }
+
+    /// LC-1246: the user_ids a host has force-muted in `room_id`, so a joiner
+    /// can be seeded with the current state (the same way a joiner is seeded
+    /// with the raised-hands queue).
+    pub fn voice_force_muted(&self, room_id: i64) -> Vec<String> {
+        self.voice_force_muted
+            .get(&room_id)
+            .map(|s| s.clone())
             .unwrap_or_default()
     }
 
@@ -1574,6 +1615,50 @@ mod tests {
         assert!(
             !hub.transcript_agent_active(7),
             "cleared when the session finalizes"
+        );
+    }
+
+    // LC-1246: host force-mute flag - set/clear reports a real change only, and
+    // the per-room list seeds a joiner.
+    #[test]
+    fn voice_force_mute_tracks_per_room_and_reports_changes() {
+        let hub = Hub::new();
+        assert!(hub.voice_force_muted(7).is_empty(), "none by default");
+
+        assert!(
+            hub.set_voice_force_mute(7, "alice", true),
+            "first mute changes"
+        );
+        assert!(
+            !hub.set_voice_force_mute(7, "alice", true),
+            "re-muting is a no-op"
+        );
+        assert!(
+            hub.set_voice_force_mute(7, "bob", true),
+            "a second target changes"
+        );
+        assert_eq!(
+            hub.voice_force_muted(7),
+            vec!["alice", "bob"],
+            "both seed a joiner"
+        );
+        assert!(
+            hub.voice_force_muted(8).is_empty(),
+            "other rooms unaffected"
+        );
+
+        assert!(
+            hub.set_voice_force_mute(7, "alice", false),
+            "lifting changes"
+        );
+        assert!(
+            !hub.set_voice_force_mute(7, "alice", false),
+            "lifting again is a no-op"
+        );
+        assert_eq!(
+            hub.voice_force_muted(7),
+            vec!["bob"],
+            "only alice was lifted"
         );
     }
 

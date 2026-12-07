@@ -51,7 +51,7 @@ serde_json = { workspace = true }
 # Default features ("tls") give us rustls + webpki-roots so HTTPS works on
 # both Linux and the windows-gnu cross-compile without dragging in system
 # OpenSSL / Schannel build dependencies.
-ureq = { version = "2", features = ["json"] }
+ureq = "3"
 # LC-210: relative-Location resolution + host parsing in the self-updater's
 # manual redirect loop (net_guard.rs). Already in the workspace tree (server).
 url = "2"
@@ -68,7 +68,7 @@ self-replace = "1"
 # pick the right path for the persisted LETS_CHAT_SERVER_URL choice:
 # $XDG_CONFIG_HOME on Linux, ~/Library/Application Support on macOS,
 # %APPDATA% on Windows.
-dirs = "5"
+dirs = "7"
 # LC-1159: hand off-origin / new-window ("open in new tab") links to the OS
 # default browser from the webview's on_new_window handler (main.rs). Shells
 # out to `open` / `xdg-open` / `cmd start`; called directly from Rust, so it
@@ -83,7 +83,7 @@ open = "5"
 # signal. Pinned to "2" (= libwebkit2gtk-4.1) to match the system .so
 # that wry links against.
 [target.'cfg(target_os = "linux")'.dependencies]
-webkit2gtk = "2"
+webkit2gtk = "3"
 
 # Windows-only: WebView2 surfaces media-stream consent through the
 # CoreWebView2 PermissionRequested COM event. webview2-com + the

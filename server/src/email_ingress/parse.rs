@@ -18,7 +18,7 @@
 //!   the magic-byte sniff, allowlist check, and EXIF strip on images;
 //!   this module just produces `RawAttachment` blobs.
 
-use mail_parser::{Message, MessagePart, MimeHeaders};
+use mail_parser::{Message, MessagePart};
 
 /// 64 KiB UTF-8 cap for the combined subject + body. Larger than the
 /// LC-74 webhook cap (16 KiB, `routes::webhooks::WEBHOOK_MAX_TEXT_BYTES`)
@@ -171,11 +171,12 @@ pub struct RawAttachment {
 /// dropped-on-allowlist count.
 pub fn extract_attachments(message: &Message<'_>) -> Vec<RawAttachment> {
     let mut out = Vec::new();
+    // mail-parser 1.0: attachments() yields owned MessagePart views.
     for part in message.attachments() {
         if out.len() >= MAX_ATTACHMENTS_PER_MESSAGE {
             break;
         }
-        if let Some(att) = attachment_from_part(part) {
+        if let Some(att) = attachment_from_part(&part) {
             out.push(att);
         }
     }
@@ -183,7 +184,9 @@ pub fn extract_attachments(message: &Message<'_>) -> Vec<RawAttachment> {
 }
 
 fn attachment_from_part(part: &MessagePart<'_>) -> Option<RawAttachment> {
-    let bytes = part.contents();
+    // mail-parser 1.0 renamed contents() -> decoded() (Cow<[u8]>): base64 /
+    // quoted-printable already undone, same as before.
+    let bytes = part.decoded();
     if bytes.is_empty() {
         return None;
     }
