@@ -165,7 +165,10 @@ pub fn mint_token(
     jsonwebtoken::encode(
         &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
         &claims,
-        &jsonwebtoken::EncodingKey::from_secret(cfg.api_secret.as_bytes()),
+        // LC-1250: jsonwebtoken 12 made the key constructors fallible; the
+        // borrowed temporary lives for the encode call, and the fn returns the
+        // same error type, so `?` threads it through.
+        &jsonwebtoken::EncodingKey::from_secret(cfg.api_secret.as_bytes())?,
     )
 }
 
@@ -259,7 +262,10 @@ pub fn mint_admin_token(
     jsonwebtoken::encode(
         &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
         &claims,
-        &jsonwebtoken::EncodingKey::from_secret(cfg.api_secret.as_bytes()),
+        // LC-1250: jsonwebtoken 12 made the key constructors fallible; the
+        // borrowed temporary lives for the encode call, and the fn returns the
+        // same error type, so `?` threads it through.
+        &jsonwebtoken::EncodingKey::from_secret(cfg.api_secret.as_bytes())?,
     )
 }
 
@@ -400,9 +406,13 @@ mod tests {
         v.validate_exp = false;
         // LiveKit tokens have no `aud`; don't require one.
         v.required_spec_claims.clear();
-        jsonwebtoken::decode::<Claims>(token, &DecodingKey::from_secret(secret.as_bytes()), &v)
-            .unwrap()
-            .claims
+        jsonwebtoken::decode::<Claims>(
+            token,
+            &DecodingKey::from_secret(secret.as_bytes()).unwrap(),
+            &v,
+        )
+        .unwrap()
+        .claims
     }
 
     #[test]
@@ -499,9 +509,12 @@ mod tests {
         let t = mint_token(&c, Surface::Stage, 1, "u", "U", true, false, 1_000).unwrap();
         let mut v = Validation::new(jsonwebtoken::Algorithm::HS256);
         v.required_spec_claims.clear();
-        assert!(
-            jsonwebtoken::decode::<Claims>(&t, &DecodingKey::from_secret(b"wrong"), &v).is_err()
-        );
+        assert!(jsonwebtoken::decode::<Claims>(
+            &t,
+            &DecodingKey::from_secret(b"wrong").unwrap(),
+            &v
+        )
+        .is_err());
     }
 
     // ── LC-814: agent dispatch ───────────────────────────────────────────────
@@ -510,9 +523,13 @@ mod tests {
         let mut v = Validation::new(jsonwebtoken::Algorithm::HS256);
         v.validate_exp = false;
         v.required_spec_claims.clear();
-        jsonwebtoken::decode::<AdminClaims>(token, &DecodingKey::from_secret(secret.as_bytes()), &v)
-            .unwrap()
-            .claims
+        jsonwebtoken::decode::<AdminClaims>(
+            token,
+            &DecodingKey::from_secret(secret.as_bytes()).unwrap(),
+            &v,
+        )
+        .unwrap()
+        .claims
     }
 
     #[test]
