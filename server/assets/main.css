@@ -841,7 +841,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
    focus but NOT on plain mouse clicks (`:focus-visible` heuristic). Pinned
    to blue-600 so it matches the per-component `focus:ring-blue-500` already
    used in `notify_dropdown.html`, `sidebar.html`, and `own_avatar_oob.html`.
-   Those three elements keep their custom ring: their `focus:outline-none`
+   Those three elements keep their custom ring: their `focus:outline-hidden`
    utility has higher specificity than this selector and wins. */
 :focus-visible {
     outline: 2px solid var(--ring, #2563eb);
@@ -5492,6 +5492,38 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     border-color: var(--warning);
     color: var(--warning-surface-content);
 }
+/* LC-1246: moderator force-mute actions inside the audio menu. */
+.lc-voice-audio-mod {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-top: 0.125rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+}
+.lc-voice-audio-mod-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.lc-voice-audio-mod-btn:hover { background: var(--surface-sunken); }
+.lc-voice-audio-mod-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.lc-voice-audio-mod-btn--danger { border-color: var(--danger); color: var(--danger); }
+.lc-voice-audio-mod-btn--danger:hover { background: var(--danger); color: var(--danger-content); }
+/* LC-1246: a host-force-muted tile gets a danger ring and its mute badge forced
+   visible, so it reads as "muted by a host" - distinct from an ordinary self-mute. */
+.lc-voice-tile[data-force-muted] { outline: 2px solid var(--danger); outline-offset: -2px; }
+.lc-voice-tile[data-force-muted] .lc-voice-mute-badge { display: inline-flex; }
+/* LC-1246: our own mute button, locked (disabled) while a host has force-muted us. */
+[data-lc-voice-mute][data-lc-host-muted] { border-color: var(--danger); color: var(--danger); cursor: not-allowed; }
 
 /* "Presenting" badge, shown on a tile that is the active screen share. */
 .lc-voice-screen-badge {
