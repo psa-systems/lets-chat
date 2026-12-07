@@ -493,6 +493,9 @@ pub fn render_event(event: &ChatEvent) -> Option<String> {
         | ChatEvent::VoiceMuteChanged { .. }
         | ChatEvent::VoiceScreenChanged { .. }
         | ChatEvent::VoiceHandChanged { .. }
+        // LC-1246: host force-mute + unmute-request, rendered onto the voice bus in the send task.
+        | ChatEvent::VoiceForceMuteChanged { .. }
+        | ChatEvent::VoiceUnmuteRequested { .. }
         // LC-855: control-active label, rendered onto the voice bus in the send task.
         | ChatEvent::VoiceControlChanged { .. }
         // LC-825: ephemeral reaction, rendered onto the voice bus in the send task.
