@@ -16,7 +16,7 @@
 import {
   type JobContext,
   type JobRequest,
-  WorkerOptions,
+  ServerOptions,
   WorkerPermissions,
   cli,
   defineAgent,
@@ -127,9 +127,11 @@ export default defineAgent({
 // every job explicitly under the reserved identity that huddle_sfu.js filters.
 // Join subscribe-only and hidden: the SFU then never announces the agent to the
 // other participants at all, and the roster filter is only belt and braces.
+// LC-1250: v1 renamed WorkerOptions -> ServerOptions (old name is a deprecated
+// alias); cli.runApp takes a ServerOptions. The fields we set are unchanged.
 if (import.meta.main) {
   cli.runApp(
-    new WorkerOptions({
+    new ServerOptions({
       agent: import.meta.filename,
       agentName: config.agentName,
       requestFunc: async (req: JobRequest) => {
