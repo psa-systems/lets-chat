@@ -152,34 +152,27 @@ fn strip_reply_prefix(local: &str) -> Option<&str> {
 fn addresses_from_header(message: &Message<'_>, header_name: &str) -> Vec<String> {
     let mut out = Vec::new();
     for h in message.headers() {
-        if !h.name.as_str().eq_ignore_ascii_case(header_name) {
+        // mail-parser 1.0: name()/value() are methods returning owned views.
+        if !h.name().as_str().eq_ignore_ascii_case(header_name) {
             continue;
         }
-        push_from_value(&h.value, &mut out);
+        push_from_value(&h.value(), &mut out);
     }
     out
 }
 
 fn push_from_value(value: &HeaderValue<'_>, out: &mut Vec<String>) {
     match value {
-        HeaderValue::Address(mail_parser::Address::List(list)) => {
-            for a in list {
-                if let Some(s) = a.address.as_deref() {
+        // mail-parser 1.0: HeaderValue::Address holds an AddressList directly
+        // (the old Address::List / Address::Group enum split is gone).
+        // `mailboxes()` flattens plain mailboxes AND group members, which is
+        // exactly what both old arms did, so one arm covers both.
+        HeaderValue::Address(list) => {
+            for mb in list.mailboxes() {
+                if let Some(s) = mb.address() {
                     let trimmed = s.trim();
                     if !trimmed.is_empty() {
                         out.push(trimmed.to_string());
-                    }
-                }
-            }
-        }
-        HeaderValue::Address(mail_parser::Address::Group(groups)) => {
-            for g in groups {
-                for a in &g.addresses {
-                    if let Some(s) = a.address.as_deref() {
-                        let trimmed = s.trim();
-                        if !trimmed.is_empty() {
-                            out.push(trimmed.to_string());
-                        }
                     }
                 }
             }
@@ -191,7 +184,7 @@ fn push_from_value(value: &HeaderValue<'_>, out: &mut Vec<String>) {
             }
         }
         HeaderValue::TextList(list) => {
-            for t in list {
+            for t in list.iter() {
                 let trimmed = t.trim();
                 if !trimmed.is_empty() {
                     out.push(trimmed.to_string());
