@@ -583,10 +583,10 @@ async fn record_processed(state: &AppState, mid_hash: Option<&str>) {
 /// still surfaces. Returns `None` when the header is absent or empty.
 fn extract_message_id(message: &mail_parser::Message<'_>) -> Option<String> {
     for h in message.headers() {
-        if !h.name.as_str().eq_ignore_ascii_case("Message-Id") {
+        if !h.name().as_str().eq_ignore_ascii_case("Message-Id") {
             continue;
         }
-        match &h.value {
+        match h.value() {
             mail_parser::HeaderValue::Text(t) => {
                 let trimmed = t.trim();
                 if !trimmed.is_empty() {
@@ -613,13 +613,16 @@ fn extract_message_id(message: &mail_parser::Message<'_>) -> Option<String> {
 /// in the log can diagnose the cause without re-deriving the policy.
 pub fn detect_loop(message: &Message<'_>) -> Option<&'static str> {
     for h in message.headers() {
-        let name = h.name.as_str();
+        // mail-parser 1.0: name()/value() are methods; keep the HeaderName
+        // bound so its &str outlives the checks below.
+        let header_name = h.name();
+        let name = header_name.as_str();
         if name.eq_ignore_ascii_case("Auto-Submitted") {
-            if !matches_auto_submitted_no(&h.value) {
+            if !matches_auto_submitted_no(&h.value()) {
                 return Some("Auto-Submitted");
             }
         } else if name.eq_ignore_ascii_case("Precedence") {
-            if matches_bulk_precedence(&h.value) {
+            if matches_bulk_precedence(&h.value()) {
                 return Some("Precedence");
             }
         } else if name.eq_ignore_ascii_case("X-Autoreply")

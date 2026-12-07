@@ -108,7 +108,7 @@ lettre = { version = "0.11", default-features = false, features = ["smtp-transpo
 # change parsing tolerance or surface a regression: re-run the LC-77
 # mail-parser corpus spike under spike/lc-77-mail-parser-corpus before
 # any version bump.
-mail-parser = "=0.10.2"
+mail-parser = "=1.0.4"
 # LC-77: async IMAP client for the email-ingress poll loop.
 #
 # Pinned EXACTLY to 0.10.4 with `=`. The LC-77 spike B drove the 7-step
