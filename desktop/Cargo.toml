@@ -51,7 +51,7 @@ serde_json = { workspace = true }
 # Default features ("tls") give us rustls + webpki-roots so HTTPS works on
 # both Linux and the windows-gnu cross-compile without dragging in system
 # OpenSSL / Schannel build dependencies.
-ureq = { version = "2", features = ["json"] }
+ureq = "3"
 # LC-210: relative-Location resolution + host parsing in the self-updater's
 # manual redirect loop (net_guard.rs). Already in the workspace tree (server).
 url = "2"

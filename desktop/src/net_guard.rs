@@ -31,7 +31,7 @@
 //! `server/src/ssrf.rs` also depends on, so this guard and the server's
 //! outbound-HTTP guard can never drift apart again.
 
-use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
+use std::net::{IpAddr, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 use url::Url;
@@ -121,31 +121,64 @@ fn host_resolves_all_public(url: &Url, policy: &IpPolicy) -> bool {
     }
 }
 
-/// A `ureq::Resolver` (closure blanket impl) that filters resolution to
-/// policy-passing addresses and errors if any are non-public. Closes the
-/// resolve-then-connect TOCTOU on the guarded agent.
-fn public_only_resolver(policy: IpPolicy) -> impl Fn(&str) -> std::io::Result<Vec<SocketAddr>> {
-    move |netloc: &str| {
-        let addrs: Vec<SocketAddr> = netloc.to_socket_addrs()?.collect();
-        if addrs.is_empty() || addrs.iter().any(|sa| !policy(sa.ip())) {
-            return Err(std::io::Error::new(
+/// LC-1250: a `ureq::Resolver` (ureq 3) that wraps the default resolver and
+/// filters its result to policy-passing addresses, erroring if any are
+/// non-public. Closes the resolve-then-connect TOCTOU on the guarded agent.
+/// ureq 3 replaced the closure-blanket resolver with this trait.
+struct PublicOnlyResolver {
+    policy: IpPolicy,
+    inner: ureq::unversioned::resolver::DefaultResolver,
+}
+
+impl std::fmt::Debug for PublicOnlyResolver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PublicOnlyResolver")
+    }
+}
+
+impl ureq::unversioned::resolver::Resolver for PublicOnlyResolver {
+    fn resolve(
+        &self,
+        uri: &ureq::http::Uri,
+        config: &ureq::config::Config,
+        timeout: ureq::unversioned::transport::NextTimeout,
+    ) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        let addrs = self.inner.resolve(uri, config, timeout)?;
+        if addrs.is_empty() || addrs.iter().any(|sa| !(self.policy)(sa.ip())) {
+            return Err(ureq::Error::Io(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "resolved to a non-public address",
-            ));
+            )));
         }
         Ok(addrs)
     }
 }
 
-fn guarded_agent(policy: IpPolicy) -> ureq::Agent {
-    ureq::builder()
-        .redirects(0) // we follow + validate redirects manually
-        .resolver(public_only_resolver(policy))
+// ureq 3: redirects off (we follow + validate each hop manually), with the
+// per-fetch timeout baked into the agent config (ureq 3 dropped per-request
+// `.timeout()`), and a 3xx returned as Ok rather than erroring at the cap so
+// the manual redirect loop can read its Location.
+fn agent_config(timeout: Duration) -> ureq::config::Config {
+    ureq::Agent::config_builder()
+        .max_redirects(0)
+        .max_redirects_will_error(false)
+        .timeout_global(Some(timeout))
         .build()
 }
 
-fn plain_agent() -> ureq::Agent {
-    ureq::builder().redirects(0).build()
+fn guarded_agent(policy: IpPolicy, timeout: Duration) -> ureq::Agent {
+    ureq::Agent::with_parts(
+        agent_config(timeout),
+        ureq::unversioned::transport::DefaultConnector::default(),
+        PublicOnlyResolver {
+            policy,
+            inner: ureq::unversioned::resolver::DefaultResolver::default(),
+        },
+    )
+}
+
+fn plain_agent(timeout: Duration) -> ureq::Agent {
+    ureq::Agent::new_with_config(agent_config(timeout))
 }
 
 /// Production entry point: fetch `raw_url` with per-hop SSRF validation, a
@@ -166,7 +199,7 @@ pub fn guarded_get_with_auth(
     headers: &[(&str, &str)],
     allow_private_initial: bool,
     timeout: Duration,
-) -> Result<ureq::Response, GuardError> {
+) -> Result<ureq::http::Response<ureq::Body>, GuardError> {
     guarded_fetch_with(
         raw_url,
         bearer,
@@ -184,11 +217,11 @@ fn guarded_fetch_with(
     allow_private_initial: bool,
     timeout: Duration,
     policy: IpPolicy,
-) -> Result<ureq::Response, GuardError> {
+) -> Result<ureq::http::Response<ureq::Body>, GuardError> {
     let mut url = Url::parse(raw_url).map_err(|e| GuardError::InvalidUrl(e.to_string()))?;
     let credential_origin = url.origin();
-    let guarded = guarded_agent(policy.clone());
-    let plain = plain_agent();
+    let guarded = guarded_agent(policy.clone(), timeout);
+    let plain = plain_agent(timeout);
 
     for hop in 0..=MAX_REDIRECTS {
         // Scheme is always validated (rejects file://, gopher://, etc.).
@@ -209,26 +242,33 @@ fn guarded_fetch_with(
         }
 
         let agent = if full_guard { &guarded } else { &plain };
-        let mut request = agent.request_url("GET", &url).timeout(timeout);
+        // ureq 3: the builder is consuming (.header returns Self) and the
+        // per-fetch timeout rides the agent config set above.
+        let mut request = agent.get(url.as_str());
         for (name, value) in headers {
-            request = request.set(name, value);
+            request = request.header(*name, *value);
         }
         // Same-origin hops only; a cross-origin hop is sent unauthenticated.
         if let Some(token) = bearer {
             if url.origin() == credential_origin {
-                request = request.set("Authorization", &format!("Bearer {token}"));
+                request = request.header("Authorization", &format!("Bearer {token}"));
             }
         }
+        // ureq 3: 4xx/5xx come back as Err(StatusCode) (http_status_as_error is
+        // on by default); every other error is a transport/connect failure.
         let resp = match request.call() {
             Ok(r) => r,
-            Err(ureq::Error::Status(code, _)) => return Err(GuardError::HttpStatus(code)),
-            Err(ureq::Error::Transport(t)) => return Err(GuardError::Transport(t.to_string())),
+            Err(ureq::Error::StatusCode(code)) => return Err(GuardError::HttpStatus(code)),
+            Err(e) => return Err(GuardError::Transport(e.to_string())),
         };
 
-        // .redirects(0) returns a 3xx as Ok (ureq unit.rs:165); follow manually.
-        if (300..400).contains(&resp.status()) {
+        // max_redirects(0) + max_redirects_will_error(false) returns a 3xx as
+        // Ok; follow + validate it manually.
+        if (300..400).contains(&resp.status().as_u16()) {
             let loc = resp
-                .header("Location")
+                .headers()
+                .get("Location")
+                .and_then(|v| v.to_str().ok())
                 .ok_or(GuardError::MissingLocation)?
                 .to_string();
             url = url
@@ -245,7 +285,7 @@ fn guarded_fetch_with(
 mod tests {
     use super::*;
     use std::io::{Read, Write};
-    use std::net::{Ipv4Addr, TcpListener};
+    use std::net::{Ipv4Addr, SocketAddr, TcpListener};
     use std::sync::Mutex;
 
     // Test policy: allow a specific set of loopback addrs (the fixtures),
@@ -424,14 +464,19 @@ mod tests {
     // is recursive for the same reason: a raw ureq added in a future subdir
     // file must be SCANNED, not silently skipped as the old flat read_dir did.
     const BAN_ALLOWED: &[&str] = &["net_guard.rs", "welcome.rs"];
+    // LC-1250: the ureq 3 construction entry points (the 2.x builder /
+    // request_url / AgentBuilder are gone). Still bans raw agent/request
+    // creation anywhere but the two allow-listed files.
     const BANNED: &[&str] = &[
         "ureq::get(",
         "ureq::post(",
+        "ureq::put(",
+        "ureq::delete(",
         "ureq::request(",
-        "ureq::request_url(",
-        "ureq::builder(",
         "ureq::agent(",
-        "ureq::AgentBuilder",
+        "ureq::Agent::new",
+        "ureq::Agent::config_builder",
+        "ureq::Agent::with_parts",
     ];
 
     fn src_root() -> std::path::PathBuf {
