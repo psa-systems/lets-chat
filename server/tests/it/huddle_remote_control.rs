@@ -706,10 +706,9 @@ async fn huddle_revoke_closes_session_even_after_pair_becomes_ineligible() {
     );
     assert_eq!(open_session_count(&s.chat, s.room).await, 1);
 
-    // Alice's email is unverified mid-session: the pair is now ineligible.
-    sqlx::query("UPDATE users SET email_verified_at = NULL WHERE id = ?")
-        .bind(&s.alice.id)
-        .execute(&s.state.auth)
+    // A block lands mid-session: the pair is now ineligible in every build
+    // (the email-verified half is a no-op outside standalone).
+    db::auth::block_user(&s.state.auth, &s.bob.id, &s.alice.id)
         .await
         .unwrap();
 
@@ -761,9 +760,7 @@ async fn huddle_request_from_an_ineligible_pair_is_refused() {
     let mut alice_rx = join(&s, &s.alice, true);
     let mut bob_rx = join(&s, &s.bob, false);
 
-    sqlx::query("UPDATE users SET email_verified_at = NULL WHERE id = ?")
-        .bind(&s.bob.id)
-        .execute(&s.state.auth)
+    db::auth::block_user(&s.state.auth, &s.alice.id, &s.bob.id)
         .await
         .unwrap();
 
