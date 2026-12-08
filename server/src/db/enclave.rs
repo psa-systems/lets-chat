@@ -99,13 +99,15 @@ pub async fn get_enclave_by_invite_code(
     Ok(row.as_ref().map(map_enclave))
 }
 
+/// Returns true only when this call inserted the row, so a caller can gate
+/// one-time side effects (welcome, broadcast) on it under concurrency (LC-1076).
 pub async fn add_member(
     pool: &SqlitePool,
     enclave_id: i64,
     user_id: &str,
     role: EnclaveRole,
-) -> Result<(), sqlx::Error> {
-    sqlx::query(
+) -> Result<bool, sqlx::Error> {
+    let res = sqlx::query(
         "INSERT OR IGNORE INTO enclave_members (enclave_id, user_id, role) VALUES (?, ?, ?)",
     )
     .bind(enclave_id)
@@ -113,7 +115,7 @@ pub async fn add_member(
     .bind(role.as_str())
     .execute(pool)
     .await?;
-    Ok(())
+    Ok(res.rows_affected() == 1)
 }
 
 pub async fn remove_member(
@@ -631,7 +633,12 @@ pub async fn delete_invitation(pool: &SqlitePool, id: i64) -> Result<(), sqlx::E
     Ok(())
 }
 
-pub async fn accept_invitation(pool: &SqlitePool, id: i64) -> Result<(i64, String), sqlx::Error> {
+/// Returns (enclave_id, invitee_id, inserted); `inserted` is false when the
+/// invitee was already a member (LC-1076).
+pub async fn accept_invitation(
+    pool: &SqlitePool,
+    id: i64,
+) -> Result<(i64, String, bool), sqlx::Error> {
     let mut tx = pool.begin().await?;
     let row = sqlx::query("SELECT enclave_id, invitee_id FROM enclave_invitations WHERE id=?")
         .bind(id)
@@ -640,19 +647,20 @@ pub async fn accept_invitation(pool: &SqlitePool, id: i64) -> Result<(i64, Strin
     let row = row.ok_or(sqlx::Error::RowNotFound)?;
     let enclave_id: i64 = row.get("enclave_id");
     let invitee_id: String = row.get("invitee_id");
-    sqlx::query(
+    let res = sqlx::query(
         "INSERT OR IGNORE INTO enclave_members (enclave_id, user_id, role) VALUES (?, ?, 'member')",
     )
     .bind(enclave_id)
     .bind(&invitee_id)
     .execute(&mut *tx)
     .await?;
+    let inserted = res.rows_affected() == 1;
     sqlx::query("DELETE FROM enclave_invitations WHERE id=?")
         .bind(id)
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    Ok((enclave_id, invitee_id))
+    Ok((enclave_id, invitee_id, inserted))
 }
 
 pub async fn transfer_ownership(

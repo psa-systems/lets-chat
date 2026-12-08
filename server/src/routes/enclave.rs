@@ -604,16 +604,19 @@ pub async fn post_discover_join(
     {
         return Ok(Redirect::to(&format!("/enclave/{id}")));
     }
-    db::enclave::add_member(&state.chat, id, &user.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: id,
-            user_id: user.id.clone(),
-        },
-    );
-    post_welcome_message(&state, id, &user).await;
+    // LC-1076: a concurrent duplicate join passes the check above too; only
+    // the request whose insert landed announces the member.
+    if db::enclave::add_member(&state.chat, id, &user.id, EnclaveRole::Member).await? {
+        broadcast_enclave_topic(
+            &state,
+            id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: id,
+                user_id: user.id.clone(),
+            },
+        );
+        post_welcome_message(&state, id, &user).await;
+    }
     Ok(Redirect::to(&format!("/enclave/{id}")))
 }
 
@@ -711,16 +714,19 @@ pub async fn post_join_by_code(
     {
         return Ok(Redirect::to(&format!("/enclave/{}", enclave.id)));
     }
-    db::enclave::add_member(&state.chat, enclave.id, &user.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        enclave.id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: enclave.id,
-            user_id: user.id.clone(),
-        },
-    );
-    post_welcome_message(&state, enclave.id, &user).await;
+    // LC-1076: gate on the insert, not the pre-check, so a double submit
+    // announces the member once.
+    if db::enclave::add_member(&state.chat, enclave.id, &user.id, EnclaveRole::Member).await? {
+        broadcast_enclave_topic(
+            &state,
+            enclave.id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: enclave.id,
+                user_id: user.id.clone(),
+            },
+        );
+        post_welcome_message(&state, enclave.id, &user).await;
+    }
     Ok(Redirect::to(&format!("/enclave/{}", enclave.id)))
 }
 
@@ -905,23 +911,20 @@ pub async fn post_invitation_accept(
     if inv.invitee_id != user.id {
         return Err(AppError::Forbidden);
     }
-    // LC-1059: an invite for a user who is already a member only clears the
-    // invite (INSERT OR IGNORE), so it must not post a second welcome.
-    let was_member = db::enclave::get_membership(&state.chat, inv.enclave_id, &user.id)
-        .await?
-        .is_some();
-    let (eid, _) = db::enclave::accept_invitation(&state.chat, id).await?;
-    if !was_member {
+    // LC-1059/LC-1076: an invite for a user who is already a member only
+    // clears the invite (INSERT OR IGNORE), so it must not announce them again.
+    let (eid, _, inserted) = db::enclave::accept_invitation(&state.chat, id).await?;
+    if inserted {
         post_welcome_message(&state, eid, &user).await;
+        broadcast_enclave_topic(
+            &state,
+            eid,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: eid,
+                user_id: user.id.clone(),
+            },
+        );
     }
-    broadcast_enclave_topic(
-        &state,
-        eid,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: eid,
-            user_id: user.id.clone(),
-        },
-    );
     state.hub.broadcast_to_user(
         &user.id,
         &ChatEvent::EnclaveInvitationResolved {
@@ -1412,15 +1415,16 @@ pub async fn post_add_bot(
     {
         return saved_or_redirect(&headers, id, "updated");
     }
-    db::enclave::add_member(&state.chat, id, &bot.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: id,
-            user_id: bot.id.clone(),
-        },
-    );
+    if db::enclave::add_member(&state.chat, id, &bot.id, EnclaveRole::Member).await? {
+        broadcast_enclave_topic(
+            &state,
+            id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: id,
+                user_id: bot.id.clone(),
+            },
+        );
+    }
     // The broadcast above refreshes the member list over the WS, so an htmx
     // submit only needs the inline status.
     saved_or_redirect(&headers, id, "updated")

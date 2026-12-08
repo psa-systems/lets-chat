@@ -176,6 +176,43 @@ async fn discover_join_posts_one_welcome_in_default_room() {
     assert_eq!(system_messages(&t.chat).await.len(), 1);
 }
 
+/// LC-1076: two near-simultaneous joins both pass the membership pre-check;
+/// only the one whose insert lands may post the welcome.
+#[tokio::test]
+async fn concurrent_discover_joins_post_one_welcome() {
+    let t = app().await;
+    db::enclave::set_public(&t.chat, t.enclave_id, true)
+        .await
+        .unwrap();
+    let uri = format!("/enclaves/discover/{}/join", t.enclave_id);
+    let (a, b) = tokio::join!(
+        send(&t.app, &t.newbie_session, Method::POST, &uri, ""),
+        send(&t.app, &t.newbie_session, Method::POST, &uri, ""),
+    );
+    assert_eq!(a, StatusCode::SEE_OTHER);
+    assert_eq!(b, StatusCode::SEE_OTHER);
+    let msgs = system_messages(&t.chat).await;
+    assert_eq!(msgs.len(), 1, "exactly one welcome: {msgs:?}");
+}
+
+#[tokio::test]
+async fn concurrent_code_joins_post_one_welcome() {
+    let t = app().await;
+    sqlx::query("UPDATE enclaves SET invite_code='RACE1' WHERE id=?")
+        .bind(t.enclave_id)
+        .execute(&t.chat)
+        .await
+        .unwrap();
+    let (a, b) = tokio::join!(
+        send(&t.app, &t.newbie_session, Method::POST, "/enclaves/join", "code=RACE1"),
+        send(&t.app, &t.newbie_session, Method::POST, "/enclaves/join", "code=RACE1"),
+    );
+    assert_eq!(a, StatusCode::SEE_OTHER);
+    assert_eq!(b, StatusCode::SEE_OTHER);
+    let msgs = system_messages(&t.chat).await;
+    assert_eq!(msgs.len(), 1, "exactly one welcome: {msgs:?}");
+}
+
 #[tokio::test]
 async fn join_by_code_posts_welcome() {
     let t = app().await;

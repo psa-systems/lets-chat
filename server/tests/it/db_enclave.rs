@@ -199,12 +199,18 @@ async fn add_member_idempotent_via_or_ignore() {
     let id = lets_chat::db::enclave::create_enclave(&pool, "x", None, "owner1")
         .await
         .unwrap();
-    lets_chat::db::enclave::add_member(&pool, id, "u2", EnclaveRole::Member)
-        .await
-        .unwrap();
-    lets_chat::db::enclave::add_member(&pool, id, "u2", EnclaveRole::Admin)
-        .await
-        .unwrap();
+    assert!(
+        lets_chat::db::enclave::add_member(&pool, id, "u2", EnclaveRole::Member)
+            .await
+            .unwrap(),
+        "first add inserts"
+    );
+    assert!(
+        !lets_chat::db::enclave::add_member(&pool, id, "u2", EnclaveRole::Admin)
+            .await
+            .unwrap(),
+        "duplicate add reports no insert (LC-1076)"
+    );
     let m = lets_chat::db::enclave::get_membership(&pool, id, "u2")
         .await
         .unwrap()
@@ -308,11 +314,12 @@ async fn accept_invitation_inserts_member_and_deletes_invite() {
     let inv_id = lets_chat::db::enclave::create_invitation(&pool, id, "u2", "owner1")
         .await
         .unwrap();
-    let (eid, uid) = lets_chat::db::enclave::accept_invitation(&pool, inv_id)
+    let (eid, uid, inserted) = lets_chat::db::enclave::accept_invitation(&pool, inv_id)
         .await
         .unwrap();
     assert_eq!(eid, id);
     assert_eq!(uid, "u2");
+    assert!(inserted, "first accept inserts the member");
     let m = lets_chat::db::enclave::get_membership(&pool, id, "u2")
         .await
         .unwrap()
