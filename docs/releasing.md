@@ -11,7 +11,7 @@ The project ships two ways:
 
 ### macOS (manual)
 
-macOS has no CI runner today, so it is not part of `publish-release.yml`. The `.app`/`.dmg` is built by hand on a Mac with `just build-desktop-mac-release` (`justfile:351`), which bakes the same production server URL (`https://chat.psa.systems`) the CI builds bake into the Windows/Linux installers. The resulting `.dmg` is then uploaded by hand to the same private Generic Packages registry the Windows/Linux installers use, at `generic/lets-chat/<version>/lets-chat-desktop-macos-<arch>.dmg`, with the upload command currently recorded in `LC-1164`'s description. `LC-1164` tracks automating this once a macOS CI runner exists; this paragraph should be replaced by that automation when it lands.
+macOS has no CI runner today, so it is not part of `publish-release.yml`. The `.app`/`.dmg` is built by hand on a Mac with `just build-desktop-mac-release`, which bakes in the same production server URL the CI builds bake into the Windows/Linux installers. The `.dmg` is then uploaded by hand, authenticated with the same packages PAT the release workflow uses, to the same private Generic Packages registry the Windows/Linux installers use, at `generic/lets-chat/<version>/lets-chat-desktop-macos-<arch>.dmg`. A tracked follow-up automates this once a macOS CI runner exists; this subsection should be replaced by that automation when it lands.
 
 ### Desktop distribution is membership-gated (LC-733)
 
