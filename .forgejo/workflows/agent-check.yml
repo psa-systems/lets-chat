@@ -46,7 +46,7 @@ jobs:
 
       - name: Classify diff
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@3112139d5fa154e2c1c9c7e63d1c355cc85b3613 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@3ea3af91f0a2f949172172651b15a6fbe692c8fa # main
 
   agent-test:
     name: transcription agent (bun test)
