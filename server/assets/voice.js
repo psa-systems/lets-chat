@@ -448,9 +448,45 @@
     updateWaiting();
   }
 
+  // LC-1251: popover iconography. All decorative (aria-hidden); the controls
+  // carry their own aria-label / text. The speaker icon's `wave`/`slash` parts
+  // are shown per `data-level` in CSS, so one markup serves muted/low/high.
+  var ICON_SPEAKER =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 3.5a.75.75 0 00-1.26-.55L5.2 6.25H3.25A1.25 1.25 0 002 7.5v5a1.25 1.25 0 001.25 1.25H5.2l3.54 3.3A.75.75 0 0010 16.5v-13z"/>'
+    + '<path class="wave wave1" d="M12.7 7.9a.75.75 0 011.06.04 2.75 2.75 0 010 3.74.75.75 0 11-1.1-1.02 1.25 1.25 0 000-1.7.75.75 0 01.04-1.06z"/>'
+    + '<path class="wave wave2" d="M14.2 6.1a.75.75 0 011.06.03 5.25 5.25 0 010 7.18.75.75 0 11-1.1-1.02 3.75 3.75 0 000-5.13.75.75 0 01.04-1.06z"/>'
+    + '<line class="slash" x1="12.4" y1="6.2" x2="17.6" y2="13.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
+    + '</svg>';
+  var ICON_HEADPHONES =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 3.5A5.5 5.5 0 004.5 9v4.25A1.25 1.25 0 005.75 14.5h1A1.25 1.25 0 008 13.25v-2.5A1.25 1.25 0 006.75 9.5H6V9a4 4 0 018 0v.5h-.75A1.25 1.25 0 0012 10.75v2.5a1.25 1.25 0 001.25 1.25h1A1.25 1.25 0 0015.5 13.25V9A5.5 5.5 0 0010 3.5z"/>'
+    + '</svg>';
+  var ICON_MIC =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 3a2.25 2.25 0 00-2.25 2.25v4a2.25 2.25 0 004.5 0v-4A2.25 2.25 0 0010 3z"/>'
+    + '<path d="M5.5 9.25a.75.75 0 00-1.5 0 6 6 0 005.25 5.95V17H7.5a.75.75 0 000 1.5h5a.75.75 0 000-1.5h-1.75v-1.8A6 6 0 0016 9.25a.75.75 0 00-1.5 0 4.5 4.5 0 01-9 0z"/>'
+    + '</svg>';
+  // Mic-off = the mic glyph plus a slash, both in currentColor so it stays legible
+  // in every theme, on hover, and in the old desktop Safari webview (no CSS vars
+  // in SVG attributes there).
+  var ICON_MIC_OFF =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 3a2.25 2.25 0 00-2.25 2.25v4a2.25 2.25 0 004.5 0v-4A2.25 2.25 0 0010 3z"/>'
+    + '<path d="M5.5 9.25a.75.75 0 00-1.5 0 6 6 0 005.25 5.95V17H7.5a.75.75 0 000 1.5h5a.75.75 0 000-1.5h-1.75v-1.8A6 6 0 0016 9.25a.75.75 0 00-1.5 0 4.5 4.5 0 01-9 0z"/>'
+    + '<line x1="3.6" y1="3.6" x2="16.4" y2="16.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+    + '</svg>';
+  var ICON_QUESTION =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 2a8 8 0 100 16 8 8 0 000-16zm0 11.4a1 1 0 110 2 1 1 0 010-2zM10 4.9a2.6 2.6 0 00-2.5 1.9.75.75 0 101.45.4A1.1 1.1 0 1110 9.1a.75.75 0 00-.75.75v1a.75.75 0 001.5 0v-.38A2.6 2.6 0 0010 4.9z"/>'
+    + '</svg>';
+
   // LC-1245: the per-tile audio control - a speaker button that opens a popover
   // with a 0-100% volume slider and a "Mute for me" toggle. Everything here is
   // this viewer's private playback preference; nothing is sent to peers.
+  // LC-1251: polished presentation - avatar+name header, a dynamic speaker icon
+  // (click = local mute, kept in sync with the text toggle), a styled track with
+  // a live % readout, and leading icons. Logic is unchanged.
   function buildAudioMenu(userId, label) {
     var pref = audioPref(userId);
     var wrap = document.createElement('div');
@@ -466,25 +502,70 @@
     var menu = document.createElement('div');
     menu.className = 'lc-voice-audio-menu';
     menu.hidden = true;
-    var vrow = document.createElement('label');
+
+    // LC-1251: header - whose controls these are (avatar + name).
+    var head = document.createElement('div');
+    head.className = 'lc-voice-audio-head';
+    var headAv = document.createElement('img');
+    headAv.className = 'lc-voice-audio-head-avatar';
+    headAv.src = avatarUrl(userId);
+    headAv.alt = '';
+    headAv.setAttribute('aria-hidden', 'true');
+    var headName = document.createElement('span');
+    headName.className = 'lc-voice-audio-head-name';
+    headName.textContent = label;
+    head.appendChild(headAv);
+    head.appendChild(headName);
+
+    // LC-1251: volume row - dynamic speaker icon (click = local mute) + styled
+    // track + live % readout.
+    var vrow = document.createElement('div');
     vrow.className = 'lc-voice-audio-vol';
-    var vlab = document.createElement('span');
-    vlab.textContent = window.__lcS('voiceVolume', 'Volume');
+    var volIcon = document.createElement('button');
+    volIcon.type = 'button';
+    volIcon.className = 'lc-voice-audio-volicon';
+    volIcon.innerHTML = ICON_SPEAKER;
     var slider = document.createElement('input');
     slider.type = 'range';
     slider.min = '0'; slider.max = '100'; slider.step = '5';
     slider.value = String(pref.v);
     slider.setAttribute('data-lc-voice-vol', '');
     slider.setAttribute('aria-label', window.__lcS('voiceVolume', 'Volume'));
-    vrow.appendChild(vlab);
+    var volPct = document.createElement('span');
+    volPct.className = 'lc-voice-audio-volpct';
+    volPct.setAttribute('aria-hidden', 'true');
+    vrow.appendChild(volIcon);
     vrow.appendChild(slider);
+    vrow.appendChild(volPct);
+
     var muteBtn = document.createElement('button');
     muteBtn.type = 'button';
     muteBtn.className = 'lc-voice-audio-mute';
     muteBtn.setAttribute('data-lc-voice-localmute', '');
-    muteBtn.setAttribute('aria-pressed', pref.m ? 'true' : 'false');
+    muteBtn.innerHTML = ICON_HEADPHONES;
+    var muteLbl = document.createElement('span');
+    muteBtn.appendChild(muteLbl);
     function muteText(m) { return m ? window.__lcS('voiceUnmuteForMe', 'Unmute for me') : window.__lcS('voiceMuteForMe', 'Mute for me'); }
-    muteBtn.textContent = muteText(pref.m);
+
+    // LC-1251: one updater for all local-mute + volume presentation, so the
+    // speaker icon and the "Mute for me" button can never disagree (they drive
+    // the same stored preference, not two different mutes).
+    function syncUI() {
+      var p = audioPref(userId);
+      var pct = p.v;
+      slider.value = String(pct);
+      slider.style.setProperty('--lc-vol', pct + '%');
+      slider.setAttribute('aria-valuetext', pct + '%');
+      volPct.textContent = pct + '%';
+      var level = (p.m || pct === 0) ? 'muted' : (pct <= 50 ? 'low' : 'high');
+      volIcon.setAttribute('data-level', level);
+      volIcon.setAttribute('aria-pressed', p.m ? 'true' : 'false');
+      volIcon.setAttribute('aria-label', muteText(p.m));
+      muteBtn.setAttribute('aria-pressed', p.m ? 'true' : 'false');
+      muteLbl.textContent = muteText(p.m);
+    }
+
+    menu.appendChild(head);
     menu.appendChild(vrow);
     menu.appendChild(muteBtn);
     // LC-1246: moderator force-mute actions, only for a viewer who can moderate.
@@ -509,16 +590,18 @@
       p.v = parseInt(slider.value, 10) || 0;
       saveAudioPref(userId, p);
       applyAudioPrefs(userId);
+      syncUI();
     });
-    muteBtn.addEventListener('click', function (e) {
-      e.preventDefault();
+    function toggleLocalMute() {
       var p = audioPref(userId);
       p.m = !p.m;
       saveAudioPref(userId, p);
       applyAudioPrefs(userId);
-      muteBtn.setAttribute('aria-pressed', p.m ? 'true' : 'false');
-      muteBtn.textContent = muteText(p.m);
-    });
+      syncUI();
+    }
+    muteBtn.addEventListener('click', function (e) { e.preventDefault(); toggleLocalMute(); });
+    volIcon.addEventListener('click', function (e) { e.preventDefault(); toggleLocalMute(); });
+    syncUI();
     return wrap;
   }
 
@@ -2098,19 +2181,22 @@
   function renderModActions(uid, container) {
     container.replaceChildren();
     var tile = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(uid) + '"]');
-    function act(key, fb, danger, fn) {
+    function act(key, fb, danger, fn, icon) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'lc-voice-audio-mod-btn' + (danger ? ' lc-voice-audio-mod-btn--danger' : '');
-      b.textContent = window.__lcS(key, fb);
+      if (icon) b.innerHTML = icon;
+      var lbl = document.createElement('span');
+      lbl.textContent = window.__lcS(key, fb);
+      b.appendChild(lbl);
       b.addEventListener('click', function (e) { e.preventDefault(); fn(uid); });
       container.appendChild(b);
     }
     if (forceMuted[uid]) {
-      act('callLetUnmute', 'Let them unmute', false, forceUnmute);
+      act('callLetUnmute', 'Let them unmute', false, forceUnmute, ICON_MIC);
     } else {
-      act('callMuteForEveryone', 'Mute for everyone', true, forceMute);
-      if (tile && tile.getAttribute('data-muted') === 'true') act('callAskUnmute', 'Ask to unmute', false, askUnmute);
+      act('callMuteForEveryone', 'Mute for everyone', true, forceMute, ICON_MIC_OFF);
+      if (tile && tile.getAttribute('data-muted') === 'true') act('callAskUnmute', 'Ask to unmute', false, askUnmute, ICON_QUESTION);
     }
   }
 
