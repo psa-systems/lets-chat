@@ -176,9 +176,9 @@
       <span>{{ "huddle-label"|t }}</span>
     </button>
     {% endif %}
-    {# LC-325: jump-to-date, a client-side scroll-to over the loaded timeline
-       pages (auto_scroll.html wires it up). LC-779 paginated the timeline;
-       LC-796 tracks spanning the whole room. #}
+    {# LC-325: jump-to-date (auto_scroll.html wires it up). LC-796: it spans the
+       whole room: days come from /room/{id}/days, loaded-page days scroll
+       client-side and older ones go through /room/{id}/jump. #}
     <div class="relative" data-lc-jumpdate-root>
       <button type="button"
               data-lc-jumpdate-toggle

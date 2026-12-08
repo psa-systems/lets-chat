@@ -3678,6 +3678,57 @@ pub async fn get_message_permalink(
     Ok(Redirect::to(&target))
 }
 
+/// LC-796: shared gate for the jump-to-date endpoints: an accessible room, plus
+/// the viewer's blocked set so days and targets skip hidden authors.
+async fn jump_gate(
+    state: &AppState,
+    user: &User,
+    room_id: i64,
+) -> Result<std::collections::HashSet<String>, AppError> {
+    let is_admin = user.role == "admin";
+    if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
+        return Err(AppError::Forbidden);
+    }
+    Ok(db::auth::list_blocked_ids_either_way(&state.auth, &user.id).await?)
+}
+
+/// GET /room/{room_id}/days - LC-796: every UTC day with a visible message in
+/// the room, so the jump-to-date calendar covers history not yet loaded.
+pub async fn get_room_days(
+    State(state): State<AppState>,
+    AuthUser(user): AuthUser,
+    Path(room_id): Path<i64>,
+) -> Result<axum::Json<serde_json::Value>, AppError> {
+    let blocked = jump_gate(&state, &user, room_id).await?;
+    let days = db::chat::list_message_days(&state.chat, room_id, &blocked).await?;
+    Ok(axum::Json(serde_json::json!({ "days": days })))
+}
+
+#[derive(Deserialize)]
+pub struct JumpQuery {
+    pub day: String,
+}
+
+/// GET /room/{room_id}/jump?day=YYYY-MM-DD - LC-796: redirect to the first
+/// message on or after `day` through the `?at=` permalink path, which
+/// stretches the first page back to include it. No match lands on the room.
+pub async fn get_room_jump(
+    State(state): State<AppState>,
+    AuthUser(user): AuthUser,
+    Path(room_id): Path<i64>,
+    Query(JumpQuery { day }): Query<JumpQuery>,
+) -> Result<Redirect, AppError> {
+    let blocked = jump_gate(&state, &user, room_id).await?;
+    if chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").is_err() {
+        return Err(AppError::BadRequest("day must be YYYY-MM-DD".into()));
+    }
+    let target = db::chat::first_message_on_or_after(&state.chat, room_id, &day, &blocked).await?;
+    Ok(Redirect::to(&match target {
+        Some(id) => format!("/room/{room_id}?at={id}#msg-{id}"),
+        None => format!("/room/{room_id}"),
+    }))
+}
+
 /// LC-779: the "load older" endpoint for a room or DM timeline sentinel.
 pub(crate) fn timeline_older_url(room_id: i64, oldest_loaded: Option<i64>) -> Option<String> {
     oldest_loaded.map(|cursor| format!("/room/{room_id}/timeline?before={cursor}"))

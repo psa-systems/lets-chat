@@ -311,6 +311,52 @@ pub async fn list_timeline_page(
     Ok((rows, has_older))
 }
 
+/// LC-796: the distinct UTC days ("YYYY-MM-DD", ascending) that have a
+/// visible top-level message in a room, skipping authors in `blocked`. Feeds
+/// the jump-to-date calendar for the whole room, not just the loaded pages.
+pub async fn list_message_days(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    blocked: &std::collections::HashSet<String>,
+) -> Result<Vec<String>, sqlx::Error> {
+    let not_blocked = not_blocked_author_sql("user_id", blocked);
+    let sql = format!(
+        "SELECT DISTINCT substr(created_at, 1, 10) AS day FROM messages \
+         WHERE room_id = ? AND deleted_at IS NULL AND quarantined = 0 AND parent_id IS NULL \
+         {not_blocked} ORDER BY day"
+    );
+    let mut q = sqlx::query(&sql).bind(room_id);
+    for id in blocked {
+        q = q.bind(id);
+    }
+    let rows = q.fetch_all(pool).await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| r.get::<String, _>("day"))
+        .collect())
+}
+
+/// LC-796: the first visible top-level message on or after UTC `day`
+/// ("YYYY-MM-DD"), skipping authors in `blocked`.
+pub async fn first_message_on_or_after(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    day: &str,
+    blocked: &std::collections::HashSet<String>,
+) -> Result<Option<i64>, sqlx::Error> {
+    let not_blocked = not_blocked_author_sql("user_id", blocked);
+    let sql = format!(
+        "SELECT id FROM messages \
+         WHERE room_id = ? AND created_at >= ? AND deleted_at IS NULL AND quarantined = 0 \
+         AND parent_id IS NULL {not_blocked} ORDER BY created_at, id LIMIT 1"
+    );
+    let mut q = sqlx::query_scalar::<_, i64>(&sql).bind(room_id).bind(day);
+    for id in blocked {
+        q = q.bind(id);
+    }
+    q.fetch_optional(pool).await
+}
+
 /// LC-78: cursor-paginated read of top-level messages in a room. Serves the
 /// JSON API directly and the web timeline through [`list_timeline_page`].
 ///

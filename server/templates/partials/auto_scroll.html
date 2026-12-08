@@ -327,13 +327,12 @@
 })();
 </script>
 <script data-lc-guard="teardown">
-// LC-325: jump-to-date. LC-779: #messages holds only the loaded pages, so this
-// covers those days; LC-796 tracks spanning the whole room. Picking a
-// date in the header control scrolls to the first message on/after that day
-// (lexical compare on the `data-lc-day` "YYYY-MM-DD" attribute is chronological)
-// and briefly flashes it - reusing the permalink highlight (.lc-msg-flash). No
-// server round trip. No-ops on pages without the control (DMs) or with no
-// messages.
+// LC-325: jump-to-date. Picking a day lands on the first message on/after it
+// and briefly flashes it (.lc-msg-flash, the permalink highlight). LC-796: the
+// timeline holds only the loaded pages (LC-779), so the enabled days come from
+// GET /room/{id}/days. A day inside the loaded pages scrolls client-side with
+// no request; an older one navigates via /room/{id}/jump, which redirects to
+// the ?at= permalink path. No-ops on pages without the control (DMs).
 // LC-386: a custom month-grid calendar replaces the native <input type="date">,
 // whose browser picker mis-positioned (top-left) and clashed with the room
 // search. Same client-side scroll-to: picking a day scrolls to the first message
@@ -358,13 +357,31 @@
   function dayRows() { return messages.querySelectorAll('[data-lc-day]'); }
   // No messages -> nothing to jump to; hide the control entirely.
   if (dayRows().length === 0) { root.hidden = true; return; }
+  var ROOM_ID = "{{ room.id }}";
+  // LC-796: the room's day index, fetched once on first open. Null until then
+  // (or on a failed fetch), which falls back to the loaded rows.
+  var serverDays = null;
+  function loadDays(done) {
+    if (serverDays) { done(); return; }
+    fetch('/room/' + ROOM_ID + '/days', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.days && j.days.length) serverDays = j.days; done(); })
+      .catch(function () { done(); });
+  }
+  // True while older pages exist above the loaded rows (their sentinel is up).
+  function hasOlderPages() { return !!messages.querySelector('[hx-get*="/timeline?before="]'); }
 
   function pad(n){ return (n < 10 ? '0' : '') + n; }
   function ymd(y, m, d){ return y + '-' + pad(m + 1) + '-' + pad(d); } // m is 0-based
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
   function bounds(){
     var rows = dayRows();
-    return { min: rows[0].getAttribute('data-lc-day'), max: rows[rows.length - 1].getAttribute('data-lc-day') };
+    var b = { min: rows[0].getAttribute('data-lc-day'), max: rows[rows.length - 1].getAttribute('data-lc-day') };
+    if (serverDays) {
+      if (serverDays[0] < b.min) b.min = serverDays[0];
+      if (serverDays[serverDays.length - 1] > b.max) b.max = serverDays[serverDays.length - 1];
+    }
+    return b;
   }
   // LC-634: the set of "YYYY-MM-DD" days that actually have a message. A day in
   // range but with no messages must be disabled (greyed) like the out-of-range
@@ -372,6 +389,7 @@
   // jump to. Recomputed per render so live arrivals on a new day count.
   function messageDays(){
     var have = Object.create(null);
+    if (serverDays) for (var j = 0; j < serverDays.length; j++) have[serverDays[j]] = true;
     var rows = dayRows();
     for (var i = 0; i < rows.length; i++) have[rows[i].getAttribute('data-lc-day')] = true;
     return have;
@@ -381,6 +399,14 @@
   function jumpTo(chosen){
     if (!chosen) return;
     var rows = dayRows();
+    // LC-796: a day before the oldest loaded row (or on it, while earlier rows of
+    // that day may sit on an unloaded page) resolves server-side.
+    var oldest = rows.length ? rows[0].getAttribute('data-lc-day') : null;
+    if (oldest && hasOlderPages() && chosen <= oldest) {
+      close();
+      location.assign('/room/' + ROOM_ID + '/jump?day=' + encodeURIComponent(chosen));
+      return;
+    }
     var target = null;
     for (var i = 0; i < rows.length; i++) {
       // Lexical compare on the "YYYY-MM-DD" data-lc-day is chronological.
@@ -434,7 +460,7 @@
     cal.innerHTML = h;
   }
 
-  function open() { view = null; pop.hidden = false; toggle.setAttribute('aria-expanded', 'true'); render(); }
+  function open() { view = null; pop.hidden = false; toggle.setAttribute('aria-expanded', 'true'); render(); loadDays(function () { if (!pop.hidden) render(); }); }
   function close() { pop.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
 
   function onCal(e){
