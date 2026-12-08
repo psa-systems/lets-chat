@@ -313,9 +313,13 @@ enum BodyError {
 
 // Reads one byte past the cap so "exactly max" is distinguishable from
 // "too large".
-fn read_body_capped(response: ureq::Response, max: usize) -> Result<Vec<u8>, BodyError> {
+fn read_body_capped(
+    response: ureq::http::Response<ureq::Body>,
+    max: usize,
+) -> Result<Vec<u8>, BodyError> {
     let mut buf = Vec::new();
-    let mut reader = response.into_reader().take((max as u64) + 1);
+    // ureq 3: the body is a separate object off the http::Response.
+    let mut reader = response.into_body().into_reader().take((max as u64) + 1);
     reader
         .read_to_end(&mut buf)
         .map_err(|e| BodyError::Io(format!("read response body: {e}")))?;

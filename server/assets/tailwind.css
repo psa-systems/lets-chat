@@ -1,6 +1,29 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* LC-1250: Tailwind 4 CSS-first entry. @config bridges the existing v3
+   tailwind.config.js (token colors, the darkMode selector, the border/ring
+   DEFAULT colors); the @layer components block below still uses @apply, which
+   v4 supports. */
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+/* LC-1250: v4 rescaled the shadow scale - its `shadow-sm` is the old default
+   `shadow`, and `shadow-xs` is the old `shadow-sm`. Restore the v3 `shadow-sm`
+   value so .card and the handful of `shadow-sm` template uses look unchanged.
+   (`outline-none` was likewise renamed; those 11 template uses were changed to
+   `outline-hidden`, v4's name for the old invisible-but-present outline.) */
+@theme {
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* LC-1250: v4's Preflight dropped the default `cursor: pointer` on buttons;
+   restore it so every button (and role=button) keeps the v3 affordance. A
+   utility `cursor-*` or a `:disabled` rule still wins (higher layer / the
+   disabled state), so this only fills the unset default. */
+@layer base {
+  button:not(:disabled):not([disabled]),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
 
 /* LC-195: shared component vocabulary, defined once on the LC-190 tokens so
    buttons / inputs / cards / modals / toasts stop being per-template class

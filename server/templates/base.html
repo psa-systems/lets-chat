@@ -574,11 +574,28 @@
       deviceBlurSlow: "{{ "js-device-blur-slow"|t }}",
       settingsSaveError: "{{ "js-settings-save-error"|t }}",
       voiceYou: "{{ "js-voice-you"|t }}",
+      voiceSomeone: "{{ "js-voice-someone"|t }}",
+      callRaiseHand: "{{ "js-call-raise-hand"|t }}",
+      callLowerHand: "{{ "js-call-lower-hand"|t }}",
+      callHandsRaisedN: "{{ "js-call-hands-raised-n"|t }}",
+      callHandRaisedBy: "{{ "js-call-hand-raised-by"|t }}",
+      callForceMutedBy: "{{ "js-call-force-muted-by"|t }}",
+      callForceUnmuted: "{{ "js-call-force-unmuted"|t }}",
+      callUnmuteRequested: "{{ "js-call-unmute-requested"|t }}",
+      callMutedByHost: "{{ "js-call-muted-by-host"|t }}",
+      callAHost: "{{ "js-call-a-host"|t }}",
+      callLetUnmute: "{{ "js-call-let-unmute"|t }}",
+      callMuteForEveryone: "{{ "js-call-mute-for-everyone"|t }}",
+      callAskUnmute: "{{ "js-call-ask-unmute"|t }}",
       voiceWaiting: "{{ "js-voice-waiting"|t }}",
       voicePresenting: "{{ "js-voice-presenting"|t }}",
       voiceFocusTile: "{{ "js-voice-focus-tile"|t }}",
       voiceUnfocusTile: "{{ "js-voice-unfocus-tile"|t }}",
       voiceReorderTile: "{{ "js-voice-reorder-tile"|t }}",
+      voiceAudioMenu: "{{ "js-voice-audio-menu"|t }}",
+      voiceVolume: "{{ "js-voice-volume"|t }}",
+      voiceMuteForMe: "{{ "js-voice-mute-for-me"|t }}",
+      voiceUnmuteForMe: "{{ "js-voice-unmute-for-me"|t }}",
       connGood: "{{ "js-conn-good"|t }}",
       connDegraded: "{{ "js-conn-degraded"|t }}",
       connReconnecting: "{{ "js-conn-reconnecting"|t }}",
@@ -607,8 +624,6 @@
   <script src="/assets/vendor/htmx-ext-ws.js?v={{ asset_version }}" defer></script>
   <script src="/assets/vendor/idiomorph.min.js?v={{ asset_version }}" defer></script>
   <script src="/assets/live.js?v={{ asset_version }}" defer></script>
-  {# LC-1180: make the admin in-call diagnostics panel draggable; no-ops off the voice page. #}
-  <script src="/assets/call_diag_drag.js?v={{ asset_version }}" defer></script>
   <script src="/assets/nav.js?v={{ asset_version }}" defer></script>
   <script src="/assets/presence.js?v={{ asset_version }}" defer></script>
   <script src="/assets/composer_focus.js?v={{ asset_version }}" defer></script>
@@ -646,7 +661,7 @@
      boosted response with DOMParser (scripting off), so a <noscript> inside
      #main becomes a LIVE <style> after the swap; this one hid .lc-set-nav and
      collapsed the settings column into the 13rem nav track until a reload.
-     server/tests/lc1051_noscript_head_only.rs holds the rule. #}
+     server/tests/it/lc1051_noscript_head_only.rs holds the rule. #}
   <noscript><style>.lc-set-panel[hidden]{display:flex !important}.lc-set-nav{display:none}</style></noscript>
 </head>
 <body class="{% block body_class %}h-screen overflow-hidden{% endblock %} bg-surface text-content">

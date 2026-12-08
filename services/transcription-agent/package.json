@@ -12,11 +12,11 @@
     "typecheck": "bunx tsc --noEmit"
   },
   "dependencies": {
-    "@livekit/agents": "0.7.9",
-    "@livekit/rtc-node": "0.13.35"
+    "@livekit/agents": "1.11.1",
+    "@livekit/rtc-node": "1.2.3"
   },
   "devDependencies": {
-    "@types/bun": "^1.1.0",
-    "typescript": "^5.5.0"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   }
 }

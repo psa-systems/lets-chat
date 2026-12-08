@@ -539,6 +539,37 @@ pub enum ChatEvent {
         user_id: String,
         sharing: bool,
     },
+    /// LC-1232: a participant raised or lowered their hand (or a moderator
+    /// lowered it, or they left). A persistent per-participant flag like
+    /// `VoiceScreenChanged`; broadcast to the room so every tile shows the raised
+    /// hand and the host queue stays in sync. The raise ORDER lives in the hub
+    /// (`voice_hands`); the client keeps its own ordered queue from the event
+    /// stream, seeded from the page render on join.
+    VoiceHandChanged {
+        room_id: i64,
+        user_id: String,
+        raised: bool,
+    },
+    /// LC-1246: a host force-muted (or lifted the force-mute on) a participant
+    /// for the whole call. Broadcast to the room so every receiver silences the
+    /// target (mesh has no server media to stop) and the target sees who muted
+    /// them. `by` is the moderator's resolved display name (never an id).
+    /// Lifting it (`muted` false) drops the enforcement but does NOT re-enable
+    /// the target's mic - the client leaves it to them to unmute.
+    VoiceForceMuteChanged {
+        room_id: i64,
+        user_id: String,
+        muted: bool,
+        by: String,
+    },
+    /// LC-1246: a host asked a (self-muted) participant to unmute. Transient and
+    /// advisory: it only prompts the target, never changes their mic or sets any
+    /// flag. `by` is the moderator's resolved display name.
+    VoiceUnmuteRequested {
+        room_id: i64,
+        user_id: String,
+        by: String,
+    },
     /// LC-855: a huddle remote-control session started or ended. Broadcast to
     /// the whole room so every viewer (not just the two parties) can label the
     /// sharer's tile "{controller} is controlling" while it is active - the
