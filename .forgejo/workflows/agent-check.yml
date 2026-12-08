@@ -23,12 +23,14 @@ name: Agent check
 on:
   push:
     branches:
+      - develop
       - main
     paths:
       - "services/transcription-agent/**"
       - ".forgejo/workflows/agent-check.yml"
   pull_request:
     branches:
+      - develop
       - main
 
 jobs:
