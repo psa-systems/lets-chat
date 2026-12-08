@@ -3176,7 +3176,7 @@ dependencies = [
 
 [[package]]
 name = "ip-policy"
-version = "0.20.0"
+version = "0.21.0"
 
 [[package]]
 name = "ip2location"
@@ -3492,7 +3492,7 @@ dependencies = [
 
 [[package]]
 name = "lets-chat-desktop"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "dirs",
  "hex",
@@ -3517,7 +3517,7 @@ dependencies = [
 
 [[package]]
 name = "lets-chat-server"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "aes-gcm 0.10.3",
  "argon2",
