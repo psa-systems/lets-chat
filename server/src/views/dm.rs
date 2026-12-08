@@ -21,6 +21,8 @@ pub struct DmPage<'a> {
     pub sidebar_peers: &'a [SidebarPeer],
     pub switcher: &'a [SwitcherEntry],
     pub messages: &'a [MessageView],
+    /// LC-779: "load older" sentinel endpoint, as on `RoomPage`.
+    pub timeline_older_url: Option<String>,
     pub asset_version: &'a str,
     /// "none" | "all". Drives the `Mute` checkbox `checked` state in the
     /// DM header partial.

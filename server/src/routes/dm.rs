@@ -1,6 +1,5 @@
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
-use std::collections::HashMap;
 
 use crate::auth::AuthUser;
 use crate::db;
@@ -10,7 +9,6 @@ use crate::state::AppState;
 use crate::views::dm::DmPage;
 use crate::views::home::WelcomePage;
 use crate::views::html;
-use crate::views::room::{MessageView, ReactionView};
 use crate::ws::events::ChatEvent;
 
 /// GET /dm/{peer_id} - render a DM view between the authenticated user and
@@ -20,6 +18,7 @@ pub async fn get_dm(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
     Path(peer_id): Path<String>,
+    Query(super::room::TimelineQuery { at }): Query<super::room::TimelineQuery>,
 ) -> Result<Response, AppError> {
     // Self-DMs are not supported.
     if peer_id == user.id {
@@ -180,180 +179,20 @@ pub async fn get_dm(
         .map(|s| s.last_read_message_id)
         .unwrap_or(0);
 
-    // Mirror routes/room.rs: load messages, resolve usernames, attach reactions.
-    // Filter blocked authors. In a DM the only candidate is the peer; if
-    // either party blocked the other we already returned above, so this is
-    // strictly defensive.
-    let blocked_authors = db::auth::list_blocked_ids_either_way(&state.auth, &user.id).await?;
-    let raw_messages: Vec<_> = db::chat::list_messages(&state.chat, room_id)
-        .await?
-        .into_iter()
-        .filter(|m| !blocked_authors.contains(&m.user_id))
-        .collect();
-    let reply_counts: HashMap<i64, i64> = db::chat::count_replies_for_room(&state.chat, room_id)
-        .await?
-        .into_iter()
-        .collect();
-    let mut author_cache: HashMap<String, super::AuthorMeta> = HashMap::new();
-    let message_ids: Vec<i64> = raw_messages.iter().map(|m| m.id).collect();
-    let mut attachments_by_message =
-        db::uploads::attachments_for_messages(&state.chat, &message_ids).await?;
-    // LC-66: polls among these messages, so the loop skips build_poll_view
-    // for ordinary messages.
-    let poll_ids = db::polls::poll_message_ids(&state.chat, &message_ids).await?;
-    let followup_ids = db::followups::followup_message_ids(&state.chat, &message_ids).await?;
-    // Bulk-load the set of currently-pinned message ids so the bubble's
-    // hover menu shows Pin vs Unpin without an N+1 lookup.
-    let pinned_ids = db::pinned::pinned_message_ids_for_room(&state.chat, room_id).await?;
-    let bookmarked_ids =
-        db::bookmarks::bookmarked_message_ids_in_room(&state.chat, &user.id, room_id).await?;
-    // DMs have no enclave of their own but still resolve `:shortcode:` for
-    // any enclave that opted into global sharing.
-    // LC-482: globally-shared enclave emoji plus the viewer's personal emoji
-    // (refs_for_room resolves a DM to the globally-shared set; the helper layers
-    // the viewer's personal emoji on top).
-    let shared_emojis =
-        db::custom_emojis::refs_for_room_and_user(&state.chat, room_id, &user.id).await?;
-    let quote_ids: Vec<i64> = raw_messages.iter().filter_map(|m| m.quote_id).collect();
-    let quote_preview_map =
-        crate::views::room::build_quote_previews_bulk(&state.chat, &state.auth, &quote_ids).await?;
-    // LC-599: resolve effective mod power once per render, matching
-    // `get_room`. The org role alone is not the predicate - the delete
-    // endpoint (`room.rs`, which serves DM messages too) and the ack
-    // endpoint both call `is_room_moderator`, which takes the higher of the
-    // org role and any per-room override. Reading `user.role` here made the
-    // template stricter than the endpoint, so a moderator-by-override saw no
-    // Delete item on a message they were in fact allowed to delete.
-    let viewer_is_room_mod =
-        db::room_rbac::is_room_moderator(&state.chat, room_id, &user.id, &user.role).await?;
-    let mut messages: Vec<MessageView> = Vec::with_capacity(raw_messages.len());
-    let mut prev: Option<(String, String)> = None;
-    // LC-244: track the previous rendered message's UTC day for date separators.
-    let mut prev_day: Option<String> = None;
-    let mut unread_divider_placed = false;
-    for m in raw_messages {
-        let meta = if let Some(entry) = author_cache.get(&m.user_id) {
-            entry.clone()
-        } else {
-            let entry = super::resolve_msg_author(
-                &state,
-                &m.user_id,
-                m.webhook_id,
-                m.email_inbox_id,
-                m.bridge_id,
-                m.bridge_foreign_name.as_deref(),
-                m.bridge_kind.as_deref(),
-                m.bridge_foreign_avatar.as_deref(),
-                &user.id,
-                m.room_id,
-            )
-            .await?;
-            author_cache.insert(m.user_id.clone(), entry.clone());
-            entry
-        };
-        let can_edit = m.user_id == user.id;
-        let can_delete = m.user_id == user.id || viewer_is_room_mod;
-        let reaction_counts = db::chat::list_reactions(&state.chat, m.id, &user.id).await?;
-        let reactor_titles = super::build_reactor_titles(&state, &reaction_counts).await;
-        let reactions: Vec<ReactionView> = reaction_counts
-            .into_iter()
-            .zip(reactor_titles)
-            .map(|(r, title)| {
-                ReactionView::new(r.emoji, r.count, r.reacted_by_me, title, &shared_emojis)
-            })
-            .collect();
-        let is_follow_up = db::chat::is_follow_up_of(
-            prev.as_ref().map(|(u, t)| (u.as_str(), t.as_str())),
-            (&m.user_id, &m.created_at),
-        );
-        prev = Some((m.user_id.clone(), m.created_at.clone()));
-        // LC-244: day separator above the first message and on each UTC day change.
-        let cur_day = m.created_at.get(..10).unwrap_or("").to_string();
-        let day_label = if prev_day.as_deref() != Some(cur_day.as_str()) {
-            Some(crate::views::room::day_label_for(&m.created_at))
-        } else {
-            None
-        };
-        prev_day = Some(cur_day);
-        let show_unread_divider =
-            !unread_divider_placed && m.id > prior_watermark && m.user_id != user.id;
-        if show_unread_divider {
-            unread_divider_placed = true;
-        }
-        let attachments = attachments_by_message.remove(&m.id).unwrap_or_default();
-        messages.push(MessageView {
-            id: m.id,
-            room_id: m.room_id,
-            user_id: m.user_id.clone(),
-            username: meta.username,
-            display_name: meta.display_name,
-            avatar_ext: meta.avatar_ext,
-            status: meta.status,
-            custom_status: meta.custom_status,
-            created_at: m.created_at,
-            edited_at: m.edited_at,
-            body: m.body,
-            reactions,
-            can_edit,
-            can_delete,
-            viewer_id: user.id.clone(),
-            seen_caption: None,
-            is_follow_up,
-            show_unread_divider,
-            day_label,
-            shame_enabled: false,
-            shame_hidden: None,
-            reply_count: *reply_counts.get(&m.id).unwrap_or(&0),
-            parent_id: m.parent_id,
-            attachments,
-            mentions: Vec::new(),
-            is_pinned: pinned_ids.contains(&m.id),
-            is_bookmarked: bookmarked_ids.contains(&m.id),
-            // LC-490: required-read is a channel feature; DMs never flag ack.
-            ack: None,
-            custom_emojis: shared_emojis.clone(),
-            // LC-323: DMs have no enclave, so there are no #channel targets.
-            channels: Vec::new(),
-            quote_preview: m
-                .quote_id
-                .and_then(|qid| quote_preview_map.get(&qid).cloned()),
-            suppress_quote_preview: false,
-            is_system: m.is_system,
-            sysgroup_open: None,
-            sysgroup_close: false,
-            poll: if poll_ids.contains(&m.id) {
-                crate::views::room::optional_block(
-                    crate::views::room::build_poll_view(&state.chat, &state.auth, m.id, &user.id)
-                        .await,
-                    m.id,
-                    "poll",
-                )
-            } else {
-                None
-            },
-            follow_up: if followup_ids.contains(&m.id) {
-                crate::views::room::optional_block(
-                    crate::views::room::build_follow_up_view(
-                        &state.chat,
-                        &state.auth,
-                        m.id,
-                        &user.id,
-                    )
-                    .await,
-                    m.id,
-                    "follow_up",
-                )
-            } else {
-                None
-            },
-            author_is_bot: meta.is_bot,
-            actor: meta.actor.clone(),
-        });
-    }
-
-    // LC-680: collapse runs of consecutive call/system events into one quiet,
-    // expandable block so they stop drowning the human conversation.
-    crate::views::room::group_system_events(&mut messages);
+    // LC-779: same bounded, stretchable first page as the room timeline.
+    let reach = at.or((prior_watermark > 0).then_some(prior_watermark));
+    let (raw_messages, has_older) = db::chat::list_timeline_page(
+        &state.chat,
+        room_id,
+        None,
+        reach,
+        super::room::TIMELINE_PAGE,
+        super::room::TIMELINE_STRETCH_CAP,
+    )
+    .await?;
+    let timeline_older = raw_messages.first().map(|m| m.id).filter(|_| has_older);
+    let mut messages =
+        super::room::build_timeline(&state, &user, &room, raw_messages, prior_watermark).await?;
 
     // Compute the "Seen HH:MM" caption (LC-1057: localized in the browser) for the most recent own-authored
     // message that the peer has read. Gated symmetrically: both viewer and
@@ -449,6 +288,7 @@ pub async fn get_dm(
         sidebar_peers: &sidebar_peers,
         switcher: &switcher,
         messages: &messages,
+        timeline_older_url: super::room::timeline_older_url(room_id, timeline_older),
         asset_version: &state.asset_version,
         mute_mode,
         pinned_strip_html,

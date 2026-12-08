@@ -244,6 +244,9 @@ pub async fn room_enclave_id(
     Ok(row.and_then(|r| r.get::<Option<i64>, _>("enclave_id")))
 }
 
+/// Every visible top-level message in a room, ascending and unbounded. No
+/// render path calls this (LC-779 paginates the timeline); tests use it to
+/// read a whole room back.
 pub async fn list_messages(
     pool: &sqlx::SqlitePool,
     room_id: i64,
@@ -261,16 +264,61 @@ pub async fn list_messages(
     Ok(rows.into_iter().map(row_to_raw).collect())
 }
 
-/// LC-78: cursor-paginated read of top-level messages in a room. Forked
-/// from `list_messages` (which the web/HTMX room render still uses,
-/// unbounded + ascending) so the API can return bounded pages without
-/// touching the page-render's shape.
+/// LC-779: one page of the web timeline, ascending, plus whether older rows
+/// exist. The newest `limit` rows older than `before_id`; when `reach_id` is
+/// older than that page, the page stretches back to include it, up to `cap`
+/// rows (the unread watermark or an `?at=` permalink target).
+pub async fn list_timeline_page(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    before_id: Option<i64>,
+    reach_id: Option<i64>,
+    limit: i64,
+    cap: i64,
+) -> Result<(Vec<RawMessage>, bool), sqlx::Error> {
+    let mut rows = list_messages_paginated(pool, room_id, before_id, limit).await?;
+    let oldest = rows.last().map(|m| m.id);
+    if let (Some(reach), Some(oldest)) = (reach_id, oldest) {
+        if reach < oldest && rows.len() as i64 == limit {
+            let stretched = sqlx::query(
+                "SELECT id, room_id, user_id, body, created_at, edited_at, parent_id, quote_id, is_system, webhook_id, email_inbox_id, bridge_id, bridge_foreign_name, bridge_kind, bridge_foreign_avatar \
+                 FROM messages \
+                 WHERE room_id = ? AND id >= ? AND id < ? AND deleted_at IS NULL AND quarantined = 0 AND parent_id IS NULL \
+                 ORDER BY id DESC LIMIT ?",
+            )
+            .bind(room_id)
+            .bind(reach)
+            .bind(before_id.unwrap_or(i64::MAX))
+            .bind(cap)
+            .fetch_all(pool)
+            .await?;
+            rows = stretched.into_iter().map(row_to_raw).collect();
+        }
+    }
+    let has_older = match rows.last() {
+        Some(m) => sqlx::query_scalar::<_, i64>(
+            "SELECT EXISTS(SELECT 1 FROM messages \
+             WHERE room_id = ? AND id < ? AND deleted_at IS NULL AND quarantined = 0 AND parent_id IS NULL)",
+        )
+        .bind(room_id)
+        .bind(m.id)
+        .fetch_one(pool)
+        .await?
+            != 0,
+        None => false,
+    };
+    rows.reverse();
+    Ok((rows, has_older))
+}
+
+/// LC-78: cursor-paginated read of top-level messages in a room. Serves the
+/// JSON API directly and the web timeline through [`list_timeline_page`].
 ///
 /// `before_id`: optional cursor; results are strictly older than this id.
 /// `limit`: capped to `MAX_PAGINATED_LIMIT` by the caller. Returned in
 /// `id DESC` order so the API caller can walk backwards through history
 /// by feeding the oldest returned `id` back as `before_id` on the next
-/// request. Same visibility filter as `list_messages`.
+/// request. Only visible top-level rows (no deleted, quarantined or replies).
 pub async fn list_messages_paginated(
     pool: &sqlx::SqlitePool,
     room_id: i64,

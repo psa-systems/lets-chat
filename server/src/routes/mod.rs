@@ -1615,6 +1615,8 @@ pub fn build_router(state: AppState) -> Router {
             "/room/{room_id}/thread/{message_id}",
             get(room::get_thread_panel),
         )
+        // LC-779: an older page of the room or DM timeline for its sentinel.
+        .route("/room/{room_id}/timeline", get(room::get_timeline_older))
         // LC-797: POST posts a reply; GET returns an older page of replies for
         // the panel's load-older sentinel.
         .route(

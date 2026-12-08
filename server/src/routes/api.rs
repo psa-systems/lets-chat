@@ -174,8 +174,7 @@ struct ApiMessagePage {
 /// bridge daemon never reaches this endpoint (it reads via the outgoing-webhook
 /// stream documented in `docs/protocol-bridges.md` instead). This endpoint is
 /// the only API-side reader, so the change is breaking only for API callers
-/// (the web/HTMX room render still uses the unbounded `list_messages`
-/// directly, untouched).
+/// (the web timeline pages through `list_timeline_page`, LC-779).
 async fn get_messages(
     State(state): State<AppState>,
     auth: ApiAuth,

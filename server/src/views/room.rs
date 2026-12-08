@@ -1392,6 +1392,9 @@ pub struct RoomPage<'a> {
     pub sidebar_peers: &'a [SidebarPeer],
     pub switcher: &'a [SwitcherEntry],
     pub messages: &'a [MessageView],
+    /// LC-779: "load older" sentinel endpoint, `None` when the page holds the
+    /// room's whole history.
+    pub timeline_older_url: Option<String>,
     pub asset_version: &'a str,
     /// Viewer's per-room mute mode for this room. Drives the notify
     /// dropdown's selected radio and button label.
@@ -1713,6 +1716,21 @@ pub struct ThreadOlderRepliesFragment<'a> {
     pub older_page_url: Option<String>,
     /// CSS selector of the panel's reply scroll container.
     pub older_scroll_root: String,
+}
+
+/// LC-779: one older page of a room or DM timeline, swapped in over the
+/// sentinel that fetched it.
+#[derive(Template)]
+#[template(path = "room/timeline_older.html")]
+pub struct TimelineOlderFragment<'a> {
+    pub messages: &'a [MessageView],
+    /// The row that was oldest on screen, re-rendered out of band against the
+    /// page's last row. `None` when the page is empty.
+    pub boundary: Option<&'a MessageView>,
+    /// Message id whose day divider is now redundant and gets blanked.
+    pub drop_day_divider: Option<i64>,
+    /// Endpoint for the NEXT sentinel, or `None` once history is exhausted.
+    pub older_page_url: Option<String>,
 }
 
 /// LC-310: the thread Follow/Following toggle button, included by the thread

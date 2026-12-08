@@ -148,15 +148,30 @@
     renderUnreadPill();
   }
   messages.addEventListener('scroll', onScroll);
+  // LC-779: an in-page #msg-<id> link (pinned strip, quote chip) whose row is
+  // not on a loaded page navigates to it through ?at=<id>.
+  function onHashChange() {
+    var m = /^#msg-(\d+)$/.exec(location.hash);
+    if (!m || document.getElementById('msg-' + m[1])) return;
+    location.assign(location.pathname + '?at=' + m[1] + '#msg-' + m[1]);
+  }
+  window.addEventListener('hashchange', onHashChange);
 
   // LC-246: when arriving via a /m/{id} permalink (#msg-<id>), scroll to and
   // briefly highlight that message instead of the usual bottom/unread anchor.
-  // The full room history is in the DOM, so the target row is present unless
-  // it is a thread reply (which lives in the panel) - then this no-ops and the
-  // normal anchor runs.
+  // LC-779: the timeline holds one bounded page, so a target outside it reloads
+  // once with ?at=<id>, which stretches the page back to include it. A target
+  // still missing after that (a thread reply, which lives in the panel) no-ops
+  // and the normal anchor runs.
+  function atReload(id) {
+    if (new URLSearchParams(location.search).has('at')) return false;
+    location.replace(location.pathname + '?at=' + id + '#msg-' + id);
+    return true;
+  }
   var focused = false;
   if (/^#msg-\d+$/.test(location.hash)) {
     var target = document.getElementById(location.hash.slice(1));
+    if (!target && atReload(location.hash.slice(5))) return;
     if (target && messages.contains(target)) {
       target.scrollIntoView({ block: 'center' });
       target.classList.add('lc-msg-flash');
@@ -298,6 +313,7 @@
     if (torndown || (evt && evt.target !== messages)) return;
     torndown = true;
     messages.removeEventListener('scroll', onScroll);
+    window.removeEventListener('hashchange', onHashChange);
     document.body.removeEventListener('htmx:afterSwap', followIfPinned);
     document.body.removeEventListener('htmx:afterSwap', onAfterSwapCollapse);
     document.body.removeEventListener('htmx:oobAfterSwap', onOob);
@@ -311,7 +327,8 @@
 })();
 </script>
 <script data-lc-guard="teardown">
-// LC-325: jump-to-date. The full room history is in #messages, so picking a
+// LC-325: jump-to-date. LC-779: #messages holds only the loaded pages, so this
+// covers those days; LC-796 tracks spanning the whole room. Picking a
 // date in the header control scrolls to the first message on/after that day
 // (lexical compare on the `data-lc-day` "YYYY-MM-DD" attribute is chronological)
 // and briefly flashes it - reusing the permalink highlight (.lc-msg-flash). No

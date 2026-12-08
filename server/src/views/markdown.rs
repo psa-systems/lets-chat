@@ -28,11 +28,35 @@ use crate::views::room::{emojify_and_escape, html_escape};
 /// is fully deterministic in its inputs, and the same message body gets
 /// rendered once per viewer when an event is broadcast over the hub;
 /// caching collapses that into a single render plus N cheap HashMap
-/// lookups. Cache is bounded; on overflow we clear the whole map rather
-/// than evict entries individually, which avoids a per-call eviction
-/// strategy at the cost of a periodic cold cache.
+/// lookups. LC-779: two generations instead of clear-on-overflow. When the
+/// current one fills it becomes the previous one, and a hit there is promoted,
+/// so a page render never wipes the entries it is still reading.
 const MARKDOWN_CACHE_MAX_ENTRIES: usize = 4096;
-static MARKDOWN_CACHE: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
+static MARKDOWN_CACHE: OnceLock<Mutex<MarkdownCache>> = OnceLock::new();
+
+#[derive(Default)]
+struct MarkdownCache {
+    current: HashMap<u64, String>,
+    previous: HashMap<u64, String>,
+}
+
+impl MarkdownCache {
+    fn get(&mut self, key: u64) -> Option<String> {
+        if let Some(hit) = self.current.get(&key) {
+            return Some(hit.clone());
+        }
+        let hit = self.previous.remove(&key)?;
+        self.insert(key, hit.clone());
+        Some(hit)
+    }
+
+    fn insert(&mut self, key: u64, html: String) {
+        if self.current.len() >= MARKDOWN_CACHE_MAX_ENTRIES {
+            self.previous = std::mem::take(&mut self.current);
+        }
+        self.current.insert(key, html);
+    }
+}
 
 fn markdown_cache_key(
     body: &str,
@@ -80,19 +104,16 @@ pub fn render_with_channels(
     channels: &[ChannelRef],
 ) -> String {
     let key = markdown_cache_key(body, mentions, emojis, channels);
-    let cache = MARKDOWN_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Ok(guard) = cache.lock() {
-        if let Some(cached) = guard.get(&key) {
-            return cached.clone();
+    let cache = MARKDOWN_CACHE.get_or_init(|| Mutex::new(MarkdownCache::default()));
+    if let Ok(mut guard) = cache.lock() {
+        if let Some(cached) = guard.get(key) {
+            return cached;
         }
     }
 
     let rendered = render_inner(body, mentions, emojis, channels);
 
     if let Ok(mut guard) = cache.lock() {
-        if guard.len() >= MARKDOWN_CACHE_MAX_ENTRIES {
-            guard.clear();
-        }
         guard.insert(key, rendered.clone());
     }
     rendered
@@ -1146,5 +1167,30 @@ mod tests {
     fn plain_line_empty_for_bodyless_message() {
         assert_eq!(plain_line("", 120), "");
         assert_eq!(plain_line("   \n  ", 120), "");
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::{MarkdownCache, MARKDOWN_CACHE_MAX_ENTRIES};
+
+    /// LC-779: overflowing the cache keeps the last generation readable, so a
+    /// page render that crosses the boundary never loses what it just cached.
+    #[test]
+    fn overflow_rotates_instead_of_clearing() {
+        let mut cache = MarkdownCache::default();
+        let n = MARKDOWN_CACHE_MAX_ENTRIES as u64;
+        for k in 0..n {
+            cache.insert(k, format!("html-{k}"));
+        }
+        cache.insert(n, format!("html-{n}"));
+        // Everything from the full generation is still a hit after rotation.
+        assert_eq!(cache.get(0).as_deref(), Some("html-0"));
+        assert_eq!(
+            cache.get(n - 1).as_deref(),
+            Some(format!("html-{}", n - 1).as_str())
+        );
+        assert_eq!(cache.get(n).as_deref(), Some(format!("html-{n}").as_str()));
+        assert!(cache.current.len() + cache.previous.len() <= 2 * MARKDOWN_CACHE_MAX_ENTRIES);
     }
 }

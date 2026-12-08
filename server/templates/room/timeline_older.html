@@ -1,0 +1,23 @@
+{# LC-779: one older page of a room or DM timeline. Replaces the sentinel that
+   fetched it (hx-swap="outerHTML"), so the next sentinel comes first and the
+   page's rows follow in ascending order, directly above the rows on screen.
+   The row that was oldest on screen is re-rendered out of band against the
+   page's last row (grouping), and its day divider is blanked when the day no
+   longer starts there, mirroring thread_older_replies.html. #}
+{% if let Some(u) = older_page_url.as_ref() %}
+{% let older_url = u %}
+{% let older_root = "#messages" %}
+{% include "partials/older_sentinel.html" %}
+{% endif %}
+{% let oob = false %}
+{% for message in messages %}
+{% include "room/message.html" %}
+{% endfor %}
+{% if let Some(b) = boundary %}
+{% let message = b %}
+{% let oob = true %}
+{% include "room/message.html" %}
+{% endif %}
+{% if let Some(id) = drop_day_divider %}
+<div id="lc-daydiv-{{ id }}" hx-swap-oob="outerHTML" hidden></div>
+{% endif %}

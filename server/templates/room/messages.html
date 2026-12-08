@@ -16,6 +16,13 @@
      {# LC-569: the timeline supplies the 20px side gutter so message rows can be
         inset rounded cards (they carry their own 12px padding + 10px radius). #}
      class="flex-1 overflow-y-auto px-5">
+  {# LC-779: the timeline renders one bounded page; this sentinel loads the
+     previous one when scrolled into view. #}
+  {% if let Some(u) = timeline_older_url.as_ref() %}
+  {% let older_url = u %}
+  {% let older_root = "#messages" %}
+  {% include "partials/older_sentinel.html" %}
+  {% endif %}
   {% let oob = false %}
   {% for message in messages %}
   {% include "room/message.html" %}

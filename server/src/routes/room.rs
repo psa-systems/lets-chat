@@ -1,4 +1,4 @@
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Redirect, Response};
 use serde::Deserialize;
@@ -285,48 +285,38 @@ async fn get_voice_room(
         // LC-1123: in-call chat is live-only - the panel starts empty and fills
         // from the NewMessage WS pipeline as messages arrive during the call.
         messages: &[],
+        timeline_older_url: None,
     };
     Ok(html(&page)?.into_response())
 }
 
-pub async fn get_room(
-    State(state): State<AppState>,
-    AuthUser(user): AuthUser,
-    Path(room_id): Path<i64>,
-) -> Result<Response, AppError> {
-    let room = db::chat::get_room(&state.chat, room_id)
-        .await?
-        .ok_or(AppError::NotFound)?;
+/// LC-779: newest messages on a timeline's first paint, and per "load older" page.
+pub(crate) const TIMELINE_PAGE: i64 = 50;
+/// LC-779: how far back a first page may stretch to reach the viewer's unread
+/// watermark or an `?at=` permalink target.
+pub(crate) const TIMELINE_STRETCH_CAP: i64 = 500;
 
-    let is_admin = user.role == "admin";
-    if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
-        return Err(AppError::Forbidden);
-    }
-
-    // Voice channels render a WebRTC mesh page instead of a message list.
-    if room.is_voice {
-        return get_voice_room(&state, &user, &room).await;
-    }
-
-    // Capture the viewer's watermark BEFORE marking-as-read at the end of
-    // the handler, so the first message strictly above the watermark can
-    // render an "Unread messages" divider.
-    let prior_watermark = db::chat::get_dm_read_state(&state.chat, &user.id, room_id)
-        .await?
-        .map(|s| s.last_read_message_id)
-        .unwrap_or(0);
-
-    // Load messages, then resolve each author's username from the auth DB.
-    // Cache lookups by user_id to avoid duplicate queries for the same author.
-    // Filter out messages authored by anyone the viewer has blocked (or who
-    // has blocked the viewer) so the room hides them everywhere, not just in
-    // DMs.
+/// LC-779: build the `MessageView` rows for one timeline page of a room or DM.
+/// `raw` is ascending; rows above `prior_watermark` get the unread divider.
+/// Shared by the room page, the DM page and the "load older" fragment.
+pub(crate) async fn build_timeline(
+    state: &AppState,
+    user: &User,
+    room: &crate::models::Room,
+    raw: Vec<db::chat::RawMessage>,
+    prior_watermark: i64,
+) -> Result<Vec<MessageView>, AppError> {
+    let room_id = room.id;
+    // DMs carry no mentions, acks, #channel links, shame tags or quote suppression.
+    let is_dm = room.room_type == "dm";
+    // Resolve each author once (cached by user_id). Rows by anyone blocked in
+    // either direction are hidden everywhere, not just in DMs.
     let blocked_authors = db::auth::list_blocked_ids_either_way(&state.auth, &user.id).await?;
-    let raw_messages: Vec<_> = db::chat::list_messages(&state.chat, room_id)
-        .await?
+    let raw_messages: Vec<_> = raw
         .into_iter()
         .filter(|m| !blocked_authors.contains(&m.user_id))
         .collect();
+    let page_ids: std::collections::HashSet<i64> = raw_messages.iter().map(|m| m.id).collect();
     let mut author_cache: HashMap<String, super::AuthorMeta> = HashMap::new();
 
     // Load the enclave's custom emoji set once for the whole page. Reactions
@@ -334,16 +324,19 @@ pub async fn get_room(
     let custom_emojis =
         db::custom_emojis::refs_for_room_and_user(&state.chat, room_id, &user.id).await?;
     // LC-323: same-enclave #channel link targets, resolved once for the page.
-    let channel_refs = super::channel_refs_for_room(&state, room_id, &user).await?;
+    let channel_refs = if is_dm {
+        Vec::new()
+    } else {
+        super::channel_refs_for_room(state, room_id, user).await?
+    };
 
-    // Reactions for every message in the room, in a single query. Group them
-    // by message_id so we can attach to each MessageView below. LC-266: resolve
-    // every reactor's display name for the whole page in ONE auth query, then
-    // build each pill's "who reacted" title from that map.
-    let room_reactions = db::chat::list_room_reactions(&state.chat, room_id, &user.id).await?;
+    // Reactions in one room query, kept for this page's rows only. LC-266:
+    // every reactor's display name resolves in ONE auth query for the page.
+    let mut room_reactions = db::chat::list_room_reactions(&state.chat, room_id, &user.id).await?;
+    room_reactions.retain(|(mid, _)| page_ids.contains(mid));
     let reaction_only: Vec<crate::models::reaction::Reaction> =
         room_reactions.iter().map(|(_, r)| r.clone()).collect();
-    let reactor_titles = super::build_reactor_titles(&state, &reaction_only).await;
+    let reactor_titles = super::build_reactor_titles(state, &reaction_only).await;
     let mut reactions_by_message: HashMap<i64, Vec<ReactionView>> = HashMap::new();
     for ((mid, r), title) in room_reactions.into_iter().zip(reactor_titles) {
         reactions_by_message
@@ -374,8 +367,11 @@ pub async fn get_room(
 
     // Bulk-load mention rows so each MessageView can render @username chips
     // without an N+1 query.
-    let mut mentions_by_message =
-        db::mentions::mentions_for_messages(&state.chat, &state.auth, &message_ids).await?;
+    let mut mentions_by_message = if is_dm {
+        Default::default()
+    } else {
+        db::mentions::mentions_for_messages(&state.chat, &state.auth, &message_ids).await?
+    };
 
     // Bulk-load the set of currently-pinned message ids so the bubble's
     // hover menu shows Pin vs Unpin without an N+1 lookup.
@@ -385,7 +381,11 @@ pub async fn get_room(
         db::bookmarks::bookmarked_message_ids_in_room(&state.chat, &user.id, room_id).await?;
     // LC-490: ids in this room that require acknowledgement (usually empty), so
     // the per-message ack rollup runs only for flagged messages.
-    let ack_required_ids = db::acks::required_ids_for_room(&state.chat, room_id).await?;
+    let ack_required_ids = if is_dm {
+        Default::default()
+    } else {
+        db::acks::required_ids_for_room(&state.chat, room_id).await?
+    };
 
     // Resolve quote-reply previews for every message that quotes one, in a
     // single bulk lookup keyed by the quoted message's id.
@@ -402,7 +402,8 @@ pub async fn get_room(
     // LC-342: shame-tag prototype - is it on for this enclave, and which of
     // these messages are default-hidden (community votes past threshold, or a
     // moderator override)? Both in one batch so the timeline stays O(1) queries.
-    let shame_enabled = db::enclave::shame_tags_enabled_for_room(&state.chat, room_id).await?;
+    let shame_enabled =
+        !is_dm && db::enclave::shame_tags_enabled_for_room(&state.chat, room_id).await?;
     let mut shame_hidden_by_message = if shame_enabled {
         db::shame_tags::hidden_states_for_messages(&state.chat, &message_ids).await?
     } else {
@@ -424,7 +425,7 @@ pub async fn get_room(
             entry.clone()
         } else {
             let entry = super::resolve_msg_author(
-                &state,
+                state,
                 &m.user_id,
                 m.webhook_id,
                 m.email_inbox_id,
@@ -452,7 +453,7 @@ pub async fn get_room(
         // LC-462: Slack-style suppression - if this message quote-replies the row
         // directly above it, drop the redundant inline reference. `quote_id` is
         // Copy (Option<i64>), so comparing here does not disturb the later move.
-        let suppress_quote_preview = m.quote_id.is_some() && m.quote_id == prev_msg_id;
+        let suppress_quote_preview = !is_dm && m.quote_id.is_some() && m.quote_id == prev_msg_id;
         prev_msg_id = Some(m.id);
         // LC-244: day separator above the first message and on each UTC day
         // change. `created_at` is "YYYY-MM-DD HH:MM:SS"; the date is its first
@@ -498,7 +499,7 @@ pub async fn get_room(
             is_pinned: pinned_ids.contains(&m.id),
             is_bookmarked: bookmarked_ids.contains(&m.id),
             ack: if ack_required_ids.contains(&m.id) {
-                super::build_ack_view(&state, m.id, &user.id).await?
+                super::build_ack_view(state, m.id, &user.id).await?
             } else {
                 None
             },
@@ -544,6 +545,58 @@ pub async fn get_room(
     // LC-680: collapse runs of consecutive call/system events into one quiet,
     // expandable block so they stop drowning the human conversation.
     crate::views::room::group_system_events(&mut messages);
+    Ok(messages)
+}
+
+/// LC-779: `?at={message_id}` stretches the first timeline page back to a
+/// permalink target so `#msg-{id}` resolves even when it is not recent.
+#[derive(Deserialize)]
+pub struct TimelineQuery {
+    pub at: Option<i64>,
+}
+
+pub async fn get_room(
+    State(state): State<AppState>,
+    AuthUser(user): AuthUser,
+    Path(room_id): Path<i64>,
+    Query(TimelineQuery { at }): Query<TimelineQuery>,
+) -> Result<Response, AppError> {
+    let room = db::chat::get_room(&state.chat, room_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+
+    let is_admin = user.role == "admin";
+    if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
+        return Err(AppError::Forbidden);
+    }
+
+    // Voice channels render a WebRTC mesh page instead of a message list.
+    if room.is_voice {
+        return get_voice_room(&state, &user, &room).await;
+    }
+
+    // Capture the viewer's watermark BEFORE marking-as-read at the end of
+    // the handler, so the first message strictly above the watermark can
+    // render an "Unread messages" divider.
+    let prior_watermark = db::chat::get_dm_read_state(&state.chat, &user.id, room_id)
+        .await?
+        .map(|s| s.last_read_message_id)
+        .unwrap_or(0);
+
+    // LC-779: one bounded page, stretched back to the unread watermark or an
+    // `?at=` target; older pages load through `get_older_messages`.
+    let reach = at.or((prior_watermark > 0).then_some(prior_watermark));
+    let (raw_messages, has_older) = db::chat::list_timeline_page(
+        &state.chat,
+        room_id,
+        None,
+        reach,
+        TIMELINE_PAGE,
+        TIMELINE_STRETCH_CAP,
+    )
+    .await?;
+    let timeline_older = raw_messages.first().map(|m| m.id).filter(|_| has_older);
+    let messages = build_timeline(&state, &user, &room, raw_messages, prior_watermark).await?;
 
     // Mark the latest message as read for this viewer and notify other tabs
     // of the same user (and any other subscribers in the room) so badges
@@ -755,6 +808,7 @@ pub async fn get_room(
         sidebar_peers: &sidebar_peers,
         switcher: &switcher,
         messages: &messages,
+        timeline_older_url: timeline_older_url(room_id, timeline_older),
         asset_version: &state.asset_version,
         mute_mode,
         pinned_strip_html,
@@ -1084,7 +1138,7 @@ pub async fn post_message(
     // records the catch in `link_filter_quarantine`, then returns
     // the empty composer fragment without broadcasting - the message
     // is invisible to everyone (including the author on a refresh,
-    // since `list_messages` filters quarantined rows) until an admin
+    // since the timeline query filters quarantined rows) until an admin
     // reviews. `warn` lets the message through but writes an audit
     // entry the admin can see in the mod log.
     if let Some((rule, host)) = &link_decision {
@@ -3614,14 +3668,96 @@ pub async fn get_message_permalink(
     };
     let target = if room.room_type == "dm" {
         match db::chat::get_dm_peer(&state.chat, msg.room_id, &user.id).await? {
-            Some(peer_id) => format!("/dm/{peer_id}#msg-{message_id}"),
+            Some(peer_id) => format!("/dm/{peer_id}?at={message_id}#msg-{message_id}"),
             // The viewer is not a participant in this DM; treat as not found.
             None => return Err(AppError::NotFound),
         }
     } else {
-        format!("/room/{}#msg-{message_id}", msg.room_id)
+        format!("/room/{}?at={message_id}#msg-{message_id}", msg.room_id)
     };
     Ok(Redirect::to(&target))
+}
+
+/// LC-779: the "load older" endpoint for a room or DM timeline sentinel.
+pub(crate) fn timeline_older_url(room_id: i64, oldest_loaded: Option<i64>) -> Option<String> {
+    oldest_loaded.map(|cursor| format!("/room/{room_id}/timeline?before={cursor}"))
+}
+
+/// GET /room/{room_id}/timeline?before={id} - LC-779: one page of a room or DM
+/// timeline older than `before`, as the same rows the page renders, preceded by
+/// the next sentinel while history remains. The `before` row is re-rendered out
+/// of band against its new predecessor so grouping and day separators stay
+/// right across the join.
+pub async fn get_timeline_older(
+    State(state): State<AppState>,
+    AuthUser(user): AuthUser,
+    Path(room_id): Path<i64>,
+    Query(q): Query<OlderRepliesQuery>,
+) -> Result<Html, AppError> {
+    let is_admin = user.role == "admin";
+    if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
+        return Err(AppError::Forbidden);
+    }
+    let room = db::chat::get_room(&state.chat, room_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    // Same refusal as the DM page: no history from a peer blocked either way.
+    if room.room_type == "dm" {
+        if let Some(peer) = db::chat::get_dm_peer(&state.chat, room_id, &user.id).await? {
+            if db::auth::is_blocked_either_way(&state.auth, &user.id, &peer).await? {
+                return Err(AppError::Forbidden);
+            }
+        }
+    }
+    let Some(before) = q.before else {
+        return Err(AppError::BadRequest("missing before cursor".into()));
+    };
+    let (mut raw, has_older) = db::chat::list_timeline_page(
+        &state.chat,
+        room_id,
+        Some(before),
+        None,
+        TIMELINE_PAGE,
+        TIMELINE_STRETCH_CAP,
+    )
+    .await?;
+    let older_page_url =
+        timeline_older_url(room_id, raw.first().map(|m| m.id).filter(|_| has_older));
+    // The `before` row joins the build so it groups against the page's last row.
+    let page_len = raw.len();
+    if page_len > 0 {
+        if let Some(b) =
+            db::chat::list_messages_paginated(&state.chat, room_id, Some(before + 1), 1)
+                .await?
+                .pop()
+                .filter(|b| b.id == before && !b.is_system)
+        {
+            raw.push(b);
+        }
+    }
+    let has_boundary_raw = raw.len() > page_len;
+    // i64::MAX: an older page never carries the unread divider.
+    let mut messages = build_timeline(&state, &user, &room, raw, i64::MAX).await?;
+    let mut boundary = None;
+    if has_boundary_raw && messages.last().is_some_and(|m| m.id == before) {
+        boundary = messages.pop();
+    }
+    // The boundary's divider is a sibling outside its row: drop it when the row
+    // no longer starts a day, and never re-emit it from the OOB render.
+    let drop_day_divider = boundary
+        .as_ref()
+        .filter(|b| b.day_label.is_none())
+        .map(|b| b.id);
+    if let Some(b) = boundary.as_mut() {
+        b.day_label = None;
+        b.show_unread_divider = false;
+    }
+    html(&crate::views::room::TimelineOlderFragment {
+        messages: &messages,
+        boundary: boundary.as_ref(),
+        drop_day_divider,
+        older_page_url,
+    })
 }
 
 /// GET /room/:room_id/composer-quote/:message_id - returns the inline
