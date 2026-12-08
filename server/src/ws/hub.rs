@@ -91,6 +91,9 @@ pub struct Hub {
     /// conn_id -> the voice channel it joined, for O(1) cleanup on leave or
     /// disconnect. A connection is in at most one voice channel.
     voice_conn: DashMap<ConnId, i64>,
+    /// LC-1116: room_id -> the `voice_calls` row the room's current huddle
+    /// opened, so the leave that empties it closes that exact call.
+    voice_calls: DashMap<i64, i64>,
     /// DM `room_id` -> the single pending 1:1 call. Holds the caller's id so
     /// a second simultaneous invite for the same DM (the classic SIP "glare"
     /// race) is resolved server-side: the first invite wins, the second is
@@ -211,6 +214,7 @@ impl Hub {
             wiki_editing: DashMap::new(),
             voice_rooms: DashMap::new(),
             voice_conn: DashMap::new(),
+            voice_calls: DashMap::new(),
             ringing: DashMap::new(),
             stages: DashMap::new(),
             voice_screens: DashMap::new(),
@@ -351,6 +355,16 @@ impl Hub {
         self.voice_rooms.retain(|_, set| !set.is_empty());
         let conn = self.connections.get(&conn_id)?;
         Some((room_id, conn.user_id.clone(), conn.username.clone()))
+    }
+
+    /// LC-1116: record the call `room_id`'s huddle opened.
+    pub fn set_voice_call(&self, room_id: i64, call_id: i64) {
+        self.voice_calls.insert(room_id, call_id);
+    }
+
+    /// LC-1116: remove and return the call recorded for `room_id`, if any.
+    pub fn take_voice_call(&self, room_id: i64) -> Option<i64> {
+        self.voice_calls.remove(&room_id).map(|(_, id)| id)
     }
 
     /// The deduped user_ids currently in voice channel `room_id`.

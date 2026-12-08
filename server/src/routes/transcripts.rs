@@ -956,6 +956,17 @@ pub async fn finalize_open_for_room(state: &AppState, room_id: i64) {
     }
 }
 
+/// LC-1116: end the call a departure emptied, by id, and finalize the room's
+/// transcripts only if that call was still open. A rejoin's `voice_calls::open`
+/// supersedes it first otherwise, and any live session belongs to the new call.
+pub async fn close_call_and_finalize(state: &AppState, room_id: i64, call_id: i64) {
+    match db::voice_calls::close(&state.chat, room_id, Some(call_id)).await {
+        Ok(true) => finalize_open_for_room(state, room_id).await,
+        Ok(false) => {}
+        Err(e) => tracing::warn!(room_id, call_id, error = %e, "voice call close failed"),
+    }
+}
+
 /// LC-393 backstop: a hard WS drop never sends /end, so close any session the
 /// dropped user started and finalize it (mirrors LC-186's remote-control
 /// backstop). Called from the WS disconnect cleanup.
@@ -2154,6 +2165,64 @@ mod finalize_open_for_room_tests {
             llm_client: None,
             embedding_client: None,
         }
+    }
+
+    /// LC-1116: A's leave emptied the room, but B rejoined (opening a new call)
+    /// and started a transcript before A's deferred close ran. Closing A's call
+    /// by id must leave B's call and transcript live.
+    #[tokio::test]
+    async fn superseded_call_close_leaves_the_new_call_and_transcript_live() {
+        let state = test_state().await;
+        let room_id = db::chat::create_room(&state.chat, "voicechan", None, "public", None, None)
+            .await
+            .unwrap();
+        let a_call = db::voice_calls::open(&state.chat, room_id).await.unwrap();
+        let b_call = db::voice_calls::open(&state.chat, room_id).await.unwrap();
+        let (b_session, _) = db::transcripts::start_session(&state.chat, room_id, "bob")
+            .await
+            .unwrap();
+
+        close_call_and_finalize(&state, room_id, a_call).await;
+
+        assert_eq!(
+            db::voice_calls::open_id(&state.chat, room_id)
+                .await
+                .unwrap(),
+            Some(b_call),
+            "B's call stays open"
+        );
+        let b_now = db::transcripts::get(&state.chat, b_session.id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(b_now.status, "active", "B's transcript stays active");
+    }
+
+    /// LC-1116: with no rejoin, the emptied call closes and its transcript ends.
+    #[tokio::test]
+    async fn emptied_call_close_finalizes_its_transcript() {
+        let state = test_state().await;
+        let room_id = db::chat::create_room(&state.chat, "voicechan", None, "public", None, None)
+            .await
+            .unwrap();
+        let call = db::voice_calls::open(&state.chat, room_id).await.unwrap();
+        let (session, _) = db::transcripts::start_session(&state.chat, room_id, "alice")
+            .await
+            .unwrap();
+
+        close_call_and_finalize(&state, room_id, call).await;
+
+        assert_eq!(
+            db::voice_calls::open_id(&state.chat, room_id)
+                .await
+                .unwrap(),
+            None
+        );
+        let now = db::transcripts::get(&state.chat, session.id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(now.status, "ended");
     }
 
     /// LC-914 AC: `finalize_open_for_room` must close EVERY active session for

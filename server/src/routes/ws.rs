@@ -3931,7 +3931,16 @@ pub async fn handle_voice_join(
     // with no further query; only the non-started-huddle case needs a lookup.
     let call_id = if started_huddle {
         match db::voice_calls::open(&state.chat, room_id).await {
-            Ok(id) => Some(id),
+            Ok(id) => {
+                state.hub.set_voice_call(room_id, id);
+                // LC-1116: the room emptied while `open` ran, so that leave found no id.
+                if state.hub.voice_room_users(room_id).is_empty() {
+                    if let Some(id) = state.hub.take_voice_call(room_id) {
+                        super::transcripts::close_call_and_finalize(state, room_id, id).await;
+                    }
+                }
+                Some(id)
+            }
             Err(e) => {
                 tracing::warn!(room_id, error = %e, "voice call open failed");
                 None
@@ -4029,19 +4038,31 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
     // this departure - the event still carries the call_id - then finalize the
     // transcript (LC-393 Phase 2). Merged into one task so the ordering holds.
     let is_last = state.hub.voice_room_users(room_id).is_empty();
+    // LC-1116: take the emptied call's id now, before any await, so a rejoin's
+    // new call can never be the one this leave closes.
+    let ended_call = if is_last {
+        state.hub.take_voice_call(room_id)
+    } else {
+        None
+    };
     {
         let st = state.clone();
         let uid = user_id.clone();
         let label = name.clone();
         let kind = reason.to_string();
         tokio::spawn(async move {
-            // LC-1122: resolve the call id once and reuse it for the event
-            // below rather than letting it be looked up again internally.
-            let call_id = db::voice_calls::open_id(&st.chat, room_id)
-                .await
-                .unwrap_or(None);
+            // LC-1122: resolve the call id once and reuse it for the event.
+            let call_id = match ended_call {
+                Some(id) => Some(id),
+                None => db::voice_calls::open_id(&st.chat, room_id)
+                    .await
+                    .unwrap_or(None),
+            };
             record_voice_event(&st, room_id, &uid, &label, &kind, None, call_id).await;
-            if is_last {
+            if let Some(id) = ended_call {
+                super::transcripts::close_call_and_finalize(&st, room_id, id).await;
+            } else if is_last && st.hub.voice_room_users(room_id).is_empty() {
+                // No recorded call (its open failed): fall back to the room-scoped close.
                 db::voice_calls::close(&st.chat, room_id, call_id)
                     .await
                     .ok();
