@@ -540,7 +540,7 @@ verify: build-css vendor-js
     # target volume, so nothing recompiles in the container), fails fast if the
     # container exits, and checks for the sign-in link the login page always
     # renders.
-    let container = "lets-chat-rewrite-server"
+    let container = "dev-lets-chat-server"
     print "Building release binary..."
     ./dev/cargo build --release -p lets-chat-server
     print ""
@@ -607,13 +607,17 @@ dev-clean:
         }
     }
     # Fixed-name volumes from the ad-hoc `docker run` wrappers (dev/cargo,
-    # dev/server-up). These are NOT compose-managed, so `compose down` above
-    # never touches them; remove by name, guarded so a missing one is a no-op.
+    # dev/cargo-desktop, dev/server-up, dev/bun). These are NOT compose-managed,
+    # so `compose down` above never touches them; remove by name, guarded so a
+    # missing one is a no-op. The cargo/target volumes are namespaced by the
+    # invoking uid, so only this user's own volumes are listed.
+    let uid = (^id --user | str trim)
     let vols = [
-        "lets-chat-rewrite-cargo-registry"
-        "lets-chat-rewrite-cargo-git"
-        "lets-chat-rewrite-target"
-        "lets-chat-rewrite-data"
+        $"dev-lets-chat-($uid)-cargo-registry"
+        $"dev-lets-chat-($uid)-cargo-git"
+        $"dev-lets-chat-($uid)-target"
+        "dev-lets-chat-data"
+        "dev-lets-chat-bun-cache"
     ]
     let existing = docker volume ls --quiet | lines
     for vol in $vols {
