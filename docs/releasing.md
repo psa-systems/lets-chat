@@ -71,5 +71,5 @@ Not operator-visible (git history is the record): internal refactors, test hygie
 
 1. Skim the PR titles and descriptions merged since the last tag (`git log --oneline --first-parent <last-tag>..HEAD`) and note the operator-visible ones against the list above. For the **first** tag, the range is the whole history; use the `## Pre-release` seed already in `CHANGELOG.md` as the starting point.
 2. `just create-release <major|minor|hotfix>`.
-3. On the `release/vX.Y.Z` branch, write the noted items into a new `## [vX.Y.Z] - <date>` section (Security / Changed / Added / Fixed / Deprecated), and enrich the release PR body tempfile to match.
+3. On the `release/vX.Y.Z` branch, write the noted items into a new `## [vX.Y.Z] - <date>` section (Security / Changed / Added / Fixed / Deprecated), and enrich the release PR body tempfile to match. `ci-build/check-changelog-section.nu` (a `just check` recipe and a check.yml step, scoped to `release/v*` branches) fails the build if this section is missing.
 4. Merge the release PR. `create-release.yml` tags + publishes; `publish-release.yml` ships the desktop artifacts.
