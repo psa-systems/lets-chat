@@ -19,6 +19,7 @@ name: Desktop check
 on:
   push:
     branches:
+      - develop
       - main
     paths:
       - "desktop/**"
@@ -27,6 +28,7 @@ on:
       - ".forgejo/workflows/desktop-check.yml"
   pull_request:
     branches:
+      - develop
       - main
 
 jobs:
