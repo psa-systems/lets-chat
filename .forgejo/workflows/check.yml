@@ -272,6 +272,42 @@ jobs:
         if: always()
         uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
 
+  # Fail the build when cargo-audit finds a known advisory against Cargo.lock,
+  # so a vulnerable dependency cannot land silently (LC-1250 follow-up: ported
+  # from storefront's dependency scan). No compile - this downloads a pinned
+  # static binary and scans the lockfile only, so it runs on the MEDIUM label.
+  # Advisories with no reachable fix are accepted, with a reason and a review
+  # date, in .cargo/audit.toml; anything else fails. Unmaintained / yanked
+  # crates are informational and do not fail the scan.
+  dependency-scan:
+    name: Dependency scan
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    timeout-minutes: 20
+
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download cargo-audit
+        # Official upstream release binary, pinned by sha256; a mismatch fails the job.
+        env:
+          CARGO_AUDIT_VERSION: "0.22.2"
+          CARGO_AUDIT_SHA256: 7fb9497f8594b389e5fce5ef9b92db08432996895b2e0c5a0167a69ed445c428
+        run: |
+          set -euo pipefail
+          asset="cargo-audit-x86_64-unknown-linux-musl-v${CARGO_AUDIT_VERSION}"
+          curl --silent --show-error --fail --location --output cargo-audit.tgz \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v${CARGO_AUDIT_VERSION}/${asset}.tgz"
+          echo "${CARGO_AUDIT_SHA256}  cargo-audit.tgz" | sha256sum --check --strict
+          tar --extract --gzip --file cargo-audit.tgz --strip-components=1 "${asset}/cargo-audit"
+          ./cargo-audit --version
+
+      - name: cargo audit
+        # Reads .cargo/audit.toml for the accepted advisories.
+        run: ./cargo-audit audit --file Cargo.lock
+
   secrets:
     # LC-977: kingfisher, trufflehog and noseyparker from the shared workflow, so
     # the contexts read `Check / ...` and match branch protection.
