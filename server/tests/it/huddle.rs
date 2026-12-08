@@ -485,3 +485,51 @@ async fn leave_on_an_unregistered_connection_is_a_noop() {
         "an unrelated leave does not disturb the roster"
     );
 }
+
+/// LC-1116: alice is the only participant and leaves; bob joins the same room
+/// and starts a transcript before alice's deferred close can run. Bob's call
+/// row and transcript must both still be live afterwards.
+#[tokio::test]
+async fn rejoin_after_last_leave_keeps_the_new_call_and_transcript_live() {
+    let s = setup().await;
+    let bob = user_row(&s.state, &s.bob_id).await;
+
+    let (a_conn, _ra, _) = s.hub.connect(&s.alice_id, "alice");
+    handle_voice_join(&s.state, &s.alice, "alice", a_conn, s.room).await;
+    let a_call = db::voice_calls::open_id(&s.state.chat, s.room)
+        .await
+        .unwrap()
+        .expect("alice's join opened a call");
+
+    handle_voice_leave(&s.state, a_conn, "left");
+    let (b_conn, _rb, _) = s.hub.connect(&s.bob_id, "bob");
+    handle_voice_join(&s.state, &bob, "bob", b_conn, s.room).await;
+    let b_call = db::voice_calls::open_id(&s.state.chat, s.room)
+        .await
+        .unwrap()
+        .expect("bob's join opened a call");
+    assert_ne!(a_call, b_call, "bob's join starts a new call");
+    let (b_session, _) = db::transcripts::start_session(&s.state.chat, s.room, &s.bob_id)
+        .await
+        .unwrap();
+
+    // Let alice's spawned leave task finish.
+    wait_for_kind(&s.state, &s.alice_id, "left").await;
+    for _ in 0..20 {
+        tokio::task::yield_now().await;
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+
+    assert_eq!(
+        db::voice_calls::open_id(&s.state.chat, s.room)
+            .await
+            .unwrap(),
+        Some(b_call),
+        "bob's call row is still open"
+    );
+    let b_now = db::transcripts::get(&s.state.chat, b_session.id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(b_now.status, "active", "bob's transcript is still active");
+}
