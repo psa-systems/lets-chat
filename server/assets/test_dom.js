@@ -41,7 +41,7 @@ class El {
     this.textContent = '';
     this.paused = true;       // media elements start paused in this stub
     this.playCalls = 0;
-    this.style = { removeProperty(p) { delete this[p]; } };
+    this.style = { setProperty(p, v) { this[p] = v; }, removeProperty(p) { delete this[p]; } };
     const classes = new Set();
     this.classList = {
       add: (...c) => c.forEach((x) => classes.add(x)),
