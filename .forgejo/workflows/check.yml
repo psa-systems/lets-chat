@@ -11,15 +11,16 @@
 #   - classify:        every PR. Shared classify-diff action -> `result`.
 #   - guards:          every trigger. Nu/grep guards + the browser JS tests.
 #                      MEDIUM: no cargo, runs in parallel with the compile.
-#   - check:           every code PR. fmt + clippy (standalone). HEAVY.
-#   - check-full:      PRs into main only. fmt + clippy (standalone + saas) +
-#                      saas build + the standalone and saas test suites. HEAVY.
+#   - check:           every code PR. fmt + clippy + standalone test suite. HEAVY.
+#   - check-full:      PRs into main only. Adds the saas feature set: clippy
+#                      (saas), saas build, and the saas test suite. HEAVY.
 #   - dependency-scan: every PR. cargo-audit against Cargo.lock. MEDIUM.
 #   - secrets:         every trigger. Shared secret scanners. MEDIUM.
 #
 # So a develop PR runs: classify + guards + check + dependency-scan + secrets
-# (one clippy compile, no test run). The develop -> main release PR adds
-# check-full (the full suite). The compile job needs the HEAVY label (the
+# (standalone clippy + the standalone test suite). The develop -> main release
+# PR adds check-full, which covers the saas feature set. The compile job needs
+# the HEAVY label (the
 # opensuse-dev image's cc/linker; the base image dies with `linker cc not
 # found`, LC-642). The desktop crate is gated by desktop-check.yml, not here
 # (LC-997); its wrapper cannot bind-mount on this runner.
@@ -252,19 +253,21 @@ jobs:
         # ships in the opensuse runner image, like nu.
         run: node --test 'server/assets/**/*.test.js'
 
-  # Fast tier, every code PR: fmt + clippy (standalone) only. No build, no test
-  # run - those are deferred to check-full on the develop -> main release PR, so
-  # a develop merge stays quick. Skipped on a non-code (docs-only) diff, which
-  # still reports as a neutral status so the required wildcard is satisfied.
+  # Fast tier, every code PR: fmt + clippy + the standalone test suite, so a
+  # develop merge is gated on real test breakage, not just lint. The saas
+  # feature set (its clippy, build and tests) is deferred to check-full on the
+  # develop -> main release PR, so a develop merge stays quick. Skipped on a
+  # non-code (docs-only) diff, which still reports as a neutral status so the
+  # required wildcard is satisfied.
   check:
     needs: classify
     if: ${{ github.event_name == 'pull_request' && needs.classify.outputs.result == 'code' }}
-    name: fmt + clippy
-    # HEAVY: compiles the server natively (needs the dev image's cc).
+    name: fmt + clippy + tests
+    # HEAVY: compiles and tests the server natively (needs the dev image's cc).
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
-    # Backstop, not a target: fmt + clippy on a cold cache. The warm median
-    # sits well under 10 minutes.
-    timeout-minutes: 30
+    # Backstop, not a target: fmt + clippy + the standalone suite on a cold
+    # cache. The warm median sits well under 10 minutes.
+    timeout-minutes: 45
 
     steps:
       - name: Clone the repository
@@ -292,6 +295,14 @@ jobs:
 
       - name: Clippy (server, standalone)
         run: cargo clippy -p lets-chat-server --all-targets -- -D warnings
+
+      - name: Tests (server, standalone)
+        # The full standalone server suite (the in-crate unit tests plus the
+        # integration binaries under server/tests/), so a develop PR is gated on
+        # a real breakage, not just a lint error. `cargo test` compiles and runs
+        # every target; --test-threads 4 caps the SQLite-pool storm (see
+        # check-full's Tests step for the full LC-605 / LC-1111 rationale).
+        run: cargo test -p lets-chat-server -- --test-threads 4
 
       - name: Report job metrics
         if: always()
