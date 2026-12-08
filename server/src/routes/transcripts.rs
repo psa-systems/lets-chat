@@ -2185,7 +2185,9 @@ mod finalize_open_for_room_tests {
         close_call_and_finalize(&state, room_id, a_call).await;
 
         assert_eq!(
-            db::voice_calls::open_id(&state.chat, room_id).await.unwrap(),
+            db::voice_calls::open_id(&state.chat, room_id)
+                .await
+                .unwrap(),
             Some(b_call),
             "B's call stays open"
         );
@@ -2211,7 +2213,9 @@ mod finalize_open_for_room_tests {
         close_call_and_finalize(&state, room_id, call).await;
 
         assert_eq!(
-            db::voice_calls::open_id(&state.chat, room_id).await.unwrap(),
+            db::voice_calls::open_id(&state.chat, room_id)
+                .await
+                .unwrap(),
             None
         );
         let now = db::transcripts::get(&state.chat, session.id)
