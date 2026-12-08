@@ -8,6 +8,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+## [v0.21.0] - 2026-12-08
+
+### Security
+
+- Updated `serde_json` (1.0.157), `url` (2.5.9) and `cookie` (0.18.3) to clear the RUSTSEC advisories flagged against the previous lockfile (RUSTSEC-2026-0649 / -0650 / -0659, RUSTSEC-2026-0592, RUSTSEC-2026-0594). No operator action beyond deploying this release; a cargo-audit gate now runs in CI so a vulnerable dependency cannot land unnoticed.
+
+This release is otherwise internal: the CI/release pipeline moved to a develop/main branch model with a tiered check workflow (operator-facing behavior unchanged).
+
 ## [v0.20.0] - 2026-12-06
 
 ### Added
