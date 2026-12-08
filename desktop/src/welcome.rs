@@ -14,7 +14,7 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 // Quick HEAD-equivalent probe: GETs the configured URL with a tight timeout.
 // Only a 2xx/3xx response on `/` (the lets-chat root redirects to /login)
 // counts as reachable. ureq treats 4xx/5xx as errors via its
-// `Error::Status` variant; we treat those as unreachable too, because the
+// `Error::StatusCode` variant; we treat those as unreachable too, because the
 // root of a real lets-chat server never 404s. The common case caught here
 // is `LETS_CHAT_SERVER_URL` pointing at a port serving a different app
 // (whose Problem+JSON 404 would otherwise render as raw JSON in the
@@ -29,10 +29,17 @@ pub fn server_reachable(url: &str) -> Result<(), String> {
     // app already does. Routing it through net_guard's public-IP filter would
     // break every LAN deployment. Do NOT "harden" this to net_guard without
     // reading that reasoning; the grep-ban meta-test pins this exception.
-    match ureq::get(url).timeout(PROBE_TIMEOUT).call() {
+    // ureq 3: per-request timeout rides the request config; 4xx/5xx are
+    // Err(StatusCode), and any other error is a network-layer failure.
+    match ureq::get(url)
+        .config()
+        .timeout_global(Some(PROBE_TIMEOUT))
+        .build()
+        .call()
+    {
         Ok(_) => Ok(()),
-        Err(ureq::Error::Status(code, _)) => Err(format!("HTTP {code} from {url}")),
-        Err(ureq::Error::Transport(t)) => Err(format!("{t}")),
+        Err(ureq::Error::StatusCode(code)) => Err(format!("HTTP {code} from {url}")),
+        Err(e) => Err(format!("{e}")),
     }
 }
 

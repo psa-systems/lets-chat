@@ -841,7 +841,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
    focus but NOT on plain mouse clicks (`:focus-visible` heuristic). Pinned
    to blue-600 so it matches the per-component `focus:ring-blue-500` already
    used in `notify_dropdown.html`, `sidebar.html`, and `own_avatar_oob.html`.
-   Those three elements keep their custom ring: their `focus:outline-none`
+   Those three elements keep their custom ring: their `focus:outline-hidden`
    utility has higher specificity than this selector and wins. */
 :focus-visible {
     outline: 2px solid var(--ring, #2563eb);
@@ -2090,28 +2090,39 @@ math {
     .lc-msg-flash { animation: none; }
 }
 
-/* LC-1181: unread cue on the in-call Chat toggle - a small accent dot that
-   pulses when a chat message arrived while the drawer was closed. call_chat.js
-   sets [data-lc-chat-unread] on the button and clears it when the drawer opens. */
+/* LC-1181/LC-1210: unread cue on the in-call Chat toggle. A new chat message
+   that arrives while the drawer is closed lights the button with a count pill
+   showing HOW MANY are unread (LC-1210; was a bare dot before). voice_dock.js
+   fills [data-lc-chat-unread-count] and sets [data-lc-chat-unread] on the
+   button, clearing both when the drawer opens. */
 [data-lc-chat-toggle] { position: relative; }
-[data-lc-chat-toggle][data-lc-chat-unread]::after {
-    content: '';
+.lc-chat-unread-count {
     position: absolute;
-    top: 0.125rem;
-    right: 0.125rem;
-    width: 0.5rem;
-    height: 0.5rem;
+    top: -0.25rem;
+    right: -0.25rem;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 0.3rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     border-radius: 9999px;
-    background: var(--accent);
+    background: var(--danger);
+    color: var(--danger-content);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
     box-shadow: 0 0 0 2px var(--surface-elevated);
     animation: lc-chat-unread-pulse 1.6s ease-in-out infinite;
 }
+.lc-chat-unread-count[hidden] { display: none; }
 @keyframes lc-chat-unread-pulse {
     0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
+    50% { opacity: 0.55; }
 }
 @media (prefers-reduced-motion: reduce) {
-    [data-lc-chat-toggle][data-lc-chat-unread]::after { animation: none; }
+    .lc-chat-unread-count { animation: none; }
 }
 
 /* LC-256: long-message fold. `partials/auto_scroll.html` adds `.lc-collapsible`
@@ -3915,6 +3926,19 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     display: inline-grid;
     place-items: center;
 }
+/* LC-1210: the live unread badge (ws/unread_badge.html) carries --pop so the
+   count visibly pops when a message bumps a background room's unread, making a
+   fresh unread noticeable. Only the live swap animates; the initial render does
+   not, so a page load / full sidebar refresh stays still. */
+@keyframes lc-count-pop {
+    0%   { transform: scale(0.5); }
+    55%  { transform: scale(1.25); }
+    100% { transform: scale(1); }
+}
+.lc-count-pill--pop { animation: lc-count-pop 0.3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+    .lc-count-pill--pop { animation: none; }
+}
 
 /* LC-612: sidebar in-call indicator - a live green dot + participant count on a
    room row whose huddle is active. Uses the same pill metrics as the count pill
@@ -4251,25 +4275,57 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     color: var(--danger-content);
 }
 .lc-cbtn--leave:hover { background: var(--danger); filter: brightness(0.94); }
-/* Transcribe: idle is the quiet neutral .lc-cbtn; when recording it is an
-   affirmative, saturated "on" - a solid red fill (the same solid --danger /
-   --danger-content pairing as Leave, so it reads as live, not disabled, in
-   every theme) with the record glyph's core pulsing. LC-416 follow-up: the old
-   pale --danger-surface fill read as a hover-ghost / disabled control, putting
-   the strongest emphasis on the inactive buttons instead of the live one. */
-.lc-cbtn--rec[aria-pressed="true"] {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: var(--danger-content);
+/* LC-1240: the record-button styles (.lc-cbtn--rec / .lc-rec-glyph) are gone
+   with the standalone call-bar Transcribe button they dressed; the start/stop
+   control now lives in the transcript drawer (.lc-transcript-start, below). The
+   record glyph's core (.lc-rec-core) is reused there. */
+
+/* LC-1196: muted-speech nudge. voice.js adds .lc-cbtn--nudge to the Mute button
+   when it detects we are talking while muted: the button pulses amber and the
+   "You're muted" hint drops in below it. The [data-lc-voice-mute] qualifier
+   lifts specificity above the aria-pressed="true" on-state (both 0,2,0) so the
+   amber wins while the button is in its muted/pressed state; placed after it in
+   source order to carry the tie. The glow uses a fixed amber rgba (not
+   color-mix / a token alpha) so it renders on the macOS-12 WebKit webview. */
+[data-lc-voice-mute] { position: relative; }
+[data-lc-voice-mute].lc-cbtn--nudge {
+    background: var(--warning-surface);
+    border-color: var(--warning);
+    color: var(--warning-surface-content);
+    animation: lc-mute-nudge-pulse 1.4s ease-out infinite;
 }
-.lc-cbtn--rec[aria-pressed="true"]:hover { background: var(--danger); filter: brightness(0.94); }
-/* LC-416: Transcribe uses a record glyph (ring + core). Off-state inherits the
-   button text colour; the active (recording) state recolours via lc-cbtn--rec
-   above and the inner core pulses, so the toggle reads as a live record button
-   and pairs with the drawer header dot. */
-.lc-rec-glyph svg { height: 1.05rem; width: 1.05rem; }
-.lc-cbtn--rec[aria-pressed="true"] .lc-rec-core {
-    animation: lc-rec-pulse 1.6s ease-in-out infinite;
+@keyframes lc-mute-nudge-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.5); }
+    70%  { box-shadow: 0 0 0 8px rgba(217, 119, 6, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+}
+.lc-mute-nudge {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 70;
+    white-space: nowrap;
+    pointer-events: none;
+    background: var(--warning);
+    color: var(--warning-content);
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+/* The huddle dock bar sits at the bottom of the screen, so its hint opens
+   upward instead of dropping below the control bar. */
+.lc-mute-nudge--up { top: auto; bottom: calc(100% + 8px); }
+[data-lc-voice-mute].lc-cbtn--nudge .lc-mute-nudge {
+    display: block;
+    animation: lc-fade-in 0.15s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-lc-voice-mute].lc-cbtn--nudge { animation: none; }
+    [data-lc-voice-mute].lc-cbtn--nudge .lc-mute-nudge { animation: none; }
 }
 
 /* ---- Participant grid --------------------------------------------------- */
@@ -4438,9 +4494,171 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 }
 .lc-voice-mute-badge svg { height: 0.875rem; width: 0.875rem; }
 .lc-voice-tile[data-muted="true"] .lc-voice-mute-badge { display: inline-flex; }
+
+/* LC-1232: raised-hand badge on a tile (top-left, clear of the top-right mute
+   badge). Shown when the tile has [data-hand]; a one-time rise draws the eye
+   without looping, dropped under reduced-motion. */
+.lc-voice-hand-badge {
+    display: none;
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 10;
+    height: 1.6rem;
+    min-width: 1.6rem;
+    padding: 0 0.3rem;
+    gap: 0.25rem;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    background: var(--warning);
+    color: var(--warning-content);
+    /* A drop shadow plus a thin halo ring in the tile's surface colour so the
+       chip stays legible over a busy video frame or a dark avatar. */
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 1.5px var(--surface-elevated);
+}
+.lc-voice-hand-badge svg { height: 0.95rem; width: 0.95rem; }
+.lc-voice-tile[data-hand] .lc-voice-hand-badge {
+    display: inline-flex;
+    animation: lc-hand-rise 0.4s ease-out;
+}
+@keyframes lc-hand-rise {
+    from { transform: translateY(0.25rem); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lc-voice-tile[data-hand] .lc-voice-hand-badge { animation: none; }
+}
+
+/* LC-1232: the raised-hands queue chip + its ordered popover in the call bar. */
+/* The two hand controls cluster tight so they read as one "hands" unit beside
+   React (a smaller internal gap than the call bar's between-control spacing),
+   while each button keeps its own .lc-cbtn sizing/label-collapse behaviour. */
+.lc-hand-group { display: inline-flex; align-items: center; gap: 0.25rem; }
+/* The raise/lower toggle is YOUR action: when your hand is up it fills with the
+   warning-surface tint (the hand semantic), distinct from the accent tint the
+   generic Mute/Video/Share toggles use, and from the roster chip beside it. */
+.lc-cbtn[data-lc-voice-hand][aria-pressed="true"] {
+    background: var(--warning-surface);
+    border-color: var(--warning);
+    color: var(--warning-surface-content);
+}
+.lc-hands-wrap { position: relative; display: inline-flex; }
+/* The roster chip is a DIFFERENT job from the toggle: a people glyph + the live
+   count, not a second raise button. The count rides inline as a small warning
+   pill so the chip reads as "N hands waiting" at a glance. */
+.lc-hands-chip { gap: 0.3rem; }
+.lc-hands-count {
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding: 0 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border-radius: 9999px;
+    background: var(--warning);
+    color: var(--warning-content);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+}
+.lc-hands-popover {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 40;
+    min-width: 13rem;
+    max-width: 18rem;
+    /* overflow stays visible so the pointer arrow (which sits just outside the
+       box) is not clipped; the list below carries its own scroll instead. */
+    overflow: visible;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface-elevated);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+/* voice.js placeHandsPopover flips the popover below the chip when the call bar
+   is top-docked (voice page) and re-anchors it to the left on a narrow window. */
+.lc-hands-popover--below { bottom: auto; top: calc(100% + 0.5rem); }
+.lc-hands-popover--left { right: auto; left: 0; }
+/* The pointer: a small rotated square tucked against the chip-side edge, with
+   only the two faces touching open space bordered so it reads as a speech
+   pointer. Default (popover above the chip) it hangs off the bottom edge
+   pointing down; flipped below, it rides the top edge pointing up. */
+.lc-hands-arrow {
+    position: absolute;
+    width: 0.625rem;
+    height: 0.625rem;
+    right: 1rem;
+    bottom: -0.34rem;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg);
+}
+.lc-hands-popover--left .lc-hands-arrow { right: auto; left: 1rem; }
+.lc-hands-popover--below .lc-hands-arrow {
+    bottom: auto;
+    top: -0.34rem;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-right: none;
+}
+.lc-hands-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.375rem;
+}
+.lc-hands-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--content-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.lc-hands-lowerall {
+    font-size: 0.75rem;
+    color: var(--accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.125rem 0.25rem;
+    border-radius: 0.25rem;
+}
+.lc-hands-lowerall:hover { text-decoration: underline; }
+.lc-hands-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; max-height: 13rem; overflow-y: auto; }
+.lc-hands-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem; border-radius: 0.375rem; }
+.lc-hands-row:hover { background: var(--surface-sunken); }
+.lc-hands-pos { color: var(--content-subtle); font-size: 0.75rem; min-width: 1.1rem; }
+.lc-hands-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+}
+.lc-hands-lower {
+    flex: none;
+    color: var(--content-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.125rem;
+    border-radius: 0.25rem;
+}
+.lc-hands-lower:hover { color: var(--danger); background: var(--surface-sunken); }
+.lc-hands-lower svg { height: 0.9rem; width: 0.9rem; }
 /* LC-410: per-peer connection-quality glyph, inside the name pill. Hidden
-   until the tile gets a data-quality (never on the self tile). Recoloured per
-   state; "reconnecting" pulses. */
+   until the tile gets a data-quality. LC-1218: the self tile gets one too, from
+   an aggregate of the peer connections (voice.js updateSelfQuality). Recoloured
+   per state; "reconnecting" pulses. */
 .lc-voice-quality { display: none; line-height: 0; flex: none; }
 .lc-voice-tile[data-quality] .lc-voice-quality { display: inline-flex; }
 .lc-voice-quality svg { height: 0.875rem; width: 0.875rem; }
@@ -4518,7 +4736,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-huddle [data-lc-voice-grid]:has(.lc-voice-waiting):not(:has(.lc-voice-tile[data-screen])) {
     grid-template-columns: minmax(0, calc((var(--lc-huddle-h, 14rem) - 0.75rem) * 16 / 9));
 }
-.lc-huddle [data-lc-voice-grid]:not(.lc-voice-grid--focus):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] {
+.lc-huddle [data-lc-voice-grid]:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] {
     max-height: calc(var(--lc-huddle-h, 14rem) - 0.75rem);
 }
 /* The handle straddles the dock's top border: a thin hit area with a centered
@@ -4746,8 +4964,8 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-huddle.lc-huddle--float [data-lc-voice-grid]:has(.lc-voice-waiting):not(:has(.lc-voice-tile[data-screen])) {
     grid-template-columns: minmax(0, calc((100cqh - 4.5rem) * 16 / 9));
 }
-.lc-huddle.lc-huddle--popout [data-lc-voice-grid]:not(.lc-voice-grid--focus):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen],
-.lc-huddle.lc-huddle--float [data-lc-voice-grid]:not(.lc-voice-grid--focus):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] {
+.lc-huddle.lc-huddle--popout [data-lc-voice-grid]:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen],
+.lc-huddle.lc-huddle--float [data-lc-voice-grid]:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] {
     max-height: calc(100cqh - 4.5rem);
 }
 /* LC-1110: when a pop-out/float also has non-screen participants, cap the shared
@@ -5041,29 +5259,29 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
    the sharing tile spans the full width (forcing a wrap) and the rest flow
    below as a centered filmstrip of small tiles. Placed after the grid rules so
    it wins; the :has() toggles automatically when voice.js sets data-screen. */
-.lc-voice-grid:not(.lc-voice-grid--focus):has(.lc-voice-tile[data-screen]) {
+.lc-voice-grid:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) {
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
     align-content: flex-start;
     justify-content: center;
 }
-.lc-voice-grid:not(.lc-voice-grid--focus):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] {
+.lc-voice-grid:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] {
     flex: 1 1 100%;
     aspect-ratio: 16 / 9;
     max-height: 70vh;
     background: #0b0c0f; /* shared screens read best on a neutral-dark stage */
 }
 /* Don't crop the shared screen - letterbox it instead. */
-.lc-voice-grid:not(.lc-voice-grid--focus):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] video {
+.lc-voice-grid:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] video {
     object-fit: contain;
 }
-.lc-voice-grid:not(.lc-voice-grid--focus):has(.lc-voice-tile[data-screen]) .lc-voice-tile:not([data-screen]) {
+.lc-voice-grid:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-tile:not([data-screen]) {
     flex: 0 0 clamp(120px, 16vw, 196px);
     aspect-ratio: 16 / 9;
     min-height: 0;
 }
-.lc-voice-grid:not(.lc-voice-grid--focus):has(.lc-voice-tile[data-screen]) .lc-voice-waiting { display: none; }
+.lc-voice-grid:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-waiting { display: none; }
 
 /* ---- LC-1174: viewer-local tile focus ----------------------------------- */
 /* A viewer can expand any tile to the stage on their own screen with the
@@ -5137,18 +5355,21 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-voice-focus-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .lc-voice-focus-btn svg { width: 1rem; height: 1rem; }
 .lc-voice-focus-btn .lc-voice-focus-collapse { display: none; }
-.lc-voice-tile[data-lc-focus] .lc-voice-focus-btn .lc-voice-focus-expand { display: none; }
-.lc-voice-tile[data-lc-focus] .lc-voice-focus-btn .lc-voice-focus-collapse { display: block; }
+/* LC-1193: the staged (big) tile - focused OR the auto-staged sharer - shows the
+   collapse/Shrink glyph; everyone else shows expand. */
+.lc-voice-tile[data-lc-staged] .lc-voice-focus-btn .lc-voice-focus-expand { display: none; }
+.lc-voice-tile[data-lc-staged] .lc-voice-focus-btn .lc-voice-focus-collapse { display: block; }
 /* Join the layout (tabbable) once the grid shows video or a share, or in focus
    mode; opacity from the base rule keeps it invisible until revealed below. */
 .lc-voice-grid:has(.lc-voice-tile[data-media="video"], .lc-voice-tile[data-screen]) .lc-voice-focus-btn,
 .lc-voice-grid--focus .lc-voice-focus-btn { display: grid; }
-/* Reveal on hover / keyboard focus, and permanently on the focused tile. These
-   outrank the base opacity:0 (lower specificity), never the display toggle. */
+/* Reveal on hover / keyboard focus, and permanently on the staged (big) tile so
+   the Shrink control is always reachable. These outrank the base opacity:0 (lower
+   specificity), never the display toggle. */
 .lc-voice-tile:hover .lc-voice-focus-btn,
 .lc-voice-tile:focus-within .lc-voice-focus-btn,
 .lc-voice-focus-btn:focus-visible,
-.lc-voice-grid--focus .lc-voice-tile[data-lc-focus] .lc-voice-focus-btn {
+.lc-voice-tile[data-lc-staged] .lc-voice-focus-btn {
     opacity: 1;
     pointer-events: auto;
 }
@@ -5196,6 +5417,113 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     outline-offset: -2px;
 }
 .lc-voice-tile--dragging .lc-voice-reorder-handle { cursor: grabbing; }
+
+/* ---- LC-1245: per-listener audio control (volume + mute-for-me) --------- */
+/* Speaker button, bottom-right of each remote tile; its popover opens upward.
+   Unlike the focus/reorder controls it is NOT gated on video (you control audio
+   on audio-only tiles too), so it is always in the layout, invisible until the
+   tile is hovered / focused, and always visible on touch (no hover there). */
+.lc-voice-audio { position: absolute; bottom: 0.5rem; right: 0.5rem; z-index: 12; }
+.lc-voice-audio-btn {
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    pointer-events: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity 0.12s ease;
+}
+.lc-voice-audio-btn:hover { background: rgb(0 0 0 / 0.75); }
+.lc-voice-audio-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.lc-voice-audio-btn svg { width: 1rem; height: 1rem; }
+.lc-voice-tile:hover .lc-voice-audio-btn,
+.lc-voice-tile:focus-within .lc-voice-audio-btn,
+.lc-voice-audio-btn:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+/* A locally-muted (for this viewer) participant keeps the button visible so the
+   state is reachable, and tints it so it reads as "I silenced them". */
+.lc-voice-audio-btn[aria-pressed] { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+    .lc-voice-audio-btn { opacity: 1; pointer-events: auto; }
+}
+.lc-voice-audio-menu {
+    position: absolute;
+    bottom: calc(100% + 0.375rem);
+    right: 0;
+    z-index: 13;
+    width: 12rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface-elevated);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.lc-voice-audio-menu[hidden] { display: none; }
+.lc-voice-audio-vol { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: var(--content-muted); }
+.lc-voice-audio-vol input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.lc-voice-audio-mute {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.lc-voice-audio-mute:hover { background: var(--surface-sunken); }
+.lc-voice-audio-mute:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.lc-voice-audio-mute[aria-pressed="true"] {
+    background: var(--warning-surface);
+    border-color: var(--warning);
+    color: var(--warning-surface-content);
+}
+/* LC-1246: moderator force-mute actions inside the audio menu. */
+.lc-voice-audio-mod {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-top: 0.125rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+}
+.lc-voice-audio-mod-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.lc-voice-audio-mod-btn:hover { background: var(--surface-sunken); }
+.lc-voice-audio-mod-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.lc-voice-audio-mod-btn--danger { border-color: var(--danger); color: var(--danger); }
+.lc-voice-audio-mod-btn--danger:hover { background: var(--danger); color: var(--danger-content); }
+/* LC-1246: a host-force-muted tile gets a danger ring and its mute badge forced
+   visible, so it reads as "muted by a host" - distinct from an ordinary self-mute. */
+.lc-voice-tile[data-force-muted] { outline: 2px solid var(--danger); outline-offset: -2px; }
+.lc-voice-tile[data-force-muted] .lc-voice-mute-badge { display: inline-flex; }
+/* LC-1246: our own mute button, locked (disabled) while a host has force-muted us. */
+[data-lc-voice-mute][data-lc-host-muted] { border-color: var(--danger); color: var(--danger); cursor: not-allowed; }
 
 /* "Presenting" badge, shown on a tile that is the active screen share. */
 .lc-voice-screen-badge {
@@ -5248,8 +5576,134 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 /* Off-canvas + non-interactive when closed (was display:none, which could not
    animate). visibility transitions discretely so the slide-out still shows. */
 .lc-transcript.hidden { transform: translateX(100%); visibility: hidden; }
+
 #main { transition: padding-right 0.2s ease; }
 body.lc-transcript-open #main { padding-right: 20rem; }
+
+/* ---- LC-1195: unified call dock (voice page) --------------------------- */
+/* One right-edge container with a tab strip (Chat / Transcript / Diagnostics),
+   replacing the three separate floating panels so they can never overlap. The
+   chat + diagnostics bodies live inside it; the Transcript tab shows the SHARED
+   transcript drawer (layout.html) aligned to this same column (the
+   body.lc-has-call-dock rules under .lc-transcript below), so the drawer the 1:1
+   call uses is never moved or duplicated. */
+:root { --lc-dock-w: 20rem; --lc-dock-tabs-h: 2.75rem; --lc-dock-sheet-h: 62vh; }
+.lc-call-dock {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 62;
+    display: flex;
+    flex-direction: column;
+    width: var(--lc-dock-w);
+    max-width: 85vw;
+    border-left: 1px solid var(--border);
+    background: var(--surface-elevated);
+    color: var(--content);
+    box-shadow: -8px 0 24px -12px rgba(0, 0, 0, 0.35);
+}
+.lc-call-dock.hidden { display: none; }
+.lc-call-dock-tabs {
+    display: flex;
+    align-items: stretch;
+    flex: none;
+    height: var(--lc-dock-tabs-h);
+    border-bottom: 1px solid var(--border);
+    padding: 0 0.25rem;
+}
+.lc-call-dock-tab {
+    position: relative;
+    /* LC-1210: tabs share the strip evenly (flex: 1) so there is no vacant gap
+       between the tabs and the collapse button, whatever the tab count - the
+       Diagnostics tab being absent (flag off) no longer leaves a hole. */
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0 0.55rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--content-muted);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.lc-call-dock-tab:hover { color: var(--content); }
+.lc-call-dock-tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.lc-call-dock-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ring); border-radius: 0.25rem; }
+.lc-call-dock-tab-ico { display: inline-flex; }
+.lc-call-dock-tab-ico svg { height: 1rem; width: 1rem; }
+.lc-call-dock-unread { height: 0.5rem; width: 0.5rem; border-radius: 9999px; background: var(--accent); }
+.lc-call-dock-unread[hidden] { display: none; }
+.lc-call-dock-collapse {
+    /* LC-1210: no margin-left:auto - the flex:1 tabs already fill the strip, so
+       the collapse sits flush at the end with no gap before it. flex:none keeps
+       it its natural icon size rather than growing like a tab. */
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.35rem;
+    color: var(--content-muted);
+    cursor: pointer;
+}
+.lc-call-dock-collapse:hover { color: var(--content); }
+.lc-call-dock-collapse:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ring); border-radius: 0.25rem; }
+.lc-call-dock-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* Transcript tab active: the shared drawer (z-63 below) covers this column, so
+   the dock's own body is hidden out of the way. */
+.lc-call-dock.lc-dock--transcript .lc-call-dock-body { display: none; }
+.lc-call-dock-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* The shared tablist controller drives the panels via the native [hidden]
+   attribute, not a class; the display:flex above has equal specificity to the
+   UA [hidden] rule and wins by cascade order, so it must be re-asserted here
+   (same fix as .lc-set-panel[hidden]). */
+.lc-call-dock-panel[hidden] { display: none; }
+.lc-call-dock-panel--diag { overflow-y: auto; }
+/* Chat: the message log scrolls, the composer pins to the bottom. */
+.lc-call-dock-panel--chat #messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+/* LC-1209: in-call chat -> transcript notice, pinned above the composer. Hidden
+   unless transcription is recording for the call (body.lc-transcribing, set by
+   transcribe.js), which is exactly when a sent message is mirrored into the
+   transcript (LC-1198), so it never over-claims when transcription is off. */
+.lc-chat-transcript-note {
+    display: none;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.3rem 0.6rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--content-muted);
+}
+.lc-chat-transcript-note::before {
+    content: "";
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 9999px;
+    background: var(--danger); /* same cue as the record/transcribe on-state */
+}
+body.lc-transcribing .lc-chat-transcript-note { display: flex; }
+
+/* Reserve the dock column so the call stage is not covered while the dock is open. */
+body.lc-has-call-dock.lc-dock-open #main { padding-right: var(--lc-dock-w); }
+
+/* The shared transcript, on the voice page, aligns to the dock column: it starts
+   below the tab strip and matches the dock width (and sits above the dock so it
+   covers the empty body), so the strip stays visible and the two read as one. */
+body.lc-has-call-dock .lc-transcript {
+    top: var(--lc-dock-tabs-h);
+    width: var(--lc-dock-w);
+    z-index: 63;
+    box-shadow: none;
+}
+body.lc-has-call-dock .lc-transcript-head { display: none; } /* the tab strip is the header */
 /* LC-883: the transcript drawer sits on top of the fixed support launcher's
    right/bottom-right corner at desktop widths. Shift the launcher left by the
    drawer's width so it stays reachable while the transcript is open. */
@@ -5272,6 +5726,140 @@ body.lc-transcript-open .lc-support-root { right: calc(1.25rem + 20rem); }
 .lc-transcript-empty-ico { height: 2rem; width: 2rem; color: var(--content-subtle); margin-bottom: 0.25rem; }
 .lc-transcript-empty-title { font-size: 0.875rem; font-weight: 600; color: var(--content); }
 .lc-transcript-empty-sub { font-size: 0.8125rem; color: var(--content-muted); max-width: 16rem; }
+/* LC-1240: the start/stop transcription control, now inside the drawer body so
+   it shows on every surface (the head is hidden under the call dock). The off/on
+   label swaps on aria-pressed; the record glyph fills danger and pulses while on. */
+.lc-transcript-controls {
+    flex: none;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+.lc-transcript-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.lc-transcript-start:hover { background: var(--surface-sunken); }
+.lc-transcript-start:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.lc-transcript-start-ico { display: inline-flex; line-height: 0; color: var(--danger); }
+.lc-transcript-start-ico svg { height: 1rem; width: 1rem; }
+.lc-transcript-start-on { display: none; }
+.lc-transcript-start[aria-pressed="true"] {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--danger-content);
+}
+.lc-transcript-start[aria-pressed="true"] .lc-transcript-start-ico { color: var(--danger-content); }
+.lc-transcript-start[aria-pressed="true"] .lc-rec-core { animation: lc-rec-pulse 1.6s ease-in-out infinite; }
+.lc-transcript-start[aria-pressed="true"] .lc-transcript-start-off { display: none; }
+.lc-transcript-start[aria-pressed="true"] .lc-transcript-start-on { display: inline; }
+/* LC-1240: the empty state is state-aware - "off, start here" vs "recording,
+   listening" - swapped by the body.lc-transcribing flag transcribe.js sets. */
+.lc-transcript-empty-on { display: none; }
+body.lc-transcribing .lc-transcript-empty-off { display: none; }
+body.lc-transcribing .lc-transcript-empty-on { display: block; }
+.lc-transcript-empty-start {
+    margin-top: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.875rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--accent);
+    background: var(--accent-surface);
+    color: var(--accent-surface-content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.lc-transcript-empty-start:hover { filter: brightness(0.97); }
+.lc-transcript-empty-start:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+/* LC-1243: de-dupe the two Start controls. In the off+empty state the empty-state
+   CTA is the single primary Start, so hide the top control there; it returns as
+   Stop while recording and as a restart when off with prior captions. */
+body:not(.lc-transcribing) .lc-transcript:has(#lc-caption-log:empty) .lc-transcript-controls { display: none; }
+/* LC-1243: the consent callout - weighted (not muted body text), shown only while
+   off since it is moot once recording. */
+.lc-transcript-consent {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin: 0 0.75rem 0.5rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--warning);
+    border-radius: 0.5rem;
+    background: var(--warning-surface);
+    color: var(--warning-surface-content);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+}
+.lc-transcript-consent-ico { flex: none; height: 1rem; width: 1rem; margin-top: 0.1rem; }
+body.lc-transcribing .lc-transcript-consent { display: none; }
+/* LC-1243: the inline first-start confirm. */
+.lc-transcript-confirm {
+    margin: 0 0.75rem 0.5rem;
+    padding: 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface-elevated);
+}
+.lc-transcript-confirm-body { font-size: 0.8125rem; color: var(--content); margin-bottom: 0.5rem; line-height: 1.3; }
+.lc-transcript-confirm-actions { display: flex; gap: 0.5rem; }
+.lc-transcript-confirm-go {
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--danger);
+    background: var(--danger);
+    color: var(--danger-content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.lc-transcript-confirm-cancel {
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.lc-transcript-confirm-cancel:hover { background: var(--surface-sunken); }
+.lc-transcript-confirm-go:focus-visible,
+.lc-transcript-confirm-cancel:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+/* While confirming, the confirm block is the only start affordance. */
+body.lc-transcribe-confirming .lc-transcript-start,
+body.lc-transcribe-confirming .lc-transcript-empty-off,
+body.lc-transcribe-confirming .lc-transcript-consent { display: none; }
+/* LC-1243: engine selector + privacy hint (revealed by transcribe.js only when
+   the client has both engines). */
+.lc-transcript-engine { padding: 0 0.75rem 0.375rem; }
+.lc-transcript-engine-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--content-muted); }
+.lc-transcript-engine-hint { margin-top: 0.25rem; font-size: 0.6875rem; color: var(--content-subtle); line-height: 1.3; }
+/* LC-1240: a subtle recording dot on the call-bar Transcript opener while a
+   session is live, so transcription-on is visible without the old Transcribe
+   button. CSS-only, keyed off the same body.lc-transcribing flag. */
+.lc-transcript-opener { position: relative; }
+body.lc-transcribing .lc-transcript-opener::after {
+    content: "";
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    height: 0.4rem;
+    width: 0.4rem;
+    border-radius: 9999px;
+    background: var(--danger);
+    animation: lc-rec-pulse 1.6s ease-in-out infinite;
+}
 .lc-transcript-head {
     display: flex;
     align-items: center;
@@ -5288,12 +5876,16 @@ body.lc-transcript-open .lc-support-root { right: calc(1.25rem + 20rem); }
     font-size: 0.875rem;
 }
 .lc-transcript-rec {
+    display: none;
     height: 0.5rem;
     width: 0.5rem;
     border-radius: 9999px;
     background: var(--danger);
     animation: lc-rec-pulse 1.6s ease-in-out infinite;
 }
+/* LC-1240: show the head's recording dot only while actually recording, so
+   opening the panel without a session never implies transcription is on. */
+body.lc-transcribing .lc-transcript-rec { display: inline-block; }
 .lc-transcript-close {
     margin-left: auto;
     display: inline-flex;
@@ -5454,6 +6046,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
 }
 @media (prefers-reduced-motion: reduce) {
     .lc-rec-core, .lc-transcript-rec,
+    .lc-transcript-opener::after,
     .lc-voice-tile[data-quality="reconnecting"] .lc-voice-quality { animation: none; }
     .lc-transcript, #main { transition: none; }
     /* LC-1134: no live pulsing for reduced-motion; a speaking tile shows a plain
@@ -5495,6 +6088,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     /* Keep each button at full label width and scroll the row, don't squash. */
     .lc-callbar-controls .lc-cbtn,
     .lc-callbar-controls .lc-callbar-group,
+    .lc-callbar-controls .lc-hand-group,
     .lc-callbar-controls .lc-callbar-sep { flex: none; }
     /* Comfortable touch target. */
     .lc-cbtn { min-height: 2.5rem; }
@@ -5529,6 +6123,34 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     }
     .lc-transcript-body {
         padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    /* LC-1195: the call dock is a bottom sheet too, so it never covers the call
+       controls; the right-column reservation on #main is dropped. */
+    body.lc-has-call-dock.lc-dock-open #main { padding-right: 0; }
+    .lc-call-dock {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        height: var(--lc-dock-sheet-h);
+        max-height: 80vh;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        border-radius: 0.875rem 0.875rem 0 0;
+        box-shadow: 0 -10px 28px -14px rgba(0, 0, 0, 0.5);
+    }
+    /* The shared transcript, in dock mode, is a bottom sheet shortened by the tab
+       strip's height so the dock's tabs peek above it and stay reachable (equal
+       specificity to the desktop alignment rule, placed later so it wins here). */
+    body.lc-has-call-dock .lc-transcript {
+        top: auto;
+        bottom: 0;
+        height: calc(var(--lc-dock-sheet-h) - var(--lc-dock-tabs-h));
+        width: 100%;
+        z-index: 63;
     }
 }
 
