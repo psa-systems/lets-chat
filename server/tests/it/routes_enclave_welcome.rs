@@ -204,8 +204,20 @@ async fn concurrent_code_joins_post_one_welcome() {
         .await
         .unwrap();
     let (a, b) = tokio::join!(
-        send(&t.app, &t.newbie_session, Method::POST, "/enclaves/join", "code=RACE1"),
-        send(&t.app, &t.newbie_session, Method::POST, "/enclaves/join", "code=RACE1"),
+        send(
+            &t.app,
+            &t.newbie_session,
+            Method::POST,
+            "/enclaves/join",
+            "code=RACE1"
+        ),
+        send(
+            &t.app,
+            &t.newbie_session,
+            Method::POST,
+            "/enclaves/join",
+            "code=RACE1"
+        ),
     );
     assert_eq!(a, StatusCode::SEE_OTHER);
     assert_eq!(b, StatusCode::SEE_OTHER);
