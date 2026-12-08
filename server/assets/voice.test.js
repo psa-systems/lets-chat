@@ -1366,6 +1366,47 @@ test('LC-1245: a saved per-participant volume/mute applies to the tile audio on 
   h.leaveClick();
 });
 
+// LC-1251: the polished popover - an avatar+name header, a live % readout, and a
+// speaker icon whose level reflects the saved volume. Presentation only, built
+// from the same stored preference; still no WS frame.
+test('LC-1251: the audio popover names the participant and shows the % and level', () => {
+  const h = joined();
+  h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 40, m: false }));
+  const before = h.sent.length;
+  h.sfuHooks().addTile('u2', 'Bob');
+
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  assert.equal(tile.querySelector('.lc-voice-audio-head-name').textContent, 'Bob',
+    'the header names whose controls these are');
+  assert.ok(tile.querySelector('.lc-voice-audio-head-avatar'), 'the header shows an avatar');
+  assert.equal(tile.querySelector('.lc-voice-audio-volpct').textContent, '40%',
+    'the live % readout matches the saved volume');
+  const icon = tile.querySelector('.lc-voice-audio-volicon');
+  assert.equal(icon.getAttribute('data-level'), 'low', 'a mid-low volume reads as the low level');
+  assert.equal(icon.getAttribute('aria-pressed'), 'false', 'not muted');
+  assert.equal(h.sent.length, before, 'purely local - no WS frame is sent');
+  h.leaveClick();
+});
+
+// LC-1251: the speaker icon doubles as the local-mute toggle, so a muted
+// participant must read as muted on BOTH the icon and the text button - they
+// drive one shared state, not two different mutes.
+test('LC-1251: local mute reads in sync on the speaker icon and the toggle', () => {
+  const h = joined();
+  h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 70, m: true }));
+  h.sfuHooks().addTile('u2', 'Bob');
+
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  const icon = tile.querySelector('.lc-voice-audio-volicon');
+  const mute = tile.querySelector('[data-lc-voice-localmute]');
+  assert.equal(icon.getAttribute('data-level'), 'muted', 'the speaker icon shows the muted level');
+  assert.equal(icon.getAttribute('aria-pressed'), 'true', 'the icon is a pressed mute toggle');
+  assert.equal(mute.getAttribute('aria-pressed'), 'true', 'the text toggle agrees');
+  h.leaveClick();
+});
+
 // LC-1245: the self tile never gets a per-participant audio menu (you do not
 // volume-control yourself).
 test('LC-1245: the self tile has no per-participant audio menu', () => {
