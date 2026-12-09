@@ -438,3 +438,21 @@ jobs:
       kingfisher_skip_regex: __CMDSUB_OUTPUT__
       noseyparker_ignore_file: .noseyparker-ignore.txt
     secrets: inherit
+
+  spelling:
+    name: spelling
+    # Every trigger, no compile (MEDIUM): the shared check-spelling action runs a
+    # pinned cspell over every tracked file's content and path name against the
+    # repo-root cspell.json. Skip only the title/label-only re-runs, never gated
+    # on classify, so a docs/locale/comment-only change is still spell-checked.
+    if: github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+
+      - name: Check spelling
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@main
+        with:
+          # Pinned MAJOR.MINOR.PATCH, never a range or `latest`.
+          version: "10.5.2"
