@@ -1,4 +1,4 @@
-//! LC-495: persistence tests for room workflow-automation rules.
+//! persistence tests for room workflow-automation rules.
 
 use crate::common;
 

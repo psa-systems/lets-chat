@@ -117,7 +117,7 @@ async fn empty_inbox_renders_all_caught_up() {
     );
 }
 
-// LC-179: the inbox carries the hidden refresh bar the WS reveal targets, so a
+// the inbox carries the hidden refresh bar the WS reveal targets, so a
 // new unread surfaces a "refresh" affordance without clobbering infinite-scroll.
 #[tokio::test]
 async fn inbox_has_hidden_refresh_bar() {
@@ -147,7 +147,7 @@ async fn unread_message_appears_in_inbox() {
         .body(Body::from("body=hello+from+peer&file_id="))
         .unwrap();
     let resp = t.app.clone().oneshot(req).await.unwrap();
-    // LC-228: post_message returns 204 NO_CONTENT.
+    // post_message returns 204 NO_CONTENT.
     assert_eq!(resp.status(), StatusCode::NO_CONTENT);
     let _ = t.user_id;
     let _ = t.chat;
@@ -164,7 +164,7 @@ async fn unread_message_appears_in_inbox() {
     );
 }
 
-// LC-903: a message from a blocked author must not surface in the inbox,
+// a message from a blocked author must not surface in the inbox,
 // mirroring what the room timeline already hides.
 #[tokio::test]
 async fn blocked_author_message_absent_from_inbox() {
@@ -201,7 +201,7 @@ fn sentinel_cursor(html: &str) -> Option<String> {
     Some(rest[..end].to_string())
 }
 
-// LC-799: the inbox pages through its sentinel. The list scrolls inside
+// the inbox pages through its sentinel. The list scrolls inside
 // #lc-inbox-list, so the sentinel must be `intersect`-rooted at that container
 // (htmx's `revealed` only sees window scrolls and never fired). Seeds one more
 // unread than a page, asserts the first page carries the rooted sentinel, and

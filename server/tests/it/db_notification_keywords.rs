@@ -1,4 +1,4 @@
-//! LC-304: notification_keywords db layer - add/list/remove/dedup/count.
+//! notification_keywords db layer - add/list/remove/dedup/count.
 
 use lets_chat::db;
 

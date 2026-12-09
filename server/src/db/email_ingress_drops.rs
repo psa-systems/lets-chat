@@ -1,4 +1,4 @@
-//! LC-207-OBSERVABILITY (#278): rolling log of email-ingress message drops.
+//! ingress-observability (#278): rolling log of email-ingress message drops.
 //!
 //! The IMAP poll loop's only diagnostic for "why didn't my email post?" was a
 //! `WARN target=email_ingress::drop` log line. This table records each drop so

@@ -1,9 +1,9 @@
-# Windows installer (built from Linux) - LC-131
+# Windows installer (built from Linux) -
 
 The Windows desktop installer is built **on Linux** with NSIS, no Windows host
 and no wine. This sidesteps `tauri-cli`'s host-OS gate (`cargo tauri build
 --bundles msi|nsis` clap-rejects non-Linux bundle values on a Linux host), which
-was the only reason a native Windows CI runner (LC-138, closed won't-fix) was
+was the only reason a native Windows CI runner (, closed won't-fix) was
 ever needed.
 
 ## Pieces
@@ -40,7 +40,7 @@ docker cp "$id:/out/lets-chat-desktop-setup-x86_64.exe" artifacts/
 docker rm "$id"
 ```
 
-## [LC-131](https://yt.a8n.run/issue/LC-131)
+## [](https://yt.a8n.run/issue/)
 
 - **NSIS-from-Linux toolchain** proven: `makensis v3.11` on Debian trixie
   compiles `lets-chat.nsi` (MUI2 pages, install/uninstall, ARP registry,
@@ -58,7 +58,7 @@ docker rm "$id"
   `lets-chat-desktop-setup-windows-x86_64.exe` to the Generic Packages registry
   alongside the raw binary.
 
-## Portable .zip fallback (LC-180)
+## Portable .zip fallback
 
 The same installer Dockerfile stage also emits a no-install **portable zip**,
 `lets-chat-desktop-windows-x86_64.zip`, published next to the installer in the
@@ -70,9 +70,9 @@ is the first-install option for users the NSIS installer does not suit
 boxes); the self-updater consumes the raw exe, so updates are unaffected. Built
 trivially from Linux in the same `zip` step - no Windows host.
 
-## [LC-180](https://yt.a8n.run/issue/LC-180) (ops-gated, not code)
+## [](https://yt.a8n.run/issue/) (ops-gated, not code)
 
-- **Code signing**: explicitly deferred (decision 2026-05-26, LC-180) - no cert
+- **Code signing**: explicitly deferred (decision 2026-05-26,) - no cert
   for the foreseeable future, so the installer and the portable zip both ship
   unsigned and trip SmartScreen / "unknown publisher". The user-facing
   `portable-README.txt` documents the "More info -> Run anyway" workaround. The
@@ -82,7 +82,7 @@ trivially from Linux in the same `zip` step - no Windows host.
   cert.p12 -pass ... -in setup.exe -out signed.exe`, with the cert as a Docker
   build secret.
 - **Real Windows 10+ install test** (cannot run from Linux CI, owned by
-  LC-180): confirm the Program Files layout, Start-Menu shortcut, ARP entry, the
+): confirm the Program Files layout, Start-Menu shortcut, ARP entry, the
   WebView2 bootstrap firing on a clean VM, first-run welcome page, and a clean
   uninstall. The Linux build only proves the installer compiles to a valid PE.
   The portable zip above is the unsigned-first-delivery fallback if the

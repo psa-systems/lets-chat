@@ -1,5 +1,5 @@
--- LC-855: append-only audit of every remote-control consent event, not only
--- the granted sessions the LC-186 `remote_control_sessions` table records.
+-- append-only audit of every remote-control consent event, not only
+-- the granted sessions the `remote_control_sessions` table records.
 --
 -- remote_control_sessions captures the *session* lifecycle (open on grant,
 -- close on revoke) so a live/handed-over control session is traceable. It does

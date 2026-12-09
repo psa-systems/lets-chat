@@ -30,7 +30,7 @@ use crate::views::ws_fragments::{
 use crate::ws::events::ChatEvent;
 use crate::ws::hub::{ConnId, RingingResult};
 
-/// LC-1093: every broadcast-render helper below returns `Option<String>` and
+/// every broadcast-render helper below returns `Option<String>` and
 /// used to fold a DB `Err` into a plain `None` via `.ok()?` / `.ok()??`,
 /// which reads identically to "nothing to render" - the failure left no
 /// trace. These two macros keep that early-return shape but log the `Err`
@@ -66,22 +66,22 @@ macro_rules! log_db_opt {
 enum ClientFrame {
     #[serde(rename = "subscribe")]
     Subscribe { room_id: i64 },
-    /// LC-160: subscribe to a typed live-update topic ("enclave:{id}",
+    /// subscribe to a typed live-update topic ("enclave:{id}",
     /// "user:{id}", "admin"). Authorized per kind before the connection joins
     /// the topic's fan-out set.
     #[serde(rename = "subscribe_topic")]
     SubscribeTopic { topic: String },
-    /// LC-834: the page this connection is now showing. Sent on connect and on
+    /// the page this connection is now showing. Sent on connect and on
     /// every navigation, and it REPLACES the connection's page-scoped state
     /// rather than adding to it (see [`apply_page_context`]).
     #[serde(rename = "page_context")]
     PageContext(PageContext),
-    /// LC-1057: the browser saw real input (presence.js, throttled to one per
+    /// the browser saw real input (presence.js, throttled to one per
     /// minute while the page is visible). The only client signal that keeps a
     /// user `active`; a socket that is merely open goes idle.
     #[serde(rename = "activity")]
     Activity,
-    /// LC-1057: reply to the server's `<!-- ping -->`. Carries nothing; any
+    /// reply to the server's `<!-- ping -->`. Carries nothing; any
     /// inbound frame resets the read timeout that drops half-open sockets.
     #[serde(rename = "pong")]
     Pong,
@@ -89,7 +89,7 @@ enum ClientFrame {
     Typing { room_id: i64 },
     #[serde(rename = "thread_typing")]
     ThreadTyping { room_id: i64, parent_id: i64 },
-    /// LC-498: heartbeat sent while a user has the room wiki editor focused.
+    /// heartbeat sent while a user has the room wiki editor focused.
     /// Drives the "X is editing the wiki" presence banner (mirrors `typing`).
     #[serde(rename = "wiki_editing")]
     WikiEditing { room_id: i64 },
@@ -103,7 +103,7 @@ enum ClientFrame {
         #[serde(default)]
         payload: Option<String>,
     },
-    /// LC-183: remote-control consent handshake. `kind` is
+    /// remote-control consent handshake. `kind` is
     /// request/grant/deny/revoke; relayed to the DM peer after the
     /// verified-email + block gate. No payload (input rides a data channel).
     #[serde(rename = "remote_control_signal")]
@@ -124,54 +124,54 @@ enum ClientFrame {
         #[serde(default)]
         payload: Option<String>,
     },
-    /// LC-402: a voice participant toggled their mic; broadcast to the channel
+    /// a voice participant toggled their mic; broadcast to the channel
     /// so peers can show the mute indicator on that participant's tile.
     #[serde(rename = "voice_mute")]
     VoiceMute { room_id: i64, muted: bool },
-    /// LC-408: a voice participant started/stopped screen-sharing; broadcast so
+    /// a voice participant started/stopped screen-sharing; broadcast so
     /// peers can pin that participant's tile to the stage.
     #[serde(rename = "voice_screen")]
     VoiceScreen { room_id: i64, sharing: bool },
-    /// LC-825: a participant fired a floating reaction; fanned out to the
+    /// a participant fired a floating reaction; fanned out to the
     /// call's participants as [`ChatEvent::VoiceReaction`]. Never stored.
     #[serde(rename = "voice_reaction")]
     VoiceReaction { room_id: i64, emoji: String },
-    /// LC-1232: a participant raised or lowered their OWN hand; broadcast as
+    /// a participant raised or lowered their OWN hand; broadcast as
     /// [`ChatEvent::VoiceHandChanged`] so every tile + the host queue update.
     #[serde(rename = "voice_hand")]
     VoiceHand { room_id: i64, raised: bool },
-    /// LC-1232: a moderator lowers one participant's hand. Gated on
+    /// a moderator lowers one participant's hand. Gated on
     /// `is_room_moderator`.
     #[serde(rename = "voice_lower_hand")]
     VoiceLowerHand {
         room_id: i64,
         target_user_id: String,
     },
-    /// LC-1232: a moderator lowers EVERY raised hand in the room ("lower all").
+    /// a moderator lowers EVERY raised hand in the room ("lower all").
     #[serde(rename = "voice_lower_all_hands")]
     VoiceLowerAllHands { room_id: i64 },
-    /// LC-1246: a moderator force-mutes a participant for the whole call. Gated
+    /// a moderator force-mutes a participant for the whole call. Gated
     /// on `is_room_moderator`; broadcast as [`ChatEvent::VoiceForceMuteChanged`].
     #[serde(rename = "voice_force_mute")]
     VoiceForceMute {
         room_id: i64,
         target_user_id: String,
     },
-    /// LC-1246: a moderator lifts a force-mute. Drops the enforcement; does not
+    /// a moderator lifts a force-mute. Drops the enforcement; does not
     /// re-enable the target's mic.
     #[serde(rename = "voice_force_unmute")]
     VoiceForceUnmute {
         room_id: i64,
         target_user_id: String,
     },
-    /// LC-1246: a moderator asks a (self-muted) participant to unmute. Transient
+    /// a moderator asks a (self-muted) participant to unmute. Transient
     /// prompt only; never changes the target's mic.
     #[serde(rename = "voice_unmute_request")]
     VoiceUnmuteRequest {
         room_id: i64,
         target_user_id: String,
     },
-    /// LC-869: the browser observed a voice connection error the server cannot
+    /// the browser observed a voice connection error the server cannot
     /// see on its own (ICE reaching 'failed', a getUserMedia/track error while
     /// establishing audio). Logged to `voice_events` as kind `error` so it
     /// lands in the same /admin/voice-log an admin reads during a call. Gated
@@ -180,14 +180,14 @@ enum ClientFrame {
     VoiceDiag {
         room_id: i64,
         detail: String,
-        /// LC-1114: `"diag"` for an informational signal (e.g. the selected ICE
+        /// `"diag"` for an informational signal (e.g. the selected ICE
         /// route host/srflx/relay), anything else - including absent - for a
         /// failure. Decides the voice_events `kind` so the admin view does not
         /// badge a normal route as an error. Old clients omit it (=> error).
         #[serde(default)]
         level: Option<String>,
     },
-    /// LC-494: stage control plane. Join/leave as a listener, request or
+    /// stage control plane. Join/leave as a listener, request or
     /// withdraw the floor, step down from speaking, and (host-only) grant or
     /// revoke another participant's floor. Each mutates the ephemeral hub
     /// roster and broadcasts a `StageChanged` to the room.
@@ -207,7 +207,7 @@ enum ClientFrame {
     StageDemote { room_id: i64, user_id: String },
 }
 
-/// LC-834: which page a connection's client is currently showing, as the client
+/// which page a connection's client is currently showing, as the client
 /// reports it. Both fields are explicit `Option`s and both are always present on
 /// the wire: absence of an enclave has to mean "this page is not in an enclave",
 /// not "this page never said", because one socket now serves many pages.
@@ -222,7 +222,7 @@ pub struct PageContext {
     pub enclave_id: Option<i64>,
 }
 
-/// LC-834/LC-836: the page-scoped state of one connection: everything that
+/// the page-scoped state of one connection: everything that
 /// describes the page the client is showing rather than the connection itself.
 /// `handle_socket` owns one per socket; the `page_context` frame rebuilds it
 /// through [`apply_page_context`], which is the only place all four move
@@ -233,9 +233,9 @@ pub struct PageScope {
     pub subscribed: Arc<Mutex<HashSet<i64>>>,
     /// Which own-authored DM message carries the "Seen HH:MM" caption, per room.
     pub dm_seen_msg: Arc<Mutex<HashMap<i64, i64>>>,
-    /// LC-337: the enclave the page is in, `None` on Home and DM pages.
+    /// the enclave the page is in, `None` on Home and DM pages.
     pub current_enclave: Arc<Mutex<Option<i64>>>,
-    /// LC-836: the authorized page after the last frame, `None` until one
+    /// the authorized page after the last frame, `None` until one
     /// arrives. Its room is the sidebar's active row.
     pub page: Arc<Mutex<Option<PageContext>>>,
 }
@@ -245,7 +245,7 @@ pub struct PageScope {
 /// values into a peer's call state machine.
 const CALL_SIGNAL_KINDS: &[&str] = &[
     "invite", "offer", "answer", "ice", "accept", "reject", "cancel", "hangup",
-    // LC-1063: an ephemeral floating emoji reaction in a 1-1 call. The glyph
+    // an ephemeral floating emoji reaction in a 1-1 call. The glyph
     // rides in `payload`; it is relayed to the peer only (no self-echo) and,
     // being non-terminal, neither posts a system message nor touches the
     // ringing slot.
@@ -253,20 +253,20 @@ const CALL_SIGNAL_KINDS: &[&str] = &[
 ];
 
 /// Recognized `kind` discriminators for a voice-channel mesh signal.
-/// LC-1138: `renegotiate` is an ephemeral, payload-less request from a viewer
+/// `renegotiate` is an ephemeral, payload-less request from a viewer
 /// whose screen-share tile is black to the sharer, asking it to tear down and
 /// rebuild just that peer connection (the scoped screen-blackout recovery). It
 /// is relayed to the target like the SDP signals and is never recorded as a
 /// voice_event (it carries no diagnostic of its own).
 const VOICE_SIGNAL_KINDS: &[&str] = &["offer", "answer", "ice", "renegotiate"];
 
-/// LC-183: recognized `kind`s for the remote-control consent handshake.
+/// recognized `kind`s for the remote-control consent handshake.
 const REMOTE_CONTROL_KINDS: &[&str] = &["request", "grant", "deny", "revoke"];
 
-/// LC-186: per-requester cap on remote-control `request` signals per minute.
+/// per-requester cap on remote-control `request` signals per minute.
 const REMOTE_CONTROL_REQUEST_CAP: u32 = 10;
 
-/// LC-853: settings key for the workspace-wide remote-control switch. Absent -
+/// settings key for the workspace-wide remote-control switch. Absent -
 /// or any value other than `"true"` - means OFF, so a deployment that never
 /// touches it has the whole surface (1:1 DM calls AND huddles) disabled.
 /// `deny`/`revoke` stay relayed even when off: an in-flight session must
@@ -278,7 +278,7 @@ pub const REMOTE_CONTROL_ENABLED_KEY: &str = "remote_control_enabled";
 /// through the relay in a single frame.
 const MAX_CALL_PAYLOAD: usize = 64 * 1024;
 
-/// LC-160: authorize a typed-topic subscription. `admin` requires the admin
+/// authorize a typed-topic subscription. `admin` requires the admin
 /// role; `enclave:{id}` requires membership of that enclave; `user:{id}`
 /// requires the id to be the caller's own (so a tab only subscribes to its own
 /// per-user channel). Unknown / malformed topics are denied.
@@ -289,7 +289,7 @@ pub async fn topic_subscribe_allowed(state: &AppState, user: &User, topic: &str)
     match topic.split_once(':') {
         // Site admins get the same god-mode read of an enclave's member/room
         // lists over the topic that `get_landing` already grants them on the
-        // page (LC-170), so a non-member admin viewing the landing still sees
+        // page, so a non-member admin viewing the landing still sees
         // live updates rather than a silently static list.
         Some(("enclave", id)) => match id.parse::<i64>() {
             Ok(eid) => {
@@ -301,7 +301,7 @@ pub async fn topic_subscribe_allowed(state: &AppState, user: &User, topic: &str)
             Err(_) => false,
         },
         Some(("user", id)) => id == user.id,
-        // LC-1118: the in-call live diagnostics feed for a voice room. Admin
+        // the in-call live diagnostics feed for a voice room. Admin
         // only, only when the call-diagnostics flag is on, and only for a room
         // the admin can access - so a non-admin or a flag-off workspace never
         // joins the fan-out and never receives a call's diagnostics.
@@ -321,9 +321,9 @@ pub async fn topic_subscribe_allowed(state: &AppState, user: &User, topic: &str)
     }
 }
 
-/// LC-838: the user record a live connection authorizes and renders with.
+/// the user record a live connection authorizes and renders with.
 ///
-/// `handle_socket` takes a `User` from the HTTP upgrade, and until LC-837 that
+/// `handle_socket` takes a `User` from the HTTP upgrade, and until that
 /// snapshot lived as long as a page: every navigation opened a fresh socket
 /// with a fresh record. Now the socket outlives navigation, so the snapshot is
 /// re-read at the same point a fresh socket would have taken it (see
@@ -333,19 +333,19 @@ pub async fn topic_subscribe_allowed(state: &AppState, user: &User, topic: &str)
 /// a read is one refcount bump; neither loop holds the lock across an await.
 pub type Account = Arc<Mutex<Arc<User>>>;
 
-/// LC-838: re-read this connection's user record and make it the snapshot both
+/// re-read this connection's user record and make it the snapshot both
 /// loops will consult from now on.
 ///
 /// Trigger: the `page_context` frame, which the client sends on connect and on
 /// every navigation. That restores exactly the freshness the codebase had
-/// before LC-837 (one read per page move) rather than inventing a stronger
+/// before (one read per page move) rather than inventing a stronger
 /// guarantee (a read per frame, on the hot path) or a weaker one (a socket that
 /// never re-reads). A user demoted while sitting still on a page keeps their
 /// rights until their next page move, as they did before; the alternatives are
-/// recorded on LC-838.
+/// recorded on.
 ///
 /// Returns the fresh snapshot, or `None` when the record is gone (the account
-/// was deleted) or the account is banned (LC-979), in which case the caller closes the socket: there is no user
+/// was deleted) or the account is banned, in which case the caller closes the socket: there is no user
 /// left to authorize. A transient database error keeps the previous snapshot,
 /// because dropping a live call over a hiccup is worse than one stale read.
 ///
@@ -373,7 +373,7 @@ pub async fn refresh_account(
     Some(fresh)
 }
 
-/// LC-1021: a lagged receiver's `RecvError::Lagged` arm cannot see what events
+/// a lagged receiver's `RecvError::Lagged` arm cannot see what events
 /// it skipped, so a `UserBanned` broadcast dropped in the gap would otherwise
 /// go unnoticed until the `refresh_account` backstop next runs, on the
 /// connection's next `PageContext` frame. Query the user's current ban status
@@ -386,12 +386,12 @@ pub async fn user_is_currently_banned(state: &AppState, user_id: &str) -> bool {
     )
 }
 
-/// LC-834: rebuild this connection's page-scoped state for the page the client
+/// rebuild this connection's page-scoped state for the page the client
 /// has just landed on.
 ///
 /// The contract is fresh-socket equivalence: afterwards the connection holds
 /// exactly what a socket opened from scratch on `ctx`'s page would hold. That is
-/// also why this is safe to land ahead of LC-837, where a fresh socket is still
+/// also why this is safe to land ahead of, where a fresh socket is still
 /// what every navigation produces.
 ///
 /// The audit outcome per piece of state:
@@ -405,13 +405,13 @@ pub async fn user_is_currently_banned(state: &AppState, user_id: &str) -> bool {
 ///   topic is left. This is the frame's reason for existing: absence cannot mean
 ///   "left the enclave" while Home and DM pages have always sent nothing.
 /// - `dm_seen_msg` is cleared, a fresh socket's caption map being empty. Kept
-///   otherwise, so a same-page re-assert (LC-318's reconnect soft-refresh) is a
+///   otherwise, so a same-page re-assert ('s reconnect soft-refresh) is a
 ///   no-op in every respect.
 ///
-/// `admin` / `user:{id}` topics are untouched: not page-scoped. LC-726's rail
+/// `admin` / `user:{id}` topics are untouched: not page-scoped.'s rail
 /// tile joins `admin` on every page, so keeping it IS the equivalence.
 ///
-/// LC-836: `page` records the authorized destination and the return value says
+/// `page` records the authorized destination and the return value says
 /// whether this frame MOVED the connection: a previous frame existed and named
 /// a different room or enclave. The connect frame (no previous page) and a
 /// same-page re-assert both return `false`; the caller pushes a sidebar
@@ -522,7 +522,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
             });
         }
     }
-    // LC-1057: no activity touch here. A reconnect (network blip, watchdog,
+    // no activity touch here. A reconnect (network blip, watchdog,
     // laptop wake) is not the person coming back; presence.js sends an
     // `activity` frame on open when the page is actually visible and focused.
     // Record that the in-app notification surface is alive for this user.
@@ -530,17 +530,17 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
     // task below. Consumed by the email-digest "missed" predicate alongside
     // `last_active_at`; does not influence idle-flip.
     db::auth::bump_last_ws_seen(&state.auth, &user.id).await;
-    // LC-838: the user record both loops authorize and render with. `user` is
+    // the user record both loops authorize and render with. `user` is
     // moved in here; from now on each frame and each event takes its own
     // snapshot (the `let user` / `let send_user` shadows below), and the
     // `page_context` frame refreshes it (see `refresh_account`).
     let account: Account = Arc::new(Mutex::new(Arc::new(user)));
-    // LC-834: the three bindings below are this connection's PAGE-SCOPED state -
+    // the three bindings below are this connection's PAGE-SCOPED state -
     // they describe the page the client is showing, not the connection itself.
     // They are kept current by the `page_context` frame, which the client sends
     // on connect and on every navigation and which rebuilds all three to what a
     // socket freshly opened on the destination page would hold (see
-    // `apply_page_context`). Since LC-837 a nav-panel navigation swaps #main
+    // `apply_page_context`). Since a nav-panel navigation swaps #main
     // over the live socket, so the frame is what keeps these correct; a link
     // inside #main is still a full page load (a fresh socket) until boosting
     // is widened to it.
@@ -549,9 +549,9 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
     // the "Seen HH:MM" caption, keyed by room_id. Used to clear the previous
     // slot when the peer reads further.
     let dm_seen_msg: Arc<Mutex<HashMap<i64, i64>>> = Arc::new(Mutex::new(HashMap::new()));
-    // LC-337: the enclave this connection's page is currently viewing. Learned
+    // the enclave this connection's page is currently viewing. Learned
     // from the `enclave:{id}` SubscribeTopic frame every enclave page (room,
-    // landing, settings) sends on open, and from LC-834's `page_context` frame,
+    // landing, settings) sends on open, and from's `page_context` frame,
     // which alone can also clear it: absence of an enclave topic cannot mean
     // "left the enclave" while it is also how Home and DM pages have always
     // looked. `render_sidebar` reads it so a whole-sidebar OOB refresh renders
@@ -559,12 +559,12 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
     // otherwise clobber the enclave sidebar (blank categories + enclave rooms)
     // on mark-all-read / mute / notify-prefs / room-membership events.
     let current_enclave: Arc<Mutex<Option<i64>>> = Arc::new(Mutex::new(None));
-    // LC-836: the page the last `page_context` frame put this connection on,
+    // the page the last `page_context` frame put this connection on,
     // after authorization; `None` until the first frame. `render_sidebar`
     // reads its room so an OOB sidebar highlights the row this tab is actually
     // on, and `apply_page_context` compares against it to tell a real move
     // (which pushes a sidebar refresh to this one connection) from the connect
-    // frame and from LC-318's same-url re-assert, neither of which may.
+    // frame and from's same-url re-assert, neither of which may.
     let page: Arc<Mutex<Option<PageContext>>> = Arc::new(Mutex::new(None));
     let scope = PageScope {
         subscribed: subscribed.clone(),
@@ -573,7 +573,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         page: page.clone(),
     };
     let (mut tx, mut rx_ws) = socket.split();
-    // LC-1208: when this connection started, and (in ms since then) when the send
+    // when this connection started, and (in ms since then) when the send
     // task last wrote a frame. The close log compares the latter with the last
     // inbound frame, which tells a stalled server loop (nothing sent for a long
     // time) from frames lost between server and browser (sent, never received).
@@ -595,7 +595,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         // next bump is allowed in WS_BUMP_THROTTLE from now.
         const WS_BUMP_THROTTLE: Duration = Duration::from_secs(300);
         let mut last_ws_bump: std::time::Instant = std::time::Instant::now();
-        // LC-1208: cap how long a single event render may hold this select loop.
+        // cap how long a single event render may hold this select loop.
         // Each render awaits DB + template work; under DB/pool contention one can
         // stall, and because the 30s keepalive ping shares this loop, a stalled
         // render starves the ping. Clients pong only in reply to that ping, so a
@@ -603,31 +603,31 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         // (healthy) connection - which, across a global stall, reaps many at once
         // and triggers a reconnect/#main-refetch storm that overloads the host.
         // Bounding the render keeps the ping punctual; a render over budget is
-        // skipped and the LC-1200 resync catches that connection up.
+        // skipped and the resync catches that connection up.
         const RENDER_BUDGET: Duration = Duration::from_secs(10);
         let mark_sent =
             || send_last_out.store(opened_at.elapsed().as_millis() as u64, Ordering::Relaxed);
-        // LC-1208: the loop's value is why the send task ended, for the close log.
+        // the loop's value is why the send task ended, for the close log.
         loop {
             tokio::select! {
                 evt = rx.recv() => {
                     match evt {
                         Ok(e) => {
-                            // LC-838: the current user record for this event.
+                            // the current user record for this event.
                             let send_user: Arc<User> = send_account.lock().unwrap().clone();
-                            // LC-979: a ban of this user ends the socket now.
+                            // a ban of this user ends the socket now.
                             if matches!(&e, ChatEvent::UserBanned { user_id } if user_id == &send_user.id) {
                                 let _ = tx.send(Message::Close(None)).await;
                                 break "user banned";
                             }
-                            // LC-337: snapshot this connection's current enclave
+                            // snapshot this connection's current enclave
                             // (Copy) so the guard is not held across the awaits
                             // in the arms below. Read fresh each event because
                             // the value changes after connect: the first
-                            // SubscribeTopic frame sets it, and LC-834's
+                            // SubscribeTopic frame sets it, and's
                             // `page_context` frame replaces it on every move.
                             let cur_enclave = *send_current_enclave.lock().unwrap();
-                            // LC-836: same snapshot discipline for the page's
+                            // same snapshot discipline for the page's
                             // room, which the sidebar renders as the active row.
                             let cur_room = send_page.lock().unwrap().and_then(|p| p.room_id);
                             let rendered = match tokio::time::timeout(RENDER_BUDGET, async { match &e {
@@ -689,7 +689,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                         None
                                     }
                                 }
-                                // LC-161: the invitations page updates live.
+                                // the invitations page updates live.
                                 // Both events broadcast_to_user, so this conn
                                 // only receives them when send_user is the
                                 // invitee; render the fresh list OOB.
@@ -697,7 +697,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 | ChatEvent::EnclaveInvitationResolved { invitee_id }
                                     if invitee_id == &send_user.id =>
                                 {
-                                    // LC-769: also refresh the global #sidebar so
+                                    // also refresh the global #sidebar so
                                     // the invitations indicator (banner + Home
                                     // rail badge) appears and clears live, not
                                     // only the invitations page the recipient is
@@ -710,7 +710,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                     )
                                     .await
                                 }
-                                // LC-172: enclave member list changed. Broadcast
+                                // enclave member list changed. Broadcast
                                 // on the enclave:{id} topic, so only connections
                                 // subscribed to that enclave reach here. Renders
                                 // the per-viewer settings members list OOB
@@ -722,7 +722,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                     render_enclave_members(&send_state, &send_user, *enclave_id)
                                         .await
                                 }
-                                // LC-174: an enclave's room set changed. Refresh
+                                // an enclave's room set changed. Refresh
                                 // the enclave-keyed sidebar nav (#sidebar-nav-{eid}),
                                 // rendered per recipient; htmx applies it only on
                                 // connections whose current page is that enclave.
@@ -735,7 +735,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                     )
                                     .await
                                 }
-                                // LC-173: the editor's own profile changed.
+                                // the editor's own profile changed.
                                 // broadcast_to_user fans to all their tabs;
                                 // refresh the sidebar self block OOB. Gated to
                                 // the editor (defensive; the event is only ever
@@ -745,7 +745,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 {
                                     render_own_profile(&send_state, &send_user.id).await
                                 }
-                                // LC-178: the viewer's saved set changed.
+                                // the viewer's saved set changed.
                                 // broadcast_to_user fans to all their tabs;
                                 // refresh the /saved list OOB (dropped on tabs
                                 // not on /saved). Gated to the owner (defensive).
@@ -754,11 +754,11 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 {
                                     render_saved_list(&send_state, &send_user).await
                                 }
-                                // LC-250: the viewer marked everything read.
+                                // the viewer marked everything read.
                                 // broadcast_to_user fans to all their tabs;
                                 // re-render the sidebar so cleared badges land
                                 // live. Gated to the owner (defensive).
-                                // LC-836: `PageChanged` is this connection's
+                                // `PageChanged` is this connection's
                                 // own move to another page over a live socket.
                                 // The sidebar sits outside the `#main` swap
                                 // target, so it is the one part of the shell a
@@ -772,7 +772,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 {
                                     render_sidebar(&send_state, &send_user, cur_enclave, cur_room).await
                                 }
-                                // LC-239: the viewer saved or cleared a draft.
+                                // the viewer saved or cleared a draft.
                                 // broadcast_to_user fans to all their tabs;
                                 // swap the sidebar draft badge OOB
                                 // (#lc-draft-{room_id}). Tabs whose current page
@@ -792,7 +792,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                     .render()
                                     .ok()
                                 }
-                                // LC-175: a user's admin-list row changed.
+                                // a user's admin-list row changed.
                                 // Broadcast on the `admin` topic (only admins
                                 // can subscribe), so every admin's open user
                                 // list updates the row OOB. Same row for all
@@ -805,14 +805,14 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 ChatEvent::AdminUserChanged { user_id, removed } => {
                                     render_admin_user_row(&send_state, user_id, *removed).await
                                 }
-                                // LC-177: admin room-list row changed. Same
+                                // admin room-list row changed. Same
                                 // admin-topic / standalone-only shape as the
                                 // user row above.
                                 #[cfg(feature = "standalone")]
                                 ChatEvent::AdminRoomChanged { room_id, removed } => {
                                     render_admin_room_row(&send_state, *room_id, *removed).await
                                 }
-                                // LC-334: the open report set changed. Re-query +
+                                // the open report set changed. Re-query +
                                 // render the queue list + nav badge OOB for every
                                 // admin (same fragment for all; one render serves
                                 // every recipient). Standalone-only: the admin
@@ -827,7 +827,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 ChatEvent::AdminSupportChanged => {
                                     render_admin_support(&send_state).await
                                 }
-                                // LC-859: a voice-call event was logged. Re-query
+                                // a voice-call event was logged. Re-query
                                 // + render the log list OOB for every admin (same
                                 // fragment for all). Standalone-only, like the
                                 // report/support queues; in saas this event is
@@ -837,7 +837,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 ChatEvent::AdminVoiceLogChanged => {
                                     render_admin_voice_log(&send_state).await
                                 }
-                                // LC-719: support-bubble panel push. Rendered per
+                                // support-bubble panel push. Rendered per
                                 // recipient (only the addressed user's connections
                                 // receive it via broadcast_to_user) as an OOB swap
                                 // into #lc-support-thread. Both build modes.
@@ -901,7 +901,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                     } else {
                                         None
                                     };
-                                    // LC-179: a new mention also enters the
+                                    // a new mention also enters the
                                     // /activity feed, so reveal that page's
                                     // refresh bar regardless of toast-mute. The
                                     // #lc-activity-refresh id exists only on
@@ -923,7 +923,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 } if mentioned_user_id == &send_user.id => {
                                     render_mention_cleared(&e)
                                 }
-                                // LC-63: reminder toast. No mute check - the
+                                // reminder toast. No mute check - the
                                 // user explicitly asked to be pinged.
                                 ChatEvent::Reminder { user_id, .. }
                                     if user_id == &send_user.id =>
@@ -946,7 +946,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                     render_sidebar(&send_state, &send_user, cur_enclave, cur_room).await
                                 }
                                 ChatEvent::SidebarCategoriesChanged { enclave_id } => {
-                                    // LC-331: shared category state changed in
+                                    // shared category state changed in
                                     // an enclave this user is a member of
                                     // (add / delete / rename / reorder / a
                                     // chat moved between categories). Re-render
@@ -987,7 +987,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 {
                                     render_call_signal(&e)
                                 }
-                                // LC-183: remote-control consent signal, gated +
+                                // remote-control consent signal, gated +
                                 // relayed to this user by relay_control_signal.
                                 ChatEvent::RemoteControlSignal { to_user_id, .. }
                                     if to_user_id == &send_user.id =>
@@ -1003,7 +1003,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 | ChatEvent::VoiceForceMuteChanged { .. }
                                 | ChatEvent::VoiceUnmuteRequested { .. }
                                 | ChatEvent::VoiceReaction { .. } => render_voice_event(&e),
-                                // LC-494: re-render the stage roster per viewer
+                                // re-render the stage roster per viewer
                                 // (host controls + own-state differ per viewer).
                                 ChatEvent::StageChanged { room_id } => {
                                     super::stage::render_panel(&send_state, &send_user, *room_id)
@@ -1015,19 +1015,19 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 {
                                     render_voice_event(&e)
                                 }
-                                // LC-611: huddle ring, addressed to one member.
+                                // huddle ring, addressed to one member.
                                 ChatEvent::HuddleStarted { to_user_id, .. }
                                     if to_user_id == &send_user.id =>
                                 {
                                     render_huddle_ring(&e)
                                 }
-                                // LC-612: sidebar in-call indicator, per member.
+                                // sidebar in-call indicator, per member.
                                 ChatEvent::HuddlePresence { to_user_id, .. }
                                     if to_user_id == &send_user.id =>
                                 {
                                     render_incall_badge(&e)
                                 }
-                                // LC-393: call-transcription control + captions,
+                                // call-transcription control + captions,
                                 // per-recipient like the call/voice signals.
                                 ChatEvent::TranscriptStarted { to_user_id, .. }
                                 | ChatEvent::TranscriptEnded { to_user_id, .. }
@@ -1041,9 +1041,9 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 {
                                     render_transcript_segment(&e)
                                 }
-                                // LC-1118: in-call diagnostics row, delivered to
+                                // in-call diagnostics row, delivered to
                                 // whoever is subscribed to call_diag:{room}.
-                                // LC-1147 made `post_role` drop that subscription
+                                // made `post_role` drop that subscription
                                 // on every live connection the instant a role
                                 // change takes the user off `admin`, so no
                                 // per-recipient role check is needed here either:
@@ -1053,8 +1053,8 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 _ => render_event(&e),
                             } }).await {
                                 Ok(r) => r,
-                                // LC-1208: render stalled past the budget. Skip this
-                                // event (the LC-1200 resync recovers it) so the loop
+                                // render stalled past the budget. Skip this
+                                // event (the resync recovers it) so the loop
                                 // returns to the select and the keepalive ping fires.
                                 Err(_) => {
                                     tracing::warn!(user = %send_user.id, "ws event render exceeded budget; skipped to keep the keepalive ping punctual");
@@ -1069,7 +1069,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             }
                         }
                         Err(tokio::sync::broadcast::error::RecvError::Lagged(skipped)) => {
-                            // LC-1021: the skipped events may have included this
+                            // the skipped events may have included this
                             // user's UserBanned close signal, which the match
                             // above would never see. Check directly rather than
                             // waiting for the PageContext backstop.
@@ -1078,7 +1078,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 let _ = tx.send(Message::Close(None)).await;
                                 break "user banned";
                             }
-                            // LC-1200: this connection fell behind and `skipped`
+                            // this connection fell behind and `skipped`
                             // live events were dropped from its queue - the cause
                             // of a teammate's message silently not arriving. Log it
                             // (previously invisible), then ask the client to resync:
@@ -1102,7 +1102,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             continue;
                         }
                         Err(_) => {
-                            // LC-1200: the sender was dropped (hub teardown / server
+                            // the sender was dropped (hub teardown / server
                             // shutdown); the loop is ending for this connection.
                             tracing::debug!(
                                 user = %send_account.lock().unwrap().id,
@@ -1126,13 +1126,13 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         }
     });
 
-    // LC-979: also stop reading when the send task ends (a ban closes it).
-    // LC-1057: a connection that sends nothing for READ_TIMEOUT (three missed
+    // also stop reading when the send task ends (a ban closes it).
+    // a connection that sends nothing for READ_TIMEOUT (three missed
     // pongs to the 30s ping) is half-open or abandoned; drop it so it stops
     // counting as online. The send-side ping only notices a dead socket when
     // the kernel finally fails the write, which can take many minutes.
     const READ_TIMEOUT: Duration = Duration::from_secs(90);
-    // LC-1208: why the read loop ended. Every exit sets it and the connection's
+    // why the read loop ended. Every exit sets it and the connection's
     // close is logged once below, so a "kicked out" drop always leaves a line.
     let mut close_code: Option<u16> = None;
     let mut close_text = String::new();
@@ -1152,7 +1152,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         };
         let msg = match next {
             Err(_) => {
-                // LC-1057: half-open / abandoned. LC-1200: info-level (was debug) with
+                // half-open / abandoned. info-level (was debug) with
                 // the user, so the "kicked out" disconnects show up in production logs.
                 tracing::info!(
                     conn_id,
@@ -1176,13 +1176,13 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         match msg {
             Message::Text(text) => {
                 if let Ok(frame) = serde_json::from_str::<ClientFrame>(text.as_str()) {
-                    // LC-838: the current user record for this frame, and the
+                    // the current user record for this frame, and the
                     // display label the call / voice paths attach to it.
                     let user: Arc<User> = account.lock().unwrap().clone();
                     let username = user.display_label().to_string();
                     match frame {
                         ClientFrame::Subscribe { room_id } => {
-                            // LC-637: authorize the subscribe frame with the SAME
+                            // authorize the subscribe frame with the SAME
                             // predicate as the HTTP room handler. The old match
                             // special-cased dm/private and treated every other
                             // room_type (public, etc.) as globally open, so a
@@ -1206,13 +1206,13 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             }
                         }
                         ClientFrame::SubscribeTopic { topic } => {
-                            // LC-160: authorize per topic kind before joining
+                            // authorize per topic kind before joining
                             // the fan-out set. Unauthorized subscribes are
                             // silently dropped (the client simply gets no
                             // updates for a topic it cannot see).
                             if topic_subscribe_allowed(&state, &user, &topic).await {
                                 state.hub.subscribe_topic(conn_id, &topic);
-                                // LC-337: remember the page's enclave so a
+                                // remember the page's enclave so a
                                 // whole-sidebar OOB refresh (render_sidebar)
                                 // renders this recipient's real context instead
                                 // of the DM-only shape. Only `enclave:{id}`
@@ -1226,7 +1226,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             }
                         }
                         ClientFrame::PageContext(ctx) => {
-                            // LC-838: a page move is where a fresh socket used
+                            // a page move is where a fresh socket used
                             // to re-read the user; re-read here, BEFORE the
                             // destination is authorized, so a demoted admin
                             // is refused the enclave they no longer belong to.
@@ -1239,7 +1239,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             };
                             let moved =
                                 apply_page_context(&state, &user, conn_id, &scope, ctx).await;
-                            // LC-836: a real move (not the connect frame, not
+                            // a real move (not the connect frame, not
                             // a same-page re-assert) re-renders this one
                             // connection's sidebar for the destination. The
                             // page GET already marked the room read, but its
@@ -1315,7 +1315,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                         ClientFrame::VoiceMute { room_id, muted } => {
                             // Only a participant of the channel may announce mute
                             // state, and only to that channel's subscribers.
-                            // LC-984: over-limit frames are dropped silently, before
+                            // over-limit frames are dropped silently, before
                             // the broadcast and the log write.
                             if state.hub.is_in_voice_room(conn_id, room_id)
                                 && matches!(
@@ -1335,9 +1335,9 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                         muted,
                                     },
                                 );
-                                // LC-859: log the mute broadcast so LC-764-style
+                                // log the mute broadcast so mute-style
                                 // mute divergence is visible in the record.
-                                // LC-1122: no just-opened call id in hand here, so
+                                // no just-opened call id in hand here, so
                                 // this is the one query site needs to stamp the
                                 // event with its call.
                                 let call_id = db::voice_calls::open_id(&state.chat, room_id)
@@ -1359,7 +1359,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             // Same gate as mute: only a channel participant may
                             // announce, and only to that channel's subscribers.
                             if state.hub.is_in_voice_room(conn_id, room_id) {
-                                // LC-853: the hub tracks who shares so the
+                                // the hub tracks who shares so the
                                 // remote-control relay can route a request to
                                 // the sharer; a stop auto-revokes any control
                                 // session on the vanished surface.
@@ -1378,7 +1378,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             }
                         }
                         ClientFrame::VoiceReaction { room_id, emoji } => {
-                            // LC-825: an ephemeral floating reaction. Same
+                            // an ephemeral floating reaction. Same
                             // participant gate as mute/screen; the glyph is
                             // validated so the wire only ever carries one emoji;
                             // a per-user rate limit drops the excess of a spam
@@ -1412,7 +1412,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             }
                         }
                         ClientFrame::VoiceHand { room_id, raised } => {
-                            // LC-1232: self raise/lower. Same participant gate as
+                            // self raise/lower. Same participant gate as
                             // mute/screen; broadcast only a real state change.
                             // A raise restores a held queue position from a
                             // recent reconnect instead of always appending to
@@ -1438,7 +1438,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             room_id,
                             target_user_id,
                         } => {
-                            // LC-1232: a moderator lowers one hand. Participant
+                            // a moderator lowers one hand. Participant
                             // gate + the room-moderator gate (fail closed on a DB
                             // error). Broadcast only when it was actually raised.
                             // A target mid-grace-window (dropped but not yet
@@ -1473,7 +1473,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             }
                         }
                         ClientFrame::VoiceLowerAllHands { room_id } => {
-                            // LC-1232: a moderator lowers every raised hand.
+                            // a moderator lowers every raised hand.
                             if state.hub.is_in_voice_room(conn_id, room_id)
                                 && db::room_rbac::is_room_moderator(
                                     &state.chat,
@@ -1530,7 +1530,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             room_id,
                             target_user_id,
                         } => {
-                            // LC-1246: a moderator asks a self-muted participant
+                            // a moderator asks a self-muted participant
                             // to unmute. Transient prompt; never touches the mic,
                             // sets no flag. Same participant + moderator gates.
                             if state.hub.is_in_voice_room(conn_id, room_id)
@@ -1563,7 +1563,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             )
                             .await;
                         }
-                        // LC-494: stage control plane. Self-actions require room
+                        // stage control plane. Self-actions require room
                         // access + stage mode; promote/demote additionally
                         // require host. Every mutation broadcasts StageChanged.
                         ClientFrame::StageJoin { room_id } => {
@@ -1603,7 +1603,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
         }
     };
 
-    // LC-1208: one line per connection end. `last_out_s` against `last_in_s`
+    // one line per connection end. `last_out_s` against `last_in_s`
     // separates a stalled send loop (both large) from frames sent but never
     // received by the browser (`last_out_s` small when the client gives up).
     let now_ms = opened_at.elapsed().as_millis() as u64;
@@ -1625,18 +1625,18 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
 
     handle_voice_leave(&state, conn_id, "dropped");
     if let Some(uid) = state.hub.disconnect(conn_id) {
-        // LC-186 backstop: a hard WS drop never sends a `revoke`, so close any
+        // backstop: a hard WS drop never sends a `revoke`, so close any
         // remote-control session this user left open (call end, crash, network
-        // loss) and tell the counterpart. LC-905: races `end_control_on_participant_gone`
+        // loss) and tell the counterpart. races `end_control_on_participant_gone`
         // (spawned from `handle_voice_leave` just above) for the same row; the
         // atomic close-and-return in `end_sessions_for_user` means only
         // whichever commits first notifies.
         end_control_sessions_for_disconnect(&state, &uid).await;
-        // LC-393 backstop: a hard drop never sends /end, so finalize any
+        // backstop: a hard drop never sends /end, so finalize any
         // transcription session this user started (close + notify + post the
         // saved notice). Idempotent against a peer's explicit /end.
         super::transcripts::finalize_open_for_user(&state, &uid).await;
-        // LC-494: the user's last tab closed, so drop them from any stage and
+        // the user's last tab closed, so drop them from any stage and
         // refresh the roster for everyone still viewing those rooms.
         for room_id in state.hub.stage_leave_all(&uid) {
             state
@@ -1728,7 +1728,7 @@ pub async fn render_dm_read(
     }
 
     if room.room_type != "dm" {
-        // LC-489: a group-room read advanced a member's watermark - refresh this
+        // a group-room read advanced a member's watermark - refresh this
         // viewer's "Seen by" bar (gating + eligibility handled in the helper).
         return render_room_seen_bar(state, viewer, &room).await;
     }
@@ -1816,11 +1816,11 @@ pub async fn render_dm_read(
     }
 }
 
-/// LC-489: render the group-room "Seen by" bar OOB for one viewer, or `None`
+/// render the group-room "Seen by" bar OOB for one viewer, or `None`
 /// when the room is ineligible (DM / too large / viewer has receipts off). The
 /// id-keyed `#lc-seen-{room_id}` swap drops on connections not viewing the room.
 ///
-/// LC-778: takes the already-loaded room, so a caller that holds one does not
+/// takes the already-loaded room, so a caller that holds one does not
 /// pay a second `get_room` per event.
 async fn render_room_seen_bar(
     state: &AppState,
@@ -1854,9 +1854,9 @@ async fn render_room_seen_bar(
 pub async fn render_new_message_or_bump(
     state: &AppState,
     message: &models::Message,
-    // LC-780: viewer-independent inputs resolved once by the producer.
+    // viewer-independent inputs resolved once by the producer.
     ctx: &NewMessageContext,
-    // LC-230: optimistic-echo dedupe id; rendered as `data-lc-client-id` on
+    // optimistic-echo dedupe id; rendered as `data-lc-client-id` on
     // the OOB wrapper, but only for the author's own connections.
     client_id: Option<&str>,
     viewer: &User,
@@ -1874,7 +1874,7 @@ pub async fn render_new_message_or_bump(
         return None;
     }
     let is_subscribed = subscribed.lock().unwrap().contains(&message.room_id);
-    // LC-397: the author ALWAYS receives their own message echo (carrying the
+    // the author ALWAYS receives their own message echo (carrying the
     // client_id) so the optimistic placeholder is reconciled even if THIS
     // connection's room subscription has not registered yet. That gap is what
     // left enclave-room sends stuck on "Sending..." while DMs were instant: the
@@ -1907,7 +1907,7 @@ pub async fn render_new_message_or_bump(
                 last_read_message_id: message.id,
                 read_at,
             };
-            // LC-778: deliver only to the parties that render something from
+            // deliver only to the parties that render something from
             // this DmRead - the author (the DM "Seen" caption, and the group
             // "Seen by" bar) and this viewer's other tabs (badge clear). A
             // room-wide broadcast made one message in a room with M foreground
@@ -1930,7 +1930,7 @@ pub async fn render_new_message_or_bump(
     if !mode.allows_unread_bump() {
         return None;
     }
-    // LC-179: a new unread arrived for a background recipient. Emit the sidebar
+    // a new unread arrived for a background recipient. Emit the sidebar
     // unread badge AND reveal the /inbox refresh bar. The bar's #lc-inbox-refresh
     // id exists only on the /inbox page, so connections elsewhere drop it.
     let mut out = render_unread_badge(state, viewer, &ctx.room)
@@ -1946,11 +1946,11 @@ pub async fn render_new_message_or_bump(
     }
 }
 
-/// LC-66: re-render a poll block for `user_id` (keeps per-viewer
+/// re-render a poll block for `user_id` (keeps per-viewer
 /// `voted_by_me` highlighting correct). Returns None if the message is not
 /// a poll.
 async fn render_poll(state: &AppState, message_id: i64, user_id: &str) -> Option<String> {
-    // LC-803: "not a poll" (no fragment) and "loading the poll failed" were one
+    // "not a poll" (no fragment) and "loading the poll failed" were one
     // `None`; the failure is now logged via optional_block, then the early
     // return keeps the no-fragment behaviour.
     let view = crate::views::room::optional_block(
@@ -1963,7 +1963,7 @@ async fn render_poll(state: &AppState, message_id: i64, user_id: &str) -> Option
         .ok()
 }
 
-/// LC-527: re-render a follow-up checklist (`#followup-{id}`) for one recipient.
+/// re-render a follow-up checklist (`#followup-{id}`) for one recipient.
 async fn render_follow_up(state: &AppState, message_id: i64, user_id: &str) -> Option<String> {
     let view = crate::views::room::optional_block(
         crate::views::room::build_follow_up_view(&state.chat, &state.auth, message_id, user_id)
@@ -1976,7 +1976,7 @@ async fn render_follow_up(state: &AppState, message_id: i64, user_id: &str) -> O
         .ok()
 }
 
-/// LC-783: `ctx` carries the message's reaction counts and reactor titles,
+/// `ctx` carries the message's reaction counts and reactor titles,
 /// resolved once by the producer; only the viewer's personal emoji set and
 /// `reacted_by_me` (derived from `ctx`'s reactor ids) are per-recipient.
 pub async fn render_reaction_bar(
@@ -1991,7 +1991,7 @@ pub async fn render_reaction_bar(
         "custom_emojis_for failed"
     )?;
     let reactions = ctx.reaction_views_for(user_id, &emojis);
-    // LC-595: emit BOTH surfaces unconditionally. A viewer may have the timeline
+    // emit BOTH surfaces unconditionally. A viewer may have the timeline
     // showing, an open thread panel showing, or both, and the server does not
     // track which - an OOB fragment whose target is absent is a no-op in htmx,
     // so sending both is cheaper than tracking panel state and correct in every
@@ -2016,7 +2016,7 @@ pub async fn render_reaction_bar(
     Some(format!("{timeline}{thread}"))
 }
 
-/// LC-490: re-render the ack-bar sub-region (`#ack-{id}`) for one recipient.
+/// re-render the ack-bar sub-region (`#ack-{id}`) for one recipient.
 /// `build_ack_view` returns `None` once the requirement is cleared, which the
 /// fragment renders as an empty region (so the bar disappears live).
 async fn render_ack_bar(state: &AppState, message_id: i64, user_id: &str) -> Option<String> {
@@ -2026,9 +2026,9 @@ async fn render_ack_bar(state: &AppState, message_id: i64, user_id: &str) -> Opt
     AckUpdateFragment { message_id, ack }.render().ok()
 }
 
-/// LC-490: re-render the whole bubble for one recipient after the ack
+/// re-render the whole bubble for one recipient after the ack
 /// requirement is toggled, so the bar + the require/clear menu item flip.
-/// Mirrors `render_pin_event` minus the pinned strip. LC-783: `ctx` carries
+/// Mirrors `render_pin_event` minus the pinned strip. `ctx` carries
 /// the pin state and the ack roster, resolved once by the producer; only the
 /// bookmark flag and `load_message_view_for_viewer_with_ctx`'s other
 /// per-viewer pieces vary by recipient.
@@ -2058,7 +2058,7 @@ async fn render_new_message(
     state: &AppState,
     message: &models::Message,
     ctx: &NewMessageContext,
-    // LC-230: see render_new_message_or_bump.
+    // see render_new_message_or_bump.
     client_id: Option<&str>,
     viewer: &User,
 ) -> Option<String> {
@@ -2084,7 +2084,7 @@ async fn render_new_message(
         message.id,
         &viewer.id,
     );
-    // LC-323: same-enclave #channel link targets for this viewer.
+    // same-enclave #channel link targets for this viewer.
     let channels = warn_default(
         base.channels_for(state, viewer).await,
         "channel_refs",
@@ -2110,7 +2110,7 @@ async fn render_new_message(
         seen_caption: None,
         is_follow_up: ctx.is_follow_up,
         show_unread_divider: false,
-        // LC-244: per-message render; the client inserts live day dividers.
+        // per-message render; the client inserts live day dividers.
         day_label: None,
         shame_enabled: false,
         shame_hidden: None,
@@ -2120,7 +2120,7 @@ async fn render_new_message(
         mentions: base.mentions.clone(),
         is_pinned: false,
         is_bookmarked: false,
-        // LC-490: a brand-new message cannot yet require acknowledgement.
+        // a brand-new message cannot yet require acknowledgement.
         ack: None,
         custom_emojis,
         channels,
@@ -2134,8 +2134,8 @@ async fn render_new_message(
         author_is_bot: meta.is_bot,
         actor: meta.actor,
     };
-    // LC-230: only the author's own connections carry the dedupe attribute;
-    // every other viewer's frame stays byte-identical to the pre-LC-230 shape.
+    // only the author's own connections carry the dedupe attribute;
+    // every other viewer's frame stays byte-identical to the pre- shape.
     let echo_client_id = if viewer.id == message.user_id {
         client_id
     } else {
@@ -2144,15 +2144,15 @@ async fn render_new_message(
     let mut out = render_template(&NewMessageFragment {
         message: &view,
         client_id: echo_client_id,
-        // LC-1214: voice rooms get a room-scoped list id so the call dock's OOB
+        // voice rooms get a room-scoped list id so the call dock's OOB
         // append never lands in another room's #messages (private-chat leak).
         is_voice: ctx.room.is_voice,
     })
     .ok()?;
-    // LC-489: a new message resets the room's "Seen by" bar (only the author is
+    // a new message resets the room's "Seen by" bar (only the author is
     // caught up to it). Append the recomputed bar OOB so it refreshes live for
     // anyone viewing the room; ineligible rooms append nothing.
-    // LC-778: a viewer with receipts off never renders a bar, so skip the
+    // a viewer with receipts off never renders a bar, so skip the
     // member lookup entirely for them.
     if viewer.read_receipts_enabled {
         if let Some(bar) = render_room_seen_bar(state, viewer, &ctx.room).await {
@@ -2164,7 +2164,7 @@ async fn render_new_message(
 
 /// Render the per-viewer outerHTML OOB swap for an edited message. The producer
 /// loaded the message and its viewer-independent context from the DB when it
-/// emitted the event (LC-780), so the broadcast carries the canonical body and
+/// emitted the event, so the broadcast carries the canonical body and
 /// edited_at timestamp rather than the event payload's copy.
 pub async fn render_edited_message(
     state: &AppState,
@@ -2188,7 +2188,7 @@ pub async fn render_edited_message(
         m.id,
         &viewer.id,
     );
-    // LC-323: same-enclave #channel link targets for this viewer.
+    // same-enclave #channel link targets for this viewer.
     let channels = warn_default(
         base.channels_for(state, viewer).await,
         "channel_refs",
@@ -2224,8 +2224,8 @@ pub async fn render_edited_message(
         m.id,
         &viewer.id,
     );
-    // LC-490: recompute ack so editing a required message doesn't wipe its bar.
-    // LC-783: the producer already resolved the ack roster onto `ctx`.
+    // recompute ack so editing a required message doesn't wipe its bar.
+    // the producer already resolved the ack roster onto `ctx`.
     let ack = ctx.ack_for(&viewer.id);
     let view = MessageView {
         id: m.id,
@@ -2246,7 +2246,7 @@ pub async fn render_edited_message(
         seen_caption: None,
         is_follow_up: ctx.is_follow_up,
         show_unread_divider: false,
-        // LC-244: per-message render; the client inserts live day dividers.
+        // per-message render; the client inserts live day dividers.
         day_label: None,
         shame_enabled: false,
         shame_hidden: None,
@@ -2301,14 +2301,14 @@ pub async fn render_thread_reply(
         message.id,
         &viewer.id,
     );
-    // LC-323: same-enclave #channel link targets for this viewer.
+    // same-enclave #channel link targets for this viewer.
     let channels = warn_default(
         base.channels_for(state, viewer).await,
         "channel_refs",
         message.id,
         &viewer.id,
     );
-    // LC-806: a live reply groups against the thread's previous visible reply
+    // a live reply groups against the thread's previous visible reply
     // the way a panel row groups against the row above it, and carries a day
     // label when it opens a new UTC day. A predecessor this viewer has blocked
     // is invisible to them, so it counts as no predecessor (fresh header).
@@ -2361,7 +2361,7 @@ pub async fn render_thread_reply(
         mentions: base.mentions.clone(),
         is_pinned: false,
         is_bookmarked: false,
-        // LC-490: thread-reply broadcast; ack bar (if any) updates via its own
+        // thread-reply broadcast; ack bar (if any) updates via its own
         // event. A new reply isn't required at creation time.
         ack: None,
         custom_emojis,
@@ -2426,7 +2426,7 @@ fn render_mentioned(event: &ChatEvent) -> Option<String> {
     .ok()
 }
 
-/// Render a `Reminder` event for the connected user (LC-63).
+/// Render a `Reminder` event for the connected user.
 fn render_reminder(event: &ChatEvent) -> Option<String> {
     let ChatEvent::Reminder {
         room_label,
@@ -2477,7 +2477,7 @@ fn render_call_signal(event: &ChatEvent) -> Option<String> {
     else {
         return None;
     };
-    // LC-784: carry the caller's avatar version so call.js builds an immutable
+    // carry the caller's avatar version so call.js builds an immutable
     // remote-avatar URL instead of the bare, per-navigation-revalidating one.
     let from_avatar_version = crate::avatar_version::version_of(from_user_id);
     CallSignalFragment {
@@ -2492,7 +2492,7 @@ fn render_call_signal(event: &ChatEvent) -> Option<String> {
     .ok()
 }
 
-/// LC-393: render a transcription start/end control event into the
+/// render a transcription start/end control event into the
 /// `#lc-transcript-bus` fragment the browser's transcribe.js drains.
 fn render_transcript_control(event: &ChatEvent) -> Option<String> {
     let (kind, transcript_id, by): (&str, i64, &str) = match event {
@@ -2502,7 +2502,7 @@ fn render_transcript_control(event: &ChatEvent) -> Option<String> {
             ..
         } => ("started", *transcript_id, started_by_name.as_str()),
         ChatEvent::TranscriptEnded { transcript_id, .. } => ("ended", *transcript_id, ""),
-        // LC-859: agent-active stand-down. transcribe.js reads kind="agent" and
+        // agent-active stand-down. transcribe.js reads kind="agent" and
         // suppresses its own clip capture (the agent covers every track).
         ChatEvent::TranscriptAgentActive { transcript_id, .. } => ("agent", *transcript_id, ""),
         _ => return None,
@@ -2516,7 +2516,7 @@ fn render_transcript_control(event: &ChatEvent) -> Option<String> {
     .ok()
 }
 
-/// LC-393: render one live caption line into the visible `#lc-caption-log`.
+/// render one live caption line into the visible `#lc-caption-log`.
 fn render_transcript_segment(event: &ChatEvent) -> Option<String> {
     let ChatEvent::TranscriptSegment {
         speaker_name, text, ..
@@ -2529,7 +2529,7 @@ fn render_transcript_segment(event: &ChatEvent) -> Option<String> {
         .ok()
 }
 
-/// LC-1118: render one in-call diagnostics row for the live drawer.
+/// render one in-call diagnostics row for the live drawer.
 fn render_call_diag(event: &ChatEvent) -> Option<String> {
     let ChatEvent::CallDiag {
         user_label,
@@ -2643,11 +2643,11 @@ pub async fn relay_call_signal(
         state.hub.clear_ringing(room_id);
     }
 
-    // LC-438: log the silent end-states as call-event rows so both members keep
+    // log the silent end-states as call-event rows so both members keep
     // a record (mirrors "started a call."). `user` is the signal sender: the
     // callee for a decline, the caller for a cancel/no-answer.
     //
-    // LC-1075: call.js sends payload "busy" for its auto-decline while the
+    // call.js sends payload "busy" for its auto-decline while the
     // callee is already in another call (see call.js's `handleSignal`
     // "invite" case). That auto-decline is not a user-initiated decline, so
     // it gets its own persisted wording rather than "declined the call.".
@@ -2681,7 +2681,7 @@ pub async fn relay_call_signal(
 /// "declined the call.", "cancelled the call.") into the DM `room` authored by
 /// `user`, then broadcast it like any normal message so it lands in both
 /// members' open conversation and bumps the sidebar for anyone not viewing the
-/// room. LC-438: gives every call end-state a thread record so a decline / a
+/// room. gives every call end-state a thread record so a decline / a
 /// cancel is never silent for either party.
 async fn post_call_event_message(state: &AppState, user: &User, room: &models::Room, body: &str) {
     let new_id = match db::chat::insert_system_message(&state.chat, room.id, &user.id, body).await {
@@ -2731,8 +2731,8 @@ async fn post_call_event_message(state: &AppState, user: &User, room: &models::R
     }
 }
 
-/// LC-183: is this user "email-verified" for the purpose of the remote-control
-/// gate? The two builds define verification differently (see the LC-182 design
+/// is this user "email-verified" for the purpose of the remote-control
+/// gate? The two builds define verification differently (see the design
 /// doc): standalone has the `#[cfg(standalone)]` email-verification flow that
 /// sets `users.email_verified_at`, so the gate is literally that column being
 /// non-NULL; saas never populates that column (no verification flow), so a saas
@@ -2755,7 +2755,7 @@ pub(crate) async fn remote_control_email_verified(
     true
 }
 
-/// LC-183: the security gate for any remote-control consent signal between
+/// the security gate for any remote-control consent signal between
 /// `a` and `b`. Both must be email-verified (per the build's definition) and
 /// neither may have blocked the other nor be banned. Fails closed: any lookup
 /// error or missing user denies.
@@ -2775,7 +2775,7 @@ pub(crate) async fn remote_control_allowed(auth: &sqlx::SqlitePool, a: &str, b: 
     remote_control_email_verified(auth, a).await && remote_control_email_verified(auth, b).await
 }
 
-/// LC-183: validate + relay one remote-control consent signal to the other
+/// validate + relay one remote-control consent signal to the other
 /// member of a DM room. Like `relay_call_signal` it confirms the sender belongs
 /// to a `dm` room and resolves the peer; additionally it enforces
 /// `remote_control_allowed` (both verified, not blocked) before forwarding.
@@ -2790,8 +2790,8 @@ pub async fn relay_control_signal(
     if !REMOTE_CONTROL_KINDS.contains(&kind) {
         return;
     }
-    // LC-183 built this for DM calls ("the other member" is well-defined
-    // there); LC-853 routes every non-DM room to the huddle state machine,
+    // built this for DM calls ("the other member" is well-defined
+    // there); routes every non-DM room to the huddle state machine,
     // which resolves the sharer and enforces one-controller-at-a-time instead.
     // These are structural checks: if they fail the sender is not in a real
     // call, so there is no requester UI to give feedback to - stay silent.
@@ -2814,7 +2814,7 @@ pub async fn relay_control_signal(
         return;
     };
 
-    // LC-627: when a `request` is refused, don't leave the requester on a silent
+    // when a `request` is refused, don't leave the requester on a silent
     // 12s "not answered" timeout - echo an `unavailable` signal straight back so
     // their UI clears and says why. The reason is kept generic on the wire (it
     // must not leak the peer's block/verify status); the tracing line below
@@ -2838,9 +2838,9 @@ pub async fn relay_control_signal(
         state.hub.broadcast_to_user(&user.id, &event);
     };
 
-    // LC-853: workspace kill switch, default off. `deny`/`revoke` pass so an
+    // workspace kill switch, default off. `deny`/`revoke` pass so an
     // in-flight session can always be torn down after the flag flips.
-    // LC-1056: the rollout audience applies to the controller - the sender of a
+    // the rollout audience applies to the controller - the sender of a
     // `request`, the peer a `grant` answers - so under "Admins only" an admin
     // can test control of anyone's screen, never the reverse.
     if matches!(kind, "request" | "grant") {
@@ -2863,7 +2863,7 @@ pub async fn relay_control_signal(
         }
     }
 
-    // LC-186: blunt request spam / re-request harassment. Only `request` is
+    // blunt request spam / re-request harassment. Only `request` is
     // capped (grant/deny/revoke are responses, not initiations).
     if kind == "request"
         && matches!(
@@ -2878,7 +2878,7 @@ pub async fn relay_control_signal(
         refuse("rate_limited");
         return;
     }
-    // LC-953: the pairwise eligibility gate (both verified, neither blocked)
+    // the pairwise eligibility gate (both verified, neither blocked)
     // applies ONLY to establishing control - `request`/`grant`. `deny`/`revoke`
     // must always go through, so an in-flight session can be torn down and its
     // audit row closed even after the pair's eligibility changes mid-session (a
@@ -2895,7 +2895,7 @@ pub async fn relay_control_signal(
         }
         return;
     }
-    // LC-186 audit: a grant opens a session row (controller = the recipient of
+    // audit: a grant opens a session row (controller = the recipient of
     // the grant, sharer = the granter); a revoke closes the open row for the
     // room. Best-effort - an audit write failure must not block the relay.
     match kind {
@@ -2917,14 +2917,14 @@ pub async fn relay_control_signal(
         }
         _ => {}
     }
-    // LC-855: log every consent event (request/grant/deny/revoke), not only the
+    // log every consent event (request/grant/deny/revoke), not only the
     // session lifecycle, so the 1:1 flow shares the huddle's full audit trail.
     audit_warn(
         db::remote_control_audit::log_event(&state.chat, room_id, &user.id, &peer_id, kind).await,
         room_id,
         kind,
     );
-    // LC-627: trace the successful relay so a "no prompt on the peer" report can
+    // trace the successful relay so a "no prompt on the peer" report can
     // be told apart from a silent drop - if this line is present the signal left
     // the server for the peer, so the next suspect is delivery/render, not relay.
     tracing::info!(
@@ -2944,7 +2944,7 @@ pub async fn relay_control_signal(
     state.hub.broadcast_to_user(&peer_id, &event);
 }
 
-/// LC-853: true when the workspace remote-control switch is on. Read live from
+/// true when the workspace remote-control switch is on. Read live from
 /// the settings KV store (no cache) like the LLM flag, so an admin toggle takes
 /// effect on the next signal without a restart.
 pub(crate) async fn remote_control_flag_on(state: &AppState) -> bool {
@@ -2953,11 +2953,11 @@ pub(crate) async fn remote_control_flag_on(state: &AppState) -> bool {
     )
 }
 
-/// LC-1018: narrows a `remote_control_enabled` settings read to a bool,
+/// narrows a `remote_control_enabled` settings read to a bool,
 /// logging a `tracing::warn!` on `Err` before narrowing to `false` (remote
 /// control off), which is already the restrictive value here, so an operator
 /// debugging "why did remote control silently stay off" has a log line to
-/// find. Mirrors `ai_gate::resolve_flag_on`'s LC-919 pattern.
+/// find. Mirrors `ai_gate::resolve_flag_on`'s pattern.
 fn resolve_remote_control_flag_on(result: Result<Option<String>, sqlx::Error>) -> bool {
     match result {
         Ok(v) => v.as_deref() == Some("true"),
@@ -2971,7 +2971,7 @@ fn resolve_remote_control_flag_on(result: Result<Option<String>, sqlx::Error>) -
     }
 }
 
-/// LC-853: validate + relay one remote-control consent signal inside a huddle
+/// validate + relay one remote-control consent signal inside a huddle
 /// (any non-DM room with a live voice session). Unlike the DM path, "the other
 /// side" is not structural here, so this owns the multi-party state machine:
 ///
@@ -2985,8 +2985,8 @@ fn resolve_remote_control_flag_on(result: Result<Option<String>, sqlx::Error>) -
 /// - `revoke` is honored from either party of the open session and relayed to
 ///   the counterpart.
 ///
-/// Wire kinds sent back to the requester beyond the LC-183 set: `busy` (someone
-/// else holds or requested control) alongside the LC-627 `unavailable`. Both
+/// Wire kinds sent back to the requester beyond the set: `busy` (someone
+/// else holds or requested control) alongside the `unavailable`. Both
 /// are outbound-only - inbound frames are still capped to REMOTE_CONTROL_KINDS.
 /// Consent-only, like the DM path: no input payload ever rides this relay.
 async fn relay_huddle_control_signal(
@@ -3007,7 +3007,7 @@ async fn relay_huddle_control_signal(
         return;
     }
 
-    // Echo a terminal answer straight back to the sender's own UI (LC-627
+    // Echo a terminal answer straight back to the sender's own UI (
     // pattern). The wire reason stays generic; the tracing line records the
     // specific gate for operators. `from` is the sender itself - the huddle
     // consumer keys on `kind`, not on the sender id.
@@ -3046,7 +3046,7 @@ async fn relay_huddle_control_signal(
     };
 
     // Workspace kill switch, default off; `deny`/`revoke` pass (see the key's
-    // doc - a session must always be endable). LC-1056: a `request` also needs
+    // doc - a session must always be endable). a `request` also needs
     // the sender inside the rollout audience; a `grant` re-checks the
     // requester below, once the pending slot names them.
     if matches!(kind, "request" | "grant") && !remote_control_flag_on(state).await {
@@ -3061,7 +3061,7 @@ async fn relay_huddle_control_signal(
         echo("unavailable", "disabled");
         return;
     }
-    // LC-855: the per-room opt-out, layered under the workspace switch. Only a
+    // the per-room opt-out, layered under the workspace switch. Only a
     // fresh request/grant is blocked; an in-flight session can still be revoked
     // if a manager disables the room mid-session.
     if matches!(kind, "request" | "grant")
@@ -3075,7 +3075,7 @@ async fn relay_huddle_control_signal(
         return;
     }
 
-    // LC-855: append every consent event to the audit (request/grant/deny/
+    // append every consent event to the audit (request/grant/deny/
     // revoke), not only the granted sessions. Best-effort; a log failure never
     // blocks the relay. `target` is the other party this event concerns.
     let audit = |target: &str, kind: &str| {
@@ -3104,7 +3104,7 @@ async fn relay_huddle_control_signal(
                 echo("unavailable", "rate_limited");
                 return;
             }
-            // LC-855: the dispatched transcription agent joins LiveKit directly,
+            // the dispatched transcription agent joins LiveKit directly,
             // never the hub voice roster, so it is already absent from both
             // voice_room_users (the sender gate above) and voice_screen_sharers.
             // Filter the reserved prefix anyway as defense in depth: an agent is
@@ -3218,7 +3218,7 @@ async fn relay_huddle_control_signal(
             );
             audit(&requester, "grant").await;
             relay_to(&requester, "grant");
-            // LC-855: label the sharer's tile for every viewer. The controller
+            // label the sharer's tile for every viewer. The controller
             // is `requester`; resolve their display name (never an id).
             let controller_name = resolve_display_name(state, &requester).await;
             fanout_control_label(state, room_id, &user.id, controller_name, true);
@@ -3246,14 +3246,14 @@ async fn relay_huddle_control_signal(
             };
             audit(other, "revoke").await;
             relay_to(other, "revoke");
-            // LC-855: clear the room-wide "is controlling" label.
+            // clear the room-wide "is controlling" label.
             fanout_control_label(state, room_id, &closed.sharer_id, String::new(), false);
         }
         _ => {}
     }
 }
 
-/// LC-855: fan the room-wide "is controlling" label to everyone in the huddle
+/// fan the room-wide "is controlling" label to everyone in the huddle
 /// (not room-topic subscribers). Mirrors the VoiceReaction audience: the label
 /// only concerns people seeing the tiles, i.e. the call participants. `active`
 /// false clears it.
@@ -3275,7 +3275,7 @@ fn fanout_control_label(
     }
 }
 
-/// LC-855: resolve a user id to a display name (display_name, else username),
+/// resolve a user id to a display name (display_name, else username),
 /// never returning the raw id when the lookup succeeds. Used for the room-wide
 /// control label; a lookup failure falls back to the id so the label is never
 /// empty.
@@ -3289,7 +3289,7 @@ async fn resolve_display_name(state: &AppState, user_id: &str) -> String {
     }
 }
 
-/// LC-855/LC-905: tell the counterpart of a just-closed session `revoke`,
+/// tell the counterpart of a just-closed session `revoke`,
 /// audit the event, and clear the room-wide "is controlling" label. Shared by
 /// every path that ends a session out from under one of its parties (share
 /// stop, soft leave, hard-disconnect backstop, explicit revoke), so all of
@@ -3331,7 +3331,7 @@ fn audit_warn<T>(res: sqlx::Result<T>, room_id: i64, kind: &str) -> Option<T> {
     .ok()
 }
 
-/// LC-186/LC-905: the socket-disconnect backstop. Closes every control
+/// the socket-disconnect backstop. Closes every control
 /// session `user_id` was party to (across every room, since a hard drop can
 /// happen mid-session in more than one huddle) and notifies each counterpart,
 /// mirroring `end_control_on_participant_gone`'s per-row notify so the two
@@ -3362,9 +3362,9 @@ pub async fn end_control_sessions_for_disconnect(state: &AppState, user_id: &str
     }
 }
 
-/// LC-853: a sharer stopping their screen share auto-revokes any control
-/// session on it (there is nothing left to control - LC-186's rule, applied to
-/// the huddle). LC-905: also releases a pending request aimed AT this sharer
+/// a sharer stopping their screen share auto-revokes any control
+/// session on it (there is nothing left to control -'s rule, applied to
+/// the huddle). also releases a pending request aimed AT this sharer
 /// specifically (not merely when the room has no sharers left), answering the
 /// stranded requester `unavailable` rather than leaving them on the client
 /// timeout.
@@ -3406,10 +3406,10 @@ pub async fn end_control_on_share_stop(state: &AppState, room_id: i64, sharer_id
     .await;
 }
 
-/// LC-853: a participant leaving the huddle ends any control session they were
+/// a participant leaving the huddle ends any control session they were
 /// party to and notifies the counterpart. The WS-disconnect backstop
 /// (`end_sessions_for_user`) closes rows on a hard drop; this covers the soft
-/// leave, where the connection lives on but the call role is gone. LC-905: the
+/// leave, where the connection lives on but the call role is gone. the
 /// close and the party check are one atomic statement (`end_session_for_participant`),
 /// so this and the disconnect backstop racing the same row can never both
 /// notify - whichever commits first gets `Some` back, the other `None`.
@@ -3463,7 +3463,7 @@ fn render_control_signal(event: &ChatEvent) -> Option<String> {
 
 /// Render a voice-channel event into the `#lc-voice-bus` OOB fragment the
 /// browser's voice mesh consumes.
-/// LC-612: render the sidebar in-call indicator for one recipient.
+/// render the sidebar in-call indicator for one recipient.
 fn render_incall_badge(event: &ChatEvent) -> Option<String> {
     match event {
         ChatEvent::HuddlePresence { room_id, count, .. } => InCallBadgeFragment {
@@ -3476,7 +3476,7 @@ fn render_incall_badge(event: &ChatEvent) -> Option<String> {
     }
 }
 
-/// LC-611: render the huddle ring for one recipient.
+/// render the huddle ring for one recipient.
 fn render_huddle_ring(event: &ChatEvent) -> Option<String> {
     match event {
         ChatEvent::HuddleStarted {
@@ -3504,7 +3504,7 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
             user_id,
             username,
         } => {
-            // LC-784: the joiner's avatar version, so voice.js builds an
+            // the joiner's avatar version, so voice.js builds an
             // immutable tile-avatar URL from the WS-delivered id.
             let avatar_version = crate::avatar_version::version_of(user_id);
             VoiceEventFragment {
@@ -3531,7 +3531,7 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
         .render()
         .ok(),
         ChatEvent::VoiceRoster { room_id, peers, .. } => {
-            // LC-784: a version per peer rides inside the roster JSON as the
+            // a version per peer rides inside the roster JSON as the
             // third tuple element, so voice.js can version every existing
             // participant's avatar the same way as fresh joins.
             let triples: Vec<(&String, &String, String)> = peers
@@ -3599,7 +3599,7 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
         }
         .render()
         .ok(),
-        // LC-1232: raise-hand state rides the same one-tick voice bus; voice.js
+        // raise-hand state rides the same one-tick voice bus; voice.js
         // sets/clears the tile hand badge + updates the host queue from it.
         ChatEvent::VoiceHandChanged {
             room_id,
@@ -3616,7 +3616,7 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
         }
         .render()
         .ok(),
-        // LC-1246: host force-mute rides the same one-tick voice bus. user_id is
+        // host force-mute rides the same one-tick voice bus. user_id is
         // the target tile, username the moderator's display name (who muted),
         // payload the muted flag; voice.js enforces the local silence + target UI.
         ChatEvent::VoiceForceMuteChanged {
@@ -3635,7 +3635,7 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
         }
         .render()
         .ok(),
-        // LC-1246: a host's transient "please unmute" prompt. user_id is the
+        // a host's transient "please unmute" prompt. user_id is the
         // target, username the moderator's display name; no payload (advisory).
         ChatEvent::VoiceUnmuteRequested {
             room_id,
@@ -3652,7 +3652,7 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
         }
         .render()
         .ok(),
-        // LC-855: control-active state rides the same one-tick voice bus.
+        // control-active state rides the same one-tick voice bus.
         // user_id is the sharer's tile to label, username the controller's
         // display name, payload the active flag.
         ChatEvent::VoiceControlChanged {
@@ -3671,7 +3671,7 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
         }
         .render()
         .ok(),
-        // LC-825: the reaction rides the same one-tick bus; the emoji is the
+        // the reaction rides the same one-tick bus; the emoji is the
         // payload and the display label travels so no client renders an id.
         ChatEvent::VoiceReaction {
             room_id,
@@ -3693,12 +3693,12 @@ fn render_voice_event(event: &ChatEvent) -> Option<String> {
     }
 }
 
-/// LC-825: per-user cap on floating reactions per minute. Generous, because a
+/// per-user cap on floating reactions per minute. Generous, because a
 /// burst of rapid taps is the intended feel; the client additionally caps how
 /// many it animates at once, so this bounds fan-out and wire volume, not UX.
 const CALL_REACTIONS_PER_MINUTE: u32 = 60;
 
-/// LC-825: accept only something that is plausibly ONE emoji: non-empty, at
+/// accept only something that is plausibly ONE emoji: non-empty, at
 /// most 32 bytes, no ASCII at all (so no text, markup, or a custom `:shortcode:`
 /// in v1), and at most 8 scalars (a flag is 2, a ZWJ family sequence is 7).
 /// Returns the trimmed glyph; anything else is dropped by the caller.
@@ -3716,13 +3716,13 @@ pub fn validate_reaction_emoji(raw: &str) -> Option<String> {
     Some(s.to_string())
 }
 
-/// LC-859: persist one voice-call lifecycle event, emit a structured log line so
+/// persist one voice-call lifecycle event, emit a structured log line so
 /// the same fact is greppable in the server logs, and nudge the admin voice-log
 /// view so it updates live during a meeting. Best-effort: a logging failure is
 /// warned and swallowed, never affecting the call. `kind` is a fixed vocabulary
 /// (connect / reconnect / left / dropped / mute / unmute / error).
 ///
-/// LC-1122: `call_id` (the room's currently-open call, for the admin view to
+/// `call_id` (the room's currently-open call, for the admin view to
 /// group by) is supplied by the caller rather than looked up here, since every
 /// caller already has it or can derive it more cheaply than a fresh query run
 /// on every single event.
@@ -3759,7 +3759,7 @@ pub(crate) async fn record_voice_event(
     state
         .hub
         .broadcast_to_topic("admin", &ChatEvent::AdminVoiceLogChanged);
-    // LC-1118: also push the row live to the in-call diagnostics drawer. Only
+    // also push the row live to the in-call diagnostics drawer. Only
     // when the flag is on, and only to call_diag:{room} subscribers, which
     // topic_subscribe_allowed restricts to admins - so no other participant
     // receives it. The flag read is the same uncached settings lookup the other
@@ -3780,22 +3780,22 @@ pub(crate) async fn record_voice_event(
     }
 }
 
-/// LC-869: per-user cap on client-observed voice diagnostics. An ICE connection
+/// per-user cap on client-observed voice diagnostics. An ICE connection
 /// can flap through 'failed' many times a minute, so the cap is generous but
 /// bounded; over-limit reports are dropped silently (no error frame).
 const VOICE_DIAG_PER_MINUTE: u32 = 30;
 
-/// LC-984: cap on `voice_mute` frames per user. A normal mute/unmute sequence
+/// cap on `voice_mute` frames per user. A normal mute/unmute sequence
 /// is a handful of frames, so this bounds a stuck or hostile client only.
 const VOICE_MUTE_PER_MINUTE: u32 = 30;
-/// LC-869: max bytes of the client-supplied `detail` we persist. A report is a
+/// max bytes of the client-supplied `detail` we persist. A report is a
 /// short label ("ice failed: peer ab12cd", "getUserMedia: NotAllowedError"),
 /// never a stack trace; anything longer is truncated so the wire and the log
 /// row stay bounded regardless of what the browser sends.
 const VOICE_DIAG_DETAIL_MAX: usize = 200;
 
-/// Handle a `voice_diag` frame: a browser-observed voice connection error
-/// (LC-869). Gated to a current participant of the room, per-user rate limited,
+/// Handle a `voice_diag` frame: a browser-observed voice connection error.
+/// Gated to a current participant of the room, per-user rate limited,
 /// and the `detail` is sanitized + length-bounded before it is logged to
 /// `voice_events` as kind `error`. Best-effort: a non-participant, an
 /// over-limit report, or an empty detail is dropped silently.
@@ -3806,7 +3806,7 @@ pub async fn handle_voice_diag(
     conn_id: ConnId,
     room_id: i64,
     detail: String,
-    // LC-1114: "diag" (informational, e.g. the ICE route) vs a failure (anything
+    // "diag" (informational, e.g. the ICE route) vs a failure (anything
     // else, incl. absent). Validated to a tiny set so a client cannot invent a
     // kind the admin view does not know how to badge.
     level: Option<String>,
@@ -3838,12 +3838,12 @@ pub async fn handle_voice_diag(
     if detail.is_empty() {
         return;
     }
-    // LC-1114: an explicit "diag" is informational; everything else is a fault.
+    // an explicit "diag" is informational; everything else is a fault.
     let kind = match level.as_deref() {
         Some("diag") => "diag",
         _ => "error",
     };
-    // LC-1122: no just-opened call id in hand here, so this is the one query
+    // no just-opened call id in hand here, so this is the one query
     // site needs to stamp the event with its call.
     let call_id = db::voice_calls::open_id(&state.chat, room_id)
         .await
@@ -3870,7 +3870,7 @@ pub async fn handle_voice_join(
     conn_id: ConnId,
     room_id: i64,
 ) {
-    // LC-493: the mesh serves both enclave voice channels (`is_voice`) and
+    // the mesh serves both enclave voice channels (`is_voice`) and
     // ad-hoc huddles attached to a group text room. DMs keep their dedicated
     // 1:1 call path, so they are excluded here.
     match db::chat::get_room(&state.chat, room_id).await {
@@ -3884,20 +3884,20 @@ pub async fn handle_voice_join(
     {
         return;
     }
-    // LC-611: an empty mesh before this join means this user STARTED the
+    // an empty mesh before this join means this user STARTED the
     // huddle. Captured before `voice_join` mutates the roster.
     let started_huddle = state.hub.voice_room_users(room_id).is_empty();
     let peers = state.hub.voice_join(conn_id, room_id);
-    // LC-1113: the first join opens a call to group this meeting's events under.
+    // the first join opens a call to group this meeting's events under.
     // Done before the connect event below so that event carries the call_id.
-    // LC-1122: `open` already returns the id of the row it just inserted, so the
+    // `open` already returns the id of the row it just inserted, so the
     // started_huddle branch carries it straight into `record_voice_event` below
     // with no further query; only the non-started-huddle case needs a lookup.
     let call_id = if started_huddle {
         match db::voice_calls::open(&state.chat, room_id).await {
             Ok(id) => {
                 state.hub.set_voice_call(room_id, id);
-                // LC-1116: the room emptied while `open` ran, so that leave found no id.
+                // the room emptied while `open` ran, so that leave found no id.
                 if state.hub.voice_room_users(room_id).is_empty() {
                     if let Some(id) = state.hub.take_voice_call(room_id) {
                         super::transcripts::close_call_and_finalize(state, room_id, id).await;
@@ -3915,8 +3915,8 @@ pub async fn handle_voice_join(
             .await
             .unwrap_or(None)
     };
-    // LC-859: log the connect. A join within 30s of this user's own departure
-    // from this room is a reconnect (the LC-764 "dropped then came back" case),
+    // log the connect. A join within 30s of this user's own departure
+    // from this room is a reconnect (the "dropped then came back" case),
     // derived from the log itself rather than tracked in memory.
     let kind = if db::voice_events::had_recent_departure(&state.chat, room_id, &user.id, 30)
         .await
@@ -3936,7 +3936,7 @@ pub async fn handle_voice_join(
             peers,
         },
     );
-    // LC-1232: seed the joiner with the hands already raised (in raise order),
+    // seed the joiner with the hands already raised (in raise order),
     // so their tiles + host queue reflect state from before they joined. Sent
     // only to the joiner, after the roster so the tiles it targets exist.
     for raised_user in state.hub.voice_hands(room_id) {
@@ -3949,7 +3949,7 @@ pub async fn handle_voice_join(
             },
         );
     }
-    // LC-1246: seed the joiner with the current host force-mutes so every
+    // seed the joiner with the current host force-mutes so every
     // receiver silences those targets from the first frame (mesh enforcement is
     // receiver-side). `by` is empty on a seed - it only drives the target's own
     // "muted by <name>" banner, and a force-muted user's own flag is cleared
@@ -3976,33 +3976,33 @@ pub async fn handle_voice_join(
     };
     state.hub.broadcast_to_room(room_id, &joined);
 
-    // LC-611: `VoiceJoined` above goes to the room topic, so it only reaches
+    // `VoiceJoined` above goes to the room topic, so it only reaches
     // people who already have this room open - who are exactly the people who
     // do not need telling. `started_huddle` is true only when this join found
     // the mesh empty, so the ring fires once per huddle rather than on every
     // subsequent join.
     crate::huddle_ring::ring_members(state, user, username, room_id, started_huddle).await;
-    // LC-612: update every member's sidebar in-call indicator with the new size.
+    // update every member's sidebar in-call indicator with the new size.
     crate::huddle_ring::broadcast_presence(state, room_id).await;
 }
 
 /// Remove `conn_id` from its voice channel (if any) and tell the remaining
 /// participants. Idempotent - safe to call on both explicit leave and
-/// disconnect. `reason` is the LC-859 log kind: `"left"` for an explicit
+/// disconnect. `reason` is the log kind: `"left"` for an explicit
 /// `voice_leave` frame, `"dropped"` for a socket close / hard disconnect.
 pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
     let Some((room_id, user_id, name)) = state.hub.voice_leave(conn_id) else {
         return;
     };
-    // LC-859: log the departure (graceful leave vs ungraceful drop). Spawned
+    // log the departure (graceful leave vs ungraceful drop). Spawned
     // because this fn is sync; a drop is the audio-error signal an admin scans
     // for in the voice log.
-    // LC-1113: capture "was that the last participant?" now (voice_leave above
+    // capture "was that the last participant?" now (voice_leave above
     // already removed the conn), so the spawn can close the call AFTER recording
     // this departure - the event still carries the call_id - then finalize the
-    // transcript (LC-393 Phase 2). Merged into one task so the ordering holds.
+    // transcript ( Phase 2). Merged into one task so the ordering holds.
     let is_last = state.hub.voice_room_users(room_id).is_empty();
-    // LC-1116: take the emptied call's id now, before any await, so a rejoin's
+    // take the emptied call's id now, before any await, so a rejoin's
     // new call can never be the one this leave closes.
     let ended_call = if is_last {
         state.hub.take_voice_call(room_id)
@@ -4015,7 +4015,7 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
         let label = name.clone();
         let kind = reason.to_string();
         tokio::spawn(async move {
-            // LC-1122: resolve the call id once and reuse it for the event.
+            // resolve the call id once and reuse it for the event.
             let call_id = match ended_call {
                 Some(id) => Some(id),
                 None => db::voice_calls::open_id(&st.chat, room_id)
@@ -4042,7 +4042,7 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
         user_id: user_id.clone(),
     };
     state.hub.broadcast_to_room(room_id, &left);
-    // LC-612: refresh the sidebar in-call indicator for every member with the
+    // refresh the sidebar in-call indicator for every member with the
     // post-leave size (0 tears it down). Spawned because this fn is sync.
     {
         let st = state.clone();
@@ -4050,7 +4050,7 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
             crate::huddle_ring::broadcast_presence(&st, room_id).await;
         });
     }
-    // LC-853: once the leaver's LAST connection is out of the call (a second
+    // once the leaver's LAST connection is out of the call (a second
     // tab may still be joined), drop their screen-share record and any pending
     // control request they own, and end any control session they were party to
     // (notifying the counterpart). Spawned because this fn is sync.
@@ -4061,7 +4061,7 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
         .any(|u| u == &user_id)
     {
         state.hub.set_voice_screen(room_id, &user_id, false);
-        // LC-1232: auto-lower a raised hand when its owner leaves the call
+        // auto-lower a raised hand when its owner leaves the call
         // (Zoom-like). Only broadcast when it was actually raised.
         // An explicit "left" (voice_leave frame) lowers immediately, same as
         // before. A "dropped" connection (socket close / disconnect) instead
@@ -4099,7 +4099,7 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
                 }
             });
         }
-        // LC-1246: a force-muted participant leaving clears their force-mute, so
+        // a force-muted participant leaving clears their force-mute, so
         // a later rejoin is not stale. Broadcast the lift so any receiver still
         // showing their tile drops the enforcement.
         if state.hub.set_voice_force_mute(room_id, &user_id, false) {
@@ -4120,12 +4120,12 @@ pub fn handle_voice_leave(state: &AppState, conn_id: ConnId, reason: &str) {
             end_control_on_participant_gone(&st, room_id, &uid).await;
         });
     }
-    // LC-393 Phase 2 (transcript finalize) + LC-1113 (call close) on the last
+    // Phase 2 (transcript finalize) + (call close) on the last
     // participant leaving now run inside the departure-event spawn above, so the
     // last event keeps its call_id and the ordering is deterministic.
 }
 
-/// LC-494: stage self-actions (the actor operates on their own membership).
+/// stage self-actions (the actor operates on their own membership).
 enum StageAction {
     Join,
     Leave,
@@ -4161,7 +4161,7 @@ async fn handle_stage_self(state: &AppState, user: &User, room_id: i64, action: 
         .broadcast_to_room(room_id, &ChatEvent::StageChanged { room_id });
 }
 
-/// LC-494: host grants (`promote`) or revokes (`!promote`) the floor for
+/// host grants (`promote`) or revokes (`!promote`) the floor for
 /// `target` in `room_id`. Requires the actor be a stage host.
 async fn handle_stage_host(
     state: &AppState,
@@ -4283,7 +4283,7 @@ fn relay_voice_signal(
 /// Render a full sidebar OOB replacement for `viewer` reflecting current
 /// room/DM membership and unread counts. Used to live-update the sidebar
 /// when membership changes (new DM, room kick, room invite).
-/// LC-161: re-render the viewer's pending-invitations region as an OOB
+/// re-render the viewer's pending-invitations region as an OOB
 /// fragment. Pushed when an EnclaveInvitation{Created,Resolved} event reaches
 /// this connection (broadcast_to_user already targets the right user); the
 /// swap is a no-op on tabs not currently showing the invitations page.
@@ -4300,7 +4300,7 @@ async fn render_invitations(state: &AppState, viewer: &User) -> Option<String> {
     .ok()
 }
 
-/// LC-769: an invitation arriving or resolving must update the live
+/// an invitation arriving or resolving must update the live
 /// `/invitations` list AND the global invitation indicator in the rail /
 /// sidebar (the Home tile badge and the pending-invitations banner), so a
 /// recipient who is not sitting on the invitations page still sees it appear -
@@ -4325,10 +4325,10 @@ async fn render_invitation_change(
     }
 }
 
-/// LC-170: re-render the enclave landing-page member list as an OOB fragment.
+/// re-render the enclave landing-page member list as an OOB fragment.
 /// The list is read-only (label + role), so this does not depend on the
 /// recipient's identity; one fragment is correct for every subscriber.
-/// LC-170/172: re-render the enclave member list for both surfaces that show
+/// re-render the enclave member list for both surfaces that show
 /// it. The landing-page list (`#lc-enclave-members`) is read-only, so one
 /// render serves every subscriber; the settings-page list
 /// (`#lc-enclave-settings-members`) carries kick/role/transfer controls gated
@@ -4336,7 +4336,7 @@ async fn render_invitation_change(
 /// fragments are emitted in one frame: a connection on the landing page matches
 /// only the first id, a connection on settings matches only the second, and
 /// htmx silently drops the unmatched OOB target.
-/// LC-174: re-render the enclave-keyed sidebar nav for `viewer` after a room is
+/// re-render the enclave-keyed sidebar nav for `viewer` after a room is
 /// added to / removed from `enclave_id`. Per recipient so unread / mention /
 /// active state is correct; the fragment's `#sidebar-nav-{enclave_id}` target
 /// is present only on a connection currently viewing that enclave, so htmx
@@ -4372,7 +4372,7 @@ async fn render_enclave_sidebar_nav(
     .ok()
 }
 
-/// LC-175: render the OOB swap for a changed admin user-list row. `removed`
+/// render the OOB swap for a changed admin user-list row. `removed`
 /// emits an `hx-swap-oob="delete"` tombstone for `#user-{id}`; otherwise the
 /// fresh row (oob) is rendered. Returns None if a non-removal event races a
 /// just-deleted user (the row is gone). Standalone-only: the admin routes
@@ -4397,7 +4397,7 @@ async fn render_admin_user_row(state: &AppState, user_id: &str, removed: bool) -
     .ok()
 }
 
-/// LC-177: render the OOB swap for a changed admin room-list row. `removed`
+/// render the OOB swap for a changed admin room-list row. `removed`
 /// emits an `hx-swap-oob="delete"` tombstone for `#room-{id}`; otherwise the
 /// fresh row (oob) is rendered. Returns None if a non-removal event races a
 /// just-archived room. Standalone-only (admin routes module is
@@ -4420,7 +4420,7 @@ async fn render_admin_room_row(state: &AppState, room_id: i64, removed: bool) ->
     .ok()
 }
 
-/// LC-334: render the report-queue OOB fragment (`#admin-reports-list` + nav
+/// render the report-queue OOB fragment (`#admin-reports-list` + nav
 /// badge) for the `admin` topic after the open-report set changes. Same fragment
 /// for every admin, so one render serves all recipients. Standalone-only (the
 /// admin queue is `#[cfg(standalone)]`).
@@ -4439,7 +4439,7 @@ async fn render_admin_reports(state: &AppState) -> Option<String> {
     .ok()
 }
 
-/// LC-714: render the support-ticket queue OOB fragment (`#admin-support-list` +
+/// render the support-ticket queue OOB fragment (`#admin-support-list` +
 /// nav badge) for one admin's WS connection. Mirrors `render_admin_reports`.
 #[cfg(feature = "standalone")]
 async fn render_admin_support(state: &AppState) -> Option<String> {
@@ -4456,7 +4456,7 @@ async fn render_admin_support(state: &AppState) -> Option<String> {
     .ok()
 }
 
-/// LC-859: render the voice-log OOB fragment (`#admin-voice-log-list`) for the
+/// render the voice-log OOB fragment (`#admin-voice-log-list`) for the
 /// `admin` topic after a call lifecycle event is logged. Same fragment for every
 /// admin, so one render serves all recipients. Standalone-only (the admin page is
 /// `#[cfg(standalone)]`).
@@ -4481,7 +4481,7 @@ async fn render_admin_voice_log(state: &AppState) -> Option<String> {
         .ok()
 }
 
-/// LC-173: re-render the sidebar self block (avatar + name + custom status) as
+/// re-render the sidebar self block (avatar + name + custom status) as
 /// an OOB fragment after the user edits their profile. Re-fetches the user so
 /// the fresh display_name / avatar_ext / custom_status are reflected. Returns
 /// None if the user row vanished (deleted account mid-flight).
@@ -4495,7 +4495,7 @@ async fn render_own_profile(state: &AppState, user_id: &str) -> Option<String> {
         .ok()
 }
 
-/// LC-178: re-render the viewer's /saved list as an OOB fragment after a
+/// re-render the viewer's /saved list as an OOB fragment after a
 /// bookmark/unbookmark. Reuses the page's row-builder so the live list matches
 /// a fresh page load.
 async fn render_saved_list(state: &AppState, viewer: &User) -> Option<String> {
@@ -4507,7 +4507,7 @@ async fn render_saved_list(state: &AppState, viewer: &User) -> Option<String> {
         .ok()
 }
 
-/// LC-172: re-render the enclave settings members list as an OOB fragment for
+/// re-render the enclave settings members list as an OOB fragment for
 /// `viewer`. Per-viewer because the role-toggle / kick / transfer controls are
 /// gated on `can_delete`. Dropped on tabs not on that enclave's settings page
 /// (the `#lc-enclave-settings-members` id is absent there).
@@ -4545,7 +4545,7 @@ pub async fn render_sidebar(
     current_enclave: Option<i64>,
     current_room: Option<i64>,
 ) -> Option<String> {
-    // LC-337: render the recipient's CURRENT context, not a hardcoded Home /
+    // render the recipient's CURRENT context, not a hardcoded Home /
     // DM-only shape. The OOB target `#sidebar` exists on every page, so a
     // None-enclave render would clobber an enclave viewer's sidebar (blank
     // categories + enclave rooms) and rename the nav id from
@@ -4562,7 +4562,7 @@ pub async fn render_sidebar(
     ) = super::load_sidebar(state, viewer, current_enclave)
         .await
         .ok()?;
-    // LC-836: `load_sidebar` marks nothing active; the page handlers did that
+    // `load_sidebar` marks nothing active; the page handlers did that
     // after it, so every OOB refresh used to drop the highlight. Mark the row
     // for the room the connection's `page_context` frame reported, with the
     // same helper the handlers use. `None` (no frame yet, or a page with no
@@ -4594,11 +4594,11 @@ pub async fn render_sidebar(
     }
     .render()
     .ok()?;
-    // LC-865: the enclave rail (`#switcher`) sits OUTSIDE `#sidebar`, so the
+    // the enclave rail (`#switcher`) sits OUTSIDE `#sidebar`, so the
     // sidebar OOB above never touches the rail's active tile. Re-render the rail
     // OOB in the same frame from the same `switcher` (whose `active` was computed
     // for `sidebar_current_enclave`) so a cross-enclave move relights the correct
-    // tile instead of leaving the previous enclave lit (LC-865).
+    // tile instead of leaving the previous enclave lit.
     let rail = SwitcherUpdateFragment {
         user: viewer,
         switcher: &switcher,
@@ -4617,7 +4617,7 @@ pub async fn render_sidebar(
 /// page) - htmx silently drops unmatched OOB targets. If the message has
 /// been deleted between the mutation and the broadcast, the bubble part
 /// is skipped and only the strip is emitted.
-/// LC-783: `ctx` carries the pin state and the message itself, resolved once
+/// `ctx` carries the pin state and the message itself, resolved once
 /// by the producer; only the strip's per-viewer pin path, the bookmark flag
 /// and `load_message_view_for_viewer_with_ctx`'s other per-viewer pieces vary
 /// by recipient.
@@ -4668,12 +4668,12 @@ pub async fn render_pin_event(
     Some(format!("{bubble_html}{strip_html}"))
 }
 
-/// LC-614: a test-only surface onto the call and huddle WS handlers.
+/// a test-only surface onto the call and huddle WS handlers.
 ///
 /// `relay_call_signal`, `handle_voice_join`, and `handle_voice_leave` are
 /// internal to the WS receive loop and have no coverage. They are the code
-/// LC-613 (converge call.js/voice.js) and LC-615 (the SFU handover) will
-/// refactor, and LC-596 AC4 requires the 1:1 path to keep its behaviour, so
+/// (converge call.js/voice.js) and (the SFU handover) will
+/// refactor, and AC4 requires the 1:1 path to keep its behaviour, so
 /// they need tests first. Re-exposing them here lets integration tests drive
 /// the paths directly, without standing up a full WebSocket upgrade + framing
 /// harness that would test axum's plumbing more than this logic. Not a
@@ -4683,32 +4683,32 @@ pub mod test_support {
         handle_voice_diag, handle_voice_force_mute, handle_voice_join, handle_voice_leave,
         relay_call_signal,
     };
-    // LC-595: the live reaction OOB payload, so a test can assert it carries BOTH
+    // the live reaction OOB payload, so a test can assert it carries BOTH
     // surfaces (an open thread panel used to receive nothing at all).
     pub use super::render_reaction_bar;
     pub use super::{render_edited_message, render_thread_reply};
-    // LC-783: the ack-required and pin/unpin broadcast renders, so a test can
+    // the ack-required and pin/unpin broadcast renders, so a test can
     // assert the per-viewer render issues no statement the shared context's
     // producer already ran.
     pub use super::{render_ack_required, render_pin_event};
-    // LC-834: the mid-connection page move and the sidebar render it steers, so
+    // the mid-connection page move and the sidebar render it steers, so
     // a test can drive a topic change on one connection and assert the sidebar
     // shape follows it. Same reasoning as the call helpers above: the logic is
     // reachable only from the receive loop otherwise.
     pub use super::{apply_page_context, render_sidebar, PageContext, PageScope};
-    // LC-838: the live-connection user snapshot, its refresh, and the two gates
+    // the live-connection user snapshot, its refresh, and the two gates
     // the ticket names (topic authorization, the read-receipt caption), so a
     // test can change the record mid-connection and assert the gates follow.
     pub use super::{refresh_account, render_dm_read, topic_subscribe_allowed, Account};
-    // LC-1021: the direct ban-status check the `Lagged` arm runs so a
+    // the direct ban-status check the `Lagged` arm runs so a
     // regression test can force a lag and assert the close decision without
     // a full WebSocket upgrade harness.
     pub use super::user_is_currently_banned;
-    // LC-853: the remote-control relay entry (DM + huddle dispatch) and the
+    // the remote-control relay entry (DM + huddle dispatch) and the
     // share-stop auto-revoke, so tests can drive the huddle consent state
     // machine without a WS framing harness. Same reasoning as the call helpers.
     pub use super::{end_control_on_share_stop, relay_control_signal, REMOTE_CONTROL_ENABLED_KEY};
-    // LC-905: the soft-leave and hard-disconnect control-session teardown
+    // the soft-leave and hard-disconnect control-session teardown
     // paths, so a test can race them against each other and assert the
     // "closes once, notifies once" guarantee without a real socket drop.
     pub use super::{end_control_on_participant_gone, end_control_sessions_for_disconnect};
@@ -4719,7 +4719,7 @@ mod tests {
     use super::*;
     use sqlx::SqlitePool;
 
-    // LC-825: the reaction glyph gate. The wire must only ever carry one emoji.
+    // the reaction glyph gate. The wire must only ever carry one emoji.
     #[test]
     fn reaction_emoji_accepts_single_glyphs_and_sequences() {
         for ok in [
@@ -4760,7 +4760,7 @@ mod tests {
         assert!(validate_reaction_emoji(&long).is_none());
     }
 
-    // LC-834: the wire shape of the page-context frame. The `enclave_id: null`
+    // the wire shape of the page-context frame. The `enclave_id: null`
     // case is the one that matters: it is how Home and DM pages say "this page
     // is not in an enclave", which no absence-based scheme can express.
     #[test]
@@ -4810,7 +4810,7 @@ mod tests {
             .unwrap();
     }
 
-    // LC-183: the remote-control gate allows two email-verified, mutually
+    // the remote-control gate allows two email-verified, mutually
     // unblocked users. (In saas builds verification is implicit, so the
     // verify() calls are no-ops there but the assertion still holds.)
     #[tokio::test]
@@ -4849,7 +4849,7 @@ mod tests {
         assert!(!remote_control_allowed(&auth, &b, &a).await);
     }
 
-    // LC-981: a banned party on either side denies, so request and grant
+    // a banned party on either side denies, so request and grant
     // (which both go through the gate) refuse a banned requester or sharer.
     #[tokio::test]
     async fn gate_denies_when_either_party_is_banned() {
@@ -4863,7 +4863,7 @@ mod tests {
         assert!(!remote_control_allowed(&auth, &b, &a).await);
     }
 
-    // LC-981: a failed lookup (here, an unknown user) fails closed.
+    // a failed lookup (here, an unknown user) fails closed.
     #[tokio::test]
     async fn gate_denies_when_user_lookup_fails() {
         let auth = auth_pool().await;
@@ -4872,7 +4872,7 @@ mod tests {
         assert!(!remote_control_allowed(&auth, &a, "missing").await);
     }
 
-    /// LC-1018: records every event's fields as a formatted string, so a test
+    /// records every event's fields as a formatted string, so a test
     /// can assert on a `tracing::warn!` call without pulling in a log-capture
     /// crate. Mirrors `server/tests/common::CapturingSubscriber`, kept local
     /// here since integration-test helpers aren't reachable from a unit test.

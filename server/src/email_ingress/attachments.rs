@@ -1,4 +1,4 @@
-//! LC-77 email-attachment upload pipeline.
+//! email-attachment upload pipeline.
 //!
 //! Takes the bytes-in-memory `RawAttachment` produced by `parse.rs`,
 //! writes them to a temp file, magic-byte sniffs via `infer::get_from_path`
@@ -33,7 +33,7 @@ const DEFAULT_MAX_UPLOAD_BYTES: i64 = 10 * 1024 * 1024;
 /// Read `settings.max_upload_bytes`, falling back to the default. Same
 /// resolver shape as the web upload path.
 async fn max_upload_bytes(state: &AppState) -> i64 {
-    // LC-1026: log a settings-read error before falling back to the default,
+    // log a settings-read error before falling back to the default,
     // rather than silently sizing email attachments against the wrong cap. Kept
     // separate from the web upload + db::settings resolvers on purpose (see the
     // doc comment above).
@@ -157,9 +157,9 @@ pub async fn process_attachment(
             .acquire()
             .await
             .expect("thumbnail semaphore never closed");
-        // LC-206: route through the shared safe helper. Both a decoder
+        // route through the shared safe helper. Both a decoder
         // panic and a normal decode/encode failure fold into the same
-        // ImagePipeline drop, matching the pre-LC-206 two-stage map_err.
+        // ImagePipeline drop, matching the pre- two-stage map_err.
         let processed = pipeline::process_image_safely(tmp_path.clone(), sniffed_mime.clone())
             .await
             .map_err(|e| AttachmentDrop::ImagePipeline {

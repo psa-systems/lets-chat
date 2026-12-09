@@ -17,18 +17,18 @@ pub struct Attachment {
     /// at record time. `None` for non-voice attachments (or voice messages
     /// whose client could not determine the duration).
     pub voice_duration: Option<f32>,
-    /// LC-483: server-side transcript of a voice message, produced off the
+    /// server-side transcript of a voice message, produced off the
     /// request path via the configured STT endpoint. `None` until (and unless)
     /// transcription completes; always `None` when STT is disabled or the
     /// attachment is not a voice message. Rendered as escaped text, so it is
     /// safe to render directly.
     pub transcript: Option<String>,
-    /// LC-590: outcome of the last transcription attempt (`pending` / `done` /
+    /// outcome of the last transcription attempt (`pending` / `done` /
     /// `failed`), or `None` when none was ever attempted. Drives the "queued"
     /// and "failed, retry" states under the player; a `done` status is implicit
     /// in `transcript` being present, so the template does not read it.
     pub transcript_status: Option<String>,
-    /// LC-537: author-provided alt text for accessibility. `None` when the
+    /// author-provided alt text for accessibility. `None` when the
     /// uploader has not set one; the renderer then falls back to the filename.
     pub alt_text: Option<String>,
 }
@@ -38,7 +38,7 @@ impl Attachment {
         self.mime_type.starts_with("image/")
     }
 
-    /// LC-537: effective `alt` attribute for an image: the author's alt text
+    /// effective `alt` attribute for an image: the author's alt text
     /// when set and non-blank, otherwise the filename (v1 behaviour).
     pub fn alt(&self) -> &str {
         match self.alt_text.as_deref() {
@@ -47,7 +47,7 @@ impl Attachment {
         }
     }
 
-    /// LC-537: whether the author has set explicit alt text (drives the "edit"
+    /// whether the author has set explicit alt text (drives the "edit"
     /// vs "add" label on the alt-text control).
     pub fn has_alt(&self) -> bool {
         self.alt_text
@@ -59,14 +59,14 @@ impl Attachment {
         self.mime_type.starts_with("audio/")
     }
 
-    /// LC-496: a recorded video clip (camera or screen). Rendered as an inline
+    /// a recorded video clip (camera or screen). Rendered as an inline
     /// `<video>` player; its audio is server-transcribed like a voice message,
     /// so the same `transcript` field carries the result.
     pub fn is_video(&self) -> bool {
         self.mime_type.starts_with("video/")
     }
 
-    /// LC-507: a GIF (picker-posted or user-uploaded). The timeline serves the
+    /// a GIF (picker-posted or user-uploaded). The timeline serves the
     /// animated original for these rather than the still first-frame preview the
     /// pipeline produces, so posted GIFs autoplay inline (Slack/Discord-style)
     /// instead of looking frozen until clicked.
@@ -74,7 +74,7 @@ impl Attachment {
         self.mime_type == "image/gif"
     }
 
-    /// LC-500: human-readable size (B / KB / MB) for the download card. Mirrors
+    /// human-readable size (B / KB / MB) for the download card. Mirrors
     /// the composer's client-side `humanBytes` so timeline + composer agree.
     pub fn human_size(&self) -> String {
         let n = self.size_bytes;
@@ -100,13 +100,13 @@ impl Attachment {
         }
     }
 
-    /// LC-590: the last transcription attempt exhausted its retries. The
+    /// the last transcription attempt exhausted its retries. The
     /// template renders a Retry control instead of leaving the failure invisible.
     pub fn transcript_failed(&self) -> bool {
         self.transcript_status.as_deref() == Some("failed")
     }
 
-    /// LC-590: a retry has been queued and is running off the request path.
+    /// a retry has been queued and is running off the request path.
     pub fn transcript_pending(&self) -> bool {
         self.transcript_status.as_deref() == Some("pending")
     }

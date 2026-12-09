@@ -5,11 +5,11 @@
   hx-swap="outerHTML"
   class="px-4 py-2 bg-warning-surface"
 >
-  {# LC-248: autofocus so the global after-swap focus handler (layout.html)
+  {# autofocus so the global after-swap focus handler (layout.html)
      lands the caret in the editor for both the hover "Edit" and the
      Arrow-Up-edits-last shortcut. Escape triggers the Cancel control below
      (restores the message via its hx-get).
-     LC-359: a <textarea>, not a single-line <input>, so a multiline message
+     a <textarea>, not a single-line <input>, so a multiline message
      (code blocks, lists, paragraphs) is fully visible and editable instead of
      being clipped to its first line. Ctrl/Cmd+Enter saves, so a plain Enter can
      insert a newline. #}

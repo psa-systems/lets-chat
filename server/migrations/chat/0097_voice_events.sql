@@ -1,6 +1,6 @@
--- LC-859: server-side observability log for the voice/huddle call lifecycle.
+-- server-side observability log for the voice/huddle call lifecycle.
 --
--- The mute desync fixed in LC-764 was diagnosed only from participants
+-- The mute desync fixed in was diagnosed only from participants
 -- describing what they could hear, because the server kept no record of who
 -- connected, dropped, rejoined, or toggled mute during a live call. This table
 -- is that record: one append-only row per server-observable lifecycle event

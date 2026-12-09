@@ -1,4 +1,4 @@
-//! LC-487: per-user canned responses / saved replies. Managed from the user's
+//! per-user canned responses / saved replies. Managed from the user's
 //! Settings page; invoked from the composer as a personal slash command
 //! (`/name [args]`) and expanded by `routes::slash::try_dispatch`.
 

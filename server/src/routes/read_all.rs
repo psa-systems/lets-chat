@@ -1,4 +1,4 @@
-//! LC-250: "mark all as read". One action clears the viewer's unread message
+//! "mark all as read". One action clears the viewer's unread message
 //! badges and the paired mention chips across every conversation they can see,
 //! then returns the re-rendered sidebar (and refreshes their other tabs live).
 
@@ -80,10 +80,10 @@ pub async fn post_read_all(
 
 /// `POST /room/{room_id}/read`
 ///
-/// LC-258: clear a SINGLE room/DM's unread badge (and its paired mention chips)
+/// clear a SINGLE room/DM's unread badge (and its paired mention chips)
 /// without opening it - the per-room companion to `/read-all`. Access-gated by
 /// the same `is_room_accessible` check that guards page reads, so a viewer
-/// cannot mark a room they cannot see. Reuses the LC-250 `ReadAllChanged`
+/// cannot mark a room they cannot see. Reuses the `ReadAllChanged`
 /// broadcast (it just re-renders the viewer's sidebar) to refresh other tabs.
 pub async fn post_room_read(
     State(state): State<AppState>,
@@ -110,7 +110,7 @@ pub async fn post_room_read(
 
 /// `POST /messages/{message_id}/unread`
 ///
-/// LC-286: mark a conversation unread from a message - the inverse of the read
+/// mark a conversation unread from a message - the inverse of the read
 /// paths. Rewinds the room's read watermark to just before the message
 /// (`message_id - 1`), so `get_unread_count`'s `id > watermark` re-raises this
 /// message and everything after it. Access-gated to the message's room. Reuses

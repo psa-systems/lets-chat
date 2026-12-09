@@ -1,6 +1,6 @@
 # 05 - Rollout and testing
 
-The operational sequence for the LC-22 cutover and the single path back if it
+The operational sequence for the cutover and the single path back if it
 has to be undone.
 
 ## 5.1 Rollout

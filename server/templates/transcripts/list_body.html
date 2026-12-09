@@ -1,7 +1,7 @@
-{# LC-440: transcripts list body (rows or empty state). Included by index.html
+{# transcripts list body (rows or empty state). Included by index.html
    and returned standalone for htmx search / filter / bulk-delete swaps. #}
 {% if rows.is_empty() %}
-{# LC-744: the shared empty state. This used to be a private duplicate of
+{# the shared empty state. This used to be a private duplicate of
    `.lc-empty` that differed only in its numbers and inlined its own icon. #}
 {% if !query.is_empty() %}
 {% let empty_text_key = "transcript-search-empty" %}

@@ -1,4 +1,4 @@
--- LC-342: "shame tag" community-moderation prototype.
+-- "shame tag" community-moderation prototype.
 --
 -- Members of a shame-tags-enabled enclave vote moderation tags onto a message
 -- (spam / abusive / off-topic / misinformation). Once a hide-worthy tag passes

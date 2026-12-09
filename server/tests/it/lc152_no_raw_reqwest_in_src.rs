@@ -1,8 +1,8 @@
-//! LC-152: structural no-bypass enforcement.
+//! structural no-bypass enforcement.
 //!
 //! Every outbound reqwest call in `server/src/` MUST go through
 //! `crate::http_client::outbound_*()`. The exception-free rule is what
-//! makes the LC-152 SSRF fix structural rather than audited-compliant; a
+//! makes the SSRF fix structural rather than audited-compliant; a
 //! single bypass is a complete SSRF (the audit that motivated this PR
 //! found exactly that - Web Push at `push/mod.rs` had NO SSRF guard at
 //! all because nothing prevented constructing a raw `reqwest::Client`).
@@ -100,13 +100,13 @@ fn no_raw_reqwest_or_unchecked_in_src() {
     if !violations.is_empty() {
         let body = violations.join("\n");
         panic!(
-            "\n\nLC-152 grep-ban violations.\n\
+            "\n\nRaw-reqwest grep-ban violations.\n\
              \n\
              Every outbound reqwest call in server/src/ must go through\n\
              `crate::http_client::outbound_no_redirects()` or\n\
              `crate::http_client::outbound_following_redirects()`. Direct\n\
              reqwest::Client construction OR `outbound_unchecked()` outside\n\
-             the helper module bypasses the LC-152 SSRF filter.\n\
+             the helper module bypasses the SSRF filter.\n\
              \n\
              The exception-free rule is the security boundary: see the audit\n\
              that motivated this PR (Web Push at push/mod.rs shipped\n\

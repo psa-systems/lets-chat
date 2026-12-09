@@ -1,4 +1,4 @@
--- LC-526: kudos / recognition. A kudos is given via the `/kudos @user <reason>`
+-- kudos / recognition. A kudos is given via the `/kudos @user <reason>`
 -- slash command; each one records the giver, receiver, the room + its enclave
 -- (for scoping the leaderboard), an optional reason, and the id of the
 -- recognition message posted to the room. The per-enclave leaderboard is a

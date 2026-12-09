@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard versioned avatar URLs in templates and client JS (LC-781 F11, LC-784).
+# Guard versioned avatar URLs in templates and client JS ( F11,).
 #
 # `/avatars/{id}` answers `Cache-Control: no-cache` + ETag, so a bare URL forces
 # a conditional request (plus a `find_user_by_id` and a `stat`) on every page
@@ -8,11 +8,11 @@
 # on a timeline of 20 authors, all to discover nothing changed. The fix is to
 # render `/avatars/{id}?v={token}`: the route then answers `immutable` and the
 # browser skips revalidation, while a re-upload moves the token (preserving
-# LC-348's freshness guarantee).
+#'s freshness guarantee).
 #
 # Server-rendered surfaces build the URL through the `avatar_url` Askama filter
 # (`{{ user_id|avatar_url }}`). The call/voice surfaces build their URL in JS
-# from a WS-delivered id, so LC-784 carries the version token alongside the id
+# from a WS-delivered id, so carries the version token alongside the id
 # (a `data-*` attribute / a roster tuple element) and the JS appends `?v=`.
 #
 # This guard fails on a bare avatar URL so a new surface cannot silently
@@ -20,7 +20,7 @@
 #   - templates: a `src=`/`href=` avatar URL attribute with no `?v=`.
 #   - client JS: a `/avatars/` string literal with no `?v=` on the same line
 #     (comment lines are prose, not requests, so they are skipped).
-# A literal `/avatars/...?v=...` (e.g. the LC-432 settings preview element,
+# A literal `/avatars/...?v=...` (e.g. the settings preview element,
 # which its own JS re-stamps) is versioned and therefore allowed.
 
 def main [] {
@@ -64,7 +64,7 @@ def main [] {
     let problems = ($template_problems | append $script_problems)
 
     if ($problems | is-not-empty) {
-        print --stderr "Bare /avatars/ URL. Version it so the route can answer immutable and the browser skips revalidation (templates: the avatar_url filter {{ user_id|avatar_url }}; JS: append ?v= from the WS-delivered token, LC-781 F11 / LC-784):"
+        print --stderr "Bare /avatars/ URL. Version it so the route can answer immutable and the browser skips revalidation (templates: the avatar_url filter {{ user_id|avatar_url }}; JS: append ?v= from the WS-delivered token, F11 /):"
         for p in $problems { print --stderr $"  ($p)" }
         exit 1
     }

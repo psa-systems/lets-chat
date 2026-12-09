@@ -1,11 +1,11 @@
 #!/usr/bin/env nu
 
-# Guard the release changelog contract (LC-1047).
+# Guard the release changelog contract.
 #
 # `just create-release` bumps the version at `[workspace.package].version` in
 # Cargo.toml and opens a `release/vX.Y.Z` PR, but nothing ties that version to
 # CHANGELOG.md actually growing a matching section: three consecutive tagged
-# releases (v0.3.0 / LC-968, v0.4.0 / LC-1038, v0.4.1 / LC-1046) each skipped
+# releases (v0.3.0 /, v0.4.0 /, v0.4.1 /) each skipped
 # the changelog-section checklist step at least once before an audit or a
 # human caught it, days after the release had already shipped.
 #
@@ -55,7 +55,7 @@ def main [] {
 
     if not ($changelog | str contains $heading) {
         print --stderr $"Changelog section guard failed: ($CHANGELOG) has no `($heading)` heading for the ($CARGO_MANIFEST) version \(($version)\) on ($branch)."
-        print --stderr $"Add a `($heading)` section to ($CHANGELOG) before this release PR can merge. See LC-1047."
+        print --stderr $"Add a `($heading)` section to ($CHANGELOG) before this release PR can merge. See."
         exit 1
     }
 

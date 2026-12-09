@@ -19,7 +19,7 @@ pub struct BookmarkRow {
     pub room_id: i64,
     pub room_name: String,
     pub room_type: String,
-    /// LC-479: optional user-set label ("folder"); NULL = unlabeled.
+    /// optional user-set label ("folder"); NULL = unlabeled.
     pub label: Option<String>,
 }
 
@@ -130,7 +130,7 @@ pub async fn bookmarks_for_user(
         .collect())
 }
 
-/// LC-479: set (or clear) the label on a bookmark. `label = None` clears it
+/// set (or clear) the label on a bookmark. `label = None` clears it
 /// back to NULL ("unlabeled"). Only the owning user's row is touched; a
 /// non-existent `(user_id, message_id)` pair is a successful no-op.
 pub async fn set_label(

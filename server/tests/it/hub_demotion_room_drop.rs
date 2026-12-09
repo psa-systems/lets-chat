@@ -1,4 +1,4 @@
-//! LC-1148: demoting a site admin must drop their live connections from any
+//! demoting a site admin must drop their live connections from any
 //! room subscription that only existed because of the god-mode grant in
 //! `is_room_accessible`, while leaving a genuine member's subscription to the
 //! same room untouched.

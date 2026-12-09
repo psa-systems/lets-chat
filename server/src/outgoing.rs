@@ -1,4 +1,4 @@
-//! LC-75: outgoing webhooks. Event producers call [`enqueue`] to persist a
+//! outgoing webhooks. Event producers call [`enqueue`] to persist a
 //! delivery row per matching subscription; [`run_delivery_tick`] (driven by a
 //! background loop in `main`) POSTs the signed payload with retries +
 //! exponential backoff and auto-disables a webhook after repeated failures.
@@ -85,7 +85,7 @@ pub struct DeliveryStats {
     pub failed: usize,
 }
 
-/// Attempt all due deliveries once. Driven by the background loop. LC-152:
+/// Attempt all due deliveries once. Driven by the background loop.:
 /// every outbound POST goes through `http_client::outbound_post`, which
 /// runs the two-layer SSRF guard (URL-input filter catches literal IPs;
 /// `PublicOnlyResolver` inside reqwest's resolution path catches the
@@ -128,7 +128,7 @@ async fn deliver_due(
         let timestamp = chrono::Utc::now().timestamp();
         let signature = sign(&t.signing_secret, &format!("{timestamp}.{}", d.payload));
 
-        // LC-152: build the request via the helper unless the test seam
+        // build the request via the helper unless the test seam
         // injected a raw client. The helper's two-layer guard (URL-input
         // filter for literal IPs + PublicOnlyResolver for hostname TOCTOU)
         // is the security boundary. The "blocked: non-public URL"

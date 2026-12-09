@@ -1,4 +1,4 @@
-//! LC-853: coverage for the huddle remote-control consent relay - sharer
+//! coverage for the huddle remote-control consent relay - sharer
 //! routing, the single-controller gate, the workspace switch, and the
 //! share-stop auto-revoke. Driven through the `test_support` seam like
 //! `call_ring.rs`, so the policy is tested without a WS framing harness.
@@ -77,7 +77,7 @@ async fn setup() -> Setup {
     let b = db::auth::create_user(&auth, "bob", "h").await.unwrap();
     let c = db::auth::create_user(&auth, "carol", "h").await.unwrap();
     let d = db::auth::create_user(&auth, "dave", "h").await.unwrap();
-    // LC-183's gate requires both sides email-verified (standalone build).
+    //'s gate requires both sides email-verified (standalone build).
     for id in [&a, &b, &c, &d] {
         sqlx::query("UPDATE users SET email_verified_at = datetime('now') WHERE id = ?")
             .bind(id)
@@ -89,7 +89,7 @@ async fn setup() -> Setup {
         .await
         .unwrap();
 
-    // A group room: the huddle path. (DM rooms keep the LC-183 relay.)
+    // A group room: the huddle path. (DM rooms keep the relay.)
     let room = db::chat::create_room(&chat, "grp", None, "public", None, None)
         .await
         .unwrap();
@@ -325,7 +325,7 @@ async fn share_stop_auto_revokes_and_tells_the_controller() {
     assert_eq!(reason, "share_ended");
 }
 
-// ---- LC-855 phase 3: audit events, per-room disable, room-wide label --------
+// ---- phase 3: audit events, per-room disable, room-wide label --------
 
 async fn audit_kinds(chat: &sqlx::SqlitePool, room: i64) -> Vec<String> {
     sqlx::query_scalar::<_, String>(
@@ -365,7 +365,7 @@ async fn every_consent_event_is_audited_and_the_room_is_labelled() {
     relay_control_signal(&s.state, &s.alice, "Alice", s.room, "revoke").await;
 
     // The audit captured all three events (request+grant+revoke), in order -
-    // not only the session open/close the LC-186 table already had.
+    // not only the session open/close the table already had.
     assert_eq!(
         audit_kinds(&s.chat, s.room).await,
         vec!["request", "grant", "revoke"]
@@ -414,7 +414,7 @@ async fn per_room_disable_blocks_requests_under_the_workspace_switch() {
     );
 }
 
-// ---- LC-905: teardown race, silent grant refusal, stale pending slot -------
+// ---- teardown race, silent grant refusal, stale pending slot -------
 
 #[tokio::test]
 async fn racing_teardown_paths_close_and_notify_exactly_once() {
@@ -586,7 +586,7 @@ async fn share_stop_does_not_release_a_pending_slot_aimed_at_another_sharer() {
     );
 }
 
-/// LC-1056: an "Admins only" rollout admits a site-admin controller and refuses
+/// an "Admins only" rollout admits a site-admin controller and refuses
 /// a plain member's request with the same `unavailable` the off switch sends.
 #[tokio::test]
 async fn admins_only_rollout_admits_only_an_admin_controller() {
@@ -626,7 +626,7 @@ async fn admins_only_rollout_admits_only_an_admin_controller() {
     assert_eq!(open_session_count(&s.chat, s.room).await, 1);
 }
 
-// LC-953: the 1:1 (DM) relay path. The pairwise eligibility gate (both verified,
+// the 1:1 (DM) relay path. The pairwise eligibility gate (both verified,
 // neither blocked) must apply ONLY to request/grant. A revoke has to close the
 // session and reach the peer even after the pair becomes ineligible mid-session,
 // instead of returning early and leaving the audit row open for the disconnect
@@ -637,7 +637,7 @@ async fn dm_revoke_closes_session_even_after_pair_becomes_ineligible() {
     let s = setup().await;
     enable(&s).await;
 
-    // A DM room with alice + bob: the LC-183 1:1 path, not the huddle machine.
+    // A DM room with alice + bob: the 1:1 path, not the huddle machine.
     let dm = db::chat::create_room(&s.chat, "ab-dm", None, "dm", None, None)
         .await
         .unwrap();
@@ -671,7 +671,7 @@ async fn dm_revoke_closes_session_even_after_pair_becomes_ineligible() {
         .await
         .unwrap();
 
-    // The revoke must STILL reach the peer AND close the session (the LC-953 fix).
+    // The revoke must STILL reach the peer AND close the session (the fix).
     // (Precondition: alice is now unverified, so the pairwise eligibility gate
     // that guards request/grant would reject this pair - a revoke must bypass it.)
     relay_control_signal(&s.state, &s.alice, "Alice", dm, "revoke").await;

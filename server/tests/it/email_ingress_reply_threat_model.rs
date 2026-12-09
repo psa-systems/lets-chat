@@ -1,4 +1,4 @@
-//! LC-77-REPLY commit 2d: threat-model integration tests for the
+//! email-reply commit 2d: threat-model integration tests for the
 //! reply-by-email surface.
 //!
 //! Covers the posting-gate matrix that mirrors the HTTP `post_message`

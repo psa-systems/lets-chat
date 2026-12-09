@@ -10,11 +10,11 @@
   </header>
   <div class="flex-1 overflow-y-auto">
     {% if pending.is_empty() %}
-    {# LC-691: shared empty-state treatment, matching the other nav pages. #}
+    {# shared empty-state treatment, matching the other nav pages. #}
     {% let empty_text_key = "scheduled-empty" %}
     {% include "partials/empty_state.html" %}
     {% else %}
-    {# LC-691: card rows on token surfaces, replacing the flat divide-y list. #}
+    {# card rows on token surfaces, replacing the flat divide-y list. #}
     <ul id="scheduled-pending" class="flex flex-col gap-2 p-4">
       {% for row in pending %}
         {% include "scheduled_row.html" %}
@@ -29,12 +29,12 @@
         {% for d in dropped %}
         <li class="rounded-lg border border-border bg-surface-elevated p-3">
           <div class="flex items-center justify-between gap-2 text-xs text-content-muted">
-            {# LC-691: DroppedRow carries no room path, so the room is plain text
+            {# DroppedRow carries no room path, so the room is plain text
                (previously an <a href> pointed at the label itself - a dead link). #}
             <span class="min-w-0 truncate">
               {{ "scheduled-for-prefix"|t }} <span class="font-medium text-content">{{ d.room_label }}</span>
               &middot; {{ "scheduled-scheduled-for"|t }} <time datetime="{{ d.scheduled_for|iso }}" title="{{ d.scheduled_for }}">{{ d.scheduled_for }}</time> UTC
-              {# LC-746: a dropped row can carry no delivery stamp; an empty
+              {# a dropped row can carry no delivery stamp; an empty
                  `datetime` is not a timestamp, so drop the clause instead. #}
               {% if !d.delivered_at.is_empty() %}&middot; {{ "scheduled-dropped-at"|t }} <time datetime="{{ d.delivered_at|iso }}" title="{{ d.delivered_at }}">{{ d.delivered_at }}</time> UTC{% endif %}
             </span>

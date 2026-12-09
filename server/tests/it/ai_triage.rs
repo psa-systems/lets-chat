@@ -1,4 +1,4 @@
-//! LC-670: local AI moderation triage. Covers classify -> file-a-report-for-a-
+//! local AI moderation triage. Covers classify -> file-a-report-for-a-
 //! human, the not-flagged and no-LLM no-ops, and idempotency. Drives
 //! `routes::triage::run_triage` directly with a mock LLM (the spawn + env gate in
 //! post_message is a thin wrapper over it). The report is filed as the assistant
@@ -33,7 +33,7 @@ async fn setup(llm: Option<Arc<dyn lets_chat::llm::LlmClient>>) -> Setup {
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-679: opt this AI-feature test into the runtime flag (default off).
+    // opt this AI-feature test into the runtime flag (default off).
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
         .unwrap();
@@ -52,7 +52,7 @@ async fn setup(llm: Option<Arc<dyn lets_chat::llm::LlmClient>>) -> Setup {
     db::chat::add_room_member(&chat, room_id, &alice)
         .await
         .unwrap();
-    // LC-941: this test exercises the moderation-triage gate, not the room AI
+    // this test exercises the moderation-triage gate, not the room AI
     // toggle, so opt the room in (the toggle defaults off).
     db::chat::set_room_assistant_enabled(&chat, room_id, true)
         .await

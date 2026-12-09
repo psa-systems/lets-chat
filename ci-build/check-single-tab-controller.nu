@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard the one tablist controller (LC-747).
+# Guard the one tablist controller.
 #
 # The settings, enclave-settings and room-info pages share one markup contract
 # ([data-lc-tab] triggers, [data-lc-tabpanel] panels) and used to carry three

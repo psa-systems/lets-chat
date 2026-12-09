@@ -1,4 +1,4 @@
-//! LC-342: shame-tag DB invariants - vote toggle, per-tag counts with aging,
+//! shame-tag DB invariants - vote toggle, per-tag counts with aging,
 //! the hide threshold, and moderator-override precedence. Uses the migrate!-
 //! backed common chat pool so migration 0065 applies automatically.
 

@@ -1,6 +1,6 @@
-//! LC-527: follow-up task lists. A list is created from a call transcript's
+//! follow-up task lists. A list is created from a call transcript's
 //! "## Action items" (see `routes::transcripts::create_followups`) and posted to
-//! the room as a message-anchored checklist (mirroring polls, LC-66). These
+//! the room as a message-anchored checklist (mirroring polls,). These
 //! handlers cover the interactive part: toggling an item done and self-claiming
 //! it. Both mutate a row, broadcast a re-rendered fragment to the room, and
 //! return the block to the acting user (mirrors `routes::polls::post_vote`).

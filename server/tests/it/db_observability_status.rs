@@ -1,4 +1,4 @@
-//! LC-207-OBSERVABILITY (#278): db-layer round-trip tests for the three
+//! ingress-observability (#278): db-layer round-trip tests for the three
 //! status surfaces - IMAP poll health, email-ingress drop log, retention sweep
 //! status. Uses the common `sqlx::migrate!`-backed pools so new migrations are
 //! picked up automatically.

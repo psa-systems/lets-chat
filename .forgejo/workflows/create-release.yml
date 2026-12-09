@@ -1,9 +1,9 @@
 ---
 
 # Create a Forgejo release when a release/* branch is merged to main, by
-# calling the reusable workflow in psa-systems/common (LC-761). The shared
+# calling the reusable workflow in psa-systems/common. The shared
 # workflow tags the merge commit and publishes a release whose changelog is one
-# line per pull request merged since the previous tag (PC-23), replacing this
+# line per pull request merged since the previous tag, replacing this
 # repo's former private copy whose `git log --oneline` body double-listed every
 # PR as both its merge commit and the branch-side commits it already contained.
 #
@@ -11,7 +11,7 @@
 # which pushes release/vX.Y.Z and opens the PR this workflow acts on once merged.
 name: Create release
 
-# pull_request_target, not pull_request (LC-1045): the job needs FORGEJO_PAT to
+# pull_request_target, not pull_request: the job needs FORGEJO_PAT to
 # tag and publish the release, and a plain `pull_request` run started from a
 # fork gets a read-only token with secrets masked, so the release call would
 # fail to authenticate. pull_request_target runs in the base-repo context with

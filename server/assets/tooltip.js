@@ -1,4 +1,4 @@
-// LC-370: lightweight, app-wide tooltip.
+// lightweight, app-wide tooltip.
 //
 // One shared, fixed-positioned element driven by `data-lc-tip="text"` on any
 // trigger (+ optional `data-lc-tip-pos="top|right|bottom|left"`, default top).

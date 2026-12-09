@@ -1,4 +1,4 @@
-//! LC-77 MIME → chat-body + attachment extraction.
+//! MIME → chat-body + attachment extraction.
 //!
 //! Body:
 //! - Subject prefixes the body as a Markdown-bold first line.
@@ -21,7 +21,7 @@
 use mail_parser::{Message, MessagePart};
 
 /// 64 KiB UTF-8 cap for the combined subject + body. Larger than the
-/// LC-74 webhook cap (16 KiB, `routes::webhooks::WEBHOOK_MAX_TEXT_BYTES`)
+/// webhook cap (16 KiB, `routes::webhooks::WEBHOOK_MAX_TEXT_BYTES`)
 /// because email bodies legitimately run larger than chat-as-API
 /// payloads, but well under "a forwarded mail thread dump" size.
 pub const MAX_BODY_BYTES: usize = 64 * 1024;

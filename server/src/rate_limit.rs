@@ -1,4 +1,4 @@
-//! Fixed-window per-key rate limiter (LC-94).
+//! Fixed-window per-key rate limiter.
 //!
 //! Keyed by `(RateLimitKind, key_string)`; the key is whatever the
 //! caller decides identifies the actor (a user id, an IP, etc.). Each
@@ -51,73 +51,73 @@ pub enum RateLimitKind {
     Message,
     /// Per-IP cap on `POST /register`.
     Register,
-    /// LC-151: per-IP cap shared by `POST /login`, `POST /login/2fa`, and
+    /// per-IP cap shared by `POST /login`, `POST /login/2fa`, and
     /// `POST /login/recovery` to blunt online password + code brute force.
     Login,
     /// Per-IP cap on `POST /forgot`.
     PasswordReset,
-    /// LC-74: per-webhook cap on `POST /webhook/{secret}`.
+    /// per-webhook cap on `POST /webhook/{secret}`.
     Webhook,
-    /// LC-77: per-email-inbox cap. Keyed by the inbox row id. Counts inbound
+    /// per-email-inbox cap. Keyed by the inbox row id. Counts inbound
     /// messages processed per minute by the IMAP poll loop; over-limit
     /// messages are dropped silently and logged.
     EmailInbox,
-    /// LC-77-REPLY: per-user cap on outbound mention/DM notification emails.
+    /// email-reply: per-user cap on outbound mention/DM notification emails.
     /// Keyed by recipient user_id. 20/minute (~ hourly cap on per-minute
     /// rate); over-limit emails drop silently with `Outcome::Deny` and the
     /// dispatcher returns SkippedRateLimit. A future
-    /// LC-77-REPLY-COALESCE follow-up may replace this with a debounce.
+    /// email-reply-coalesce follow-up may replace this with a debounce.
     EmailMentionNotification,
-    /// LC-186: per-requester cap on remote-control `request` signals. Keyed by
+    /// per-requester cap on remote-control `request` signals. Keyed by
     /// the requesting user_id. Blunts request spam / re-request harassment;
     /// over-limit requests drop silently in `relay_control_signal`.
     RemoteControlRequest,
-    /// LC-78: per-bridge cap on `POST /api/v1/bridges/{id}/messages`. Keyed
+    /// per-bridge cap on `POST /api/v1/bridges/{id}/messages`. Keyed
     /// by the bridges.id. Separate bucket from `Message` so bursty foreign
     /// traffic (federated Matrix rooms can be chatty) does not share a
     /// counter with human posting.
     BridgeMessage,
-    /// LC-492: per-user cap on the in-channel AI assistant (`/ask`). Keyed by
+    /// per-user cap on the in-channel AI assistant (`/ask`). Keyed by
     /// the asking user_id. Bounds LLM cost/load; over-limit asks are refused.
     AssistantAsk,
-    /// LC-712: per-user cap on the AI help desk (`/support`). Keyed by the asking
+    /// per-user cap on the AI help desk (`/support`). Keyed by the asking
     /// user_id. Separate bucket from `AssistantAsk` so the docs helper and the
     /// room assistant do not share a counter. Bounds LLM + embeddings cost.
     HelpDocsAsk,
-    /// LC-713: per-user cap on AI help desk human escalations (`/human`). Keyed
+    /// per-user cap on AI help desk human escalations (`/human`). Keyed
     /// by the asking user_id, tighter than the ask cap: each escalation fans out
     /// a DM + push + email to every admin, so it is a spammier action to bound.
     SupportEscalate,
-    /// LC-534: per-channel slowmode. Cooldown (not per-minute count) keyed by
+    /// per-channel slowmode. Cooldown (not per-minute count) keyed by
     /// `{room_id}:{user_id}`; checked via `check_cooldown`.
     Slowmode,
-    /// LC-551: new-member posting cooldown. A freshly-joined ("new") enclave
+    /// new-member posting cooldown. A freshly-joined ("new") enclave
     /// member is held to a minimum interval between posts until they graduate to
     /// "trusted". Cooldown keyed by `{enclave_id}:{user_id}`; via `check_cooldown`.
     NewMemberPost,
-    /// LC-592: server-wide cap on STT submissions. Keyed by a constant, so every
+    /// server-wide cap on STT submissions. Keyed by a constant, so every
     /// room shares one counter. Bounds the bill on a metered engine, which the
     /// concurrency limiter cannot: two workers can still bill all day.
     SttGlobal,
-    /// LC-592: per-room cap on STT submissions. Keyed by room_id, so one busy
+    /// per-room cap on STT submissions. Keyed by room_id, so one busy
     /// room cannot consume the whole server-wide allowance.
     SttRoom,
-    /// LC-825: per-user cap on floating call reactions (`voice_reaction` WS
+    /// per-user cap on floating call reactions (`voice_reaction` WS
     /// frames). Keyed by the sender's user_id. A burst should feel free, so the
     /// cap is generous and over-limit reactions are dropped silently (no error
     /// frame) rather than refused loudly.
     CallReaction,
-    /// LC-869: per-user cap on client-observed voice diagnostics (`voice_diag`
+    /// per-user cap on client-observed voice diagnostics (`voice_diag`
     /// WS frames: ICE/track/getUserMedia failures reported from the browser).
     /// Keyed by the reporter's user_id. An ICE connection can flap through
     /// 'failed' repeatedly, so the cap bounds a noisy client and over-limit
     /// reports are dropped silently.
     VoiceDiag,
-    /// LC-984: per-user cap on `voice_mute` WS frames. Keyed by the sender's
+    /// per-user cap on `voice_mute` WS frames. Keyed by the sender's
     /// user_id. Each accepted frame broadcasts to the room and writes a voice
     /// log row, so over-limit frames are dropped silently before either.
     VoiceMute,
-    /// LC-985: per-user cap on `GET /api/unfurl` and `GET /api/unfurl/image/{hash}`.
+    /// per-user cap on `GET /api/unfurl` and `GET /api/unfurl/image/{hash}`.
     /// Keyed by user_id; each route gets its own bucket. Bounds outbound fetches
     /// and image-cache growth per user.
     Unfurl,
@@ -197,15 +197,15 @@ pub async fn client_ip_for_rate_limit(
 /// Read a `settings.db` KV value as `u32`. Missing keys and blank values
 /// collapse to `0` (rate limiting disabled) silently; a non-numeric value logs a
 /// WARN before falling back so a typo in the admin UI does not invisibly disable
-/// the cap. LC-1025: a settings-read `Err` likewise logs a WARN (it disabled the
+/// the cap. a settings-read `Err` likewise logs a WARN (it disabled the
 /// cap just as invisibly before) and falls back to `0` - failing closed would
 /// turn a transient local-SQLite hiccup into a server-wide send outage.
 pub async fn read_u32_setting(pool: &sqlx::SqlitePool, key: &str) -> u32 {
     narrow_u32_setting(key, crate::db::settings::get_setting(pool, key).await)
 }
 
-/// LC-1025: the pure narrowing of a `get_setting` result to a rate-limit cap,
-/// split out (like the LC-1018 boolean readers) so a test can force the `Err`
+/// the pure narrowing of a `get_setting` result to a rate-limit cap,
+/// split out (like the boolean readers) so a test can force the `Err`
 /// branch. `Err` logs and returns `0`; `Ok` keeps the missing/blank-silent,
 /// non-numeric-warns behaviour.
 fn narrow_u32_setting(key: &str, result: Result<Option<String>, sqlx::Error>) -> u32 {
@@ -280,7 +280,7 @@ impl RateLimits {
         Outcome::Allow
     }
 
-    /// LC-534: per-post cooldown (slowmode). Enforces a minimum interval
+    /// per-post cooldown (slowmode). Enforces a minimum interval
     /// between actions for `key`. `cooldown_seconds = 0` disables (always
     /// `Allow`). On `Allow` the key's timestamp advances to now; the first
     /// action for a key is always allowed. Shares the map with [`check`]; the
@@ -353,11 +353,11 @@ mod tests {
 
     #[test]
     fn narrow_u32_setting_covers_the_value_cases_and_fails_open_on_err() {
-        // LC-1025: a read Err returns 0 (disabled) rather than failing closed on a
+        // a read Err returns 0 (disabled) rather than failing closed on a
         // transient local-SQLite hiccup, and logs a WARN naming the key. Mirrors the
-        // LC-1018 boolean readers' tests: the return value is asserted here; the
+        // boolean readers' tests: the return value is asserted here; the
         // warn is a code-level guarantee (asserting log output needs a global
-        // tracing subscriber, the LC-782 cross-test flake we avoid).
+        // tracing subscriber, the cross-test flake we avoid).
         assert_eq!(
             narrow_u32_setting("rate_limit_messages", Ok(Some("5".into()))),
             5

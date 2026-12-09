@@ -1,8 +1,8 @@
-# LC-188: shared partial UI strings (source locale). Keys are kebab-case,
+# shared partial UI strings (source locale). Keys are kebab-case,
 # prefixed "partials-"/"sidebar-"/"switcher-"/"nav-", no dots. Grouped by area.
 
 ## Sidebar
-# LC-750 (F28): accessible name for the main room/DM <nav> landmark.
+# (F28): accessible name for the main room/DM <nav> landmark.
 sidebar-nav-label = Channels and direct messages
 sidebar-search-messages-placeholder = Search...
 sidebar-search-people-placeholder = People...
@@ -33,9 +33,9 @@ sidebar-section-all-rooms = All rooms
 sidebar-section-rooms = Rooms
 sidebar-section-direct-messages = Direct messages
 sidebar-room-add = Add chat
-# LC-576: sidebar foot action (prototype .sb-foot)
+# sidebar foot action (prototype .sb-foot)
 sidebar-invite-people = Invite people
-# LC-769: sidebar banner shown when the viewer has pending enclave invitations.
+# sidebar banner shown when the viewer has pending enclave invitations.
 sidebar-invitations-pending = Pending invitations
 sidebar-star = Star
 sidebar-unstar = Unstar
@@ -51,25 +51,25 @@ sidebar-category-actions = Category actions
 sidebar-category-rename = Rename
 sidebar-category-delete = Delete category
 sidebar-category-delete-confirm = Delete category? Its rooms move back to All rooms.
-# LC-750 (F25): visible label for a form control that was placeholder-only
+# (F25): visible label for a form control that was placeholder-only
 # and so had nowhere to hang a required marker.
 sidebar-category-name-label = Category name
 sidebar-category-new-placeholder = New category
-# LC-1060: category purpose note and empty-category drop hint
+# category purpose note and empty-category drop hint
 sidebar-category-help = Group chats under a heading. Drag chats into it.
 sidebar-category-empty = Drag a chat here
 sidebar-category-add = Add
 sidebar-category-new = New category
 
 ## Enclave switcher
-# LC-750 (F28): accessible name for the enclave rail <nav> landmark.
+# (F28): accessible name for the enclave rail <nav> landmark.
 switcher-nav-label = Enclaves
 switcher-enclave-settings = Enclave settings
 switcher-discover = Discover or create enclaves
-# LC-889: noun for the rail count badge (Home tile / enclave tiles), which
+# noun for the rail count badge (Home tile / enclave tiles), which
 # blends unread messages and pending invitations into one number.
 switcher-unread-aria = unread and pending invitations
-# LC-871: state-specific copy for the single sidebar toggle - the tooltip names
+# state-specific copy for the single sidebar toggle - the tooltip names
 # what THIS click does in the current state, not both directions at once.
 sidebar-toggle-collapse = Collapse sidebar
 sidebar-toggle-expand = Expand sidebar
@@ -83,29 +83,29 @@ partials-status-online = Online
 ## Voice attachment
 partials-voice-play = Play voice message
 partials-voice-transcript = Transcript
-# LC-590: transcription outcome states shown under the player.
+# transcription outcome states shown under the player.
 partials-voice-transcript-pending = Transcribing...
 partials-voice-transcript-failed = Transcription failed
 partials-voice-transcript-retry = Retry
 
-## Image alt text (LC-537)
+## Image alt text
 attachment-alt-add = Add alt text
 attachment-alt-edit = Edit alt text
 attachment-alt-label = Alt text
 attachment-alt-placeholder = Describe this image
 attachment-alt-save = Save
-# LC-660: the polished badge + popover editor.
+# the polished badge + popover editor.
 attachment-alt-editor-label = Describe this image for people using screen readers
 attachment-alt-cancel = Cancel
 attachment-alt-none = No alt text
 attachment-alt-described = Has a description
-# LC-667: auto-draft alt text with the operator vision model.
+# auto-draft alt text with the operator vision model.
 attachment-alt-draft = Auto-draft
 
-## Profile hovercard (LC-298)
+## Profile hovercard
 hovercard-message = Message
 hovercard-local-time = Local time
-# LC-809: your own card links to the display-name control.
+# your own card links to the display-name control.
 hovercard-edit-profile = Edit profile
 
 ## Broadcast count
@@ -130,7 +130,7 @@ partials-dm-block-confirm-suffix = They will not be able to message you and you 
 ## Pinned strip
 partials-pinned-heading = Pinned
 partials-pinned-toggle = Toggle pinned messages
-# LC-481: hide the pinned banner until a newer message is pinned.
+# hide the pinned banner until a newer message is pinned.
 partials-pinned-dismiss = Dismiss pinned banner
 partials-pinned-see-all-prefix = See all
 partials-pinned-see-all-suffix = pinned
@@ -147,7 +147,7 @@ partials-poll-closes = closes
 ## Reaction bar
 partials-reaction-add = Add reaction
 partials-reaction-filter = Filter emoji
-# LC-389: emoji-picker category labels (tab + section heading).
+# emoji-picker category labels (tab + section heading).
 partials-reaction-cat-smileys = Smileys & Emotion
 partials-reaction-cat-people = People & Body
 partials-reaction-cat-nature = Animals & Nature
@@ -164,13 +164,13 @@ partials-room-info-title = View room info, description, and wiki
 partials-room-info-docs-title = Room info / docs / wiki
 partials-room-info = Info
 partials-room-search-placeholder = Search this room...
-# LC-549: opt-in semantic (embedding) search toggle in the room-header search.
+# opt-in semantic (embedding) search toggle in the room-header search.
 partials-room-search-semantic = Semantic
-# LC-699: one-line hint under the semantic toggle explaining what it does.
+# one-line hint under the semantic toggle explaining what it does.
 partials-room-search-semantic-hint = Find by meaning, not exact words. Slower.
 partials-room-moderators-title = Manage per-room moderators
 partials-room-moderators = Moderators
-# LC-325: jump-to-date control.
+# jump-to-date control.
 partials-room-jumpdate-title = Jump to date
 partials-room-jumpdate-label = Jump to date
 partials-room-jumpdate-none = No messages on or after that date.
@@ -179,12 +179,12 @@ partials-room-jumpdate-clear = Clear
 partials-room-jumpdate-prev = Previous month
 partials-room-jumpdate-next = Next month
 
-## Message list (LC-242 jump-to-latest pill)
+## Message list ( jump-to-latest pill)
 # %n% is replaced with the live message count in JS (partials/auto_scroll.html).
 room-jump-to-latest-aria = Jump to latest message
 room-jump-new-one = 1 new message
 room-jump-new-many = %n% new messages
 
-# LC-454: room header "Manage" action (renamed from Moderators)
+# room header "Manage" action (renamed from Moderators)
 partials-room-manage-title = Manage this room
 partials-room-manage = Manage

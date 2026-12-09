@@ -9,16 +9,16 @@
     {% include "partials/sidebar.html" %}
   </div>
   <div id="lc-nav-backdrop" class="hidden fixed inset-0 z-20 bg-black/40 md:hidden" onclick="lcCloseNav()"></div>
-  {# LC-871: the sidebar collapse/expand control now has a single fixed home at
+  {# the sidebar collapse/expand control now has a single fixed home at
      the far left of the room header (partials/room_header.html). The old floating
      rail ribbon that used to sit here (for the collapsed state only) is gone; one
      persistent control serves both states, and Ctrl/Cmd+\ toggles from anywhere
      including pages with no room header. #}
-  {# LC-837: the swap target for boosted navigation (partials/nav_boost.html)
+  {# the swap target for boosted navigation (partials/nav_boost.html)
      and the element htmx snapshots/restores for history. The ws-connect
      wrapper above and the nav panel are never swapped, so the socket and the
      sidebar outlive a page move. #}
-  {# LC-1051: data-lc-page-enclave names the page's enclave for live.js's
+  {# data-lc-page-enclave names the page's enclave for live.js's
      page_context frame on pages that carry no enclave topic of their own (room
      info, pins, voice, ...), so the live sidebar keeps the enclave layout. #}
   <main id="main" hx-history-elt{% if let Some(eid) = sidebar_current_enclave %} data-lc-page-enclave="{{ eid }}"{% endif %} class="flex-1 flex flex-col overflow-hidden min-h-0">
@@ -37,23 +37,23 @@
   <div id="lc-notify-bus" class="sr-only" aria-live="polite" aria-relevant="additions" aria-atomic="false"></div>
   <div id="lc-call-bus" class="hidden"></div>
   <div id="lc-voice-bus" class="hidden"></div>
-  {# LC-611: huddle-started rings, addressed to this member. huddle_ring.js
+  {# huddle-started rings, addressed to this member. huddle_ring.js
      drains this into the banner below. #}
   <div id="lc-huddle-ring-bus" class="hidden"></div>
   <div id="lc-huddle-ring-root" data-lc-huddle-ring-root class="hidden"></div>
-  {# LC-183/184: remote-control consent signals (request/grant/deny/revoke) are
+  {# remote-control consent signals (request/grant/deny/revoke) are
      rendered here as data-lc-control-event nodes; call.js consumes + drains. #}
   <div id="lc-control-bus" class="hidden"></div>
-  {# LC-393: transcription control events (started/ended) land here as
+  {# transcription control events (started/ended) land here as
      data-lc-transcript-event nodes; transcribe.js consumes + drains them. #}
   <div id="lc-transcript-bus" class="hidden"></div>
-  {# LC-553: shared floating host for the message reaction picker. reactions.js
+  {# shared floating host for the message reaction picker. reactions.js
      swaps the picker card in here (via the reaction-open trigger's hx-get),
      positions it by the trigger, and toggles `hidden`. Fixed so it escapes the
      timeline's overflow clip. #}
   <div id="lc-reaction-popover" class="hidden fixed left-0 top-0 z-50"></div>
   <div id="lc-call-root" data-lc-call-root data-self-id="{{ user.id }}">
-    {# LC-437: incoming-call dialog. Themed via tokens (works in dark); shows the
+    {# incoming-call dialog. Themed via tokens (works in dark); shows the
        caller's avatar for recognition. call.js installs a focus trap on show and
        Escape declines (keyboard-dismissable). #}
     <div data-lc-call-incoming class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50"
@@ -68,12 +68,12 @@
         </div>
       </div>
     </div>
-    {# LC-741: the video stage stays dark in every mode (a lit stage washes out
+    {# the video stage stays dark in every mode (a lit stage washes out
        the video), so it is an explicit bg-black rather than a palette literal
        that happens to be dark. Chrome painted straight onto it (PiP border,
        status chip) uses on-dark constants for the same reason; the cards that
        float above it are tokenized and follow the mode. #}
-    {# LC-1063: data-lc-call-react marks this overlay as a reaction host for
+    {# data-lc-call-react marks this overlay as a reaction host for
        call_reactions.js (the same float/tray engine as the voice page). It is
        deliberately NOT data-lc-voice-root: that attribute is global-shell-wide
        and would collide with voice.js's single-voice-root lookup. #}
@@ -90,7 +90,7 @@
                class="absolute inset-0 m-auto h-14 w-14 rounded-full object-cover">
         </div>
         <div data-lc-call-status aria-live="polite" class="absolute left-1/2 top-6 -translate-x-1/2 max-w-[80vw] truncate rounded-full bg-black/60 px-4 py-1 text-sm text-white"></div>
-        {# LC-184: remote-control grant/deny prompt. Shown to the screen-sharer
+        {# remote-control grant/deny prompt. Shown to the screen-sharer
            when a verified peer requests control. Non-modal (the active-call
            focus trap stays owned by the dialog) but visually prominent. #}
         <div data-lc-control-prompt role="alertdialog" aria-modal="false" aria-hidden="true"
@@ -98,7 +98,7 @@
           <div class="text-sm text-content-muted">{{ "call-control-request"|t }}</div>
           <div data-lc-control-prompt-name class="mt-1 text-base font-semibold text-content"></div>
           <p class="mt-1 text-xs text-content-muted">{{ "call-control-request-explain"|t }}</p>
-          {# LC-741: the grant button is .btn-primary, so the product's most
+          {# the grant button is .btn-primary, so the product's most
              consequential consent decision carries the operator's branded
              accent instead of a hardcoded indigo. #}
           <div class="mt-4 flex justify-center gap-3">
@@ -106,16 +106,16 @@
             <button type="button" data-lc-control-deny class="btn btn-secondary">{{ "call-control-deny"|t }}</button>
           </div>
         </div>
-        {# LC-186: controller-side hint that some windows can't be driven
+        {# controller-side hint that some windows can't be driven
            (Windows UIPI blocks injection into elevated/admin windows), so the
            controller is not silently no-op'd. Shown only while controlling.
-           LC-741: the solid --warning / --warning-content pair, not amber on a
+           the solid --warning / --warning-content pair, not amber on a
            black chip: the pair is tuned per mode, so it keeps its contrast. #}
         <div data-lc-control-uipi aria-hidden="true"
              class="hidden absolute left-1/2 bottom-6 -translate-x-1/2 z-10 max-w-[80vw] rounded bg-warning px-3 py-1 text-center text-xs text-warning-content">
           {{ "call-control-uipi"|t }}
         </div>
-        {# LC-640: shown to the controller when the peer is on the web app, which
+        {# shown to the controller when the peer is on the web app, which
            has no native injector - their machine cannot be driven from a browser
            at all, so this replaces the (now-irrelevant) UIPI caveat while
            controlling such a peer. The controlled side announces its capability
@@ -124,19 +124,19 @@
              class="hidden absolute left-1/2 bottom-6 -translate-x-1/2 z-10 max-w-[80vw] rounded bg-warning px-3 py-1 text-center text-xs text-warning-content">
           {{ "call-control-web-peer"|t }}
         </div>
-        {# LC-1063: floating-reaction layer + its polite live region, over the
+        {# floating-reaction layer + its polite live region, over the
            video stage. call_reactions.js spawns ephemeral glyphs here. #}
         <div data-lc-react-layer class="lc-react-layer" aria-hidden="true"></div>
         <div data-lc-react-live class="sr-only" aria-live="polite" aria-atomic="true"></div>
       </div>
-      {# LC-412: 1:1 call control bar, on the same .lc-cbtn token system as the
-         enclave voice page (LC-402). Two clusters - media controls (devices /
+      {# 1:1 call control bar, on the same .lc-cbtn token system as the
+         enclave voice page. Two clusters - media controls (devices /
          Mute / video / screen) and session actions (Transcribe / Transcript
          panel / request-control / Hang up) - split by a divider. Mute/video/
          screen carry aria-pressed on/off; Transcribe is the danger "recording"
          toggle tied to the pill + drawer; Hang up is danger. call.js drives
          these by their data-lc-* hooks, so the restyle is transparent to it. #}
-      {# LC-416: 1:1 call control bar, same icon + collapsible-label system as the
+      {# 1:1 call control bar, same icon + collapsible-label system as the
          enclave voice page. Media controls / transcription / isolated Hang up.
          call.js drives these by their data-lc-* hooks and updates the
          .lc-cbtn-label text; the restyle is transparent to it. #}
@@ -149,7 +149,7 @@
           </button>
           <button type="button" data-lc-call-mute aria-pressed="false" aria-label="{{ "call-mute"|t }}" data-lc-tip="{{ "call-mute"|t }}" class="lc-cbtn">
             <span class="lc-cbtn-ico lc-cbtn-ico--off" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4z"/><path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z"/></svg></span>
-            {# LC-633: muted state = the SAME intact mic as the unmuted icon plus a
+            {# muted state = the SAME intact mic as the unmuted icon plus a
                clean diagonal slash with a gap, instead of the old broken-mic glyph
                that read as a stray line drawn across the microphone. The gap is a
                wider under-stroke in the muted button's own background token
@@ -169,7 +169,7 @@
         </div>
         <div class="lc-callbar-sep"></div>
         <div class="lc-callbar-group">
-          {# LC-1240: the start/stop transcription control moved into the transcript
+          {# the start/stop transcription control moved into the transcript
              panel, so the call bar no longer carries a separate Transcribe button
              that looked like it would start transcription. This Transcript button
              opens the panel (where the start/stop toggle now lives) and shows a
@@ -178,11 +178,11 @@
             <span class="lc-cbtn-ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2 4.75A2.75 2.75 0 014.75 2h10.5A2.75 2.75 0 0118 4.75v7.5A2.75 2.75 0 0115.25 15H8.06l-3.03 2.78A.75.75 0 013.75 17.2V15A2.75 2.75 0 011 12.25v-7.5A.75.75 0 002 4.75zm3.5 2.5a.75.75 0 000 1.5h7a.75.75 0 000-1.5h-7zm0 3a.75.75 0 000 1.5h4a.75.75 0 000-1.5h-4z" clip-rule="evenodd"/></svg></span>
             <span class="lc-cbtn-label">{{ "voice-transcript-panel"|t }}</span>
           </button>
-          {# LC-1063: floating emoji reactions in the 1-1 call, same tray as the
+          {# floating emoji reactions in the 1-1 call, same tray as the
              voice page / huddle. Unhidden by call.js once the call connects. #}
           {% let tip_pos = "top" %}
           {% include "partials/react_tray.html" %}
-          {# LC-184: controller-side "Request control" affordance. Hidden until the
+          {# controller-side "Request control" affordance. Hidden until the
              peer's video is live; toggles to "Stop controlling" while active. #}
           <button type="button" data-lc-control-request aria-pressed="false"
                   aria-label="{{ "call-request-control"|t }}" data-lc-tip="{{ "call-request-control"|t }}"
@@ -199,19 +199,19 @@
         </div>
       </div>
     </div>
-    {# LC-186: persistent active-control banner shown to the sharer for the whole
+    {# persistent active-control banner shown to the sharer for the whole
        time a peer holds control. Always-reachable kill-switch (the Stop button)
        plus the global-hotkey hint; sits above the call dialog (z-60). #}
     <div data-lc-control-banner role="alert" aria-hidden="true"
          class="hidden fixed inset-x-0 top-0 z-[60] flex flex-wrap items-center justify-center gap-3 bg-danger px-4 py-2 text-sm text-danger-content shadow-lg">
       <span><span data-lc-control-banner-name class="font-semibold"></span> {{ "call-controlling-suffix"|t }}</span>
-      {# LC-741: the kill-switch inverts the banner's own pair (fill and text
+      {# the kill-switch inverts the banner's own pair (fill and text
          swapped), so it stays the highest-contrast thing on the banner in
          every mode without a second hardcoded red. #}
       <button type="button" data-lc-control-stop class="rounded bg-danger-content px-3 py-1 text-xs font-semibold text-danger hover:opacity-90">{{ "call-stop-control"|t }}</button>
       <span class="text-xs text-danger-content">{{ "call-stop-control-hint"|t }}</span>
     </div>
-    {# LC-1063: post-call summary. A 1-1 hang up used to vanish instantly; this
+    {# post-call summary. A 1-1 hang up used to vanish instantly; this
        briefly reports how long the call lasted (shown only when it actually
        connected). call.js fills data-lc-call-duration, shows it, and
        auto-dismisses it after a few seconds (or on Close). Standalone sibling
@@ -226,13 +226,13 @@
       </div>
     </div>
   </div>
-  {# LC-393 / LC-402 / LC-416: shared live transcript drawer, used by BOTH 1:1
+  {# shared live transcript drawer, used by BOTH 1:1
      calls and enclave voice channels. Standalone + fixed (z above the call
      overlay) so it works whether or not the fullscreen call dialog is up;
      transcribe.js reveals it whenever a session is active. #lc-caption-log is
      the OOB target the server appends caption lines into.
 
-     LC-416: the old position:fixed "This call is being transcribed" pill was
+     the old position:fixed "This call is being transcribed" pill was
      removed - it floated over the header controls (the overlap bug) and merely
      duplicated the Transcribe toggle's red recording state. Recording awareness
      now lives in that toggle and this drawer's header rec dot, which share one
@@ -251,7 +251,7 @@
         </svg>
       </button>
     </div>
-    {# LC-1240: the start/stop transcription control. Lives in the drawer BODY
+    {# the start/stop transcription control. Lives in the drawer BODY
        (not the head, which body.lc-has-call-dock hides on the voice-channel page
        in favour of the dock tab strip), so it shows on every surface: the dock's
        Transcript tab, the huddle drawer, and the 1:1 call drawer. It is the same
@@ -267,7 +267,7 @@
         <span class="lc-transcript-start-on">{{ "transcript-toggle-on"|t }}</span>
       </button>
     </div>
-    {# LC-1243: turning transcription on starts it for EVERYONE in the call,
+    {# turning transcription on starts it for EVERYONE in the call,
        including later joiners - a real consent moment, so it reads as a weighted
        callout rather than muted body text. Shown only while off (moot once it is
        recording). #}
@@ -275,7 +275,7 @@
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="lc-transcript-consent-ico"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clip-rule="evenodd"/></svg>
       <span>{{ "voice-transcript-consent"|t }}</span>
     </div>
-    {# LC-1243: first-start consent confirm, once per browser (transcribe.js gates
+    {# first-start consent confirm, once per browser (transcribe.js gates
        it on a localStorage flag and reuses the normal start path). Hidden until
        the first start click; a later start never shows it again. #}
     <div data-lc-transcribe-confirm hidden class="lc-transcript-confirm" role="group" aria-label="{{ "voice-transcribe-confirm-label"|t }}">
@@ -285,19 +285,19 @@
         <button type="button" data-lc-transcribe-confirm-cancel class="lc-transcript-confirm-cancel">{{ "action-cancel"|t }}</button>
       </div>
     </div>
-    {# LC-765: transcription is per-client local capture - each browser only
+    {# transcription is per-client local capture - each browser only
        transcribes its own microphone, and the server has no tap on remote
        tracks. Shown while a session is active (the drawer is only revealed
        then), so a one-speaker transcript reads as a design boundary rather than
        a broken feature. Static: no per-participant "who is transcribing" signal
        exists to gate it on, and it is true for every viewer of their own mic. #}
     <div class="px-3 pb-1 text-xs text-content-muted">{{ "voice-transcript-local-only"|t }}</div>
-    {# LC-860: live captions are a separate presentation from the transcript of
+    {# live captions are a separate presentation from the transcript of
        record - approximate, and never written into the saved transcript (which
        the server assembles on a delay). This muted note keeps the boundary
        visible so the live text is not mistaken for the record. #}
     <div class="px-3 pb-1 text-xs text-content-muted lc-caption-live-note">{{ "voice-caption-live-note"|t }}</div>
-    {# LC-843: engine preference, revealed by transcribe.js only when this
+    {# engine preference, revealed by transcribe.js only when this
        client genuinely has both engines (SpeechRecognition AND MediaRecorder +
        operator STT). Fast = in-browser Web Speech (instant, audio goes to the
        browser vendor's cloud); Accurate = server STT clips (~5s delay, audio
@@ -310,16 +310,16 @@
           <option value="accurate">{{ "voice-engine-accurate"|t }}</option>
         </select>
       </label>
-      {# LC-1243: the privacy trade-off at a glance - where your audio goes. #}
+      {# the privacy trade-off at a glance - where your audio goes. #}
       <p class="lc-transcript-engine-hint">{{ "voice-engine-hint"|t }}</p>
     </div>
-    {# LC-590: server-STT failure indicator. The /audio route now answers non-2xx
+    {# server-STT failure indicator. The /audio route now answers non-2xx
        once its retries are exhausted (it used to answer 200 with an empty body,
        which read as "you were silent"), and transcribe.js reveals this line.
        Advisory rather than modal: capture keeps running, so the next clip
        usually recovers and clears it. #}
     <div data-lc-caption-error hidden class="px-3 pb-1 text-xs text-danger">{{ "voice-transcript-clip-failed"|t }}</div>
-    {# LC-1133: search the live transcript. transcribe.js filters #lc-caption-log
+    {# search the live transcript. transcribe.js filters #lc-caption-log
        to matching lines, highlights the matched text, and re-applies as new
        lines arrive; the match count updates live and the x clears. #}
     <div class="lc-transcript-search lc-search-field">
@@ -341,7 +341,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="lc-transcript-empty-ico">
           <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3.75h6m-6.75 6 3-3h6a2.25 2.25 0 002.25-2.25V6A2.25 2.25 0 0016.5 3.75H4.5A2.25 2.25 0 002.25 6v9.75A2.25 2.25 0 004.5 18h.75v3z"/>
         </svg>
-        {# LC-1240: an opened-but-not-started panel explains itself instead of
+        {# an opened-but-not-started panel explains itself instead of
            looking blank. Off: say it is off and offer the start control right
            here. Recording but no line yet: say we are listening. The two swap on
            body.lc-transcribing in CSS. #}
@@ -363,7 +363,7 @@
         </svg>
       </button>
     </div>
-    {# LC-411: in-call transcript actions. Revealed (transcribe.js sets the hrefs
+    {# in-call transcript actions. Revealed (transcribe.js sets the hrefs
        from the live transcript id) only while a session is active, so every
        participant - not just the initiator - can open the saved transcript,
        copy the captions, or download txt/vtt mid-call. The saved record is
@@ -387,10 +387,10 @@
   {% include "gif_modal.html" %}
   {% include "shortcuts_modal.html" %}
   {% include "switcher_modal.html" %}
-  {# LC-400: add-room modal in the persistent shell so a live sidebar OOB swap
+  {# add-room modal in the persistent shell so a live sidebar OOB swap
      cannot clobber it mid-typing (the `+` button opens it). #}
   {% include "add_room_modal.html" %}
-  {# LC-1080: enclave "Invite people" modal, opened from the Invite button beside
+  {# enclave "Invite people" modal, opened from the Invite button beside
      the enclave gear. In the shell so it works from any page. #}
   {% include "partials/invite_modal.html" %}
   {% include "lightbox_modal.html" %}
@@ -407,28 +407,28 @@
        data-push-msg-unsupported="{{ "settings-push-status-unsupported"|t }}"
        data-push-msg-unavailable="{{ "settings-push-status-unavailable"|t }}"
        data-push-msg-failed="{{ "settings-push-status-failed"|t }}"></div>
-  <!-- LC-98: offline-outbox banner. Rendered by /assets/outbox.js from the
+  <!-- offline-outbox banner. Rendered by /assets/outbox.js from the
        service worker's queue state (offline notice, queued count, and
        retry/discard for messages that failed on replay). -->
   <div id="lc-outbox" role="status" aria-live="polite"
-       {# LC-199: lc-bottom-safe pushes the banner up by the safe-area inset
+       {# lc-bottom-safe pushes the banner up by the safe-area inset
           on iOS so it clears the home indicator. #}
        class="hidden fixed lc-bottom-safe left-1/2 -translate-x-1/2 z-50 w-[min(28rem,92vw)] rounded-lg border border-border bg-surface-elevated shadow-lg"></div>
-  <!-- LC-63: singleton slot for the "Remind me" picker / confirmation. Lives
+  <!-- singleton slot for the "Remind me" picker / confirmation. Lives
        in the persistent shell so the message hover-menu can target it across
        in-place swaps. -->
   <div id="lc-reminder-modal"></div>
-  {# LC-278: singleton slot for the message-forward destination picker. #}
+  {# singleton slot for the message-forward destination picker. #}
   <div id="lc-forward-modal"></div>
-  {# LC-334: singleton slot for the report-a-message modal. #}
+  {# singleton slot for the report-a-message modal. #}
   <div id="lc-report-modal"></div>
-  {# LC-384: singleton, fixed-position host for the reaction emoji picker. The
-     add-reaction button loads the picker (htmx) in here; the LC-384 script
+  {# singleton, fixed-position host for the reaction emoji picker. The
+     add-reaction button loads the picker (htmx) in here; the script
      positions it next to the trigger - fixed positioning escapes the #messages
      overflow clip, so the picker floats above the conversation instead of
      reflowing it. Single host = inherently single-open. #}
   <div id="lc-reaction-popover" role="dialog" aria-label="{{ "partials-reaction-add"|t }}" class="fixed z-50 hidden"></div>
-  {# LC-718/LC-926: support chat bubble (epic LC-717). Self-gating slot, filled
+  {# support chat bubble (epic). Self-gating slot, filled
      server-side at first paint (see `inject_branding_css` in routes/branding.rs,
      which splices the launcher + panel markup in for every full-page response),
      so a full page load never pays a separate round trip for it. Empty markup
@@ -436,7 +436,7 @@
      the top banner. `GET /support/bubble` still exists for direct fetches, but
      nothing triggers it on load anymore. #}
   <div id="lc-support-slot"></div>
-  {# LC-1066: "wave to say hi" overlay. A Wave WS event OOB-appends a floating
+  {# "wave to say hi" overlay. A Wave WS event OOB-appends a floating
      👋 into #lc-wave-layer (removed on animationend by the shell script below);
      #lc-wave-live politely announces the waver. Fixed, pointer-events-none, so
      it never blocks the UI underneath. #}
@@ -444,7 +444,7 @@
   <div id="lc-wave-live" class="sr-only" role="status" aria-live="polite"></div>
 </div>
 <script>
-// LC-1066: remove each "wave to say hi" float once its CSS animation ends (a
+// remove each "wave to say hi" float once its CSS animation ends (a
 // timeout backstop covers a dropped animationend, e.g. reduced-motion). The
 // Wave WS event OOB-appends the span; nothing else cleans it up. Lifetime-of-
 // page, independent of the notification bus below.
@@ -500,7 +500,7 @@
     for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
     return arr;
   }
-  // LC-343: localized status strings for the explicit "Enable desktop
+  // localized status strings for the explicit "Enable desktop
   // notifications" control + diagnosable failure reporting. Read from data-*
   // attributes on the cfg div (HTML-escaped by the template, so a translation
   // containing a quote or apostrophe is safe) rather than interpolated into a
@@ -520,13 +520,13 @@
     return function(key, ok){
       var msg = PUSH_MSGS[key] || '';
       if (el) { el.textContent = msg; el.setAttribute('data-lc-push-ok', ok === true ? '1' : (ok === false ? '0' : '')); }
-      // LC-343: failures were previously console.warn-only (silent). Surface
+      // failures were previously console.warn-only (silent). Surface
       // them at error level so a broken subscribe is diagnosable in the console
       // even when no status element is wired.
       if (ok === false) console.error('push: ' + key + (msg ? ' - ' + msg : ''));
     };
   }
-  // LC-343: subscribe this browser to push and POST the subscription so a
+  // subscribe this browser to push and POST the subscription so a
   // `push_subscriptions` row exists immediately. `opts.force` (explicit user
   // gesture) bypasses the toggle/one-shot gates; the no-arg auto path keeps
   // them so page-load re-subscribe only runs for an opted-in, permission-
@@ -561,7 +561,7 @@
         }),
       });
       if (!sres.ok) { report('failed', false); return; }
-      // LC-343: the subscription row now exists, but push::dispatch still
+      // the subscription row now exists, but push::dispatch still
       // early-returns unless the SAVED notify_push_enabled is on. `pushEnabled`
       // mirrors that saved value, so when it is off (e.g. the user flipped the
       // toggle but has not submitted the form, or never enabled it) report the
@@ -569,7 +569,7 @@
       report(pushEnabled ? 'ok' : 'okToggleOff', true);
     } catch (e) { report('failed', false); console.error('push registration failed', e); }
   }
-  // LC-343: explicit opt-in. Settings calls this on a user click: request
+  // explicit opt-in. Settings calls this on a user click: request
   // Notification permission (a user gesture, so the browser does not penalize
   // the prompt) then subscribe eagerly - decoupled from the first-background-
   // mention path that previously was the only way to ever subscribe.
@@ -595,7 +595,7 @@
     var n = 0; for (var k in counts) n += counts[k];
     document.title = n > 0 ? '(' + n + ') ' + baseTitle : baseTitle;
     var link = document.getElementById('lc-favicon');
-    // LC-142: restore to the dynamic branding favicon (custom or default)
+    // restore to the dynamic branding favicon (custom or default)
     // when there are no unread mentions; the unread "dot" stays the static
     // marker since there is no per-brand dot variant.
     if (link) link.href = n > 0 ? '/assets/favicon-dot.svg?v={{ asset_version }}' : '/branding/favicon?v={{ asset_version }}';
@@ -628,7 +628,7 @@
     } else if (d.kind === 'dm') {
       title = 'Direct message from ' + d.author;
     } else if (d.kind === 'thread') {
-      // LC-310: a new reply in a thread the viewer follows.
+      // a new reply in a thread the viewer follows.
       title = d.author + ' replied in ' + d.roomLabel;
     } else {
       title = d.author + ' mentioned you in ' + d.roomLabel;
@@ -666,7 +666,7 @@
       if (counts[roomId]) counts[roomId] = Math.max(0, counts[roomId] - 1);
       paintBadge(roomId, counts[roomId] || 0);
     } else if (ev === 'reminder') {
-      // LC-63: explicit reminder. Always notify (no background gate, no
+      // explicit reminder. Always notify (no background gate, no
       // unread-count bump - it is not a new message).
       fireNotification({
         kind: 'reminder',
@@ -736,7 +736,7 @@
       bus.replaceChildren();
     }, 2000);
   }).observe(bus, { childList: true });
-  // LC-343: re-subscribe an already-permission-granted, opted-in user on page
+  // re-subscribe an already-permission-granted, opted-in user on page
   // load - decoupled from the first-background-mention path. This is what makes
   // an existing grantee get a fresh `push_subscriptions` row without needing a
   // mention to fire first (the root cause of non-delivery: no row ever existed).
@@ -749,9 +749,9 @@
 // Persistent-shell script: same lifetime rationale as the notification-bus
 // IIFE above. The document.body click listener is intentionally permanent.
 function lcOpenNav(){
-  // LC-199: drop `hidden`, set `data-open=true`. CSS at mobile widths animates
+  // drop `hidden`, set `data-open=true`. CSS at mobile widths animates
   // a translateX/opacity transition keyed off the attribute; the lc-anim-swap
-  // / prefers-reduced-motion guard from LC-196 still applies app-wide.
+  // / prefers-reduced-motion guard from still applies app-wide.
   var p = document.getElementById('lc-nav-panel');
   p.classList.remove('hidden');
   p.classList.add('flex');
@@ -792,7 +792,7 @@ document.body.addEventListener('click', function(e){
   var link = e.target.closest('#lc-nav-panel a');
   if (link) lcCloseNav();
 });
-// LC-270 / LC-871: sync the sidebar toggle(s) to the persisted collapse state
+// sync the sidebar toggle(s) to the persisted collapse state
 // (set on <html> by the base.html no-flash bootstrap; client-only, so the server
 // cannot render the right value). Runs on load and after every boosted #main
 // swap, since the room header that carries the control is re-rendered by the
@@ -803,7 +803,7 @@ if (window.__lcSyncSidebarToggles) {
 }
 </script>
 <script>
-// LC-272: copy button on code blocks. Enhances each rendered `.lc-md pre`
+// copy button on code blocks. Enhances each rendered `.lc-md pre`
 // (syntect blocks have no inner <code>, so we wrap the <pre> and read its
 // textContent for the raw code, never polluting it with the button). Runs on
 // load and after every htmx settle so live-arriving / edited messages and any
@@ -849,7 +849,7 @@ if (window.__lcSyncSidebarToggles) {
     }
   }
   enhance(document);
-  // LC-1168: scope the post-swap pass to the node that changed, not the whole
+  // scope the post-swap pass to the node that changed, not the whole
   // document. A room/enclave switch fires several OOB swaps (enclave rail +
   // sidebar + #main), so re-walking the entire document each time was wasted work
   // that the slow macOS-12 webview felt as lag. enhance() is idempotent (the
@@ -863,7 +863,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-290: spoiler reveal. `||text||` renders as a .lc-spoiler box (server-side,
+// spoiler reveal. `||text||` renders as a .lc-spoiler box (server-side,
 // views/markdown.rs). One delegated handler reveals the closest spoiler on click
 // or Enter/Space. Reveal is one-way per element; spoilers in live-appended
 // messages work for free since the listener is on document.
@@ -885,7 +885,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-298: user profile hovercard. One delegated controller for any element
+// user profile hovercard. One delegated controller for any element
 // carrying data-lc-hovercard="<user_id>" (currently message-row author names;
 // other surfaces opt in by adding the attribute). Hovering for ~350ms fetches
 // /users/<id>/hovercard and shows it in a single body-appended popover,
@@ -962,7 +962,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-314: relative message timestamps. Each <time data-lc-ts> carries a UTC
+// relative message timestamps. Each <time data-lc-ts> carries a UTC
 // RFC3339 `datetime`; we render it as compact relative text ("now", "2 minutes
 // ago", "yesterday") via Intl.RelativeTimeFormat (browser-localized, so no
 // Fluent strings), falling back to an absolute date past ~26 days. The exact
@@ -987,7 +987,7 @@ if (window.__lcSyncSidebarToggles) {
     if (!iso) return;
     var d = new Date(iso);
     if (isNaN(d.getTime())) return;
-    // LC-377: compact HH:MM mode for the follow-up gutter timestamp (relative
+    // compact HH:MM mode for the follow-up gutter timestamp (relative
     // text like "2 minutes ago" is too wide for the 3rem avatar gutter).
     if (el.getAttribute('data-lc-ts-mode') === 'time') {
       try { el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) {}
@@ -1013,7 +1013,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-312: re-run a saved search. Clicking a [data-lc-saved-query] row fills the
+// re-run a saved search. Clicking a [data-lc-saved-query] row fills the
 // nearest search input with the saved query and dispatches `input`, so the
 // existing htmx /search trigger runs and the popover swaps to results - no
 // navigation. Delegated + permanent (the saved list is htmx-swapped in/out).
@@ -1031,7 +1031,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-316: composer emoji picker. Clicking a [data-lc-emoji-insert] button in
+// composer emoji picker. Clicking a [data-lc-emoji-insert] button in
 // the picker splices its text (a glyph, or :shortcode: for a custom emoji) at
 // the composer textarea cursor and fires `input` so auto-resize / draft-save /
 // send-enable run - identical to the formatting toolbar. The picker is closed
@@ -1064,7 +1064,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-329: copy button on fenced code blocks. The button (data-lc-code-copy) is
+// copy button on fenced code blocks. The button (data-lc-code-copy) is
 // icon-only in the locale-independent cached markdown, so we apply its
 // accessible name + tooltip from localized strings here and handle the click by
 // copying the sibling <pre> text (raw code; syntect spans collapse to text).
@@ -1115,7 +1115,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-308: keep the unread-only toggle's aria-pressed in step with the <html>
+// keep the unread-only toggle's aria-pressed in step with the <html>
 // data-lc-unread-only flag after a sidebar re-render (the button is server-
 // rendered aria-pressed="false"; the flag is the source of truth, set no-flash
 // in base.html). Toggling itself syncs the button (base.html); this covers OOB
@@ -1133,11 +1133,11 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-274: reaction-picker filter. One delegated input listener narrows the
+// reaction-picker filter. One delegated input listener narrows the
 // picker's emoji buttons by case-insensitive substring against each button's
 // data-lc-emoji-name (unicode keyword or custom shortcode). The picker is
 // ephemeral (htmx-swapped in/out), so a single permanent listener suffices.
-// LC-389: the grid is now categorized (~1900 cells across labeled sections).
+// the grid is now categorized (~1900 cells across labeled sections).
 // While a query is active, hide the category tab strip and collapse any section
 // with no surviving cell so results read as one flat list; clearing the query
 // restores the browsable category view.
@@ -1165,7 +1165,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-389: category tab strip. Clicking a tab scrolls the grid to that section.
+// category tab strip. Clicking a tab scrolls the grid to that section.
 // Delegated + permanent like the filter; the picker is htmx-swapped in/out.
 // Scroll the grid's own scrollTop (not scrollIntoView) so only the picker's
 // internal scroll container moves, never an ancestor / the page.
@@ -1186,7 +1186,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-288: recently-used emoji. Records the unicode emoji you react with
+// recently-used emoji. Records the unicode emoji you react with
 // (device-local, MRU) and fills the picker's recent row on open. Custom
 // :shortcode: reactions are skipped (enclave-scoped, not reusable across
 // rooms). One permanent delegated listener + an afterSettle filler; the picker
@@ -1194,12 +1194,12 @@ if (window.__lcSyncSidebarToggles) {
 (function(){
   var KEY = 'lc-recent-emoji';
   var CAP = 12;
-  // Some emoji render as a text-style glyph unless followed by VS-16 (U+FE0F).
+  // Some emoji render as a text-style glyph unless followed by (U+FE0F).
   // The grid emits the fully-qualified form (e.g. heart = U+2764 U+FE0F) while
   // older MRU entries and the quick-bar defaults stored the bare code point, so
   // a Recent entry could render text-style/tofu or fail to dedupe against the
   // grid. Canonicalize the known bare emoji-presentation code points to one form
-  // so every source agrees (LC-390).
+  // so every source agrees.
   var VS16 = '❤✊✋✌☝☺☹☕☘✂✈⚠♠♣♥♦';
   function canon(g){
     if (typeof g !== 'string' || !g) return g;
@@ -1225,7 +1225,7 @@ if (window.__lcSyncSidebarToggles) {
     a.unshift(glyph);
     if (a.length > CAP) a = a.slice(0, CAP);
     try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {}
-    scan(); // same-tab: refresh any open Recent row immediately (LC-390)
+    scan(); // same-tab: refresh any open Recent row immediately
   }
   // Record on any reaction POST (picker buttons, existing pills, recent
   // buttons). cancel/open use hx-get, so they never match.
@@ -1245,7 +1245,7 @@ if (window.__lcSyncSidebarToggles) {
   // (WS / sidebar swaps) never duplicates buttons. Because a changed MRU always
   // refills, the row self-heals after a react without depending on a freshly-
   // fetched picker fragment. Replaces the old one-shot data-lc-recent-done guard
-  // (LC-390), which froze the row at the MRU captured when the picker opened, so
+  //, which froze the row at the MRU captured when the picker opened, so
   // a later react was not reflected until a full page reload.
   function render(box){
     var picker = box.closest('[id^="picker-"]');
@@ -1285,21 +1285,21 @@ if (window.__lcSyncSidebarToggles) {
   window.addEventListener('storage', function(e){ if (!e || e.key === null || e.key === KEY) scan(); });
   scan();
 
-  // LC-302: quick-reaction hover bar. On first hover of a message row, fill its
+  // quick-reaction hover bar. On first hover of a message row, fill its
   // [data-lc-quick-bar] with up to QCAP one-tap buttons. Each button is the SAME
   // hx-post the picker emits, so the recorder above also records quick-react
   // clicks. Lazy per-row fill keeps large rooms from processing every message on
   // load.
-  // LC-477: the seed is frequency-first - the caller's server-computed most-used
+  // the seed is frequency-first - the caller's server-computed most-used
   // emoji (cross-device, ranked over message_reactions) take priority, then this
   // device's MRU recents, then a hardcoded default set. This makes the one-tap
   // row reflect real habits instead of only recency, and stays useful on a fresh
   // device before any local MRU exists.
-  // Fully-qualified glyphs (heart carries VS-16) so quick-react defaults match
-  // the grid + canon() and never seed a text-style Recent entry (LC-390).
+  // Fully-qualified glyphs (heart carries) so quick-react defaults match
+  // the grid + canon() and never seed a text-style Recent entry.
   var DEFAULTS = ['\u{1F44D}', '\u{2764}\u{FE0F}', '\u{1F602}', '\u{1F389}', '\u{1F62E}'];
   var QCAP = 5;
-  var FREQUENT = []; // LC-477: server-computed most-used emoji, filled async.
+  var FREQUENT = []; // server-computed most-used emoji, filled async.
   // Merge frequents -> recents -> defaults, canonicalized + deduped, skipping
   // custom :shortcode: entries (the bar only does reusable Unicode glyphs), to
   // at most QCAP buttons.
@@ -1349,7 +1349,7 @@ if (window.__lcSyncSidebarToggles) {
     var row = e.target.closest && e.target.closest('[data-lc-quick-react]');
     if (row) fillQuick(row);
   });
-  // LC-477: fetch the caller's most-used emoji once, then refill any bar already
+  // fetch the caller's most-used emoji once, then refill any bar already
   // built (rare early-hover race) so frequents apply without a reload.
   fetch('/api/reactions/frequent', { headers: { 'Accept': 'application/json' } })
     .then(function(r){ return r.ok ? r.json() : []; })
@@ -1365,7 +1365,7 @@ if (window.__lcSyncSidebarToggles) {
 })();
 </script>
 <script>
-// LC-384: reaction emoji-picker popover. The add-reaction button (LC-377,
+// reaction emoji-picker popover. The add-reaction button (,
 // [data-lc-reaction-open]) loads the picker (reactions::get_picker) into the
 // shared fixed-position host #lc-reaction-popover instead of swapping inline.
 // This positions the host next to the trigger - fixed positioning escapes the
@@ -1432,7 +1432,7 @@ if (window.__lcSyncSidebarToggles) {
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && open()) { var t = trigger; hide(); if (t) t.focus(); }
   });
-  // LC-384 fixup: deliberately NO scroll/resize auto-dismiss. The earlier version
+  // fixup: deliberately NO scroll/resize auto-dismiss. The earlier version
   // closed on any document scroll (capture) and on resize, which fired on stray
   // trackpad scrolls, the filter-input focus, and the mobile keyboard - so the
   // picker vanished the moment the pointer reached into it. The popover is fixed
@@ -1494,17 +1494,17 @@ if (window.__lcSyncSidebarToggles) {
   var rawSocket = null;       // captured from htmx:wsOpen
   var watchdog = null;        // 60s half-open detector
   var escalateTimer = null;   // 5min "still trying" escalation
-  var graceTimer = null;      // LC-318: delay before the banner is shown
-  var abnormalClose = false;  // LC-318: last close was a real drop, not a nav
-  var probeTimer = null;      // LC-1119: dead-session probe while failed-long
+  var graceTimer = null;      // delay before the banner is shown
+  var abnormalClose = false;  // last close was a real drop, not a nav
+  var probeTimer = null;      // dead-session probe while failed-long
   var WATCHDOG_MS = 60 * 1000;
   var ESCALATE_MS = 5 * 60 * 1000;
-  var PROBE_MS = 30 * 1000;   // LC-1119: how often to re-check the session
-  // LC-318: a full page load tears the socket down and rebuilds it, and that
+  var PROBE_MS = 30 * 1000;   // how often to re-check the session
+  // a full page load tears the socket down and rebuilds it, and that
   // used to flash "Connection lost. Reconnecting..." for ~1s on every page
   // move. Wait this long before painting the banner; a reconnect within the
   // window cancels it, so only a genuine outage (or a slow reconnect) is shown.
-  // LC-837 re-evaluated this: links in the nav panel are boosted and swap
+  // re-evaluated this: links in the nav panel are boosted and swap
   // #main, which leaves the ws-connect wrapper (and so the socket) untouched,
   // so the cause is gone for those. Links inside #main are still full page
   // loads until boosting is widened to them, and each of those still cycles
@@ -1535,7 +1535,7 @@ if (window.__lcSyncSidebarToggles) {
     }, WATCHDOG_MS);
   }
 
-  // LC-1119: a reconnect that never succeeds is often a dead auth session (an
+  // a reconnect that never succeeds is often a dead auth session (an
   // expired cookie), not a network outage: the WS upgrade is rejected, so
   // enterConnected never runs and the soft-refresh that would redirect never
   // fires, leaving the page stuck on "Reconnecting..." with a stale call /
@@ -1560,7 +1560,7 @@ if (window.__lcSyncSidebarToggles) {
   function enterReconnecting() {
     if (state === 'reconnecting' || state === 'failed-long') return;
     state = 'reconnecting';
-    // LC-318: defer painting the banner. If the socket reopens within
+    // defer painting the banner. If the socket reopens within
     // GRACE_MS (the common case: a page navigation), enterConnected
     // cancels graceTimer and nothing is ever shown. Only when the
     // outage outlasts the grace do we paint "Reconnecting" and start
@@ -1581,7 +1581,7 @@ if (window.__lcSyncSidebarToggles) {
     }, GRACE_MS);
   }
 
-  // LC-318 / LC-1200: re-fetch #main from the current URL to recover live content
+  // re-fetch #main from the current URL to recover live content
   // missed during a gap. Two callers: the reconnect path (enterConnected, after a
   // genuine outage), and the resync a server `<!-- resync -->` frame requests when
   // THIS connection lagged and dropped live events without ever disconnecting.
@@ -1595,7 +1595,7 @@ if (window.__lcSyncSidebarToggles) {
     var now = Date.now();
     if (now - lastSoftRefreshAt < 1500) return;
     lastSoftRefreshAt = now;
-    // LC-346: the swap re-renders the composer from the server-side draft, which
+    // the swap re-renders the composer from the server-side draft, which
     // lags continuous typing (the draft PUT is debounced and never settles mid-
     // typing). Snapshot the live composer and restore it after the swap so an
     // in-progress message - plus caret/focus, a staged attachment, and an active
@@ -1621,7 +1621,7 @@ if (window.__lcSyncSidebarToggles) {
       };
     }
     function restoreComposer() {
-      // Nothing in progress: let the server-rendered draft (LC-64) stand.
+      // Nothing in progress: let the server-rendered draft stand.
       if (!snap || (!snap.body && !snap.fileId && !snap.quote)) return;
       var c = document.getElementById('composer');
       if (!c) return;
@@ -1655,8 +1655,8 @@ if (window.__lcSyncSidebarToggles) {
     var prev = state;
     state = 'connected';
     clearTimeout(escalateTimer);
-    stopSessionProbe(); // LC-1119
-    // LC-318: the "Reconnecting" banner was painted only if the grace
+    stopSessionProbe(); //
+    // the "Reconnecting" banner was painted only if the grace
     // period elapsed (graceTimer fired and nulled itself) while in the
     // reconnecting state, or we had already escalated to failed-long.
     // If the grace was still pending, the user never saw an outage and
@@ -1673,7 +1673,7 @@ if (window.__lcSyncSidebarToggles) {
     } else {
       setBanner('hidden', '');
     }
-    // LC-318: recover content missed during the gap. The server does not
+    // recover content missed during the gap. The server does not
     // replay messages on reconnect, so this soft-refresh is the only
     // recovery path. Run it whenever the disconnect was a genuine outage
     // (banner shown, OR an abnormalClose flagged in the wsClose handler
@@ -1702,7 +1702,7 @@ if (window.__lcSyncSidebarToggles) {
     // counts as proof of life.
     if (state !== 'connected') enterConnected();
     startWatchdog();
-    // LC-1200: the server sends `<!-- resync -->` (a no-op comment swap, like the
+    // the server sends `<!-- resync -->` (a no-op comment swap, like the
     // ping) when THIS connection lagged and dropped live events without
     // disconnecting. Recover the missed content with the same soft-refresh the
     // reconnect path uses (debounced inside softRefresh).
@@ -1718,7 +1718,7 @@ if (window.__lcSyncSidebarToggles) {
     // 1011 server error, our own 4000 from the watchdog), force a
     // manual reconnect via __lcReconnectWS.
     var code = evt && evt.detail && evt.detail.event && evt.detail.event.code;
-    // LC-318: flag genuine outages (where the server may have broadcast
+    // flag genuine outages (where the server may have broadcast
     // events we missed) so enterConnected runs the recovery soft-refresh
     // even if the reconnect beats the banner grace window. Only an
     // explicit allow-list counts: 1006 abnormal drop, 1011 server error,
@@ -1979,7 +1979,7 @@ if (window.__lcSyncSidebarToggles) {
     var nodes = (root || document).querySelectorAll('[data-lc-voice]');
     Array.prototype.forEach.call(nodes, initVoice);
   }
-  // LC-499: let the composer initialize a preview player it injects directly
+  // let the composer initialize a preview player it injects directly
   // (not via an htmx swap, so afterSettle/oobAfterSwap do not fire for it).
   window.__lcScanVoice = scan;
 
@@ -2104,16 +2104,16 @@ if (window.__lcSyncSidebarToggles) {
 </script>
 {% endblock %}
 
-{# LC-929: the signed-in shell is the only surface that can start or join a
+{# the signed-in shell is the only surface that can start or join a
    call/huddle, so it's the only base.html extender that fills in the
    call/voice/huddle bundle base.html leaves empty. #}
 {% block call_bundle %}
-  {# LC-1063: synthesized call sound cues + duration formatter; loaded first so
+  {# synthesized call sound cues + duration formatter; loaded first so
      call.js and voice.js can read window.LetsChatSfx. #}
   <script src="/assets/call_sfx.js?v={{ asset_version }}" defer></script>
   <script src="/assets/call.js?v={{ asset_version }}" defer></script>
   <script src="/assets/voice.js?v={{ asset_version }}" defer></script>
-  {# LC-1127: in-call chat drawer controls (voice/page.html markup). External so
+  {# in-call chat drawer controls (voice/page.html markup). External so
      its delegated listeners survive htmx boosted navigation. #}
   <script src="/assets/call_chat.js?v={{ asset_version }}" defer></script>
   <script src="/assets/huddle_control.js?v={{ asset_version }}" defer></script>
@@ -2124,7 +2124,7 @@ if (window.__lcSyncSidebarToggles) {
   <script src="/assets/huddle_ring.js?v={{ asset_version }}" defer></script>
   <script src="/assets/stage_media.js?v={{ asset_version }}" defer></script>
   <script src="/assets/transcribe.js?v={{ asset_version }}" defer></script>
-  {# LC-1195: the voice-page call dock (tabbed chat / transcript / diagnostics).
+  {# the voice-page call dock (tabbed chat / transcript / diagnostics).
      Loaded after transcribe.js so it can drive the shared transcript drawer. #}
   <script src="/assets/voice_dock.js?v={{ asset_version }}" defer></script>
 {% endblock %}

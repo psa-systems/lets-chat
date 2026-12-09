@@ -1,4 +1,4 @@
--- LC-142: per-scope favicon (LC-96 follow-up). Mirrors `logo_upload_id`:
+-- per-scope favicon ( follow-up). Mirrors `logo_upload_id`:
 -- nullable, no FOREIGN KEY (same rationale as 0034 - keeping the column
 -- FK-free avoids forcing every hand-rolled test migration list to pull in
 -- 0012_uploads.sql; the orphan sweep exempts whatever this points at).

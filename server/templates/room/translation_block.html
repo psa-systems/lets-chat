@@ -1,7 +1,7 @@
-{# LC-486 / LC-688 / LC-694: inline translation under a message body, swapped
+{# inline translation under a message body, swapped
    into #translation-{id}.
 
-   LC-694 two-state flow:
+ two-state flow:
    - Picker only (translated_html = None): the first Translate click opens this
      with NO translation yet - a language picker + a "Translate" button - so no
      LLM call runs until the user confirms a target. This kills the old wasted
@@ -13,7 +13,7 @@
    The picker's <select> auto-translates on change; in picker-only mode the
    client (live.js) also pre-selects the viewer's remembered target from
    localStorage, and the "Translate" button confirms the shown default. Loading
-   feedback reuses the shared data-lc-ai-pending spinner (LC-650). #}
+   feedback reuses the shared data-lc-ai-pending spinner. #}
 <div class="lc-translation-block">
   <div class="lc-translation-head">
     <label class="inline-flex items-center gap-1">

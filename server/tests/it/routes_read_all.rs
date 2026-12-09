@@ -1,4 +1,4 @@
-//! LC-250: "mark all as read" (`POST /read-all`).
+//! "mark all as read" (`POST /read-all`).
 //!
 //! One action clears the viewer's unread message badges (rooms + DMs) and the
 //! paired unread mention rows, then returns the re-rendered sidebar.
@@ -36,7 +36,7 @@ async fn setup() -> TestApp {
         .await
         .unwrap();
     let alice_session = db::auth::create_session(&auth, &alice_id).await.unwrap();
-    // LC-258: bob stays a non-admin (no role bump) so the access-gate test can
+    // bob stays a non-admin (no role bump) so the access-gate test can
     // assert a 403 on a private room he is not a member of.
     let bob_session = db::auth::create_session(&auth, &bob_id).await.unwrap();
     db::enclave::backfill_general_membership(&auth, &chat)
@@ -104,7 +104,7 @@ async fn post_read_all(app: &Router, sess: &str) -> (StatusCode, String) {
     (status, String::from_utf8_lossy(&body).into_owned())
 }
 
-// LC-258: per-room mark-as-read.
+// per-room mark-as-read.
 async fn post_room_read(app: &Router, sess: &str, room_id: i64) -> (StatusCode, String) {
     let req = Request::builder()
         .method(Method::POST)
@@ -118,7 +118,7 @@ async fn post_room_read(app: &Router, sess: &str, room_id: i64) -> (StatusCode, 
     (status, String::from_utf8_lossy(&body).into_owned())
 }
 
-// LC-286: mark a conversation unread from a message.
+// mark a conversation unread from a message.
 async fn post_message_unread(app: &Router, sess: &str, message_id: i64) -> (StatusCode, String) {
     let req = Request::builder()
         .method(Method::POST)
@@ -226,7 +226,7 @@ async fn read_all_is_idempotent() {
     );
 }
 
-// LC-258: marking ONE room read clears only that room (and its mentions),
+// marking ONE room read clears only that room (and its mentions),
 // leaving every other unread conversation untouched.
 #[tokio::test]
 async fn read_one_room_clears_only_that_room() {
@@ -284,7 +284,7 @@ async fn read_one_room_clears_only_that_room() {
     );
 }
 
-// LC-258: a viewer cannot mark a room they cannot see. bob (non-admin) is not a
+// a viewer cannot mark a room they cannot see. bob (non-admin) is not a
 // member of a fresh private room, so the access gate returns 403.
 #[tokio::test]
 async fn read_room_forbidden_when_inaccessible() {
@@ -303,7 +303,7 @@ async fn read_room_forbidden_when_inaccessible() {
     );
 }
 
-// LC-286: marking a message unread rewinds the watermark so it (and newer)
+// marking a message unread rewinds the watermark so it (and newer)
 // re-raise the unread badge.
 #[tokio::test]
 async fn mark_unread_rewinds_the_watermark() {

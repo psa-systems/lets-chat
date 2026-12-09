@@ -34,7 +34,7 @@ use crate::error::AppError;
 use crate::state::AppState;
 use crate::ws::events::ChatEvent;
 
-/// LC-239: tell every one of `user_id`'s tabs to swap the sidebar draft
+/// tell every one of `user_id`'s tabs to swap the sidebar draft
 /// indicator for `room_id`. Per-user fan-out; tabs whose current page lacks
 /// that sidebar row drop the OOB swap silently.
 fn broadcast_draft_changed(state: &AppState, user_id: &str, room_id: i64, has_draft: bool) {

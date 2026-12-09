@@ -45,7 +45,7 @@ pub async fn insert_or_replace(
     Ok(row.get("id"))
 }
 
-/// LC-147: keep at most `MAX_PUSH_SUBSCRIPTIONS_PER_USER` rows for `user_id`,
+/// keep at most `MAX_PUSH_SUBSCRIPTIONS_PER_USER` rows for `user_id`,
 /// dropping the least-recently-seen first. The row just upserted has
 /// `last_seen_at = now`, so it always survives. Tie-break on `id` so a burst
 /// of same-second registrations evicts deterministically (oldest id first).

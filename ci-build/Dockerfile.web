@@ -44,7 +44,7 @@ RUN set -eux; \
       cargo chef cook --release --features standalone --recipe-path recipe.json -p lets-chat-server; \
     fi
 
-# css - Tailwind build plus first-party asset minification (LC-781 F8). The Bun
+# css - Tailwind build plus first-party asset minification ( F8). The Bun
 # image already carries a minifier (used for tailwind-built.css); this stage
 # extends it to the hand-written `main.css` and every served first-party script,
 # writing each back to its own name so the template references and the service
@@ -53,14 +53,14 @@ RUN set -eux; \
 # `*.test.js` node-test files (not served, and they require('node:test')).
 # `vendor/*` is already minified and lives in a subdir the flat glob skips.
 #
-# LC-850: the LiveKit browser SDK (served same-origin from /assets/vendor/,
-# LC-512) is gitignored, so a CI checkout does not contain it and every image
+# the LiveKit browser SDK (served same-origin from /assets/vendor/,
+#) is gitignored, so a CI checkout does not contain it and every image
 # built before this line shipped without it - huddles and stage audio died with
 # "livekit sdk failed to load" as soon as LiveKit was enabled. It is pinned in
 # package.json + bun.lock, so copy it out of node_modules right after install;
 # cp fails the build loudly if the package ever stops providing the UMD bundle.
 #
-# LC-812: `--format=cjs` is required, not cosmetic. `bun build` defaults to ESM
+# `--format=cjs` is required, not cosmetic. `bun build` defaults to ESM
 # output, so any file exposing `module.exports` (media-constraints.js and
 # mute-state.js expose it for `node --test`) is emitted with a top-level
 # `export default ...`. Those files load as CLASSIC scripts in base.html, where
@@ -85,7 +85,7 @@ RUN bun install --frozen-lockfile \
         && bun build main.css --minify --outdir . \
         && bun build $(ls *.js | grep -vE 'test\.js$|^sw\.js$') --minify --format=cjs --outdir . \
         && if grep -lE '(^|[;}])(export[ {*]|import[ {*"'"'"'])' $(ls *.js | grep -vE 'test\.js$|^sw\.js$'); then \
-             echo 'ERROR: a served script contains a top-level export/import statement (LC-812); classic <script> load will SyntaxError' >&2; \
+             echo 'ERROR: a served script contains a top-level export/import statement; classic <script> load will SyntaxError' >&2; \
              exit 1; \
            fi)
 
@@ -100,7 +100,7 @@ ENV GIT_HASH=${GIT_HASH} \
 COPY . .
 COPY --from=cacher /app/target /app/target-cooked
 COPY --from=cacher /usr/local/cargo /usr/local/cargo
-# LC-781 F8: pull the whole minified assets tree from the css stage (minified
+# F8: pull the whole minified assets tree from the css stage (minified
 # main.css + first-party *.js + tailwind-built.css, with sw.js and images
 # passed through unchanged), overwriting the originals `COPY . .` brought in.
 # This must land before `cargo build` below so the release binary embeds the
@@ -159,7 +159,7 @@ LABEL org.opencontainers.image.description="lets-chat"
 
 EXPOSE 8080
 
-# LC-581: probe the dedicated liveness endpoint, not /login. /healthz touches no
+# probe the dedicated liveness endpoint, not /login. /healthz touches no
 # DB or SSO, so it reports healthy the instant the process is listening and can
 # never false-negative on a dependency hiccup. /login rendered a full template
 # and pulled in the auth path, so it conflated "process up" with "login works".

@@ -1,9 +1,9 @@
-# LC-521: no paths are ignored by the Nosey Parker scan in this repo. The
+# no paths are ignored by the Nosey Parker scan in this repo. The
 # Docker-inherited patterns (.sops.yaml, *-secrets.yml, archived/) were removed
 # because none of those files exist here. Add a path only with a documented
 # false-positive reason.
 #
-# LC-977 turned this scan into a real gate. Before it, the job ran `noseyparker
+# turned this scan into a real gate. Before it, the job ran `noseyparker
 # scan` + `report` with no exit check, and both commands exit 0 even when
 # findings exist, so the scan passed unconditionally and the findings below were
 # never surfaced. Each entry was read at the matching line before being ignored;
@@ -18,8 +18,8 @@
 # in a POST step that runs AFTER this scan, so .git/config still carries the
 # fetch credential header at scan time and trips the HTTP Basic Authentication
 # rule. Fixing it per-repo duplicates a runner-level fact into every consumer;
-# the durable fix is in the shared workflow and is tracked in PC-59. Remove this
-# entry once PC-59 lands.
+# the durable fix is in the shared workflow and is tracked in. Remove this
+# entry once lands.
 .git/
 
 # Test fixtures: a short placeholder string assigned to the IMAP password field
@@ -47,6 +47,6 @@ docs/protocol-bridges.md
 node_modules/
 
 # Parameter name and doc comments describing the OCI bearer flow, not a token.
-# LC-733's rule that the credential is attached only while the redirect chain
+#'s rule that the credential is attached only while the redirect chain
 # stays on the initial host is documented here in prose.
 desktop/src/net_guard.rs

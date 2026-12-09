@@ -1,4 +1,4 @@
--- LC-909: let the database arbitrate the assistant-bot (and any other) DM
+-- let the database arbitrate the assistant-bot (and any other) DM
 -- find-or-create. `find_dm_room` / `create_dm_room` had no constraint tying a
 -- user pair to at most one `dm` room, so two concurrent renders of the
 -- support bubble (an HTTP request and a WS-driven re-render, or two page

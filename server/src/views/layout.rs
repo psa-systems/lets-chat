@@ -18,11 +18,11 @@ pub struct SidebarRoom {
     /// skip the unread/mention badges (voice channels have no messages).
     pub is_voice: bool,
     pub active: bool,
-    /// LC-239: true when the viewer has a fresh unsent draft in this room.
+    /// true when the viewer has a fresh unsent draft in this room.
     /// Renders the pencil draft indicator (`partials/draft_badge.html`);
     /// updated live over `ChatEvent::DraftChanged`.
     pub has_draft: bool,
-    /// LC-612 / LC-1068: number of people currently in this room's call, 0 when
+    /// number of people currently in this room's call, 0 when
     /// none. Renders the sidebar in-call indicator so an ongoing call is visible
     /// without opening the room; updated live over `ChatEvent::HuddlePresence`.
     /// Covers both ad-hoc huddles and voice channels (`is_voice`); for voice the
@@ -35,7 +35,7 @@ pub struct SidebarRoom {
 /// peer.
 pub struct SidebarPeer {
     pub id: String,
-    /// LC-80: chat.db `rooms.id` of the DM. Stars key on room ids
+    /// chat.db `rooms.id` of the DM. Stars key on room ids
     /// (so both regular rooms and DMs share `starred_rooms`); the
     /// sidebar loader buckets DMs into the Starred section and the
     /// star-toggle form targets this id.
@@ -44,7 +44,7 @@ pub struct SidebarPeer {
     pub display_name: Option<String>,
     pub avatar_ext: Option<String>,
     pub unread: i64,
-    /// LC-553: unread @-mention count in this DM, so a peer row can show the
+    /// unread @-mention count in this DM, so a peer row can show the
     /// same `@N` badge a channel row does. Mirrors `SidebarRoom::mentions`.
     pub mentions: i64,
     pub status: String,
@@ -54,7 +54,7 @@ pub struct SidebarPeer {
     /// greyed-link treatment uniformly.
     pub mute_mode: String,
     pub active: bool,
-    /// LC-239: true when the viewer has a fresh unsent draft in this DM.
+    /// true when the viewer has a fresh unsent draft in this DM.
     /// Keyed on `dm_room_id` (the draft table is per chat.db room id), so
     /// it lines up with `ChatEvent::DraftChanged { room_id }`.
     pub has_draft: bool,
@@ -107,13 +107,13 @@ pub struct SwitcherEntry {
     pub unread: i64,
     pub pending_invites: i64,
     pub active: bool,
-    /// LC-141: branding logo URL for this scope, when one is set. The Home
+    /// branding logo URL for this scope, when one is set. The Home
     /// entry resolves the global logo (`/branding/logo`); enclave entries
     /// resolve `/enclave/{id}/branding/logo` (which itself falls back to the
     /// global logo). `None` when no logo exists for this scope, in which case
     /// the template renders the single-letter `initial` instead.
     pub logo_url: Option<String>,
-    /// LC-143: true when the viewer may manage this enclave (owner/admin, or
+    /// true when the viewer may manage this enclave (owner/admin, or
     /// site admin). Drives the settings gear on the active enclave's tile.
     /// Always false for the Home entry.
     pub can_manage: bool,

@@ -1,4 +1,4 @@
-//! LC-1112: single integration-test binary. Cargo links one binary for
+//! single integration-test binary. Cargo links one binary for
 //! this file instead of one per tests/*.rs, which cut ~230 link+write
 //! jobs off every build (disk-bound on a resyncing CI runner). Each
 //! former tests/<name>.rs is a module under tests/it/; the shared helper

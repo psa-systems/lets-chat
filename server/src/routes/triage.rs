@@ -1,4 +1,4 @@
-//! LC-670: local AI moderation triage.
+//! local AI moderation triage.
 //!
 //! On post, a background task asks the operator LLM whether a message is spam /
 //! harassment / inappropriate, and a flagged message is filed to the site-admin
@@ -84,12 +84,12 @@ pub async fn run_triage(
     let Some(llm) = state.llm_client.clone() else {
         return Ok(None);
     };
-    // LC-679: the runtime kill switch silences background triage too (flag-only;
+    // the runtime kill switch silences background triage too (flag-only;
     // no user context on this classify path).
     if !super::ai_gate::flag_on(state).await {
         return Ok(None);
     }
-    // LC-941: honor the room's own AI toggle - a room opted out of AI should
+    // honor the room's own AI toggle - a room opted out of AI should
     // not have its messages sent to the LLM for moderation triage either.
     if !super::ai_gate::room_ai_enabled(state, room_id).await? {
         return Ok(None);

@@ -1,7 +1,7 @@
-//! LC-548: AI suggested replies. A "Suggest reply" action on a received message
+//! AI suggested replies. A "Suggest reply" action on a received message
 //! sends that message plus a short window of prior turns to the operator LLM and
 //! returns 2-3 tappable draft chips. A chip drops into the composer on tap; it is
-//! never auto-sent. Second action mode of the composer-LLM path (LC-532): the
+//! never auto-sent. Second action mode of the composer-LLM path: the
 //! result renders into the same `#composer-ai-panel` slot and reuses the
 //! `data-lc-ai-apply` / `data-lc-ai-dismiss` handlers in `live.js`.
 //!
@@ -21,7 +21,7 @@ use crate::error::AppError;
 use crate::i18n::filters;
 use crate::state::AppState;
 use crate::views::{html, Html};
-use askama::Template; // LC-188: in-scope for the |t template filter.
+use askama::Template; // in-scope for the |t template filter.
 
 /// How many recent top-level turns to feed the model as context (including the
 /// received message). Small: a couple of turns is enough to draft a reply, and a
@@ -103,7 +103,7 @@ fn strip_list_marker(s: &str) -> Option<&str> {
 }
 
 /// Build the "Label: body" context block (chronological), skipping system and
-/// empty messages, then bound it with the shared LC-630 sliding window so the
+/// empty messages, then bound it with the shared sliding window so the
 /// most recent turns win a fixed budget and per-request cost stays flat.
 fn build_context(msgs: &[RawMessage], labels: &HashMap<String, String>) -> String {
     let lines: Vec<String> = msgs
@@ -152,7 +152,7 @@ pub async fn post_suggest_reply(
     if !db::chat::is_room_accessible(&state.chat, message.room_id, &user.id, is_admin).await? {
         return Err(AppError::Forbidden);
     }
-    // LC-679: runtime flag + role gate (403 for unprivileged/flag-off).
+    // runtime flag + role gate (403 for unprivileged/flag-off).
     super::ai_gate::require_llm_in_room(&state, message.room_id, &user).await?;
 
     // Window of recent top-level turns ending at (and including) the target.

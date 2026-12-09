@@ -1,4 +1,4 @@
--- LC-533: richer public profile fields shown on the hovercard.
+-- richer public profile fields shown on the hovercard.
 --   pronouns      short free text (e.g. "she/her"), capped on the write path.
 --   profile_links newline-separated http(s) URLs (validated + capped on write).
 --   timezone      IANA name (e.g. "America/New_York") for the viewer-local

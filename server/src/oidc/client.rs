@@ -1,4 +1,4 @@
-//! LC-22: Bunyip SSO client state.
+//! Bunyip SSO client state.
 //!
 //! Holds the discovery doc + JWKS cached at startup. Refreshes the JWKS
 //! lazily when the callback hits a token with an unknown `kid` (Bunyip key

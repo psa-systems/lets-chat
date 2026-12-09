@@ -1,4 +1,4 @@
-//! LC-334: message reports. A member flags a message with a preset category and
+//! message reports. A member flags a message with a preset category and
 //! an optional note; site admins triage the open queue at `/admin/reports`.
 
 use sqlx::{Row, SqlitePool};
@@ -12,7 +12,7 @@ pub const REPORT_CATEGORIES: [&str; 4] = ["spam", "harassment", "inappropriate",
 
 /// Maximum length of the optional free-text note (Unicode scalar count). The
 /// note is stored as plain text and rendered escaped (never through the
-/// markdown pipeline), so this is a row-growth bound, not an LC-153 render cap.
+/// markdown pipeline), so this is a row-growth bound, not an render cap.
 pub const MAX_REPORT_NOTE_CHARS: usize = 500;
 
 /// True when `category` is one of the allowlisted values.

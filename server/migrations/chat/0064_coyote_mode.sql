@@ -1,10 +1,10 @@
--- LC-339: "Coyote Mode" per-enclave anti-spam.
+-- "Coyote Mode" per-enclave anti-spam.
 --
 -- When enabled on an enclave, a member who posts in 3+ distinct rooms of the
 -- enclave within <=3 seconds is treated as a bot: banned from the enclave
 -- (kick + ban-list below, so they cannot rejoin) and their last-24h messages
 -- in the enclave's rooms are soft-deleted. Default off; enclave managers
--- toggle it alongside the LC-217 rate limit.
+-- toggle it alongside the rate limit.
 ALTER TABLE enclaves ADD COLUMN coyote_mode INTEGER NOT NULL DEFAULT 0;
 
 -- Enclave-scoped ban-list. No enclave-level ban existed before (only kick via

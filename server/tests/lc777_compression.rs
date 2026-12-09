@@ -1,4 +1,4 @@
-//! LC-777: responses are gzip / brotli compressed when the client asks, and
+//! responses are gzip / brotli compressed when the client asks, and
 //! left untouched when it does not. The layer sits outside the branding
 //! rewrite, so the decompressed HTML must still carry the brand `<style>`.
 
@@ -100,11 +100,11 @@ async fn asset_is_gzipped_and_much_smaller() {
     let body = bytes(resp).await;
     assert!(body.len() * 3 < raw.len(), "compressed size {}", body.len());
     let br = bytes(get(&app, "/assets/main.css", Some("br")).await).await;
-    // LC-1134: a bloat ceiling, not a tight budget. main.css had grown to within
+    // a bloat ceiling, not a tight budget. main.css had grown to within
     // ~150 bytes of the old 60 KB cap, so any small CSS addition tripped it;
     // raised with real headroom (raw is ~288 KB, so this still asserts a ~4x
     // brotli win). Bump again if a feature legitimately needs more, do not shave
-    // comments to squeeze under it. LC-1240: the in-panel transcription controls
+    // comments to squeeze under it. the in-panel transcription controls
     // (plus the recent call-UI work) took it to ~66 KB, so the ceiling is 68 KB.
     assert!(br.len() < 68_000, "brotli size {}", br.len());
     let mut plain = Vec::new();

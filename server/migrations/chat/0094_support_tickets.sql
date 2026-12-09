@@ -1,6 +1,6 @@
--- LC-714: AI help desk, Phase 3. Support tickets filed when a user asks for a
+-- AI help desk, Phase 3. Support tickets filed when a user asks for a
 -- human (`/human`) and no admin is available to take it right then. Site admins
--- triage the open queue at /admin/support. Modeled on message_reports (LC-334):
+-- triage the open queue at /admin/support. Modeled on message_reports:
 -- requester_id / handled_by are auth-db user ids (TEXT); room_id + room_name are
 -- denormalized from the origin conversation so the queue shows where the request
 -- came from and can build a jump link without a cross-db join (and survives the

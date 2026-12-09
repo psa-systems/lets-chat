@@ -1,4 +1,4 @@
-//! LC-78-AVATAR-PROXY: GET `/media/bridge-avatar-proxy/{hash}` serves a
+//! bridge-avatar-proxy: GET `/media/bridge-avatar-proxy/{hash}` serves a
 //! cached foreign-avatar blob from disk. AuthUser-gated. Threat-model
 //! framing per the design plan's sharpening #2:
 //!

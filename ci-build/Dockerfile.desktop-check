@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29
 
-# LC-997: pre-merge gate for the desktop crate (fmt, clippy, tests).
+# pre-merge gate for the desktop crate (fmt, clippy, tests).
 #
 # Run via `docker buildx build`, which ships the build context to the daemon
 # instead of bind-mounting the workdir (the ./dev/cargo-desktop wrapper cannot

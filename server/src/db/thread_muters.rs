@@ -1,4 +1,4 @@
-//! LC-546: per-thread mute. The inverse of LC-310 thread following - a muter is
+//! per-thread mute. The inverse of thread following - a muter is
 //! dropped from a thread's reply fan-out even when they are an auto-followed
 //! participant, so one noisy thread can be silenced without unfollowing the
 //! rest. Keyed by the thread root message (`parent_id`), mirroring

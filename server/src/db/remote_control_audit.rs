@@ -1,4 +1,4 @@
-//! LC-186: audit trail for remote-control sessions (LC-181).
+//! audit trail for remote-control sessions.
 //!
 //! A session row is opened when the sharer grants control and closed when
 //! control ends. Writes are driven from [`crate::routes::ws::relay_control_signal`]
@@ -9,7 +9,7 @@
 
 use sqlx::{Row, SqlitePool};
 
-/// LC-855: one row of the append-only remote-control consent audit
+/// one row of the append-only remote-control consent audit
 /// (`remote_control_events`). `kind` is request / grant / deny / revoke; the
 /// ids are auth.db user ids resolved to names at render time.
 pub struct RcEvent {
@@ -20,7 +20,7 @@ pub struct RcEvent {
     pub created_at: String,
 }
 
-/// LC-855: append one consent event to the audit. Best-effort at the call
+/// append one consent event to the audit. Best-effort at the call
 /// sites (a logging failure must never block the relay), so this returns the
 /// sqlx result for the caller to swallow. `kind` is a fixed vocabulary
 /// (request/grant/deny/revoke); no validation here - the relays are the only
@@ -45,7 +45,7 @@ pub async fn log_event(
     .map(|_| ())
 }
 
-/// LC-855: the most recent consent events, newest first, for the admin audit
+/// the most recent consent events, newest first, for the admin audit
 /// listing. Bounded by `limit` so the page never renders an unbounded table.
 pub async fn list_events(pool: &SqlitePool, limit: i64) -> sqlx::Result<Vec<RcEvent>> {
     let rows = sqlx::query(
@@ -92,7 +92,7 @@ pub async fn start_session(
     .map(|_| ())
 }
 
-/// LC-853: the open session for a room, if one exists. The huddle relay uses
+/// the open session for a room, if one exists. The huddle relay uses
 /// this as the single-controller gate (a request while a row is open answers
 /// `busy`) and to resolve who the counterpart of a `revoke` is.
 pub struct OpenSession {
@@ -100,7 +100,7 @@ pub struct OpenSession {
     pub sharer_id: String,
 }
 
-/// LC-853: fetch the open (un-ended) session for `room_id`, if any.
+/// fetch the open (un-ended) session for `room_id`, if any.
 pub async fn open_session(pool: &SqlitePool, room_id: i64) -> sqlx::Result<Option<OpenSession>> {
     sqlx::query_as::<_, (String, String)>(
         "SELECT controller_id, sharer_id FROM remote_control_sessions

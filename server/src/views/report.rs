@@ -1,4 +1,4 @@
-// LC-334: message-reporting views. The modal (swapped into the singleton
+// message-reporting views. The modal (swapped into the singleton
 // `#lc-report-modal` slot) lets a member pick a category + optional note; the
 // site-admin queue and its live OOB fragment render the open-report rows from a
 // shared `admin/reports_items.html` partial.
@@ -38,7 +38,7 @@ pub struct ReportModal {
 #[template(path = "report_submitted.html")]
 pub struct ReportSubmitted;
 
-/// LC-334: the nav open-count badge inner markup, fetched on load by every admin
+/// the nav open-count badge inner markup, fetched on load by every admin
 /// page's `#admin-reports-badge` span (so the count does not need threading
 /// through every admin page struct) and re-rendered live via `AdminReportsOob`.
 #[derive(Template)]
@@ -47,7 +47,7 @@ pub struct AdminReportsBadge {
     pub open_count: i64,
 }
 
-/// LC-334: live OOB fragment broadcast on the `admin` topic when the open-report
+/// live OOB fragment broadcast on the `admin` topic when the open-report
 /// set changes (new report / resolve / dismiss). Swaps the `#admin-reports-list`
 /// region (present only on `/admin/reports`) and the `#admin-reports-badge` nav
 /// count (present on every admin page); id-keyed swaps drop silently where the

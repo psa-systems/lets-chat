@@ -1,4 +1,4 @@
-{# LC-62: singleton scheduled-send modal. Lives in the persistent shell so
+{# singleton scheduled-send modal. Lives in the persistent shell so
    the open/close JS does not have to be re-bound on composer swaps.
 
    Close paths (must all dispose the focus trap exactly once via
@@ -37,7 +37,7 @@
                required aria-required="true"
                class="input">
       </label>
-      {# LC-485: optional recurrence. The JS reads this select and includes it
+      {# optional recurrence. The JS reads this select and includes it
          in the POST body as `repeat`. #}
       <label class="flex flex-col gap-1 text-sm">
         <span class="text-content-muted">{{ "scheduled-modal-repeat"|t }}</span>
@@ -163,7 +163,7 @@
     fd.set('scheduled_for', iso);
     if (ctx.fileId) fd.set('file_id', ctx.fileId);
     if (ctx.quoteId) fd.set('quote_id', ctx.quoteId);
-    // LC-485: recurrence selection (defaults to 'none').
+    // recurrence selection (defaults to 'none').
     var repeatSel = form.querySelector('select[name=repeat]');
     fd.set('repeat', repeatSel ? repeatSel.value : 'none');
     try {

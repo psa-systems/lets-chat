@@ -1,13 +1,13 @@
 //! Shared SSRF guard: reject outbound fetches whose target resolves to a
-//! non-globally-routable address. Used by the link unfurler (LC-150) and the
-//! outgoing / slash-command webhook deliverers (LC-152) so the IP allowlist is
+//! non-globally-routable address. Used by the link unfurler and the
+//! outgoing / slash-command webhook deliverers so the IP allowlist is
 //! defined once and every fetch path enforces the same policy.
 //!
 //! DNS rebinding is closed at connect time, not merely mitigated: the shared
 //! outbound client (`http_client`) resolves through a public-only
 //! `dns::Resolve` whose returned addresses ARE the addresses reqwest connects
 //! on, so a rebind to a private address between this submit-time check and the
-//! connect is refused at connect (LC-152-TOCTOU, #286). Literal-IP URLs are
+//! connect is refused at connect (toctou-guard, #286). Literal-IP URLs are
 //! rejected at submit (the connector's literal-IP fast path skips the
 //! resolver), and redirect-following re-runs the full check on every hop (see
 //! `unfurl`).

@@ -4,7 +4,7 @@
 
 **Goal:** After a call, let a reviewer turn the transcript's action items into proposed YouTrack issues and file the accepted ones into an org-wide, admin-configured YouTrack in one step.
 
-**Architecture:** A new `youtrack` module holds the admin-configured connection (base URL, sealed token, default project) and a thin create-issue client over `http_client::outbound_trusted_post`. An LLM call (`complete_guarded`) turns the transcript into JSON proposals stored in a new `transcript_issue_proposals` table. The transcript page gains a "Proposed issues" panel: room members generate/review; a settings feature flag plus the LC-679 staff role gate the "File accepted" action, which creates the issues and marks rows filed with audit.
+**Architecture:** A new `youtrack` module holds the admin-configured connection (base URL, sealed token, default project) and a thin create-issue client over `http_client::outbound_trusted_post`. An LLM call (`complete_guarded`) turns the transcript into JSON proposals stored in a new `transcript_issue_proposals` table. The transcript page gains a "Proposed issues" panel: room members generate/review; a settings feature flag plus the staff role gate the "File accepted" action, which creates the issues and marks rows filed with audit.
 
 **Tech Stack:** Rust, Axum, Askama (SSR), HTMX, SQLite (sqlx), the existing `llm` + `http_client` + `feature-flag`/`ai_gate` + admin-settings modules.
 
@@ -12,11 +12,11 @@
 
 ## Global Constraints
 
-- Outbound HTTP ONLY through `http_client`; use `outbound_trusted_post` for the admin-configured endpoint (LC-152 grep-ban forbids raw `reqwest::Client::*` and `outbound_unchecked` in `server/src/`).
-- Migrations are append-only and immutable (LC-212): add a new migration file, never edit a shipped one.
+- Outbound HTTP ONLY through `http_client`; use `outbound_trusted_post` for the admin-configured endpoint ( grep-ban forbids raw `reqwest::Client::*` and `outbound_unchecked` in `server/src/`).
+- Migrations are append-only and immutable: add a new migration file, never edit a shipped one.
 - Secrets never rendered to a template or logged; seal the token with `state.secret_key`, mirror `imap_password` (write-only field, empty submit preserves, expose only `*_configured: bool`).
-- Settings reads follow LC-919: match on the `get_setting` Result, `tracing::warn!` + safe fallback on `Err`; split pure narrowing into a helper taking `Result<Option<String>, sqlx::Error>` so it is unit-testable without a tracing subscriber (LC-782).
-- Feature flag default OFF (absent reads off), read live from the settings KV (no restart), LC-679 pattern.
+- Settings reads follow match on the `get_setting` Result, `tracing::warn!` + safe fallback on `Err`; split pure narrowing into a helper taking `Result<Option<String>, sqlx::Error>` so it is unit-testable without a tracing subscriber.
+- Feature flag default OFF (absent reads off), read live from the settings KV (no restart), pattern.
 - `cargo test` takes ONE positional TESTNAME; extra filters go after `--`.
 - CHANGELOG: add an `Added` entry (user-facing). Section order Security, Changed, Added, Fixed, Deprecated.
 - Commit attribution footer:
@@ -70,9 +70,9 @@
 - Produces:
   - `pub const YOUTRACK_ENABLED_KEY: &str = "youtrack_issues_enabled";`
   - `pub struct YoutrackConfig { pub base_url: String, pub token: String, pub default_project: String }`
-  - `pub async fn load_config(state: &AppState) -> Option<YoutrackConfig>` (None when any of base_url/token/project is missing or token cannot be unsealed; warns + falls back per LC-919)
+  - `pub async fn load_config(state: &AppState) -> Option<YoutrackConfig>` (None when any of base_url/token/project is missing or token cannot be unsealed; warns + falls back per)
   - `pub async fn flag_on(state: &AppState) -> bool` (narrowing helper `resolve_flag_on(Result<...>) -> bool` is the unit-tested seam)
-  - `pub fn can_file_youtrack(...)`: reuse the LC-679 staff predicate (site admin / enclave Owner|Admin / room moderator). A room member who can read the transcript can review; filing needs staff AND flag on.
+  - `pub fn can_file_youtrack(...)`: reuse the staff predicate (site admin / enclave Owner|Admin / room moderator). A room member who can read the transcript can review; filing needs staff AND flag on.
 
 - [ ] **Step 1: Write failing tests** - `resolve_flag_on_covers_true_false_absent_and_err`, `load_config_is_none_when_any_field_missing`. Keep them pure (pass a `Result`/field map), no live tracing subscriber.
 - [ ] **Step 2: Run, verify fail.**
@@ -91,10 +91,10 @@
 **Interfaces:**
 - Produces:
   - `pub struct NewIssue<'a> { pub summary: &'a str, pub description: &'a str, pub assignee_login: Option<&'a str> }`
-  - `pub async fn create_issue(cfg: &YoutrackConfig, issue: &NewIssue<'_>) -> Result<String, YoutrackError>` - resolves the project to an id if needed, `POST {base}/api/issues?fields=idReadable` with `Authorization: Bearer {token}`, returns the created `idReadable` (e.g. `"LC-1234"`). Assignee set is best-effort: a failure to set it does not fail the call.
+  - `pub async fn create_issue(cfg: &YoutrackConfig, issue: &NewIssue<'_>) -> Result<String, YoutrackError>` - resolves the project to an id if needed, `POST {base}/api/issues?fields=idReadable` with `Authorization: Bearer {token}`, returns the created `idReadable` (e.g. `"PROJ-1234"`). Assignee set is best-effort: a failure to set it does not fail the call.
   - `pub enum YoutrackError { Http(...), Status(u16), Decode(...) }` - Display never includes the token.
 
-- [ ] **Step 1: Write failing tests** - `create_issue_posts_summary_and_returns_readable_key` (stub returns `{"idReadable":"LC-7"}`), `create_issue_surfaces_non_2xx_as_status`, `error_display_does_not_leak_token`. Inject the base URL as the loopback stub; use the `outbound_unchecked` seam in the TEST only (production path uses `outbound_trusted_post`).
+- [ ] **Step 1: Write failing tests** - `create_issue_posts_summary_and_returns_readable_key` (stub returns `{"idReadable":"PROJ-7"}`), `create_issue_surfaces_non_2xx_as_status`, `error_display_does_not_leak_token`. Inject the base URL as the loopback stub; use the `outbound_unchecked` seam in the TEST only (production path uses `outbound_trusted_post`).
 - [ ] **Step 2: Run, verify fail.**
 - [ ] **Step 3: Implement** `create_issue` over `outbound_trusted_post` (bearer header, JSON body, parse `idReadable`); map non-2xx to `Status`; keep the token out of every error.
 - [ ] **Step 4: Run tests, verify pass.**

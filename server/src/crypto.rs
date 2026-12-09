@@ -32,10 +32,10 @@ pub fn open(key: &[u8; 32], nonce: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, 
         .map_err(|_| CryptoError::Decrypt)
 }
 
-/// LC-1004: a `LETS_CHAT_SECRET_KEY` that is set but guessable. The value is
+/// a `LETS_CHAT_SECRET_KEY` that is set but guessable. The value is
 /// never included in the message: `.env.standalone` ships a placeholder, so a
 /// match here is public by definition, but echoing the variable at all invites
-/// the next edit to echo a real one (LC-1003).
+/// the next edit to echo a real one.
 #[derive(Debug, thiserror::Error)]
 pub enum SecretKeyError {
     #[error(
@@ -48,7 +48,7 @@ pub enum SecretKeyError {
     NoEntropy,
 }
 
-/// LC-1004: what the templates ship, plus the stand-ins people type instead.
+/// what the templates ship, plus the stand-ins people type instead.
 /// `.env.standalone:66` ships the first one active rather than commented, so
 /// the insecure value is the shipped default, not an operator slip.
 const SECRET_KEY_PLACEHOLDERS: [&str; 6] = [
@@ -60,12 +60,12 @@ const SECRET_KEY_PLACEHOLDERS: [&str; 6] = [
     "test",
 ];
 
-/// LC-1004: `openssl rand -base64 32`, which both templates recommend, yields
+/// `openssl rand -base64 32`, which both templates recommend, yields
 /// 44 characters. A floor of 16 rejects a typed word without rejecting anything
 /// a generator produces.
 const SECRET_KEY_MIN_LEN: usize = 16;
 
-/// LC-1004: reject a present-but-guessable key. Deliberately blunt (deny list
+/// reject a present-but-guessable key. Deliberately blunt (deny list
 /// plus a length floor) rather than an entropy estimate, which is easy to get
 /// wrong in both directions and invites argument about the threshold.
 fn validate_secret_key(s: &str) -> Result<(), SecretKeyError> {
@@ -94,7 +94,7 @@ fn validate_secret_key(s: &str) -> Result<(), SecretKeyError> {
 /// inventing an ephemeral key, since TOTP secrets sealed under a key that
 /// vanishes on restart would lock every user out.
 ///
-/// LC-1004: a key that is present but guessable is an `Err`, not `Ok(None)`.
+/// a key that is present but guessable is an `Err`, not `Ok(None)`.
 /// Degrading to the absent case would silently disable two-factor
 /// authentication and leave anything already sealed unreadable, which is the
 /// worse and quieter failure; the caller refuses to start instead.
@@ -172,7 +172,7 @@ mod tests {
         // Built rather than written out: a literal with the shape of
         // `openssl rand -base64 32` is exactly what a secret scanner is built
         // to catch, and committing one to test a secret guard would trip the
-        // repository's own gate (LC-977). The rules care about length and
+        // repository's own gate. The rules care about length and
         // variety, not encoding, so a synthetic run of characters exercises
         // the accept path just as well.
         let generated: String = ('a'..='z').chain('A'..='Z').chain('0'..='9').collect();
