@@ -119,18 +119,14 @@ async fn force_mute_targeting_a_non_participant_is_a_no_op() {
 
     // "u-999" never joined the room's voice call.
     handle_voice_force_mute(
-        &s.state,
-        &s.alice,
-        "alice",
-        alice_conn,
-        s.room,
-        "u-999",
-        true,
+        &s.state, &s.alice, "alice", alice_conn, s.room, "u-999", true,
     )
     .await;
 
     assert!(
-        !s.hub.voice_force_muted(s.room).contains(&"u-999".to_string()),
+        !s.hub
+            .voice_force_muted(s.room)
+            .contains(&"u-999".to_string()),
         "a target with no voice-call connection must never gain a force-mute entry"
     );
 }
@@ -146,13 +142,7 @@ async fn force_mute_targeting_a_real_participant_still_mutes_and_broadcasts() {
     let _ = drain(&mut bob_rx); // clear the join announcement
 
     handle_voice_force_mute(
-        &s.state,
-        &s.alice,
-        "alice",
-        alice_conn,
-        s.room,
-        &s.bob_id,
-        true,
+        &s.state, &s.alice, "alice", alice_conn, s.room, &s.bob_id, true,
     )
     .await;
 
@@ -172,18 +162,14 @@ async fn force_unmute_targeting_a_non_participant_remains_a_no_op() {
     let alice_conn = join_alice(&s).await;
 
     handle_voice_force_mute(
-        &s.state,
-        &s.alice,
-        "alice",
-        alice_conn,
-        s.room,
-        "u-999",
-        false,
+        &s.state, &s.alice, "alice", alice_conn, s.room, "u-999", false,
     )
     .await;
 
     assert!(
-        !s.hub.voice_force_muted(s.room).contains(&"u-999".to_string()),
+        !s.hub
+            .voice_force_muted(s.room)
+            .contains(&"u-999".to_string()),
         "an unmute targeting a non-participant must stay a no-op, not insert anything"
     );
 }
@@ -200,13 +186,7 @@ async fn joiner_never_seeds_a_force_mute_change_about_their_own_id() {
     s.hub.voice_join(bob_conn, s.room);
     let _ = drain(&mut bob_rx);
     handle_voice_force_mute(
-        &s.state,
-        &s.alice,
-        "alice",
-        alice_conn,
-        s.room,
-        &s.bob_id,
-        true,
+        &s.state, &s.alice, "alice", alice_conn, s.room, &s.bob_id, true,
     )
     .await;
     assert!(s.hub.voice_force_muted(s.room).contains(&s.bob_id));

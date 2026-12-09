@@ -4220,7 +4220,10 @@ pub async fn handle_voice_force_mute(
     {
         return;
     }
-    if state.hub.set_voice_force_mute(room_id, target_user_id, muted) {
+    if state
+        .hub
+        .set_voice_force_mute(room_id, target_user_id, muted)
+    {
         state.hub.broadcast_to_room(
             room_id,
             &ChatEvent::VoiceForceMuteChanged {
