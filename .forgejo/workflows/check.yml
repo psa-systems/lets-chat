@@ -56,7 +56,7 @@ jobs:
 
       - name: Classify diff
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@3ea3af91f0a2f949172172651b15a6fbe692c8fa # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@main # main
 
   # The nu/grep guards + browser JS tests. Ungated (several guards exist to run
   # on doc/template/asset changes, so this must not depend on classify) and on
