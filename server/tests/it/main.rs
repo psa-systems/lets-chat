@@ -234,6 +234,7 @@ mod thread_titles;
 mod uploads_pipeline;
 mod uploads_sweep;
 mod uploads_write_atomic_concurrent;
+mod voice_force_mute;
 mod weekly_recap;
 mod ws_account_refresh;
 mod ws_page_context;
