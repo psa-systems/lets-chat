@@ -1500,64 +1500,31 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                             room_id,
                             target_user_id,
                         } => {
-                            // LC-1246: a moderator force-mutes a participant for
-                            // the whole call. Participant gate + room-moderator
-                            // gate (fail closed on a DB error). Broadcast only a
-                            // real state change; `by` is the actor's display name.
-                            if state.hub.is_in_voice_room(conn_id, room_id)
-                                && db::room_rbac::is_room_moderator(
-                                    &state.chat,
-                                    room_id,
-                                    &user.id,
-                                    &user.role,
-                                )
-                                .await
-                                .unwrap_or(false)
-                                && state
-                                    .hub
-                                    .set_voice_force_mute(room_id, &target_user_id, true)
-                            {
-                                state.hub.broadcast_to_room(
-                                    room_id,
-                                    &ChatEvent::VoiceForceMuteChanged {
-                                        room_id,
-                                        user_id: target_user_id,
-                                        muted: true,
-                                        by: username.clone(),
-                                    },
-                                );
-                            }
+                            handle_voice_force_mute(
+                                &state,
+                                &user,
+                                &username,
+                                conn_id,
+                                room_id,
+                                &target_user_id,
+                                true,
+                            )
+                            .await;
                         }
                         ClientFrame::VoiceForceUnmute {
                             room_id,
                             target_user_id,
                         } => {
-                            // LC-1246: a moderator lifts a force-mute. Same gates;
-                            // broadcast only when it was actually set. The target
-                            // client drops the enforcement but leaves the mic off.
-                            if state.hub.is_in_voice_room(conn_id, room_id)
-                                && db::room_rbac::is_room_moderator(
-                                    &state.chat,
-                                    room_id,
-                                    &user.id,
-                                    &user.role,
-                                )
-                                .await
-                                .unwrap_or(false)
-                                && state
-                                    .hub
-                                    .set_voice_force_mute(room_id, &target_user_id, false)
-                            {
-                                state.hub.broadcast_to_room(
-                                    room_id,
-                                    &ChatEvent::VoiceForceMuteChanged {
-                                        room_id,
-                                        user_id: target_user_id,
-                                        muted: false,
-                                        by: username.clone(),
-                                    },
-                                );
-                            }
+                            handle_voice_force_mute(
+                                &state,
+                                &user,
+                                &username,
+                                conn_id,
+                                room_id,
+                                &target_user_id,
+                                false,
+                            )
+                            .await;
                         }
                         ClientFrame::VoiceUnmuteRequest {
                             room_id,
@@ -4219,6 +4186,53 @@ async fn handle_stage_host(
         .broadcast_to_room(room_id, &ChatEvent::StageChanged { room_id });
 }
 
+/// A moderator force-mutes (`muted = true`) or lifts a force-mute
+/// (`muted = false`) for `target_user_id` in `room_id`. Requires the actor be
+/// a current voice participant and a room moderator (fail closed on a DB
+/// error). Also requires `target_user_id` be a current voice participant, so
+/// a mute can never be recorded for someone who is not in the call, which
+/// keeps the leave-clears-it invariant the join-seed path relies on
+/// sufficient. Broadcasts only on a real state change; `by` is the actor's
+/// display name.
+pub async fn handle_voice_force_mute(
+    state: &AppState,
+    user: &User,
+    username: &str,
+    conn_id: ConnId,
+    room_id: i64,
+    target_user_id: &str,
+    muted: bool,
+) {
+    if !state.hub.is_in_voice_room(conn_id, room_id) {
+        return;
+    }
+    if !state
+        .hub
+        .voice_room_users(room_id)
+        .iter()
+        .any(|u| u == target_user_id)
+    {
+        return;
+    }
+    if !db::room_rbac::is_room_moderator(&state.chat, room_id, &user.id, &user.role)
+        .await
+        .unwrap_or(false)
+    {
+        return;
+    }
+    if state.hub.set_voice_force_mute(room_id, target_user_id, muted) {
+        state.hub.broadcast_to_room(
+            room_id,
+            &ChatEvent::VoiceForceMuteChanged {
+                room_id,
+                user_id: target_user_id.to_string(),
+                muted,
+                by: username.to_string(),
+            },
+        );
+    }
+}
+
 /// Relay one mesh signal (offer/answer/ice) to a specific peer in the same
 /// voice channel. The server validates channel co-membership and bounds the
 /// payload; it never interprets the SDP/ICE blob.
@@ -4662,7 +4676,10 @@ pub async fn render_pin_event(
 /// harness that would test axum's plumbing more than this logic. Not a
 /// production entry point - the router never routes here.
 pub mod test_support {
-    pub use super::{handle_voice_diag, handle_voice_join, handle_voice_leave, relay_call_signal};
+    pub use super::{
+        handle_voice_diag, handle_voice_force_mute, handle_voice_join, handle_voice_leave,
+        relay_call_signal,
+    };
     // LC-595: the live reaction OOB payload, so a test can assert it carries BOTH
     // surfaces (an open thread panel used to receive nothing at all).
     pub use super::render_reaction_bar;
