@@ -56,7 +56,7 @@ jobs:
 
       - name: Classify diff
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@3ea3af91f0a2f949172172651b15a6fbe692c8fa # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@main # main
 
   # The nu/grep guards + browser JS tests. Ungated (several guards exist to run
   # on doc/template/asset changes, so this must not depend on classify) and on
@@ -94,7 +94,7 @@ jobs:
         # main breaks every deployed database. Reject such changes at PR time.
         # See ci-build/check-migration-immutability.nu and.
         # The third arg is a one-time allow-list (ci-build/migration-scrub-allow.txt)
-        # for the LC-1262 comment scrub of already-shipped migrations, reconciled
+        # for the one-time comment scrub of already-shipped migrations, reconciled
         # on deploy by `lets-chat refresh-migration-checksums`; emptied once the
         # scrub reaches main.
         run: nu ci-build/check-migration-immutability.nu origin/main server/migrations ci-build/migration-scrub-allow.txt
