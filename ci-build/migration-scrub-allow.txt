@@ -1,4 +1,4 @@
-# One-time migration-immutability exemption for the LC-1262 tracker-reference
+# One-time migration-immutability exemption for the tracker-reference
 # scrub. Each path below is an already-shipped migration whose COMMENTS were
 # rewritten to drop a tracker id. sqlx checksums the whole file, so a deployed
 # database's recorded checksum no longer matches; the deploy that carries this

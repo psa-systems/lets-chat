@@ -26,7 +26,7 @@
 # available.
 #
 # A one-time allow-list exempts specific migration paths from this gate. Its
-# only sanctioned use is a deliberate, checksum-reconciled edit: the LC-1262
+# only sanctioned use is a deliberate, checksum-reconciled edit: the one-time
 # tracker-reference scrub rewrote comments in already-shipped migrations, so
 # every deployed database must run `lets-chat refresh-migration-checksums`
 # (server stopped) on the deploy that carries the scrub, or sqlx refuses to

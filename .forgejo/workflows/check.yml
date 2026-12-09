@@ -94,7 +94,7 @@ jobs:
         # main breaks every deployed database. Reject such changes at PR time.
         # See ci-build/check-migration-immutability.nu and.
         # The third arg is a one-time allow-list (ci-build/migration-scrub-allow.txt)
-        # for the LC-1262 comment scrub of already-shipped migrations, reconciled
+        # for the one-time comment scrub of already-shipped migrations, reconciled
         # on deploy by `lets-chat refresh-migration-checksums`; emptied once the
         # scrub reaches main.
         run: nu ci-build/check-migration-immutability.nu origin/main server/migrations ci-build/migration-scrub-allow.txt
