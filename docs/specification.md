@@ -350,3 +350,4 @@ maintenance mode and similar settings are stored in the `settings` database and 
 ## 11. Adopted profiles
 
 - `common/docs/profile-specification.md`, chapter 1, Rust test build profile.
+- `common/docs/profile-standards.md`, chapter 1, Repository profile.
