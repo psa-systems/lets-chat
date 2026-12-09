@@ -320,7 +320,7 @@ pub struct CallRow {
     pub errors: i64,
 }
 
-/// + the admin voice-call observability page (`/admin/voice-log`):
+/// The admin voice-call observability page (`/admin/voice-log`):
 /// a live, read-only "recent calls" list (each links to its timeline) above the
 /// flat lifecycle-event log. The page and the live OOB fragment share
 /// `admin/voice_log_items.html` (both expose `events`) so a fresh load and a live

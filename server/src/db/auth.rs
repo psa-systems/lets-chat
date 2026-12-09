@@ -2550,8 +2550,7 @@ pub async fn claim_login_approval_attempt(
 /// Returns the number of rows consumed: 1 for the caller that won, 0 if the
 /// challenge was already consumed. The `consumed_at IS NULL` guard makes this
 /// the atomic single-use gate - `verify` mints a session only when it consumed
-/// the row itself, so two concurrent correct-code submits cannot both succeed
-///.
+/// the row itself, so two concurrent correct-code submits cannot both succeed.
 pub async fn consume_login_approval(pool: &SqlitePool, token: &str) -> Result<u64, sqlx::Error> {
     let res =
         sqlx::query("UPDATE login_approvals SET consumed_at = datetime('now') WHERE id = ? AND consumed_at IS NULL")

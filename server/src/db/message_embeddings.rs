@@ -15,8 +15,8 @@ pub struct StoredEmbedding {
 
 /// Insert or replace the embedding for `message_id`. `vec` is the little-endian
 /// byte encoding from [`crate::embeddings::vec_to_bytes`]; `dim` is its length.
-/// `model` is the configured embeddings model name that produced `vec`
-///: the second cache key alongside `dim`, read back by
+/// `model` is the configured embeddings model name that produced `vec`:
+/// the second cache key alongside `dim`, read back by
 /// [`list_unembedded`] so a model swap re-queues every message for backfill
 /// even when the dimensionality happens to match.
 pub async fn upsert(

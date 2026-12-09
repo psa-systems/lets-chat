@@ -3794,8 +3794,8 @@ const VOICE_MUTE_PER_MINUTE: u32 = 30;
 /// row stay bounded regardless of what the browser sends.
 const VOICE_DIAG_DETAIL_MAX: usize = 200;
 
-/// Handle a `voice_diag` frame: a browser-observed voice connection error
-///. Gated to a current participant of the room, per-user rate limited,
+/// Handle a `voice_diag` frame: a browser-observed voice connection error.
+/// Gated to a current participant of the room, per-user rate limited,
 /// and the `detail` is sanitized + length-bounded before it is logged to
 /// `voice_events` as kind `error`. Best-effort: a non-participant, an
 /// over-limit report, or an empty detail is dropped silently.

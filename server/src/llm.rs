@@ -71,7 +71,7 @@ impl std::fmt::Display for LlmError {
     }
 }
 
-/// The transcript system prompt (, speaker-attributed in): a
+/// The transcript system prompt (speaker-attributed): a
 /// concise summary plus decisions and action items ATTRIBUTED to the named
 /// speakers, in markdown (rendered through the message markdown pipeline on
 /// display). Each transcript line is prefixed with the speaker's name and a

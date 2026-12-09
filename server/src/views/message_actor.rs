@@ -1,7 +1,7 @@
 //! Actor identity for a message-render view.
 //!
-//! Messages can be authored by a real user (+), an incoming webhook
-//!, an email-ingress inbox, or a protocol bridge.
+//! Messages can be authored by a real user, an incoming webhook,
+//! an email-ingress inbox, or a protocol bridge.
 //!
 //! The User variant is unit because real-user identity scalars (id,
 //! username, avatar_ext, status, custom_status, is_bot) already live on

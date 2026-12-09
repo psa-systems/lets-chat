@@ -56,8 +56,8 @@ pub struct RoomInfoPage<'a> {
     pub description_html: String,
     /// Display label for `wiki_updated_by`, resolved server-side.
     pub wiki_updated_by_label: Option<String>,
-    /// True when the viewer's effective role in this room is moderator+
-    ///. Drives the "Edit wiki" button.
+    /// True when the viewer's effective role in this room is moderator+.
+    /// Drives the "Edit wiki" button.
     pub can_edit_wiki: bool,
     /// True when the viewer is allowed to grant/revoke per-room role
     /// overrides. Drives the description edit affordance.

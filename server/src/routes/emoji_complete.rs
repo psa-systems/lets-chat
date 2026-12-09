@@ -138,8 +138,7 @@ pub async fn get_autocomplete(
 /// (the grouping is shared via `crate::emoji_catalog`). Access-gated like the
 /// autocomplete. Filtering is client-side ( + the section
 /// collapse); insertion at the textarea cursor is client-side too. Search-by-
-/// typing across the set is also served by the `:shortcode:` autocomplete
-///.
+/// typing across the set is also served by the `:shortcode:` autocomplete.
 pub async fn get_picker(
     State(state): State<AppState>,
     AuthUser(viewer): AuthUser,

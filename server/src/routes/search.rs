@@ -453,7 +453,7 @@ fn highlight_body(body: &str, terms: &[String]) -> String {
     out
 }
 
-/// + a raw query split into free text plus operator refinements.
+/// A raw query split into free text plus operator refinements.
 #[derive(Default)]
 struct ParsedQuery {
     text: String,

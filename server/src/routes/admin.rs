@@ -1558,8 +1558,8 @@ pub(crate) async fn build_admin_user_view(
 }
 
 /// Render the actor's HTTP row response AND broadcast the same change to the
-/// `admin` topic so every other admin's open user list updates the row live
-///. Call after any mutation that changes a still-existing user row.
+/// `admin` topic so every other admin's open user list updates the row live.
+/// Call after any mutation that changes a still-existing user row.
 async fn render_user_row(state: &AppState, user_id: &str) -> Result<Html, AppError> {
     let view = build_admin_user_view(state, user_id)
         .await?
@@ -1844,8 +1844,8 @@ pub(crate) async fn build_admin_room_view(
 }
 
 /// Render the actor's HTTP row response AND broadcast the same change to the
-/// `admin` topic so every other admin's open room list updates the row live
-///. Call after any mutation that changes a still-existing room row.
+/// `admin` topic so every other admin's open room list updates the row live.
+/// Call after any mutation that changes a still-existing room row.
 async fn render_room_row(state: &AppState, room_id: i64) -> Result<Html, AppError> {
     let view = build_admin_room_view(state, room_id)
         .await?

@@ -132,7 +132,7 @@ fn main() {
         // from tauri.conf.json's plugins.deep-link.schemes). Navigation is driven
         // from argv (cold: setup(); warm: the single-instance handler above),
         // which is the reliable path on Windows + Linux; macOS delivers URLs via
-        // on_open_url instead (wired in setup() below,).
+        // on_open_url instead (wired in setup() below).
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
         // global kill-switch for remote control. The handler fires on

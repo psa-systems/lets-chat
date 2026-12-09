@@ -298,7 +298,7 @@ pub async fn get_callback(
 enum ResolveError {
     Banned,
     BotConflict,
-    /// + the verified email is owned by a row this login must not
+    /// The verified email is owned by a row this login must not
     /// adopt (already linked to a different subject, a bot row, or a banned
     /// row), so adopting would be a takeover and provisioning would collide on
     /// `UNIQUE(users.email)`. Surfaced to the user as an actionable message
