@@ -8,7 +8,7 @@ An enclave is a workspace: a bounded set of rooms, a default room, a member list
 
 Each enclave has its own:
 - Default room (where new members land on first visit)
-- Welcome behavior: an automatic message posted when a new member joins, with an optional animated wave reaction, both configurable in enclave Settings > General
+- Welcome behavior: an automatic message (with an animated wave) posted when a new member joins. Enclave Settings > General chooses where it posts - the default room, a specific room, or off; the wave itself has no separate setting
 - Member list with invite and remove actions
 - Sidebar categories
 

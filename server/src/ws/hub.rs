@@ -91,6 +91,9 @@ pub struct Hub {
     /// conn_id -> the voice channel it joined, for O(1) cleanup on leave or
     /// disconnect. A connection is in at most one voice channel.
     voice_conn: DashMap<ConnId, i64>,
+    /// LC-1116: room_id -> the `voice_calls` row the room's current huddle
+    /// opened, so the leave that empties it closes that exact call.
+    voice_calls: DashMap<i64, i64>,
     /// DM `room_id` -> the single pending 1:1 call. Holds the caller's id so
     /// a second simultaneous invite for the same DM (the classic SIP "glare"
     /// race) is resolved server-side: the first invite wins, the second is
@@ -108,6 +111,19 @@ pub struct Hub {
     /// to route a control request to the sharer, so it is authoritative enough
     /// to fail closed on: an empty or ambiguous set refuses the request.
     voice_screens: DashMap<i64, HashSet<String>>,
+    /// LC-1232: room_id -> user_ids with a raised hand, in RAISE ORDER (the
+    /// speaking queue). Ephemeral like `voice_screens` - set by the `voice_hand`
+    /// frame, cleared on lower, on moderator lower / lower-all, on voice-leave,
+    /// and on disconnect. A Vec (not a set) so the order who-raised-first is the
+    /// host's queue.
+    voice_hands: DashMap<i64, Vec<String>>,
+    /// LC-1246: room_id -> the user_ids a host has force-muted for the whole
+    /// call. Ephemeral like `voice_hands`: set by `voice_force_mute` (moderator
+    /// only), cleared on `voice_force_unmute`, and on the target's voice-leave /
+    /// disconnect so a fresh rejoin is not stale. Mesh has no server media, so
+    /// this flag drives client enforcement (every receiver silences the target)
+    /// rather than a server-side track stop; a joiner is seeded from it.
+    voice_force_muted: DashMap<i64, Vec<String>>,
     /// LC-853: room_id -> the single pending remote-control request for that
     /// huddle (requester waiting on the sharer's Allow/Deny). One slot per
     /// room, never a queue: a second request while one is pending is refused
@@ -138,7 +154,22 @@ pub struct Hub {
     /// session instead of once per live caption. Cleared when the session
     /// finalizes (mirrors `transcript_agents`'s lifetime).
     speaker_labels: DashMap<i64, HashMap<String, String>>,
+    /// (room_id, user_id) -> (remembered queue index, hold expiry)
+    /// for a hand that was raised when its owner's last connection dropped.
+    /// `handle_voice_leave` populates this instead of lowering the hand
+    /// outright on a `"dropped"` departure; a reconnect within
+    /// [`VOICE_HAND_HOLD_GRACE`] restores the hand at that index via
+    /// `restore_or_raise_voice_hand` rather than appending to the back of the
+    /// queue. Absent on an explicit `"left"` departure, which lowers the hand
+    /// immediately with no grace window.
+    voice_hand_holds: DashMap<(i64, String), (usize, Instant)>,
 }
+
+/// How long a dropped connection's raised-hand queue position is
+/// held before it is actually lowered, giving a reconnect (mobile network
+/// handoff, Wi-Fi blip, backgrounded tab) time to restore it in place. Matches
+/// the reconnect gap the mic/screen re-assertion on `htmx:wsOpen` already assumes.
+pub const VOICE_HAND_HOLD_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// LC-853: one pending huddle control request (see `Hub::control_pending`).
 struct ControlPending {
@@ -183,13 +214,17 @@ impl Hub {
             wiki_editing: DashMap::new(),
             voice_rooms: DashMap::new(),
             voice_conn: DashMap::new(),
+            voice_calls: DashMap::new(),
             ringing: DashMap::new(),
             stages: DashMap::new(),
             voice_screens: DashMap::new(),
+            voice_hands: DashMap::new(),
+            voice_force_muted: DashMap::new(),
             control_pending: DashMap::new(),
             transcript_agents: DashMap::new(),
             open_transcripts: DashMap::new(),
             speaker_labels: DashMap::new(),
+            voice_hand_holds: DashMap::new(),
         }
     }
 
@@ -322,6 +357,16 @@ impl Hub {
         Some((room_id, conn.user_id.clone(), conn.username.clone()))
     }
 
+    /// LC-1116: record the call `room_id`'s huddle opened.
+    pub fn set_voice_call(&self, room_id: i64, call_id: i64) {
+        self.voice_calls.insert(room_id, call_id);
+    }
+
+    /// LC-1116: remove and return the call recorded for `room_id`, if any.
+    pub fn take_voice_call(&self, room_id: i64) -> Option<i64> {
+        self.voice_calls.remove(&room_id).map(|(_, id)| id)
+    }
+
     /// The deduped user_ids currently in voice channel `room_id`.
     pub fn voice_room_users(&self, room_id: i64) -> Vec<String> {
         let mut seen = HashSet::new();
@@ -391,6 +436,167 @@ impl Hub {
             .get(&room_id)
             .map(|set| set.iter().cloned().collect())
             .unwrap_or_default()
+    }
+
+    /// LC-1232: raise or lower `user_id`'s hand in `room_id`. Returns true when
+    /// the state actually changed (so the caller only broadcasts a real toggle,
+    /// not a no-op re-raise). Raising appends to the end of the queue; it never
+    /// reorders an already-raised hand.
+    pub fn set_voice_hand(&self, room_id: i64, user_id: &str, raised: bool) -> bool {
+        if raised {
+            let mut q = self.voice_hands.entry(room_id).or_default();
+            if q.iter().any(|u| u == user_id) {
+                return false;
+            }
+            q.push(user_id.to_string());
+            true
+        } else {
+            let mut changed = false;
+            if let Some(mut q) = self.voice_hands.get_mut(&room_id) {
+                let before = q.len();
+                q.retain(|u| u != user_id);
+                changed = q.len() != before;
+            }
+            self.voice_hands.retain(|_, q| !q.is_empty());
+            changed
+        }
+    }
+
+    /// LC-1232: lower every raised hand in `room_id` (moderator "lower all").
+    /// Returns the user_ids whose hands were lowered, so the caller can announce
+    /// each one. Also clears any mid-grace-window holds for the room, so a
+    /// user dropped (but not yet expired) at the moment of a lower-all
+    /// cannot restore their hand on a later reconnect.
+    pub fn clear_voice_hands(&self, room_id: i64) -> Vec<String> {
+        let mut lowered = self
+            .voice_hands
+            .get(&room_id)
+            .map(|q| q.clone())
+            .unwrap_or_default();
+        self.voice_hands.remove(&room_id);
+        let held: Vec<String> = self
+            .voice_hand_holds
+            .iter()
+            .filter(|e| e.key().0 == room_id)
+            .map(|e| e.key().1.clone())
+            .collect();
+        for user_id in &held {
+            self.voice_hand_holds.remove(&(room_id, user_id.clone()));
+        }
+        lowered.extend(held);
+        lowered
+    }
+
+    /// LC-1232: the user_ids with a raised hand in `room_id`, in raise order.
+    pub fn voice_hands(&self, room_id: i64) -> Vec<String> {
+        self.voice_hands
+            .get(&room_id)
+            .map(|q| q.clone())
+            .unwrap_or_default()
+    }
+
+    /// LC-1246: set (or clear) a host force-mute for `user_id` in `room_id`.
+    /// Returns whether the state actually changed, so the caller only
+    /// broadcasts a real toggle (not a no-op re-mute of someone already muted).
+    pub fn set_voice_force_mute(&self, room_id: i64, user_id: &str, muted: bool) -> bool {
+        if muted {
+            let mut set = self.voice_force_muted.entry(room_id).or_default();
+            if set.iter().any(|u| u == user_id) {
+                return false;
+            }
+            set.push(user_id.to_string());
+            true
+        } else {
+            let mut changed = false;
+            if let Some(mut set) = self.voice_force_muted.get_mut(&room_id) {
+                let before = set.len();
+                set.retain(|u| u != user_id);
+                changed = set.len() != before;
+            }
+            self.voice_force_muted.retain(|_, s| !s.is_empty());
+            changed
+        }
+    }
+
+    /// LC-1246: the user_ids a host has force-muted in `room_id`, so a joiner
+    /// can be seeded with the current state (the same way a joiner is seeded
+    /// with the raised-hands queue).
+    pub fn voice_force_muted(&self, room_id: i64) -> Vec<String> {
+        self.voice_force_muted
+            .get(&room_id)
+            .map(|s| s.clone())
+            .unwrap_or_default()
+    }
+
+    /// `user_id`'s last connection in `room_id` just dropped. If
+    /// their hand was raised, remove it from the queue and remember its index
+    /// under a grace-window hold instead of broadcasting a lower - a
+    /// reconnect within the window restores it via
+    /// `restore_or_raise_voice_hand`. Returns `true` when a hold was actually
+    /// recorded (hand was raised); the caller only needs to schedule the
+    /// expiry task in that case.
+    pub fn hold_voice_hand(&self, room_id: i64, user_id: &str) -> bool {
+        let idx = {
+            let Some(mut q) = self.voice_hands.get_mut(&room_id) else {
+                return false;
+            };
+            let Some(idx) = q.iter().position(|u| u == user_id) else {
+                return false;
+            };
+            q.remove(idx);
+            idx
+        };
+        self.voice_hands.retain(|_, q| !q.is_empty());
+        self.voice_hand_holds.insert(
+            (room_id, user_id.to_string()),
+            (idx, Instant::now() + VOICE_HAND_HOLD_GRACE),
+        );
+        true
+    }
+
+    /// Raise `user_id`'s hand in `room_id`, restoring it at its held
+    /// index if a grace-window hold from a recent drop is still live (an
+    /// expired hold is treated the same as no hold). Otherwise behaves like
+    /// `set_voice_hand(room_id, user_id, true)` (appends to the back).
+    /// Returns whether the hand ended up raised when it was not already
+    /// (same "did state change" contract as `set_voice_hand`).
+    pub fn restore_or_raise_voice_hand(&self, room_id: i64, user_id: &str) -> bool {
+        if let Some((_, (idx, expiry))) = self
+            .voice_hand_holds
+            .remove(&(room_id, user_id.to_string()))
+        {
+            if Instant::now() < expiry {
+                let mut q = self.voice_hands.entry(room_id).or_default();
+                if q.iter().any(|u| u == user_id) {
+                    return false;
+                }
+                let idx = idx.min(q.len());
+                q.insert(idx, user_id.to_string());
+                return true;
+            }
+        }
+        self.set_voice_hand(room_id, user_id, true)
+    }
+
+    /// Called after `VOICE_HAND_HOLD_GRACE` elapses on a held hand.
+    /// If the hold is still present (no reconnect restored or otherwise
+    /// cleared it), consumes it and returns `true` so the caller broadcasts
+    /// the hand as lowered; otherwise returns `false` (nothing to do).
+    pub fn expire_voice_hand_hold(&self, room_id: i64, user_id: &str) -> bool {
+        self.voice_hand_holds
+            .remove(&(room_id, user_id.to_string()))
+            .is_some()
+    }
+
+    /// Removes `user_id`'s mid-grace-window hold in `room_id`, if any,
+    /// without touching the live queue. Used by `VoiceLowerHand` so a
+    /// moderator lowering a hand that dropped moments ago (held, not in the
+    /// live queue) actually lowers it instead of silently no-opping, leaving
+    /// it to reappear if the user reconnects within the window.
+    pub fn clear_voice_hand_hold(&self, room_id: i64, user_id: &str) -> bool {
+        self.voice_hand_holds
+            .remove(&(room_id, user_id.to_string()))
+            .is_some()
     }
 
     // ---- LC-859 transcription-agent presence --------------------------
@@ -1070,6 +1276,143 @@ mod tests {
         assert!(!hub.control_pending_active(1));
     }
 
+    // LC-1232: raise-hand state is an ordered per-room queue. Raising appends
+    // (preserving who-raised-first), re-raising is a no-op, lowering removes just
+    // that one, lower-all clears and reports who was lowered, and rooms are
+    // independent. set_voice_hand returns whether it actually changed state so
+    // the handler only broadcasts a real toggle.
+    #[test]
+    fn voice_hands_are_an_ordered_queue() {
+        let hub = Hub::new();
+        let q = |h: &Hub| h.voice_hands(7).join(",");
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+        assert!(hub.set_voice_hand(7, "carol", true));
+        assert_eq!(q(&hub), "alice,bob,carol");
+        // Re-raising an already-raised hand never reorders or duplicates.
+        assert!(!hub.set_voice_hand(7, "bob", true));
+        assert_eq!(q(&hub), "alice,bob,carol");
+        // Lowering removes only that one, order preserved.
+        assert!(hub.set_voice_hand(7, "bob", false));
+        assert_eq!(q(&hub), "alice,carol");
+        // Lowering an unraised hand is a no-op.
+        assert!(!hub.set_voice_hand(7, "bob", false));
+        // Lower-all clears the room and reports who was lowered.
+        assert_eq!(hub.clear_voice_hands(7).join(","), "alice,carol");
+        assert!(hub.voice_hands(7).is_empty());
+        // Rooms are independent.
+        hub.set_voice_hand(1, "x", true);
+        hub.set_voice_hand(2, "y", true);
+        assert_eq!(hub.voice_hands(1).join(","), "x");
+        assert_eq!(hub.voice_hands(2).join(","), "y");
+    }
+
+    // A reconnect within the grace window restores a held hand at its
+    // original index instead of appending it to the back of the queue, so a
+    // dropped connection (mobile network handoff, Wi-Fi blip, backgrounded
+    // tab) does not cost its owner their place in line.
+    #[test]
+    fn restore_or_raise_voice_hand_keeps_queue_position_across_a_held_drop() {
+        let hub = Hub::new();
+        let q = |h: &Hub| h.voice_hands(7).join(",");
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+        assert!(hub.set_voice_hand(7, "carol", true));
+        assert_eq!(q(&hub), "alice,bob,carol");
+
+        // alice's last connection drops: her hand leaves the live queue, but
+        // the hold remembers her index (0) under a grace window rather than
+        // broadcasting a lower.
+        assert!(hub.hold_voice_hand(7, "alice"));
+        assert_eq!(q(&hub), "bob,carol");
+
+        // Reconnecting within the window restores her at index 0, ahead of
+        // bob and carol who kept raising/queueing while she was dropped -
+        // never a bare append to the back.
+        assert!(hub.restore_or_raise_voice_hand(7, "alice"));
+        assert_eq!(q(&hub), "alice,bob,carol");
+
+        // The hold is consumed by the restore, so a later expiry check for
+        // the same user is a no-op (nothing left to lower).
+        assert!(!hub.expire_voice_hand_hold(7, "alice"));
+    }
+
+    // A dropped connection whose hold is never reclaimed by a reconnect
+    // within the grace window still ends up lowered once the window expires
+    // (modeled here by directly calling the expiry check the leave handler's
+    // spawned task uses), so a genuine departure does not leave a
+    // permanently stale raised hand.
+    #[test]
+    fn expired_voice_hand_hold_lowers_for_real() {
+        let hub = Hub::new();
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+
+        assert!(hub.hold_voice_hand(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob");
+
+        // No reconnect arrives before the window elapses: the hold fires
+        // once and reports that the caller should broadcast a lower.
+        assert!(hub.expire_voice_hand_hold(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob");
+        // A second expiry check for the same hold is a no-op.
+        assert!(!hub.expire_voice_hand_hold(7, "alice"));
+
+        // A later raise with no live hold behaves like a fresh raise: append
+        // to the back, not a restore.
+        assert!(hub.restore_or_raise_voice_hand(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob,alice");
+    }
+
+    // Lowering a single hand must also clear a mid-grace-window hold
+    // for that user, or the moderator's lower is a silent no-op (the user is
+    // already out of the live queue while held) and the hand reappears if
+    // they reconnect within the window.
+    #[test]
+    fn clear_voice_hand_hold_lets_a_moderator_lower_a_held_hand() {
+        let hub = Hub::new();
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+
+        // alice drops and is held, not in the live queue.
+        assert!(hub.hold_voice_hand(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob");
+        // A moderator lowering her hand while she's held must actually clear
+        // the hold, not silently no-op on the empty live-queue check.
+        assert!(hub.clear_voice_hand_hold(7, "alice"));
+        // A later reconnect-triggered raise no longer finds a hold to
+        // restore from, so it behaves like a fresh raise (back of the queue).
+        assert!(!hub.expire_voice_hand_hold(7, "alice"));
+        assert!(hub.restore_or_raise_voice_hand(7, "alice"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob,alice");
+    }
+
+    // A moderator "lower all" must also clear any mid-grace-window
+    // holds for the room, or a user dropped moments before the lower-all can
+    // still restore their hand on a later reconnect, defeating the lower-all.
+    #[test]
+    fn clear_voice_hands_also_clears_held_hands_in_the_room() {
+        let hub = Hub::new();
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(7, "bob", true));
+        assert!(hub.set_voice_hand(7, "carol", true));
+
+        // bob drops and is held just before the moderator lowers all hands.
+        assert!(hub.hold_voice_hand(7, "bob"));
+        assert_eq!(hub.voice_hands(7).join(","), "alice,carol");
+
+        let mut lowered = hub.clear_voice_hands(7);
+        lowered.sort();
+        assert_eq!(lowered, vec!["alice", "bob", "carol"]);
+        assert!(hub.voice_hands(7).is_empty());
+
+        // bob's hold is gone too: reconnecting now behaves like a fresh
+        // raise, not a restore into a position that was supposedly cleared.
+        assert!(!hub.expire_voice_hand_hold(7, "bob"));
+        assert!(hub.restore_or_raise_voice_hand(7, "bob"));
+        assert_eq!(hub.voice_hands(7).join(","), "bob");
+    }
+
     // LC-176: a user dropped from a topic stops receiving its events on every
     // one of their connections, while other users on the topic are unaffected.
     #[test]
@@ -1286,6 +1629,50 @@ mod tests {
         assert!(
             !hub.transcript_agent_active(7),
             "cleared when the session finalizes"
+        );
+    }
+
+    // LC-1246: host force-mute flag - set/clear reports a real change only, and
+    // the per-room list seeds a joiner.
+    #[test]
+    fn voice_force_mute_tracks_per_room_and_reports_changes() {
+        let hub = Hub::new();
+        assert!(hub.voice_force_muted(7).is_empty(), "none by default");
+
+        assert!(
+            hub.set_voice_force_mute(7, "alice", true),
+            "first mute changes"
+        );
+        assert!(
+            !hub.set_voice_force_mute(7, "alice", true),
+            "re-muting is a no-op"
+        );
+        assert!(
+            hub.set_voice_force_mute(7, "bob", true),
+            "a second target changes"
+        );
+        assert_eq!(
+            hub.voice_force_muted(7),
+            vec!["alice", "bob"],
+            "both seed a joiner"
+        );
+        assert!(
+            hub.voice_force_muted(8).is_empty(),
+            "other rooms unaffected"
+        );
+
+        assert!(
+            hub.set_voice_force_mute(7, "alice", false),
+            "lifting changes"
+        );
+        assert!(
+            !hub.set_voice_force_mute(7, "alice", false),
+            "lifting again is a no-op"
+        );
+        assert_eq!(
+            hub.voice_force_muted(7),
+            vec!["bob"],
+            "only alice was lifted"
         );
     }
 

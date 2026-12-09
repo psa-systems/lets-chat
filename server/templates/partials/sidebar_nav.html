@@ -16,7 +16,7 @@
     <section data-lc-sb-section data-lc-sb-group="starred">
       <button type="button" data-lc-group-toggle="starred" aria-expanded="true" aria-controls="lc-sb-body-starred"
         onclick="window.__lcToggleGroup && window.__lcToggleGroup('starred')"
-        class="w-full flex items-center gap-1 lc-section-label px-2 py-0.5 hover:text-content focus:outline-none focus:ring-2 focus:ring-ring rounded">
+        class="w-full flex items-center gap-1 lc-section-label px-2 py-0.5 hover:text-content focus:outline-hidden focus:ring-2 focus:ring-ring rounded">
         <svg data-lc-group-chevron xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3 shrink-0" aria-hidden="true">
           <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
         </svg>
@@ -57,7 +57,7 @@
           {% else %}
           <input type="hidden" name="collapsed" value="1">
           {% endif %}
-          <button type="submit" class="w-full text-left lc-section-label hover:text-content focus:outline-none focus:ring-2 focus:ring-ring rounded flex items-center gap-1" title="{% if category.collapsed %}{{ "sidebar-category-expand"|t }}{% else %}{{ "sidebar-category-collapse"|t }}{% endif %}">
+          <button type="submit" class="w-full text-left lc-section-label hover:text-content focus:outline-hidden focus:ring-2 focus:ring-ring rounded flex items-center gap-1" title="{% if category.collapsed %}{{ "sidebar-category-expand"|t }}{% else %}{{ "sidebar-category-collapse"|t }}{% endif %}">
             {# LC-1054: same SVG chevron as the ROOMS / DMs group headers (was a
                text triangle), rotated when folded. #}
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3 shrink-0{% if category.collapsed %} -rotate-90{% endif %}" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
@@ -118,7 +118,7 @@
       <div class="flex items-center justify-between gap-1 px-2">
         <button type="button" data-lc-group-toggle="rooms" aria-expanded="true" aria-controls="lc-sb-body-rooms"
           onclick="window.__lcToggleGroup && window.__lcToggleGroup('rooms')"
-          class="flex-1 min-w-0 flex items-center gap-1 lc-section-label py-0.5 hover:text-content focus:outline-none focus:ring-2 focus:ring-ring rounded">
+          class="flex-1 min-w-0 flex items-center gap-1 lc-section-label py-0.5 hover:text-content focus:outline-hidden focus:ring-2 focus:ring-ring rounded">
           <svg data-lc-group-chevron xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3 shrink-0" aria-hidden="true">
             <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
           </svg>
@@ -160,7 +160,7 @@
     <section data-lc-sb-section data-lc-sb-group="dms">
       <button type="button" data-lc-group-toggle="dms" aria-expanded="true" aria-controls="lc-sb-body-dms"
         onclick="window.__lcToggleGroup && window.__lcToggleGroup('dms')"
-        class="w-full flex items-center gap-1 lc-section-label px-2 py-0.5 hover:text-content focus:outline-none focus:ring-2 focus:ring-ring rounded">
+        class="w-full flex items-center gap-1 lc-section-label px-2 py-0.5 hover:text-content focus:outline-hidden focus:ring-2 focus:ring-ring rounded">
         <svg data-lc-group-chevron xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3 shrink-0" aria-hidden="true">
           <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
         </svg>
@@ -191,7 +191,7 @@
         <p class="lc-sb-newcat-help">{{ "sidebar-category-help"|t }}</p>
         <label for="lc-newcat-{{ eid }}" class="block text-xs text-content-muted">{{ "sidebar-category-name-label"|t }}{% include "partials/required_mark.html" %}</label>
         <div class="mt-0.5 flex gap-1">
-          <input id="lc-newcat-{{ eid }}" type="text" name="name" placeholder="{{ "sidebar-category-new-placeholder"|t }}" maxlength="50" required aria-required="true" class="input min-w-0 flex-1 text-xs focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent">
+          <input id="lc-newcat-{{ eid }}" type="text" name="name" placeholder="{{ "sidebar-category-new-placeholder"|t }}" maxlength="50" required aria-required="true" class="input min-w-0 flex-1 text-xs focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent">
           <button type="submit" class="shrink-0 rounded-md border border-border bg-surface-elevated px-2 py-1 text-xs text-content-muted hover:bg-surface-sunken hover:text-content">+ {{ "sidebar-category-add"|t }}</button>
         </div>
       </form>

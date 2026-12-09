@@ -22,6 +22,23 @@ const { El } = require('./test_dom.js');
 // The room huddle dock as room/huddle.html renders it. `sfu` picks the join
 // path; the enclave voice channel page (voice/page.html) differs only in the
 // attributes it omits, which voice.js reads as mesh.
+// The raised-hands chip + popover, as room/huddle.html renders it. A bare
+// subset - just the bits toggleHandsPopover/closeHandsPopover and the
+// dismissal listeners touch.
+function makeHandsWrap() {
+  const wrap = new El('div');
+  wrap.className = 'lc-hands-wrap';
+  const chip = new El('button');
+  chip.setAttribute('data-lc-hands-indicator', '');
+  chip.setAttribute('aria-expanded', 'false');
+  wrap.appendChild(chip);
+  const pop = new El('div');
+  pop.setAttribute('data-lc-hands-popover', '');
+  pop.hidden = true;
+  wrap.appendChild(pop);
+  return wrap;
+}
+
 function makeDock(roomId, sfu) {
   const root = new El('div');
   root.setAttribute('data-lc-voice-root', '');
@@ -37,6 +54,7 @@ function makeDock(roomId, sfu) {
   const join = new El('button');
   join.setAttribute('data-lc-voice-join', '');
   bar.appendChild(join);
+  bar.appendChild(makeHandsWrap());
   root.appendChild(bar);
   root.appendChild(new El('video'));
   // The tile grid: createTile / updateTileMedia render into this, so a test
@@ -75,6 +93,7 @@ function load(opts) {
   main.setAttribute('id', 'main');
   body.appendChild(main);
   const bodyListeners = {};
+  const documentListeners = {};
   const sent = [];
   const sfuCalls = [];
   const toasts = [];
@@ -91,7 +110,7 @@ function load(opts) {
     styleSheets: [],
     createElement: (t) => new El(t),
     getElementById: () => null,
-    addEventListener: () => {},
+    addEventListener: (type, fn) => { (documentListeners[type] = documentListeners[type] || []).push(fn); },
     dispatchEvent: () => true,
     querySelector: (sel) => body.querySelector(sel),
     querySelectorAll: (sel) => body.querySelectorAll(sel),
@@ -131,6 +150,9 @@ function load(opts) {
       // LC-1166: the SFU screen toggle. `sfuScreenError` makes it reject (a real
       // failure, e.g. Linux missing GStreamer/PipeWire); otherwise it resolves.
       toggleScreen: () => (opts.sfuScreenError ? Promise.reject(opts.sfuScreenError) : Promise.resolve(true)),
+      // LC-1226: mid-share source switch. Records the call so a test can assert the
+      // Change-source control delegates to it; `sfuSwitchError` makes it reject.
+      switchScreen: () => { sfuCalls.push('switch-screen'); return opts.sfuSwitchError ? Promise.reject(opts.sfuSwitchError) : Promise.resolve(true); },
     },
     __lcToast: (kind, msg) => { toasts.push([kind, msg]); },
     __lcNotify: (kind, msg) => { toasts.push([kind, msg]); },
@@ -138,9 +160,14 @@ function load(opts) {
     LetsChatDevices: {
       getUserMedia: () => Promise.resolve({
         id: 'stream-1',
-        getTracks: () => tracks,
-        getAudioTracks: () => tracks,
-        getVideoTracks: () => [],
+        getTracks: () => tracks.slice(),
+        getAudioTracks: () => tracks.filter((t) => t.kind === 'audio'),
+        // A mesh screen share adds/removes its video track on this same local
+        // stream (toggleScreen/switchScreenSource), so the mock needs to track
+        // that, not just the fixed audio track the mic tests use.
+        getVideoTracks: () => tracks.filter((t) => t.kind === 'video'),
+        addTrack: (t) => { if (tracks.indexOf(t) === -1) tracks.push(t); },
+        removeTrack: (t) => { const i = tracks.indexOf(t); if (i >= 0) tracks.splice(i, 1); },
       }),
       applySpeaker: () => {},
     },
@@ -208,6 +235,12 @@ function load(opts) {
   const fire = (type, detail) => {
     (bodyListeners[type] || []).forEach((fn) => fn({ type, detail, target: body }));
   };
+  // Drives the document-level pointerdown/keydown listeners (the
+  // close-on-outside-click / close-on-Escape behavior) with a fake event
+  // carrying whatever target/key a test needs.
+  const fireDoc = (type, evt) => {
+    (documentListeners[type] || []).forEach((fn) => fn(Object.assign({ type, stopPropagation: () => {} }, evt)));
+  };
   // A live socket, as layout.html's htmx:wsOpen handler supplies one.
   fire('htmx:wsOpen', { socketWrapper: { send: (s) => sent.push(JSON.parse(s)) } });
 
@@ -218,11 +251,16 @@ function load(opts) {
     sfuCalls,
     tracks,
     fire,
+    fireDoc,
     win: window,
+    localStorage: sandbox.localStorage, // LC-1245: voice.js reads the bare global
     voice: window.LetsChatVoice,
     popout: window.LetsChatHuddlePopout,
     join: () => controls['[data-lc-voice-join]'](),
     screenClick: () => controls['[data-lc-voice-screen]'](),
+    switchClick: () => controls['[data-lc-voice-screen-switch]'](), // LC-1226
+    handClick: () => controls['[data-lc-voice-hand]'](), // LC-1232
+    handsChipClick: () => controls['[data-lc-hands-indicator]'](),
     toasts,
     sfuHooks: () => sfuHooks,
     // Deliver one inbound server frame as a bus node (data-* attributes), the
@@ -245,8 +283,8 @@ function load(opts) {
 }
 
 // A joined call on room 7's dock, as the page it was joined from.
-function joined() {
-  const h = load();
+function joined(opts) {
+  const h = load(opts);
   const dock = makeDock(7);
   h.main.appendChild(dock);
   h.fire('htmx:afterSettle');           // scan() binds the page's dock
@@ -422,6 +460,227 @@ test('LC-1173: cancelling the screen picker does not notify', async () => {
   await Promise.resolve();
 
   assert.equal(h.toasts.length, 0, 'a user cancel is not a fault');
+  h.leaveClick();
+});
+
+// LC-1226: the "Change source" control swaps the shared source mid-share. On the
+// SFU path it delegates to LetsChatHuddleSfu.switchScreen (which replaceTracks the
+// published screen track). Here we assert the dispatch + the while-sharing gate.
+test('LC-1226: Change source delegates to the SFU switch, but only while sharing', async () => {
+  const h = joined(); // SFU call live
+  await Promise.resolve();
+
+  // Not sharing yet: the control is a no-op (no switch, no error toast).
+  h.switchClick();
+  await Promise.resolve();
+  assert.ok(!h.sfuCalls.includes('switch-screen'), 'no switch when nothing is shared');
+  assert.equal(h.toasts.length, 0, 'the no-op path never toasts');
+
+  // Start a share, then switch: it delegates to the SFU switch.
+  h.screenClick();
+  await Promise.resolve();
+  await Promise.resolve();
+  h.switchClick();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.ok(h.sfuCalls.includes('switch-screen'), 'Change source delegates to the SFU switch while sharing');
+
+  h.leaveClick();
+});
+
+test('LC-1226: a Change-source failure (not a user cancel) notifies the call UI', async () => {
+  const err = Object.assign(new Error('switch failed'), { name: 'NotFoundError' });
+  const h = joined({ sfuSwitchError: err });
+  await Promise.resolve();
+  h.screenClick();
+  await Promise.resolve();
+  await Promise.resolve();
+  h.switchClick();
+  await Promise.resolve();
+  await Promise.resolve();
+  const errs = h.toasts.filter((t) => t[0] === 'err');
+  assert.equal(errs.length, 1, 'exactly one error notification');
+  assert.match(errs[0][1], /Screen sharing failed/);
+  h.leaveClick();
+});
+
+// The huddle's mesh transport (no SFU) gets the same Change-source control as
+// the SFU path above. Here the picker re-invoke swaps localStream's screen
+// track via addTrack/removeTrack (this harness's RTCPeerConnection stub has no
+// getTransceivers, so swapPeerVideo falls to its addTrack fallback rather than
+// replaceTrack - the local-stream/self-tile swap under test is transport-
+// agnostic either way); the old source is stopped only once the swap settles,
+// never before, so the share never drops in between.
+test('a huddle screen-share session on the mesh path can switch source without dropping', async () => {
+  const sources = [];
+  function newSource() {
+    const t = { kind: 'video', readyState: 'live', stopped: false, onended: null, stop() { this.stopped = true; } };
+    sources.push(t);
+    return t;
+  }
+  const h = load({ getDisplayMedia: () => Promise.resolve({ getVideoTracks: () => [newSource()] }) });
+  const dock = makeDock(7, false); // sfu=false -> the mesh path
+  h.main.appendChild(dock);
+  h.fire('htmx:afterSettle');
+  h.join();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(h.voice.isJoined(), true, 'setup: the mesh huddle call is live');
+
+  h.screenClick(); // start sharing
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(sources.length, 1, 'setup: the first source is captured');
+  const first = sources[0];
+  assert.equal(first.stopped, false, 'the first source is live');
+
+  h.switchClick(); // switch source mid-share, same control as the 1:1 bar
+  await Promise.resolve();
+  await Promise.resolve();
+
+  assert.equal(sources.length, 2, 'the picker was re-invoked for the switch');
+  const second = sources[1];
+  assert.equal(first.stopped, true, 'the old source is stopped once the new one is in place');
+  assert.equal(second.stopped, false, 'the new source stays live - the share never dropped');
+  assert.equal(h.toasts.length, 0, 'switching source is not a fault');
+
+  h.leaveClick();
+});
+
+// LC-1232: a peer's raise-hand event sets a persistent badge on their tile, and
+// lowering clears it. The badge rides the same voice bus as mute/screen.
+test('LC-1232: a hand event toggles the raised-hand badge on a peer tile', () => {
+  const h = joined();
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  h.sfuHooks().addTile('u2', 'Bob');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  assert.equal(tile.hasAttribute('data-hand'), false, 'no hand to start');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '1' });
+  assert.equal(tile.hasAttribute('data-hand'), true, 'the raised hand shows on the tile');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '0' });
+  assert.equal(tile.hasAttribute('data-hand'), false, 'lowering clears the badge');
+  h.leaveClick();
+});
+
+// A dropped-then-reconnected hand must not lose its queue position on the
+// client either: a reconnect clears the local queue down to self (as every
+// reconnect already does for peer mute/screen state) and the server reseeds
+// the rest, but the resent self raise must land back where it was, not
+// behind peers who raised after the drop.
+test('a reconnect while selfHandRaised is true does not reorder the local handQueue', () => {
+  const h = joined();
+  h.handClick(); // self (u1) raises first
+  assert.equal(h.voice.handQueue().join(','), 'u1', 'setup: self raised first');
+
+  // A peer raises after us.
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '1' });
+  assert.equal(h.voice.handQueue().join(','), 'u1,u2', 'setup: u2 queued behind self');
+
+  // The socket drops and reopens. Like every other reconnect, the client
+  // drops its view of peer state (resetRemoteCallState) down to just itself
+  // and resends its own raise.
+  const before = h.sent.filter((f) => f.type === 'voice_hand').length;
+  h.fire('htmx:wsOpen', { socketWrapper: { send: (s) => h.sent.push(JSON.parse(s)) } });
+  const hands = h.sent.filter((f) => f.type === 'voice_hand');
+  assert.equal(hands.length, before + 1, 'the reconnect resends our raise');
+  assert.equal(hands[hands.length - 1].raised, true);
+
+  // The server reseeds the queue it still holds for everyone but self (u2,
+  // who never dropped), then the resent raise comes back restored to its
+  // held index rather than appended behind u2.
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '1' });
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u1', 'data-payload': '1' });
+
+  assert.equal(h.voice.handQueue().join(','), 'u1,u2',
+    'the reconnect must not push self behind a peer who kept their place');
+  h.leaveClick();
+});
+
+// LC-1232: our own raise-hand toggle broadcasts a voice_hand frame and flips the
+// button's pressed state; toggling again lowers it.
+test('LC-1232: the raise-hand control broadcasts and toggles', () => {
+  const h = joined();
+  h.handClick();
+  let hands = h.sent.filter((f) => f.type === 'voice_hand');
+  assert.equal(hands.length, 1, 'one voice_hand frame');
+  assert.equal(hands[0].raised, true, 'raised');
+
+  h.handClick();
+  hands = h.sent.filter((f) => f.type === 'voice_hand');
+  assert.equal(hands.length, 2, 'a second frame on the second toggle');
+  assert.equal(hands[1].raised, false, 'lowered');
+  h.leaveClick();
+});
+
+// LC-1232: a peer raising a hand rings the soft cue for everyone else; raising
+// your OWN hand stays silent (no need to beep at yourself). The cue reuses
+// LetsChatSfx, which self-gates on the notify-sound preference.
+test('LC-1232: a peer hand plays the cue, your own hand is silent', () => {
+  const h = joined();
+  let plays = 0;
+  h.win.LetsChatSfx = { playHandRaise: () => { plays += 1; } };
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'hand', 'data-user-id': 'u2', 'data-payload': '1' });
+  assert.equal(plays, 1, 'a peer raising a hand rings the cue');
+
+  h.handClick();
+  assert.equal(plays, 1, 'raising your own hand does not ring the cue');
+  h.leaveClick();
+});
+
+// Escape closes the open raised-hands popover and drops aria-expanded,
+// mirroring reactions.js's keydown handler.
+test('Escape closes the open hands popover', () => {
+  const h = joined();
+  const chip = h.dock.querySelector('[data-lc-hands-indicator]');
+  const pop = h.dock.querySelector('[data-lc-hands-popover]');
+  h.handsChipClick();
+  assert.equal(pop.hidden, false, 'setup: the chip opened the popover');
+  assert.equal(chip.getAttribute('aria-expanded'), 'true');
+
+  h.fireDoc('keydown', { key: 'Escape' });
+
+  assert.equal(pop.hidden, true, 'Escape closed it');
+  assert.equal(chip.getAttribute('aria-expanded'), 'false');
+  h.leaveClick();
+});
+
+// A pointerdown outside .lc-hands-wrap closes the open popover without
+// touching any hand state, mirroring reactions.js's pointerdown handler.
+test('an outside pointerdown closes the open hands popover without raising or lowering a hand', () => {
+  const h = joined();
+  const chip = h.dock.querySelector('[data-lc-hands-indicator]');
+  const pop = h.dock.querySelector('[data-lc-hands-popover]');
+  h.handsChipClick();
+  assert.equal(pop.hidden, false, 'setup: the chip opened the popover');
+
+  h.fireDoc('pointerdown', { target: h.body });
+
+  assert.equal(pop.hidden, true, 'the outside pointerdown closed it');
+  assert.equal(chip.getAttribute('aria-expanded'), 'false');
+  assert.equal(h.sent.filter((f) => f.type === 'voice_hand').length, 0, 'no hand was raised or lowered');
+  h.leaveClick();
+});
+
+// A pointerdown inside the wrap (e.g. on the trigger chip itself) is left
+// alone by the new outside-pointerdown listener; the existing click handler
+// on the chip still toggles the popover closed, so there is no regression of
+// the pre-existing toggle behavior.
+test('clicking the hands chip itself still toggles the popover closed', () => {
+  const h = joined();
+  const chip = h.dock.querySelector('[data-lc-hands-indicator]');
+  const pop = h.dock.querySelector('[data-lc-hands-popover]');
+  h.handsChipClick();
+  assert.equal(pop.hidden, false, 'setup: open');
+
+  h.fireDoc('pointerdown', { target: chip });
+  assert.equal(pop.hidden, false, 'a pointerdown on the chip itself does not close it early');
+
+  h.handsChipClick();
+  assert.equal(pop.hidden, true, 'the click still toggles it closed');
+  assert.equal(chip.getAttribute('aria-expanded'), 'false');
   h.leaveClick();
 });
 
@@ -1083,4 +1342,114 @@ test('LC-1201: the first socket open before joining does not re-assert presence'
   h.fire('htmx:wsOpen', { socketWrapper: { send: (s) => h.sent.push(JSON.parse(s)) } });
   assert.equal(h.sent.filter((f) => f.type === 'voice_join').length, 0,
     'no voice_join until the user actually joins the call');
+});
+
+// LC-1245: a listener's saved per-participant volume + "mute for me" is private,
+// client-side, and re-applied to that participant's tile audio when their tile
+// is (re)created - so it sticks across the call and a rejoin. No WS frame.
+test('LC-1245: a saved per-participant volume/mute applies to the tile audio on join', () => {
+  const h = joined();
+  // This viewer's stored preference for u2, set before their tile exists.
+  h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 40, m: true }));
+  const before = h.sent.length;
+
+  h.sfuHooks().addTile('u2', 'Bob');
+
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  const video = tile.querySelector('[data-lc-voice-video]');
+  assert.equal(video.volume, 0.4, 'the saved volume is applied as playback gain');
+  assert.equal(video.muted, true, 'the saved local mute is applied');
+  assert.ok(tile.querySelector('[data-lc-voice-vol]'), 'the volume slider control is present');
+  assert.ok(tile.querySelector('[data-lc-voice-localmute]'), 'the mute-for-me toggle is present');
+  assert.equal(h.sent.length, before, 'purely local - no WS frame is sent');
+  h.leaveClick();
+});
+
+// LC-1251: the polished popover - an avatar+name header, a live % readout, and a
+// speaker icon whose level reflects the saved volume. Presentation only, built
+// from the same stored preference; still no WS frame.
+test('LC-1251: the audio popover names the participant and shows the % and level', () => {
+  const h = joined();
+  h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 40, m: false }));
+  const before = h.sent.length;
+  h.sfuHooks().addTile('u2', 'Bob');
+
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  assert.equal(tile.querySelector('.lc-voice-audio-head-name').textContent, 'Bob',
+    'the header names whose controls these are');
+  assert.ok(tile.querySelector('.lc-voice-audio-head-avatar'), 'the header shows an avatar');
+  assert.equal(tile.querySelector('.lc-voice-audio-volpct').textContent, '40%',
+    'the live % readout matches the saved volume');
+  const icon = tile.querySelector('.lc-voice-audio-volicon');
+  assert.equal(icon.getAttribute('data-level'), 'low', 'a mid-low volume reads as the low level');
+  assert.equal(icon.getAttribute('aria-pressed'), 'false', 'not muted');
+  assert.equal(h.sent.length, before, 'purely local - no WS frame is sent');
+  h.leaveClick();
+});
+
+// LC-1251: the speaker icon doubles as the local-mute toggle, so a muted
+// participant must read as muted on BOTH the icon and the text button - they
+// drive one shared state, not two different mutes.
+test('LC-1251: local mute reads in sync on the speaker icon and the toggle', () => {
+  const h = joined();
+  h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 70, m: true }));
+  h.sfuHooks().addTile('u2', 'Bob');
+
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  const icon = tile.querySelector('.lc-voice-audio-volicon');
+  const mute = tile.querySelector('[data-lc-voice-localmute]');
+  assert.equal(icon.getAttribute('data-level'), 'muted', 'the speaker icon shows the muted level');
+  assert.equal(icon.getAttribute('aria-pressed'), 'true', 'the icon is a pressed mute toggle');
+  assert.equal(mute.getAttribute('aria-pressed'), 'true', 'the text toggle agrees');
+  h.leaveClick();
+});
+
+// LC-1245: the self tile never gets a per-participant audio menu (you do not
+// volume-control yourself).
+test('LC-1245: the self tile has no per-participant audio menu', () => {
+  const h = joined();
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const selfTile = grid.querySelector('[data-lc-voice-tile="u1"]');
+  assert.ok(selfTile, 'the self tile exists');
+  assert.equal(selfTile.querySelector('[data-lc-voice-audio-btn]'), null, 'no audio menu on the self tile');
+  h.leaveClick();
+});
+
+// LC-1246: a host force-mute is enforced on every RECEIVER (mesh has no server
+// media): the target's tile is marked and this viewer silences them; lifting it
+// restores them. Rides the same voice bus as mute/hand.
+test('LC-1246: a host force-mute silences a remote tile and marks it, lifting restores it', () => {
+  const h = joined();
+  h.sfuHooks().addTile('u2', 'Bob');
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const tile = grid.querySelector('[data-lc-voice-tile="u2"]');
+  const video = tile.querySelector('[data-lc-voice-video]');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'forcemute', 'data-user-id': 'u2', 'data-username': 'Alice', 'data-payload': '1' });
+  assert.equal(tile.hasAttribute('data-force-muted'), true, 'the tile is marked host-muted');
+  assert.equal(video.muted, true, 'this receiver silences the target');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'forcemute', 'data-user-id': 'u2', 'data-payload': '0' });
+  assert.equal(tile.hasAttribute('data-force-muted'), false, 'the mark is cleared on lift');
+  assert.equal(video.muted, false, 'the target is audible again');
+  h.leaveClick();
+});
+
+// LC-1246: being force-muted marks OUR OWN tile (the self path runs: it also
+// mutes our mic and locks the unmute, driven off the same selfForceMuted state).
+test('LC-1246: being force-muted marks our own tile, cleared when the host lifts it', () => {
+  const h = joined();
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  const selfTile = grid.querySelector('[data-lc-voice-tile="u1"]');
+  assert.ok(selfTile, 'the self tile exists');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'forcemute', 'data-user-id': 'u1', 'data-username': 'Alice', 'data-payload': '1' });
+  assert.equal(selfTile.hasAttribute('data-force-muted'), true, 'our own tile shows host-muted');
+
+  h.event({ 'data-room-id': 7, 'data-kind': 'forcemute', 'data-user-id': 'u1', 'data-payload': '0' });
+  assert.equal(selfTile.hasAttribute('data-force-muted'), false, 'cleared when the host lifts it');
+  h.leaveClick();
 });

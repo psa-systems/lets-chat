@@ -84,7 +84,7 @@ transcript-page-title = Transcripción de la llamada
 transcript-heading = Transcripción de la llamada
 transcript-in-progress = en curso
 transcript-empty = No se capturó ningún audio.
-transcript-toggle = Transcribir
+transcript-toggle = Iniciar transcripción
 transcript-toggle-on = Detener transcripción
 transcript-banner = Esta llamada se está transcribiendo
 transcript-unsupported = La transcripción en vivo no es compatible con este navegador.
@@ -168,6 +168,10 @@ voice-mute = Silenciar
 voice-muted-nudge = Tienes el micrófono silenciado
 voice-start-video = Iniciar vídeo
 voice-share-screen = Compartir pantalla
+voice-raise-hand = Levantar la mano
+voice-hands-raised = Manos levantadas
+voice-lower-all-hands = Bajar todas
+voice-switch-share = Cambiar fuente
 voice-leave = Salir
 voice-devices = Dispositivos de llamada
 voice-choose-devices = Elegir dispositivos de llamada
@@ -197,7 +201,9 @@ voice-chat-transcript-note = La transcripción está activa: los mensajes que en
 voice-dock-label = Paneles de llamada
 voice-dock-collapse = Contraer panel
 voice-transcript-empty-title = Aún no hay transcripción
-voice-transcript-empty-sub = El audio hablado aparecerá aquí cuando la transcripción esté activa.
+voice-transcript-empty-sub = Escuchando: el audio hablado aparecerá aquí.
+voice-transcript-empty-off-title = La transcripción está desactivada
+voice-transcript-empty-off-sub = Inicia la transcripción para capturar esta llamada.
 # LC-590: shown in the drawer when a clip fails server-side transcription.
 voice-transcript-clip-failed = No se pudo transcribir parte del audio. Los subtítulos pueden estar incompletos.
 # LC-765: la transcripción es captura local por cliente (cada navegador
@@ -207,7 +213,10 @@ voice-transcript-clip-failed = No se pudo transcribir parte del audio. Los subt�
 # LC-962: el motor Fast transcribe en el dispositivo, pero el motor Accurate
 # envía los clips del micrófono a este servidor, así que esta cadena ya no
 # puede afirmar una transcripción universal solo en el dispositivo.
-voice-transcript-local-only = Solo se transcribe tu propio micrófono: en tu dispositivo con el motor Fast, o enviado a este servidor con Accurate. Activar Transcribir lo activa automáticamente para todos en la llamada, incluidas las personas que se unan más tarde.
+voice-transcript-local-only = Solo se transcribe tu propio micrófono, nunca el de otra persona directamente.
+voice-transcript-consent = Iniciar la transcripción la activa para todos en la llamada, incluidas las personas que se unan más tarde.
+voice-transcribe-confirm-label = Confirmar el inicio de la transcripción
+voice-transcribe-confirm-body = Esto transcribe la llamada para todos, incluidas las personas que se unan más tarde. ¿Iniciar?
 # LC-860: los subtítulos en vivo son una presentación distinta, sin garantía de
 # precisión; la transcripción guardada se genera por separado y nunca contiene
 # este texto en vivo.
@@ -216,6 +225,7 @@ voice-caption-live-note = Los subtítulos en vivo son aproximados. La transcripc
 voice-engine-label = Motor
 voice-engine-fast = Rápido (instantáneo, en el navegador)
 voice-engine-accurate = Preciso (~5s de retraso, en este servidor)
+voice-engine-hint = Rápido transcribe en tu navegador; Preciso envía tu audio a este servidor.
 voice-in-call = En llamada
 # LC-493: huddles ad-hoc (salas de texto de grupo).
 huddle-label = Huddle

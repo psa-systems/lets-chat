@@ -74,6 +74,14 @@
   var avatarVersions = {};
   var selfMuted = false;  // LC-402: our own mic state, broadcast to the channel
   var selfSharing = false; // LC-408: our own screen-share state, broadcast too
+  var selfHandRaised = false; // LC-1232: our own raise-hand state, broadcast too
+  // LC-1246: host force-mute. `forceMuted` is the set of user_ids a host has
+  // force-muted (receiver enforcement silences them regardless of this viewer's
+  // local pref); `selfForceMuted` is whether WE are force-muted (locks our own
+  // unmute). Both seeded on join and cleared on leave.
+  var forceMuted = {};
+  var selfForceMuted = false;
+  var handQueue = [];     // LC-1232: user_ids with a raised hand, in raise order
   var sfuCamOn = false;   // LC-610: our SFU camera state (localStream is null there)
   // LC-1129: per-REMOTE-peer screen-receive diagnostics. Keyed by user id, with
   // { recv, blackoutTimer, blackoutFired } per active share. The SFU path has no
@@ -106,6 +114,7 @@
     wsSend({ type: 'voice_join', room_id: cfg.roomId });
     if (selfMuted) wsSend({ type: 'voice_mute', room_id: cfg.roomId, muted: true });
     if (selfSharing) wsSend({ type: 'voice_screen', room_id: cfg.roomId, sharing: true });
+    if (selfHandRaised) wsSend({ type: 'voice_hand', room_id: cfg.roomId, raised: true }); // LC-1232
   });
 
   function wsSend(obj) {
@@ -260,6 +269,67 @@
     return '/avatars/' + encodeURIComponent(uid) + (v ? '?v=' + encodeURIComponent(v) : '');
   }
 
+  // LC-1245: per-listener volume + local "mute for me" for each remote
+  // participant. Private to this viewer, persisted per participant in
+  // localStorage, and applied as playback gain/mute on whatever element plays
+  // that participant - the tile <video> on the mesh path, the SFU audio-sink
+  // <audio> (tagged data-lc-audio-uid) on the SFU path - so one code path
+  // covers both engines with no server or signaling involvement.
+  var AUDIO_PREF_KEY = 'lc-voice-audio:'; // + userId -> {v:0-100, m:bool}
+  function audioPref(uid) {
+    try {
+      var o = JSON.parse(localStorage.getItem(AUDIO_PREF_KEY + uid) || '{}');
+      var v = typeof o.v === 'number' ? Math.max(0, Math.min(100, o.v)) : 100;
+      return { v: v, m: !!o.m };
+    } catch (e) { return { v: 100, m: false }; }
+  }
+  function saveAudioPref(uid, p) {
+    try { localStorage.setItem(AUDIO_PREF_KEY + uid, JSON.stringify({ v: p.v, m: p.m })); } catch (e) {}
+  }
+  // Every element that plays this participant's audio, across both engines.
+  function audioElementsFor(uid) {
+    var els = [];
+    var g = grid();
+    var t = g && g.querySelector('[data-lc-voice-tile="' + cssEscape(uid) + '"]');
+    var v = t && t.querySelector('[data-lc-voice-video]');
+    if (v) els.push(v);
+    var sinks = document.querySelectorAll('[data-lc-audio-uid="' + cssEscape(uid) + '"]');
+    for (var i = 0; i < sinks.length; i++) els.push(sinks[i]);
+    return els;
+  }
+  function applyAudioPrefs(uid) {
+    if (!uid || (cfg && uid === cfg.selfId)) return; // never gate our own audio
+    var p = audioPref(uid);
+    var els = audioElementsFor(uid);
+    // LC-1246: a host force-mute silences the target for everyone, over and
+    // above this viewer's own volume/mute preference.
+    var muted = p.m || !!forceMuted[uid];
+    for (var i = 0; i < els.length; i++) {
+      try { els[i].volume = p.v / 100; els[i].muted = muted; } catch (e) {}
+    }
+  }
+  function closeAudioMenu(menu, btn) {
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    var d = menu.ownerDocument || document;
+    if (menu.__lcClose) { d.removeEventListener('click', menu.__lcClose, true); menu.__lcClose = null; }
+    if (menu.__lcKey) { d.removeEventListener('keydown', menu.__lcKey, true); menu.__lcKey = null; }
+  }
+  function toggleAudioMenu(menu, btn) {
+    if (!menu.hidden) { closeAudioMenu(menu, btn); return; }
+    menu.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    var d = menu.ownerDocument || document;
+    // Capture-phase, added mid-dispatch so the opening click (which stops its own
+    // propagation) never self-closes. ownerDocument so it also works in the
+    // pop-out dock window.
+    menu.__lcClose = function (e) { if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) closeAudioMenu(menu, btn); };
+    menu.__lcKey = function (e) { if (e.key === 'Escape') { closeAudioMenu(menu, btn); try { btn.focus(); } catch (x) {} } };
+    d.addEventListener('click', menu.__lcClose, true);
+    d.addEventListener('keydown', menu.__lcKey, true);
+  }
+
   function createTile(userId, label, isSelf) {
     var g = grid();
     if (!g) return;
@@ -292,6 +362,11 @@
     var screenLabel = document.createElement('span');
     screenLabel.textContent = window.__lcS('voicePresenting', 'Presenting');
     screen.appendChild(screenLabel);
+    // LC-1232: raised-hand badge, revealed via [data-hand] on the tile.
+    var hand = document.createElement('span');
+    hand.className = 'lc-voice-hand-badge';
+    hand.setAttribute('aria-hidden', 'true');
+    hand.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 112 0v5a.5.5 0 001 0V2a1 1 0 112 0v6a.5.5 0 001 0V4a1 1 0 112 0v7a6 6 0 01-6 6 6 6 0 01-4.243-1.757l-2.83-2.83a1 1 0 011.415-1.414L7 10.586V3z"/></svg>';
     var name = document.createElement('span');
     name.className = 'lc-voice-name';
     // LC-410: per-peer connection-quality glyph. Hidden until the tile gets a
@@ -360,12 +435,174 @@
     tile.appendChild(avatar);
     tile.appendChild(mute);
     tile.appendChild(screen);
+    tile.appendChild(hand);
     tile.appendChild(name);
     tile.appendChild(focusBtn);
     tile.appendChild(dragHandle);
+    // LC-1245: per-participant local audio menu (volume + mute-for-me). Not on
+    // the self tile - you do not volume-control yourself. Private + client-side.
+    if (!isSelf) tile.appendChild(buildAudioMenu(userId, label));
     g.appendChild(tile);
     pushOrder(userId); // LC-1175: track arrival order; applyOrder() keeps CSS in sync
+    if (!isSelf) applyAudioPrefs(userId); // restore this viewer's saved volume/mute
     updateWaiting();
+  }
+
+  // LC-1251: popover iconography. All decorative (aria-hidden); the controls
+  // carry their own aria-label / text. The speaker icon's `wave`/`slash` parts
+  // are shown per `data-level` in CSS, so one markup serves muted/low/high.
+  var ICON_SPEAKER =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 3.5a.75.75 0 00-1.26-.55L5.2 6.25H3.25A1.25 1.25 0 002 7.5v5a1.25 1.25 0 001.25 1.25H5.2l3.54 3.3A.75.75 0 0010 16.5v-13z"/>'
+    + '<path class="wave wave1" d="M12.7 7.9a.75.75 0 011.06.04 2.75 2.75 0 010 3.74.75.75 0 11-1.1-1.02 1.25 1.25 0 000-1.7.75.75 0 01.04-1.06z"/>'
+    + '<path class="wave wave2" d="M14.2 6.1a.75.75 0 011.06.03 5.25 5.25 0 010 7.18.75.75 0 11-1.1-1.02 3.75 3.75 0 000-5.13.75.75 0 01.04-1.06z"/>'
+    + '<line class="slash" x1="12.4" y1="6.2" x2="17.6" y2="13.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
+    + '</svg>';
+  var ICON_HEADPHONES =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 3.5A5.5 5.5 0 004.5 9v4.25A1.25 1.25 0 005.75 14.5h1A1.25 1.25 0 008 13.25v-2.5A1.25 1.25 0 006.75 9.5H6V9a4 4 0 018 0v.5h-.75A1.25 1.25 0 0012 10.75v2.5a1.25 1.25 0 001.25 1.25h1A1.25 1.25 0 0015.5 13.25V9A5.5 5.5 0 0010 3.5z"/>'
+    + '</svg>';
+  var ICON_MIC =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 3a2.25 2.25 0 00-2.25 2.25v4a2.25 2.25 0 004.5 0v-4A2.25 2.25 0 0010 3z"/>'
+    + '<path d="M5.5 9.25a.75.75 0 00-1.5 0 6 6 0 005.25 5.95V17H7.5a.75.75 0 000 1.5h5a.75.75 0 000-1.5h-1.75v-1.8A6 6 0 0016 9.25a.75.75 0 00-1.5 0 4.5 4.5 0 01-9 0z"/>'
+    + '</svg>';
+  // Mic-off = the mic glyph plus a slash, both in currentColor so it stays legible
+  // in every theme, on hover, and in the old desktop Safari webview (no CSS vars
+  // in SVG attributes there).
+  var ICON_MIC_OFF =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 3a2.25 2.25 0 00-2.25 2.25v4a2.25 2.25 0 004.5 0v-4A2.25 2.25 0 0010 3z"/>'
+    + '<path d="M5.5 9.25a.75.75 0 00-1.5 0 6 6 0 005.25 5.95V17H7.5a.75.75 0 000 1.5h5a.75.75 0 000-1.5h-1.75v-1.8A6 6 0 0016 9.25a.75.75 0 00-1.5 0 4.5 4.5 0 01-9 0z"/>'
+    + '<line x1="3.6" y1="3.6" x2="16.4" y2="16.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+    + '</svg>';
+  var ICON_QUESTION =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'
+    + '<path d="M10 2a8 8 0 100 16 8 8 0 000-16zm0 11.4a1 1 0 110 2 1 1 0 010-2zM10 4.9a2.6 2.6 0 00-2.5 1.9.75.75 0 101.45.4A1.1 1.1 0 1110 9.1a.75.75 0 00-.75.75v1a.75.75 0 001.5 0v-.38A2.6 2.6 0 0010 4.9z"/>'
+    + '</svg>';
+
+  // LC-1245: the per-tile audio control - a speaker button that opens a popover
+  // with a 0-100% volume slider and a "Mute for me" toggle. Everything here is
+  // this viewer's private playback preference; nothing is sent to peers.
+  // LC-1251: polished presentation - avatar+name header, a dynamic speaker icon
+  // (click = local mute, kept in sync with the text toggle), a styled track with
+  // a live % readout, and leading icons. Logic is unchanged.
+  function buildAudioMenu(userId, label) {
+    var pref = audioPref(userId);
+    var wrap = document.createElement('div');
+    wrap.className = 'lc-voice-audio';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'lc-voice-audio-btn';
+    btn.setAttribute('data-lc-voice-audio-btn', '');
+    btn.setAttribute('aria-haspopup', 'true');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', window.__lcS('voiceAudioMenu', 'Audio for %name%').replace('%name%', label));
+    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 3.5a.75.75 0 00-1.26-.55L5.2 6.25H3.25A1.25 1.25 0 002 7.5v5a1.25 1.25 0 001.25 1.25H5.2l3.54 3.3A.75.75 0 0010 16.5v-13z"/><path d="M13.5 6.2a.75.75 0 011.06.02 5.5 5.5 0 010 7.56.75.75 0 11-1.08-1.04 4 4 0 000-5.5.75.75 0 01.02-1.04z"/></svg>';
+    var menu = document.createElement('div');
+    menu.className = 'lc-voice-audio-menu';
+    menu.hidden = true;
+
+    // LC-1251: header - whose controls these are (avatar + name).
+    var head = document.createElement('div');
+    head.className = 'lc-voice-audio-head';
+    var headAv = document.createElement('img');
+    headAv.className = 'lc-voice-audio-head-avatar';
+    headAv.src = avatarUrl(userId);
+    headAv.alt = '';
+    headAv.setAttribute('aria-hidden', 'true');
+    var headName = document.createElement('span');
+    headName.className = 'lc-voice-audio-head-name';
+    headName.textContent = label;
+    head.appendChild(headAv);
+    head.appendChild(headName);
+
+    // LC-1251: volume row - dynamic speaker icon (click = local mute) + styled
+    // track + live % readout.
+    var vrow = document.createElement('div');
+    vrow.className = 'lc-voice-audio-vol';
+    var volIcon = document.createElement('button');
+    volIcon.type = 'button';
+    volIcon.className = 'lc-voice-audio-volicon';
+    volIcon.innerHTML = ICON_SPEAKER;
+    var slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0'; slider.max = '100'; slider.step = '5';
+    slider.value = String(pref.v);
+    slider.setAttribute('data-lc-voice-vol', '');
+    slider.setAttribute('aria-label', window.__lcS('voiceVolume', 'Volume'));
+    var volPct = document.createElement('span');
+    volPct.className = 'lc-voice-audio-volpct';
+    volPct.setAttribute('aria-hidden', 'true');
+    vrow.appendChild(volIcon);
+    vrow.appendChild(slider);
+    vrow.appendChild(volPct);
+
+    var muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.className = 'lc-voice-audio-mute';
+    muteBtn.setAttribute('data-lc-voice-localmute', '');
+    muteBtn.innerHTML = ICON_HEADPHONES;
+    var muteLbl = document.createElement('span');
+    muteBtn.appendChild(muteLbl);
+    function muteText(m) { return m ? window.__lcS('voiceUnmuteForMe', 'Unmute for me') : window.__lcS('voiceMuteForMe', 'Mute for me'); }
+
+    // LC-1251: one updater for all local-mute + volume presentation, so the
+    // speaker icon and the "Mute for me" button can never disagree (they drive
+    // the same stored preference, not two different mutes).
+    function syncUI() {
+      var p = audioPref(userId);
+      var pct = p.v;
+      slider.value = String(pct);
+      slider.style.setProperty('--lc-vol', pct + '%');
+      slider.setAttribute('aria-valuetext', pct + '%');
+      volPct.textContent = pct + '%';
+      var level = (p.m || pct === 0) ? 'muted' : (pct <= 50 ? 'low' : 'high');
+      volIcon.setAttribute('data-level', level);
+      volIcon.setAttribute('aria-pressed', p.m ? 'true' : 'false');
+      volIcon.setAttribute('aria-label', muteText(p.m));
+      muteBtn.setAttribute('aria-pressed', p.m ? 'true' : 'false');
+      muteLbl.textContent = muteText(p.m);
+    }
+
+    menu.appendChild(head);
+    menu.appendChild(vrow);
+    menu.appendChild(muteBtn);
+    // LC-1246: moderator force-mute actions, only for a viewer who can moderate.
+    // Rebuilt each time the menu opens so the action matches the live state.
+    var modActions = null;
+    if (cfg && cfg.canModerate) {
+      modActions = document.createElement('div');
+      modActions.className = 'lc-voice-audio-mod';
+      modActions.setAttribute('data-lc-mod-actions', '');
+      menu.appendChild(modActions);
+    }
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (modActions) renderModActions(userId, modActions);
+      toggleAudioMenu(menu, btn);
+    });
+    slider.addEventListener('input', function () {
+      var p = audioPref(userId);
+      p.v = parseInt(slider.value, 10) || 0;
+      saveAudioPref(userId, p);
+      applyAudioPrefs(userId);
+      syncUI();
+    });
+    function toggleLocalMute() {
+      var p = audioPref(userId);
+      p.m = !p.m;
+      saveAudioPref(userId, p);
+      applyAudioPrefs(userId);
+      syncUI();
+    }
+    muteBtn.addEventListener('click', function (e) { e.preventDefault(); toggleLocalMute(); });
+    volIcon.addEventListener('click', function (e) { e.preventDefault(); toggleLocalMute(); });
+    syncUI();
+    return wrap;
   }
 
   // LC-402: "Waiting for others" placeholder while joined but alone.
@@ -484,6 +721,9 @@
       v.srcObject = new MediaStream(tracks);
       // LC-144: route this peer's audio to the user's pinned speaker.
       if (window.LetsChatDevices) window.LetsChatDevices.applySpeaker(v);
+      // LC-1245: a fresh srcObject keeps the element's volume/muted, but reassert
+      // this viewer's saved preference so a reconnect/track-swap never drops it.
+      applyAudioPrefs(userId);
     }
     updateTileMedia(userId);
   }
@@ -569,8 +809,209 @@
       if (t.getAttribute('data-lc-voice-tile') === cfg.selfId) return;
       t.removeAttribute('data-screen');
       t.removeAttribute('data-muted');
+      t.removeAttribute('data-hand'); // LC-1232
+      t.removeAttribute('data-force-muted'); // LC-1246
     });
+    // LC-1232: drop other peers' raised hands; the server re-seeds the current
+    // queue on the voice_join we send right after, and we re-announce our own.
+    handQueue = handQueue.filter(function (uid) { return uid === cfg.selfId; });
+    renderHandIndicator();
+    // LC-1246: drop all force-mute enforcement; the server cleared our own flag
+    // when the connection dropped and re-seeds the room's current force-mutes on
+    // the voice_join we send right after.
+    forceMuted = {};
+    selfForceMuted = false;
+    setMuteBtnLock();
     syncStage();
+  }
+
+  // ---- LC-1232: raise hand -------------------------------------------------
+  // A persistent raised-hand badge on a participant's tile + an ordered host
+  // queue (who raised first). `handQueue` holds user_ids in raise order.
+  // Signalled over the chat WS (voice_hand), so it is engine-agnostic (mesh +
+  // SFU) and the server seeds the current queue on join. Reactions (the smiley
+  // tray, LC-825) stay separate and transient; this is the persistent flag.
+  function canModerateHands() { return !!(cfg && cfg.canModerate); }
+  function setTileHand(userId, raised) {
+    var g = grid();
+    var t = g && g.querySelector('[data-lc-voice-tile="' + cssEscape(userId) + '"]');
+    if (!t) return;
+    if (raised) t.setAttribute('data-hand', '');
+    else t.removeAttribute('data-hand');
+  }
+  function handName(userId) {
+    if (cfg && userId === cfg.selfId) return cfg.selfName || window.__lcS('voiceYou', 'You');
+    return (participants && participants[userId]) || window.__lcS('voiceSomeone', 'Someone');
+  }
+  var lastHandAnnounce = 0;
+  function announceHand(userId) {
+    var live = document.querySelector('[data-lc-hands-live]');
+    if (!live) return;
+    var now = Date.now();
+    if (now - lastHandAnnounce < 1500) return; // coalesce a burst, don't spam
+    lastHandAnnounce = now;
+    live.textContent = window.__lcS('callHandRaisedBy', '%name% raised their hand')
+      .replace('%name%', handName(userId));
+  }
+  function renderHandList() {
+    var list = document.querySelector('[data-lc-hands-list]');
+    if (!list) return;
+    var canMod = canModerateHands();
+    list.replaceChildren();
+    for (var i = 0; i < handQueue.length; i++) {
+      var uid = handQueue[i];
+      var li = document.createElement('li');
+      li.className = 'lc-hands-row';
+      var pos = document.createElement('span');
+      pos.className = 'lc-hands-pos'; pos.setAttribute('aria-hidden', 'true');
+      pos.textContent = (i + 1) + '.';
+      var nm = document.createElement('span');
+      nm.className = 'lc-hands-name'; nm.textContent = handName(uid);
+      li.appendChild(pos); li.appendChild(nm);
+      if (canMod) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'lc-hands-lower';
+        b.setAttribute('data-lc-hand-lower', ''); b.setAttribute('data-uid', uid);
+        b.setAttribute('aria-label', window.__lcS('callLowerHand', 'Lower hand'));
+        b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>';
+        li.appendChild(b);
+      }
+      list.appendChild(li);
+    }
+    var all = document.querySelector('[data-lc-hands-lower-all]');
+    if (all) toggle(all, canMod && handQueue.length > 0);
+  }
+  function renderHandIndicator() {
+    var ind = document.querySelector('[data-lc-hands-indicator]');
+    var n = handQueue.length;
+    if (ind) {
+      toggle(ind, n > 0);
+      var c = ind.querySelector('[data-lc-hands-count]');
+      if (c) c.textContent = String(n);
+      ind.setAttribute('aria-label',
+        window.__lcS('callHandsRaisedN', '%n% hands raised').replace('%n%', n));
+    }
+    if (n === 0) {
+      var pop = document.querySelector('[data-lc-hands-popover]');
+      if (pop) pop.hidden = true;
+    }
+    renderHandList();
+  }
+  function handRaise(userId) {
+    if (handQueue.indexOf(userId) === -1) handQueue.push(userId);
+    setTileHand(userId, true);
+    renderHandIndicator();
+  }
+  function handLower(userId) {
+    var i = handQueue.indexOf(userId);
+    if (i !== -1) handQueue.splice(i, 1);
+    setTileHand(userId, false);
+    renderHandIndicator();
+  }
+  function clearHandQueue() {
+    handQueue = [];
+    var g = grid();
+    if (g) {
+      Array.prototype.forEach.call(g.querySelectorAll('[data-hand]'), function (t) {
+        t.removeAttribute('data-hand');
+      });
+    }
+    renderHandIndicator();
+  }
+  // Receiver: a peer (or our own echo, or a moderator lowering someone) changed
+  // hand state. Keeps our own button + flag in sync when the change is ours.
+  function applyHand(userId, raised) {
+    var was = handQueue.indexOf(userId) !== -1;
+    if (raised) handRaise(userId); else handLower(userId);
+    if (cfg && userId === cfg.selfId) { selfHandRaised = raised; setHandBtn(); }
+    if (raised && !was && !(cfg && userId === cfg.selfId)) { announceHand(userId); handSound(); }
+  }
+  // LC-1232: the audible counterpart to announceHand - a soft chime when
+  // SOMEONE ELSE raises a hand (never your own; applyHand already excludes
+  // self). Suppressed while you are the active speaker so it never clips your
+  // own sentence, and debounced on the same 1500ms window as the live region so
+  // a burst of hands does not machine-gun. LetsChatSfx.playHandRaise self-gates
+  // on the notify-sound preference (the same DND/mute gate as every call cue).
+  var lastHandSound = 0;
+  function handSound() {
+    var sfx = window.LetsChatSfx;
+    if (!sfx || !sfx.playHandRaise) return;
+    var now = Date.now();
+    if (now - lastHandSound < 1500) return;
+    if (window.__lcLastLocalSpeechAt && now - window.__lcLastLocalSpeechAt < 1200) return;
+    lastHandSound = now;
+    sfx.playHandRaise();
+  }
+  // Our toggle: optimistic local update + broadcast; the server echoes it back.
+  function toggleHand() {
+    if (!joined || !cfg) return;
+    selfHandRaised = !selfHandRaised;
+    applyHand(cfg.selfId, selfHandRaised);
+    wsSend({ type: 'voice_hand', room_id: cfg.roomId, raised: selfHandRaised });
+    setHandBtn();
+    voiceDiag(selfHandRaised ? 'hand: raised' : 'hand: lowered', 'diag');
+  }
+  function setHandBtn() {
+    var btn = q('[data-lc-voice-hand]');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', selfHandRaised ? 'true' : 'false');
+    setLabel(btn, selfHandRaised
+      ? window.__lcS('callLowerHand', 'Lower hand')
+      : window.__lcS('callRaiseHand', 'Raise hand'));
+  }
+  function toggleHandsPopover() {
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (!pop) return;
+    if (!pop.hidden) { closeHandsPopover(); return; }
+    pop.hidden = false;
+    var btn = q('[data-lc-hands-indicator]');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    placeHandsPopover(pop);
+  }
+  // Mirrors reactions.js's close()/isOpen() pair so the raised-hands queue
+  // popover dismisses the same way as the sibling reaction-tray popover.
+  function closeHandsPopover() {
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (!pop || pop.hidden) return;
+    pop.hidden = true;
+    var btn = q('[data-lc-hands-indicator]');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (!pop || pop.hidden) return;
+    var wrap = pop.closest('.lc-hands-wrap');
+    if (wrap && wrap.contains(e.target)) return;
+    closeHandsPopover();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var pop = document.querySelector('[data-lc-hands-popover]');
+    if (!pop || pop.hidden) return;
+    e.stopPropagation();
+    closeHandsPopover();
+  });
+  // LC-1232: anchor the queue popover to its chip and keep it on-screen. The
+  // popover is CSS-anchored above the chip by default (bottom-docked bars:
+  // huddle, pop-out). On a top-docked bar (the voice page) there is no headroom,
+  // so flip it below; then clamp horizontally if it would spill past either
+  // window edge. Mirrors call_reactions.js placeTray so both call popovers
+  // behave the same.
+  function placeHandsPopover(pop) {
+    var wrap = pop.closest('.lc-hands-wrap');
+    if (!wrap) return;
+    var r = wrap.getBoundingClientRect();
+    pop.classList.toggle('lc-hands-popover--below', r.top < 300);
+    // Default anchors to the chip's right edge; if that pushes it off the left
+    // of a narrow window, re-anchor to the left edge instead.
+    pop.classList.remove('lc-hands-popover--left');
+    if (pop.getBoundingClientRect().left < 4) pop.classList.add('lc-hands-popover--left');
+  }
+  function lowerHand(uid) {
+    if (cfg && uid) wsSend({ type: 'voice_lower_hand', room_id: cfg.roomId, target_user_id: uid });
+  }
+  function lowerAllHands() {
+    if (cfg) wsSend({ type: 'voice_lower_all_hands', room_id: cfg.roomId });
   }
 
   // ---- LC-1175: viewer-local tile reorder --------------------------------
@@ -689,13 +1130,20 @@
     toggle(q('[data-lc-voice-mute]'), on);
     toggle(q('[data-lc-voice-camera]'), on);
     toggle(q('[data-lc-voice-screen]'), on);
+    toggle(q('[data-lc-voice-hand]'), on);          // LC-1232 raise hand
     toggle(q('[data-lc-voice-leave]'), on);
     toggle(q('[data-lc-huddle-popout]'), on);       // LC-822 pop-out
     toggle(q('[data-lc-react-wrap]'), on);          // LC-825 reactions
+    if (on) setHandBtn();                            // LC-1232 initial label
+    // LC-1232: leaving clears every raised hand + the queue indicator, so no
+    // stale hand lingers into the lobby or the next call.
+    if (!on) clearHandQueue();
     // LC-825: leaving tears the reaction layer down (no floats or badges linger
     // into the lobby, and nothing leaks into the next call).
     if (!on && window.LetsChatCallReactions) window.LetsChatCallReactions.reset(root);
-    toggle(q('[data-lc-transcribe-toggle]'), on); // LC-393 Phase 2
+    // LC-1240: the transcribe start/stop control moved into the transcript drawer
+    // (shown when the drawer opens), so it is no longer a join-revealed call-bar
+    // button. Only the Transcript opener is revealed on join now.
     toggle(q('[data-lc-voice-sep]'), on);              // LC-402 control grouping
     toggle(q('[data-lc-transcript-panel-toggle]'), on); // LC-402 transcript drawer
     toggle(q('[data-lc-chat-toggle]'), on);             // LC-1124 in-call chat
@@ -1398,6 +1846,7 @@
       joined = true;
       selfMuted = false; // LC-402: fresh session starts unmuted
       selfSharing = false; // LC-408
+      selfHandRaised = false; // LC-1232: a fresh session starts with hand down
       // Record ourselves so the preview is correct if we leave before any
       // VoiceJoined echoes back; the roster event will overwrite this.
       participants[cfg.selfId] = cfg.selfName;
@@ -1433,6 +1882,7 @@
     sfu = true;
     selfMuted = false;
     selfSharing = false;
+    selfHandRaised = false; // LC-1232
     sfuCamOn = false;
     participants[cfg.selfId] = cfg.selfName;
     showJoinedUi(true);
@@ -1480,6 +1930,10 @@
         }
         return el;
       },
+      // LC-1245: after huddle_sfu.js tags a remote audio <audio> with its uid in
+      // the sink, apply this viewer's saved volume/mute to it (the SFU engine
+      // path for the local per-participant control).
+      applyAudioPrefs: applyAudioPrefs,
       addTile: function (uid, label) {
         if (!uid || uid === cfg.selfId) return;
         participants[uid] = label;
@@ -1559,6 +2013,8 @@
       sfu = false;
       selfMuted = false;
       selfSharing = false;
+      selfHandRaised = false; // LC-1232
+      forceMuted = {}; selfForceMuted = false; // LC-1246
       sfuCamOn = false;
       window.LetsChatHuddleSfu.stop();
       wsSend({ type: 'voice_leave', room_id: cfg.roomId });
@@ -1579,6 +2035,9 @@
     }
     selfMuted = false;
     selfSharing = false;
+    selfHandRaised = false; // LC-1232
+    forceMuted = {}; selfForceMuted = false; setMuteBtnLock(); // LC-1246
+    clearHandQueue();       // LC-1232: drop every raised-hand badge on leave
     stopSpeaking();
     stopMuteMonitor(); // LC-1196
     stopQuality();
@@ -1622,6 +2081,12 @@
   }
 
   function toggleMute() {
+    // LC-1246: while a host has force-muted us, we cannot unmute ourselves until
+    // they lift it. The button is also disabled; this guards the keyboard/API path.
+    if (selfForceMuted) {
+      window.__lcNotify('warn', window.__lcS('callMutedByHost', 'You were muted by the host.'));
+      return;
+    }
     // LC-610: on the SFU, huddle_sfu.js owns the mic and reflects the tile +
     // remote peers; just sync the button off the state it returns.
     if (sfu) {
@@ -1661,6 +2126,78 @@
     if (!userId) return;
     var t = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(userId) + '"]');
     if (t) t.setAttribute('data-muted', muted ? 'true' : 'false');
+  }
+
+  // LC-1246: a host force-muted (or lifted it on) a participant. For a remote
+  // target, enforce the silence this receiver-side (mesh has no server media to
+  // stop). For OURSELVES, stop our own mic and lock the unmute until the host
+  // lifts it; who muted us is shown in a toast + the tile badge.
+  function applyForceMute(uid, on, by) {
+    if (!uid) return;
+    if (on) forceMuted[uid] = true; else delete forceMuted[uid];
+    var t = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(uid) + '"]');
+    if (t) { if (on) t.setAttribute('data-force-muted', ''); else t.removeAttribute('data-force-muted'); }
+    if (cfg && uid === cfg.selfId) {
+      if (on) {
+        // Stop our mic while we still can (toggleMute refuses once the lock is
+        // on), then lock the unmute. A failure to flip the mic must not skip the
+        // lock, so guard it.
+        if (!selfMuted) { try { toggleMute(); } catch (e) {} }
+        selfForceMuted = true;
+        var who = by && by !== 'Someone' ? by : window.__lcS('callAHost', 'A host');
+        window.__lcNotify('warn', window.__lcS('callForceMutedBy', '%by% muted you for everyone.').replace('%by%', who));
+      } else {
+        selfForceMuted = false;
+        window.__lcNotify('info', window.__lcS('callForceUnmuted', 'The host let you unmute - unmute when you are ready.'));
+      }
+      setMuteBtnLock();
+    } else {
+      applyAudioPrefs(uid); // receiver enforcement: (un)silence their playback
+    }
+  }
+  // LC-1246: a host asked a (self-muted) participant to unmute. Advisory only -
+  // never changes the mic. Shown just to the target.
+  function applyUnmuteRequest(uid, by) {
+    if (!cfg || uid !== cfg.selfId) return;
+    var who = by && by !== 'Someone' ? by : window.__lcS('callAHost', 'A host');
+    window.__lcNotify('info', window.__lcS('callUnmuteRequested', '%by% asked you to unmute.').replace('%by%', who));
+  }
+  // LC-1246: while force-muted, our own mute button cannot unmute us. Disable it
+  // so the lock is visible + keyboard-safe; toggleMute also refuses as a guard.
+  function setMuteBtnLock() {
+    var b = q('[data-lc-voice-mute]');
+    if (!b) return;
+    if (selfForceMuted) { b.setAttribute('disabled', ''); b.setAttribute('data-lc-host-muted', ''); }
+    else { b.removeAttribute('disabled'); b.removeAttribute('data-lc-host-muted'); }
+  }
+  // LC-1246: moderator actions - send the gated frames; the server enforces
+  // is_room_moderator and broadcasts the change back, which drives the UI.
+  function forceMute(uid) { if (cfg && uid) wsSend({ type: 'voice_force_mute', room_id: cfg.roomId, target_user_id: uid }); }
+  function forceUnmute(uid) { if (cfg && uid) wsSend({ type: 'voice_force_unmute', room_id: cfg.roomId, target_user_id: uid }); }
+  function askUnmute(uid) { if (cfg && uid) wsSend({ type: 'voice_unmute_request', room_id: cfg.roomId, target_user_id: uid }); }
+  // LC-1246: (re)populate a tile's moderator actions from the live state: lift if
+  // force-muted, else offer force-mute (plus "ask to unmute" when the target has
+  // self-muted). The server re-gates every action, so this is presentation only.
+  function renderModActions(uid, container) {
+    container.replaceChildren();
+    var tile = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(uid) + '"]');
+    function act(key, fb, danger, fn, icon) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lc-voice-audio-mod-btn' + (danger ? ' lc-voice-audio-mod-btn--danger' : '');
+      if (icon) b.innerHTML = icon;
+      var lbl = document.createElement('span');
+      lbl.textContent = window.__lcS(key, fb);
+      b.appendChild(lbl);
+      b.addEventListener('click', function (e) { e.preventDefault(); fn(uid); });
+      container.appendChild(b);
+    }
+    if (forceMuted[uid]) {
+      act('callLetUnmute', 'Let them unmute', false, forceUnmute, ICON_MIC);
+    } else {
+      act('callMuteForEveryone', 'Mute for everyone', true, forceMute, ICON_MIC_OFF);
+      if (tile && tile.getAttribute('data-muted') === 'true') act('callAskUnmute', 'Ask to unmute', false, askUnmute, ICON_QUESTION);
+    }
   }
 
   // LC-1129: a REMOTE peer's screen became active. Log that we are receiving it
@@ -1871,6 +2408,11 @@
     var on = sfu ? selfSharing : isSharingScreen();
     setLabel(btn, on ? window.__lcS('callStopSharing', 'Stop sharing') : window.__lcS('callShareScreen', 'Share screen'));
     btn.setAttribute('aria-pressed', on ? 'true' : 'false'); // LC-402 on/off state
+    // LC-1226: the "Change source" control shows only while a share is live, and
+    // only where the native picker exists (so it never appears on a webview with
+    // no getDisplayMedia - which also cannot start a share in the first place).
+    var sw = q('[data-lc-voice-screen-switch]');
+    if (sw) toggle(sw, on && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia));
   }
 
   // Camera on/off mid-call: acquire or release the video track and add it to
@@ -2084,6 +2626,82 @@
     });
   }
 
+  // LC-1226: change what's being shared mid-share without stopping. Re-invokes
+  // the native OS/webview picker and swaps the shared track via replaceTrack, so
+  // viewers see the new source without the share dropping. Screen track ONLY: the
+  // camera is never touched here, so this never hits the WKWebView
+  // camera-reacquire bug (LC-1165). The old track is stopped only AFTER the swaps
+  // settle, reusing toggleScreen's ordering so no black frame is sent. The picker
+  // offers whatever the environment has (screen/window, plus a tab in a Chromium
+  // browser; screen/window only in the native webviews) - we never render our own
+  // source list, so we never promise a source the environment cannot capture.
+  function switchScreenSource() {
+    // Gate identically to starting a share: no getDisplayMedia -> nothing to pick
+    // (e.g. the macOS <=12 desktop webview, LC-1166 - which cannot share at all).
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      var onDesktop = isDesktopShell();
+      window.__lcNotify('err', onDesktop
+        ? window.__lcS('callNoScreenshareDesktop', 'Screen sharing is not available in the desktop app on this version of macOS (it needs macOS 13 or newer). Open Let’s Chat in a web browser to share your screen.')
+        : window.__lcS('callNoScreenshare', 'Screen sharing is not supported by your browser.'));
+      return;
+    }
+    if (sfu) {
+      if (!selfSharing) return;
+      window.LetsChatHuddleSfu.switchScreen().then(function () {
+        setScreenBtn();
+        voiceDiag('screen: switched source', 'diag');
+      }).catch(function (e) {
+        var name = e && e.name ? e.name : 'error';
+        console.warn('voice: SFU switch screen failed', e);
+        voiceDiag('switch screen failed: ' + name, 'error');
+        window.__lcNotify('err', window.__lcS('callScreenshareFailed', 'Screen sharing failed (%error%).').replace('%error%', name));
+      });
+      return;
+    }
+    if (!joined || !localStream || !isSharingScreen()) return;
+    var oldTrack = screenTrack;
+    navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (dstream) {
+      var dtrack = dstream.getVideoTracks()[0];
+      if (!dtrack) return;
+      // Share ended while the picker was open: discard the new pick, change nothing.
+      if (!joined || !localStream || !isSharingScreen()) { try { dtrack.stop(); } catch (e) {} return; }
+      try { dtrack.contentHint = 'detail'; } catch (e) {}
+      // Detach the OLD track's auto-end handler first, so stopping it below is not
+      // read as the user clicking the browser's "Stop sharing".
+      if (oldTrack) oldTrack.onended = null;
+      localStream.addTrack(dtrack);
+      screenTrack = dtrack;
+      dtrack.onended = function () { endScreenShare(); };
+      var sv = tileVideo(cfg.selfId);
+      if (sv) { sv.srcObject = null; sv.srcObject = localStream; }
+      updateTileMedia(cfg.selfId);
+      // Swap every peer's outgoing video slot to the new track (replaceTrack, no
+      // renegotiation) while the old track is still live, then drop the old one.
+      var swaps = Object.keys(peers).map(function (uid) {
+        return swapPeerVideo(peers[uid].pc, dtrack);
+      });
+      Promise.all(swaps).then(function () {
+        if (oldTrack) {
+          try { oldTrack.stop(); } catch (e) {}
+          try { if (localStream) localStream.removeTrack(oldTrack); } catch (e) {}
+        }
+        if (!localStream) return;
+        var sv2 = tileVideo(cfg.selfId);
+        if (sv2) { sv2.srcObject = null; sv2.srcObject = localStream; }
+        updateTileMedia(cfg.selfId);
+      });
+      voiceDiag('screen: switched source', 'diag');
+    }).catch(function (e) {
+      // User-cancel from the picker: keep the current share unchanged.
+      var name = e && e.name ? e.name : 'error';
+      if (name !== 'NotAllowedError' && name !== 'AbortError') {
+        console.warn('voice: switch getDisplayMedia failed', e);
+        voiceDiag('switch screen failed: ' + name, 'error');
+        window.__lcNotify('err', window.__lcS('callScreenshareFailed', 'Screen sharing failed (%error%).').replace('%error%', name));
+      }
+    });
+  }
+
   function stopScreen() {
     if (screenTrack) {
       screenTrack.onended = null;
@@ -2253,6 +2871,18 @@
       if (window.LetsChatCallReactions) window.LetsChatCallReactions.receive(root, userId, reactName, payload || '');
       return;
     }
+    if (kind === 'hand') { // LC-1232: a participant raised/lowered their hand
+      applyHand(userId, payload === '1');
+      return;
+    }
+    if (kind === 'forcemute') { // LC-1246: host force-muted/unmuted a participant
+      applyForceMute(userId, payload === '1', username);
+      return;
+    }
+    if (kind === 'unmuterequest') { // LC-1246: host asked a participant to unmute
+      applyUnmuteRequest(userId, username);
+      return;
+    }
     if (kind === 'offer') onOffer(userId, username, payload);
     else if (kind === 'answer') onAnswer(userId, payload);
     else if (kind === 'ice') onIce(userId, payload);
@@ -2278,6 +2908,11 @@
       // LC-610: the server sets this from `livekit::available()`. Absent (an
       // enclave voice channel page, or an older render) reads as mesh.
       sfu: el.getAttribute('data-lc-huddle-sfu') === '1',
+      // LC-1232: whether THIS viewer may lower other people's hands. Server sets
+      // it from is_room_moderator (the same gate the lower frames enforce), so a
+      // non-moderator never sees the lower controls. The server rejects the frame
+      // regardless, so this is UX only.
+      canModerate: el.getAttribute('data-lc-can-manage') === '1',
     };
     joined = false;
     if (cfg.selfId && cfg.selfVersion) avatarVersions[cfg.selfId] = cfg.selfVersion; // LC-784
@@ -2359,6 +2994,13 @@
     '[data-lc-voice-mute]': function () { toggleMute(); },
     '[data-lc-voice-camera]': function () { toggleCamera(); },
     '[data-lc-voice-screen]': function () { toggleScreen(); },
+    '[data-lc-voice-screen-switch]': function () { switchScreenSource(); },
+    // LC-1232: raise-hand toggle, the hands-queue popover, and the moderator
+    // lower controls. All delegated, so they work in the pop-out dock too.
+    '[data-lc-voice-hand]': function () { toggleHand(); },
+    '[data-lc-hands-indicator]': function () { toggleHandsPopover(); },
+    '[data-lc-hand-lower]': function (el) { lowerHand(el.getAttribute('data-uid')); },
+    '[data-lc-hands-lower-all]': function () { lowerAllHands(); },
   });
 
   function onReady(fn) {
@@ -2435,5 +3077,7 @@
     iceOkLabel: iceOkLabel,
     iceFailLabel: iceFailLabel,
     framesLabel: framesLabel,
+    // Raise-hand queue order, exported for unit testing.
+    handQueue: function () { return handQueue.slice(); },
   };
 })();

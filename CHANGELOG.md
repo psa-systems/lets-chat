@@ -8,6 +8,51 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+## [v0.21.0] - 2026-12-08
+
+### Security
+
+- Updated `serde_json` (1.0.157), `url` (2.5.9) and `cookie` (0.18.3) to clear the RUSTSEC advisories flagged against the previous lockfile (RUSTSEC-2026-0649 / -0650 / -0659, RUSTSEC-2026-0592, RUSTSEC-2026-0594). No operator action beyond deploying this release; a cargo-audit gate now runs in CI so a vulnerable dependency cannot land unnoticed.
+
+This release is otherwise internal: the CI/release pipeline moved to a develop/main branch model with a tiered check workflow (operator-facing behavior unchanged).
+
+## [v0.20.0] - 2026-12-06
+
+### Added
+
+- **Set how loud each person is, or mute them just for you, in a call (LC-1245).** Each tile now has an audio menu (the speaker button) with a volume slider and a "Mute for me" toggle. It is entirely local and private: it changes only what you hear, sends nothing to anyone, and your choice per person is remembered across the call and a rejoin. Works on both the mesh and SFU call paths.
+- **Hosts can mute a participant for the whole call (LC-1246).** A room moderator can force-mute someone from the audio menu on their tile. It is a real moderation action, so the muted person is told who muted them and cannot unmute themselves until the host lifts it; lifting it does not silently turn their microphone back on (they choose to speak again), and a separate "ask to unmute" just prompts a self-muted person without touching their mic. Enforced for everyone in the call.
+
+### Changed
+
+- **The in-call transcript panel is clearer (LC-1243).** Follow-up polish to the start/stop consolidation: one Start control instead of two, a weighted notice that starting transcription turns it on for everyone in the call (including late joiners) with a one-time confirm, and a short hint by the engine picker explaining that Fast transcribes in your browser while Accurate sends your audio to this server.
+
+### Fixed
+
+- **A call no longer floods the diagnostics log with repeated speech errors (LC-1244).** When a participant's browser blocks the built-in speech recognizer, the client used to retry it in a tight loop and log the same "speech error" dozens of times. It now logs once, stops the futile retries, and - when a server-side transcription endpoint is configured - falls back to it so that participant's captions still come through.
+
+## [v0.19.0] - 2026-12-02
+
+### Changed
+
+- **Start and stop call transcription from the transcript panel (LC-1240).** The call bar used to carry two similarly named buttons - Transcribe (start/stop) and Transcript (open the panel) - and people clicked Transcript expecting transcription to begin, then had to find Transcribe separately. The standalone Transcribe button is gone; the start/stop control now lives inside the transcript panel with a clear "Start transcribing" / "Stop transcription" state, so opening the transcript and starting it are one path. A recording dot on the call bar's Transcript button shows when transcription is on, and an opened-but-not-started panel explains how to begin instead of looking blank. How transcription works is unchanged - only where you start it.
+
+### Fixed
+
+- **Raise-hand refinements (LC-1237, LC-1239).** The raised-hands queue popover now closes on Escape or a click outside it, and a raised hand keeps its place in the queue if your connection briefly drops and reconnects, instead of going to the back.
+
+## [v0.18.0] - 2026-11-29
+
+### Added
+
+- **Raise your hand in a call, plus the existing quick reactions (LC-1232).** A new "Raise hand" button in the call bar puts a persistent hand on your tile that everyone sees, so you can ask to speak without interrupting. It stays up until you lower it (or a room moderator does); a "hands raised" count opens an ordered queue showing who raised first, and moderators can lower one hand or all of them. Your hand lowers automatically when you leave, and stays up when you unmute (like Zoom). The quick floating reactions (the smiley/React button) are unchanged. Works in the pop-out call window too.
+- **Change what you're sharing mid-share, without stopping (LC-1226).** While you're sharing your screen in a call, a "Change source" button now lets you pick a different screen or window (or, in a Chromium browser, a different tab) and swap to it in place - viewers keep seeing your share with no drop or restart. The picker is the browser/OS one, so it only ever offers sources that environment can actually capture: in a web browser that includes a specific tab, but in the desktop app it is screens and windows only (the native webview can't capture a browser tab). The control appears only while you're sharing, and only where screen sharing is available in the first place.
+
+### Fixed
+
+- **The call diagnostics log no longer flags normal transcription as errors (LC-1227).** The per-call voice log (Admin > Voice log) was marking expected transcription conditions as errors - the server-side speech-to-text hitting its rate limit and backing off (which is the load limit working as designed), a live mic with no captions (usually just a quiet moment), and the browser recognizer falling back to the server engine. A healthy call could show dozens of "errors" with nothing actually wrong. These are now recorded as informational entries, so the error view reflects real faults (a blocked microphone, a failed connection) and a genuinely bad call stands out instead of drowning in noise.
+- **Saving your profile no longer fails because of a handle you already had (LC-1229).** A user whose handle was grandfathered in above the 18-character limit could not save any profile change - display name, bio, pronouns, timezone, avatar, or email - because the save re-checked the length of their existing, unchanged handle and rejected the whole form. An unchanged handle is now left alone, so those saves go through; changing a handle to an over-length value is still rejected as before.
+
 ## [v0.17.0] - 2026-11-23
 
 ### Added

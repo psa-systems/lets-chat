@@ -1,33 +1,71 @@
 ---
 
-# Validate code on every push and pull request: fmt, clippy, build, tests.
-# Mirrors the local `just check` + `just test` recipes for the SERVER (which use
-# ./dev/cargo). The server + saas targets compile natively on the runner, so this
-# job runs on the HEAVY label (RUNS_ON_OPENSUSE_BASE_HEAVY, the opensuse-dev
-# image), which carries a C toolchain; the opensuse-base image has no `cc` and
-# every cargo build there dies with `linker cc not found` (LC-642).
+# Tiered gate (LC-1250 CI, modeled on mokosh-server / storefront). develop is
+# the integration branch and main is the release branch. A PR into develop
+# gets the FAST gate; the full compile-and-test suite is deferred to the PR
+# that promotes develop -> main, so feature merges stay quick and the heavy
+# work runs once per release batch rather than once per feature PR.
 #
-# The desktop crate is intentionally NOT checked here (desktop-check.yml gates it, LC-997). The ./dev/cargo-desktop
-# wrapper cannot run on this runner: the runner executes inside a container while
-# the docker daemon runs on the host, so the wrapper's `-v $PWD:/work` bind mount
-# resolves against the host filesystem and lands on an empty directory. The
-# desktop crate is validated by build-desktop-linux.yml (docker buildx, which
-# ships a build context instead of bind-mounting) on push to main / release.
+# Jobs (contexts read `Check / ...` so the `Check / * (pull_request)` branch
+# protection wildcard covers every one of them):
+#   - classify:        every PR. Shared classify-diff action -> `result`.
+#   - guards:          every trigger. Nu/grep guards + the browser JS tests.
+#                      MEDIUM: no cargo, runs in parallel with the compile.
+#   - check:           every code PR. fmt + clippy + standalone test suite. HEAVY.
+#   - check-full:      PRs into main only. Adds the saas feature set: clippy
+#                      (saas), saas build, and the saas test suite. HEAVY.
+#   - dependency-scan: every PR. cargo-audit against Cargo.lock. MEDIUM.
+#   - secrets:         every trigger. Shared secret scanners. MEDIUM.
+#
+# So a develop PR runs: classify + guards + check + dependency-scan + secrets
+# (standalone clippy + the standalone test suite). The develop -> main release
+# PR adds check-full, which covers the saas feature set. The compile job needs
+# the HEAVY label (the
+# opensuse-dev image's cc/linker; the base image dies with `linker cc not
+# found`, LC-642). The desktop crate is gated by desktop-check.yml, not here
+# (LC-997); its wrapper cannot bind-mount on this runner.
 name: Check
 
 on:
   push:
     branches:
+      - develop
       - main
   pull_request:
     branches:
+      - develop
       - main
 
+# Supersede an obsolete PR run when a newer push lands: `github.ref` is unique
+# per PR (refs/pull/<N>/merge), so two open PRs never share a group. Only cancel
+# on pull_request, so a push to develop or main always runs to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  check:
-    name: clippy + fmt + tests
-    # HEAVY: compiles and tests the server natively (needs the dev image's cc).
-    runs-on: ${{ vars.RUNS_ON_OPENSUSE_BASE_HEAVY }}
+  classify:
+    name: classify diff
+    # MEDIUM: classify-diff runs `nu` against the diff, no compile.
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    outputs:
+      result: ${{ steps.classify-diff.outputs.result }}
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+
+      - name: Classify diff
+        id: classify-diff
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@3ea3af91f0a2f949172172651b15a6fbe692c8fa # main
+
+  # The nu/grep guards + browser JS tests. Ungated (several guards exist to run
+  # on doc/template/asset changes, so this must not depend on classify) and on
+  # the MEDIUM label: nothing here invokes cargo, so it runs in parallel with
+  # the HEAVY compile job rather than queueing behind it.
+  guards:
+    name: guards + migrations + conventions
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    timeout-minutes: 15
 
     steps:
       - name: Clone the repository
@@ -40,9 +78,6 @@ jobs:
           # submodule-less checkout errors on the very first `just` call below,
           # and a plain checkout never surfaces that (LC-934).
           submodules: true
-
-      - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
 
       - name: Justfile guard
         # A checkout that cannot resolve the common/common.just import (an
@@ -127,6 +162,14 @@ jobs:
         # sidebar. See ci-build/check-locale-ellipsis.nu and LC-750.
         run: nu ci-build/check-locale-ellipsis.nu
 
+      - name: Config doc env var guard
+        # docs/public/configuration.md presents itself as the single source of
+        # truth for every server env var. Five fabricated LETS_CHAT_* names
+        # (plus a wrong default and a wrong behavioral claim) sat in it with
+        # no effect and no error for an operator who set them. See
+        # ci-build/check-config-doc-env-vars.nu and LC-1211.
+        run: nu ci-build/check-config-doc-env-vars.nu
+
       - name: Boolean-setting control guard
         # One control for "turn this on": the shared role="switch" partial, or a
         # .lc-toggle checkbox that carries role="switch" itself. A copy of the
@@ -206,10 +249,86 @@ jobs:
       - name: Browser-asset tests
         # LC-774: the PWA / browser JS carries node:test suites (sw.js precache
         # failure logging, the device picker, media constraints, mute state).
-        # Node's built-in runner, no dependency; mirrors `just test-js`. Placed
-        # with the other fast guards so a JS regression fails before the long
-        # cargo build. Node ships in the opensuse-dev runner image, like nu.
+        # Node's built-in runner, no dependency; mirrors `just test-js`. Node
+        # ships in the opensuse runner image, like nu.
         run: node --test 'server/assets/**/*.test.js'
+
+  # Fast tier, every code PR: fmt + clippy + the standalone test suite, so a
+  # develop merge is gated on real test breakage, not just lint. The saas
+  # feature set (its clippy, build and tests) is deferred to check-full on the
+  # develop -> main release PR, so a develop merge stays quick. Skipped on a
+  # non-code (docs-only) diff, which still reports as a neutral status so the
+  # required wildcard is satisfied.
+  check:
+    needs: classify
+    if: ${{ github.event_name == 'pull_request' && needs.classify.outputs.result == 'code' }}
+    name: fmt + clippy + tests
+    # HEAVY: compiles and tests the server natively (needs the dev image's cc).
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
+    # Backstop, not a target: fmt + clippy + the standalone suite on a cold
+    # cache. The warm median sits well under 10 minutes.
+    timeout-minutes: 45
+
+    steps:
+      - name: Clone the repository
+        # fetch-depth: 1 - this job compiles nothing that needs history (the
+        # migration-immutability guard lives in `guards`, which fetches full).
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 1
+          submodules: true
+
+      - name: Start job metrics sampler
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
+
+      - name: Cache Rust build
+        uses: https://github.com/Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - name: Build parallelism from the runner
+        # Exports CARGO_BUILD_JOBS; warns and falls back low when the runner did not set it.
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Clippy (server, standalone)
+        run: cargo clippy -p lets-chat-server --all-targets -- -D warnings
+
+      - name: Tests (server, standalone)
+        # The full standalone server suite (the in-crate unit tests plus the
+        # integration binaries under server/tests/), so a develop PR is gated on
+        # a real breakage, not just a lint error. `cargo test` compiles and runs
+        # every target; --test-threads 4 caps the SQLite-pool storm (see
+        # check-full's Tests step for the full LC-605 / LC-1111 rationale).
+        run: cargo test -p lets-chat-server -- --test-threads 4
+
+      - name: Report job metrics
+        if: always()
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
+
+  # Full tier, PRs into main only (the develop -> main release promotion):
+  # fmt + both clippy feature sets + the saas build + the standalone and saas
+  # test suites. Branch protection on main requires this pull_request status,
+  # so a failing full suite holds the release until it is green.
+  check-full:
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    name: fmt + clippy + build + tests
+    # HEAVY: native compile + test of the full server, both feature sets.
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
+    # Backstop, not a target: cold full build + both suites on a loaded runner.
+    timeout-minutes: 90
+
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 1
+          submodules: true
+
+      - name: Start job metrics sampler
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
 
       - name: Cache Rust build
         uses: https://github.com/Swatinem/rust-cache@v2
@@ -264,11 +383,48 @@ jobs:
         if: always()
         uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
 
+  # Fail the build when cargo-audit finds a known advisory against Cargo.lock,
+  # so a vulnerable dependency cannot land silently (LC-1250 follow-up: ported
+  # from storefront's dependency scan). No compile - this downloads a pinned
+  # static binary and scans the lockfile only, so it runs on the MEDIUM label.
+  # Advisories with no reachable fix are accepted, with a reason and a review
+  # date, in .cargo/audit.toml; anything else fails. Unmaintained / yanked
+  # crates are informational and do not fail the scan.
+  dependency-scan:
+    name: Dependency scan
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    timeout-minutes: 20
+
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download cargo-audit
+        # Official upstream release binary, pinned by sha256; a mismatch fails the job.
+        env:
+          CARGO_AUDIT_VERSION: "0.22.2"
+          CARGO_AUDIT_SHA256: 7fb9497f8594b389e5fce5ef9b92db08432996895b2e0c5a0167a69ed445c428
+        run: |
+          set -euo pipefail
+          asset="cargo-audit-x86_64-unknown-linux-musl-v${CARGO_AUDIT_VERSION}"
+          curl --silent --show-error --fail --location --output cargo-audit.tgz \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v${CARGO_AUDIT_VERSION}/${asset}.tgz"
+          echo "${CARGO_AUDIT_SHA256}  cargo-audit.tgz" | sha256sum --check --strict
+          tar --extract --gzip --file cargo-audit.tgz --strip-components=1 "${asset}/cargo-audit"
+          ./cargo-audit --version
+
+      - name: cargo audit
+        # Reads .cargo/audit.toml for the accepted advisories.
+        run: ./cargo-audit audit --file Cargo.lock
+
   secrets:
     # LC-977: kingfisher, trufflehog and noseyparker from the shared workflow, so
     # the contexts read `Check / ...` and match branch protection.
     uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/check-secrets.yml@main
-    runs-on: ${{ vars.RUNS_ON_OPENSUSE_BASE_MEDIUM }}
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     with:
       # Brand favicons wrap a base64-encoded PNG; a substring of that blob trips
       # KINGFISHER.CRATESIO.1 as a false positive (LC-471).
