@@ -8,6 +8,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+### Changed
+
+- **Upgrade action: run `lets-chat refresh-migration-checksums` before starting the new build.** A one-time tracker-reference scrub rewrote comments in already-shipped migration files. sqlx checksums each migration's full bytes and refuses to boot a database whose recorded checksum no longer matches (`migration <N> was previously applied but has been modified`), so a deployed database must have its recorded checksums reconciled first. Stop the server, run `lets-chat refresh-migration-checksums` (it rewrites `_sqlx_migrations.checksum` across the auth/chat/settings databases to match the shipped files and refuses a database from a different lineage), then start the new build. No schema change; a fresh database is unaffected.
+
 ## [v0.21.0] - 2026-12-08
 
 ### Security
