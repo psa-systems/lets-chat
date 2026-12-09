@@ -1,4 +1,4 @@
-// LC-550: Mermaid diagram rendering (progressive enhancement).
+// Mermaid diagram rendering (progressive enhancement).
 //
 // Server-side markdown turns a ```mermaid fence into
 //   <div class="lc-mermaid" data-lc-mermaid><pre class="lc-mermaid-src">SOURCE</pre></div>
@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  // LC-776: /assets/* answers a `?v=` URL with a one-year immutable
+  // /assets/* answers a `?v=` URL with a one-year immutable
   // Cache-Control, so a URL built here has to carry the page's asset version
   // or a rebuilt bundle is never picked up. base.html publishes it on <html>.
   var ASSET_V = document.documentElement.getAttribute('data-lc-asset-version') || 'dev';

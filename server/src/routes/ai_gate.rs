@@ -1,4 +1,4 @@
-//! LC-679: runtime, role-scoped gate for the LLM/Ollama + embeddings surface.
+//! runtime, role-scoped gate for the LLM/Ollama + embeddings surface.
 //!
 //! Before this, the only rollout control was env presence: `LlmConfig::from_env`
 //! returned `None` when `LETS_CHAT_LLM_URL` was unset, so turning the feature
@@ -14,9 +14,9 @@
 //! 2. Audience scoping - the settings row [`LLM_AUDIENCE_KEY`], one of
 //!    `"everyone"` (default) or `"staff"`. In `"everyone"` mode any logged-in
 //!    member of the room/DM gets the feature; in `"staff"` mode it narrows to
-//!    the site admin role, enclave `Owner`/`Admin`, and room Moderators (LC-679's
+//!    the site admin role, enclave `Owner`/`Admin`, and room Moderators ('s
 //!    original rollout scope), reusing the existing [`crate::perms`] predicates
-//!    and `db::room_rbac::is_room_moderator`. LC-702: the default is `"everyone"`
+//!    and `db::room_rbac::is_room_moderator`. the default is `"everyone"`
 //!    so a plain member sees AI once an admin flips the flag on; `"staff"` stays
 //!    available for piloting the surface with staff before opening it up.
 //!
@@ -37,14 +37,14 @@ use crate::state::AppState;
 /// defaults the whole surface off with no deploy.
 pub const LLM_ENABLED_KEY: &str = "llm_enabled";
 
-/// LC-702: settings key for the AI audience. `"staff"` narrows the surface to
+/// settings key for the AI audience. `"staff"` narrows the surface to
 /// privileged roles; any other value - including absent - reads as `"everyone"`,
 /// so a fresh deployment opens AI to all members the moment the flag flips on.
 pub const LLM_AUDIENCE_KEY: &str = "llm_audience";
 
 /// True when the runtime LLM feature flag is ON. Read live from the settings KV
 /// store (no cache), so toggling in `/admin/feature-flags` takes effect on the next
-/// request without a restart. LC-919: a read error is treated as OFF (already
+/// request without a restart. a read error is treated as OFF (already
 /// the restrictive value here) and logged, rather than silently swallowed.
 pub async fn flag_on(state: &AppState) -> bool {
     resolve_flag_on(db::settings::get_setting(&state.settings, LLM_ENABLED_KEY).await)
@@ -60,10 +60,10 @@ fn resolve_flag_on(result: Result<Option<String>, sqlx::Error>) -> bool {
     }
 }
 
-/// LC-702: true when the AI audience is "everyone" (the default). Only the
+/// true when the AI audience is "everyone" (the default). Only the
 /// explicit `"staff"` value narrows the surface to privileged roles; an absent
 /// value reads as everyone, so the feature is open by default once the flag is
-/// on. Read live like [`flag_on`]. LC-919: a read error narrows to staff (the
+/// on. Read live like [`flag_on`]. a read error narrows to staff (the
 /// restrictive value) and is logged, so it can never be mistaken for the
 /// absent-row open default.
 pub async fn audience_is_everyone(state: &AppState) -> bool {
@@ -103,7 +103,7 @@ pub async fn privileged_in_room(
     Ok(false)
 }
 
-/// LC-705: is `user` allowed to use the workspace-wide AI surface (the Home
+/// is `user` allowed to use the workspace-wide AI surface (the Home
 /// "Catch me up" summary), honoring the audience setting? Unlike
 /// [`allowed_in_room`] there is no single room to scope against: `"everyone"`
 /// (default) admits any logged-in user; `"staff"` narrows to the site-admin
@@ -114,7 +114,7 @@ pub async fn allowed_workspace(state: &AppState, user: &User) -> bool {
     audience_is_everyone(state).await || user.role == "admin"
 }
 
-/// LC-705: render-path predicate for the Home "Catch me up" entry point: flag
+/// render-path predicate for the Home "Catch me up" entry point: flag
 /// ON, LLM client configured, and the viewer within the audience. Mirrors how
 /// the room render paths compute `llm_available` from `flag_on` + audience +
 /// `llm_available()`, but for the workspace surface.
@@ -122,7 +122,7 @@ pub async fn llm_catch_up_available(state: &AppState, user: &User) -> bool {
     state.llm_available() && flag_on(state).await && allowed_workspace(state, user).await
 }
 
-/// LC-705: route guard for the workspace summary. `Ok(())` when the flag is on
+/// route guard for the workspace summary. `Ok(())` when the flag is on
 /// AND the viewer is within the audience, else 403. Like [`require_llm_in_room`]
 /// it deliberately skips the config-presence check, leaving the route's own
 /// `let Some(llm) = ...` guard to return the "not configured" message.
@@ -134,7 +134,7 @@ pub async fn require_llm_workspace(state: &AppState, user: &User) -> Result<(), 
     }
 }
 
-/// LC-941: is the room's own AI toggle (`rooms.assistant_enabled`) on? This is
+/// is the room's own AI toggle (`rooms.assistant_enabled`) on? This is
 /// the room manager's control, independent of the global flag and audience:
 /// with it off, no AI surface may touch the room's content, no matter how
 /// privileged the viewer is. A missing room reads as off (the restrictive
@@ -143,7 +143,7 @@ pub async fn room_ai_enabled(state: &AppState, room_id: i64) -> Result<bool, App
     Ok(db::chat::get_room_assistant_enabled(&state.chat, room_id).await?)
 }
 
-/// LC-702/LC-941: is `user` allowed to use AI in `room_id`'s context, honoring
+/// is `user` allowed to use AI in `room_id`'s context, honoring
 /// both the room's own toggle and the audience setting? The room toggle is
 /// checked first and is absolute - off means off for everyone, including a
 /// site admin, since a room manager who opts a room out needs that to hold
@@ -219,13 +219,13 @@ pub async fn require_embeddings_in_room(
     }
 }
 
-/// LC-1020: is `user` allowed onto the help desk escalation surface
+/// is `user` allowed onto the help desk escalation surface
 /// (`/support`, `/human`) in `room_id`'s context? Audience only - deliberately
 /// skips [`allowed_in_room`]'s room-toggle check. That toggle is the room
 /// manager's opt-in for AI *generating content from the room*; `/support` and
 /// `/human` hand off to docs search or a person instead, so a room opting out
 /// of AI must not also block escalating to a human. Matches what
-/// `allowed_in_room` did before LC-941 introduced the room toggle.
+/// `allowed_in_room` did before introduced the room toggle.
 pub async fn allowed_for_help_desk(
     state: &AppState,
     room_id: i64,

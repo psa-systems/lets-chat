@@ -1,4 +1,4 @@
-//! LC-334: message reporting. A hover-menu "Report" action opens a modal where a
+//! message reporting. A hover-menu "Report" action opens a modal where a
 //! member picks a category + optional note; site admins triage the open queue at
 //! `/admin/reports`. The modal + submit handlers live here (compiled in BOTH
 //! build modes); the review queue + resolve/dismiss live in `routes::admin`

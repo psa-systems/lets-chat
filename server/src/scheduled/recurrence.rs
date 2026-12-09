@@ -1,4 +1,4 @@
-//! LC-485: recurrence math for recurring scheduled messages.
+//! recurrence math for recurring scheduled messages.
 //!
 //! Given a fired occurrence's `scheduled_for` (UTC, `%Y-%m-%d %H:%M:%S`) and a
 //! `repeat` kind, compute the next occurrence's timestamp in the same format

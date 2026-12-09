@@ -1,5 +1,5 @@
--- LC-78: per-message synthetic actor snapshot for bridge-posted messages.
--- Unlike messages.webhook_id (LC-74) and messages.email_inbox_id (LC-77),
+-- per-message synthetic actor snapshot for bridge-posted messages.
+-- Unlike messages.webhook_id and messages.email_inbox_id,
 -- which join to a fixed per-channel actor row at render time, a bridge
 -- message carries its OWN foreign_name (and kind) snapshotted at post time:
 -- Matrix alice@server.org and bob@server.org posting into the same bridged

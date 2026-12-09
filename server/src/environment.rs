@@ -1,4 +1,4 @@
-//! LC-864: the deployment-environment indicator.
+//! the deployment-environment indicator.
 //!
 //! The team dogfoods on staging, which carries more functionality than
 //! production, and nothing in the UI distinguished the two - people could not

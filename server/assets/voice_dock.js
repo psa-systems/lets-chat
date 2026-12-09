@@ -1,4 +1,4 @@
-// LC-1195: the unified call dock for the voice-channel page.
+// the unified call dock for the voice-channel page.
 //
 // It replaces three separate floating panels - the in-call chat (#lc-call-chat),
 // the live transcript, and the admin diagnostics panel - with ONE right-edge
@@ -82,7 +82,7 @@
   }
 
   function scrollChatToBottom() {
-    // LC-1214: the in-call chat list is room-scoped (lc-call-messages-{room}),
+    // the in-call chat list is room-scoped (lc-call-messages-{room}),
     // found by its stable attribute within the dock, not the generic #messages.
     var m = document.querySelector('#lc-call-chat [data-lc-messages]');
     if (m) m.scrollTop = m.scrollHeight;
@@ -153,11 +153,11 @@
     else openTo(tab);
   }
 
-  // LC-1210: the unread cue on the ALWAYS-VISIBLE callbar Chat toggle (the bubble
+  // the unread cue on the ALWAYS-VISIBLE callbar Chat toggle (the bubble
   // button in the call toolbar), not only the dock's Chat tab. The tab lives
   // inside the dock, which is hidden while the dock is collapsed - the common
   // case - so before this a new in-call message gave no visible sign (regression
-  // from the LC-1195 dock move of the LC-1181 cue). Now the bubble lights up and
+  // from the dock move of the cue). Now the bubble lights up and
   // shows HOW MANY messages are unread: each one bumps the count, opening the
   // chat clears it.
   var unreadCount = 0;
@@ -303,7 +303,7 @@
     setUnread: setUnread,
     bumpUnread: bumpUnread,
     clearUnread: clearUnread,
-    // LC-1195: pure tab resolver, exported for unit tests.
+    // pure tab resolver, exported for unit tests.
     resolveTab: function (transcriptOpen, bodyTab, diagPresent) {
       if (transcriptOpen) return 'transcript';
       if (bodyTab === 'diag' && diagPresent) return 'diag';

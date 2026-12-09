@@ -1,4 +1,4 @@
-//! LC-92 integration: admin maintenance-mode toggle.
+//! integration: admin maintenance-mode toggle.
 //!
 //! Covers the standalone-only `POST /admin/maintenance` form, the global
 //! middleware that 503s non-admins while the flag is on, the admin
@@ -245,7 +245,7 @@ async fn login_surface_stays_reachable_during_maintenance() {
     db::settings::set_setting(&t.settings, "maintenance_mode", "true")
         .await
         .unwrap();
-    // LC-22 cutover: a locked-out admin must still be able to reach the
+    // cutover: a locked-out admin must still be able to reach the
     // sign-in shell during a maintenance window. The maintenance middleware
     // exempts `/login` for that reason. /auth/bunyip/* is also exempt at
     // the middleware layer but we don't hit it here because the test

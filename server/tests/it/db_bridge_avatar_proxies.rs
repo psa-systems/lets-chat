@@ -134,7 +134,7 @@ async fn sweep_pending_orphans_marks_stale_pending_failed() {
     );
 }
 
-// LC-207: admin diagnostic helpers --------------------------------------
+// admin diagnostic helpers --------------------------------------
 
 #[tokio::test]
 async fn recent_failures_filters_failed_and_orders_by_last_seen_desc() {

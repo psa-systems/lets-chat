@@ -1,4 +1,4 @@
-//! LC-88: per-user Do Not Disturb (quiet hours + manual pause).
+//! per-user Do Not Disturb (quiet hours + manual pause).
 //!
 //! Two independent inputs decide whether out-of-app notifications are
 //! suppressed for a user at a given instant:
@@ -16,7 +16,7 @@
 //!
 //! Suppression gates *out-of-app delivery only* (Web Push drops, the email
 //! digest holds, the per-message mention/DM email drops). In-app activity
-//! records (LC-82) are written regardless; DND never hides history.
+//! records are written regardless; DND never hides history.
 
 use chrono::{DateTime, Datelike, NaiveTime, TimeZone, Timelike, Utc, Weekday};
 use serde::{Deserialize, Serialize};

@@ -1,4 +1,4 @@
-//! LC-83: per-enclave user group admin API.
+//! per-enclave user group admin API.
 //!
 //! Mutations require enclave admin / owner / site admin via
 //! `enclave_can_manage`. The mention parser
@@ -64,7 +64,7 @@ pub async fn post_create(
         &user.id,
     )
     .await?;
-    // LC-739: the new group has to appear in the list above the form, so an
+    // the new group has to appear in the list above the form, so an
     // htmx submit reloads the settings page instead of taking a status swap.
     Ok(super::redirect_or_hx(
         &headers,

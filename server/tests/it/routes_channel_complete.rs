@@ -1,4 +1,4 @@
-//! LC-323: the composer's `#channel` autocomplete endpoint.
+//! the composer's `#channel` autocomplete endpoint.
 //! GET /rooms/{id}/channel-complete?q= returns a listbox of accessible
 //! same-enclave rooms matching the prefix, access-gated to the room. Mirrors
 //! the routes_emoji_complete harness (admin promote + backfill + totp_enabled).

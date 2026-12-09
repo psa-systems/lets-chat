@@ -1,4 +1,4 @@
--- LC-551: graduated member trust. A member joins an enclave as 'new' and
+-- graduated member trust. A member joins an enclave as 'new' and
 -- graduates to 'trusted' after posting enough (see db::enclave graduation). New
 -- members are held to a minimum interval between posts, blunting drive-by spam
 -- from a freshly-joined account without throttling established members. Owners

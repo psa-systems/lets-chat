@@ -113,7 +113,7 @@ jobs:
           # (push :latest only), a manual run -> dry-run. A release commit fires
           # BOTH the main-push and the tag-push events; resolving disjoint tags
           # per trigger is what stops the two runs from racing to overwrite the
-          # same :latest tag (governance GOV-13).
+          # same :latest tag (governance).
           let event = $env.EVENT_NAME
           let ref_type = $env.REF_TYPE
           let ref_name = $env.REF_NAME
@@ -165,7 +165,7 @@ jobs:
           let push_args = if $dry_run { [--load] } else { [--push --cache-to $cache_to] }
           # The runner owns cargo parallelism (build-parallelism step above).
           let jobs = $env.CARGO_BUILD_JOBS
-          # LC-214: inject build provenance. The Dockerfile ARG defaults are
+          # inject build provenance. The Dockerfile ARG defaults are
           # `unknown`; without these --build-args the compiled binary would
           # bake "unknown" into version::banner and the admin nav badge.
           # `.dockerignore` excludes `.git/`, so build.rs's fallback to

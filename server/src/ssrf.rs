@@ -1,6 +1,6 @@
 //! Shared SSRF guard: reject outbound fetches whose target resolves to a
-//! non-globally-routable address. Used by the link unfurler (LC-150) and the
-//! outgoing / slash-command webhook deliverers (LC-152) so the IP allowlist is
+//! non-globally-routable address. Used by the link unfurler and the
+//! outgoing / slash-command webhook deliverers so the IP allowlist is
 //! defined once and every fetch path enforces the same policy.
 //!
 //! DNS rebinding is closed at connect time, not merely mitigated: the shared

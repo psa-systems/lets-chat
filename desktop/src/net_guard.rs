@@ -1,6 +1,6 @@
-//! LC-210: SSRF guard for the desktop self-updater's outbound HTTP.
+//! SSRF guard for the desktop self-updater's outbound HTTP.
 //!
-//! The self-updater fetches an operator-configured registry (LC-733: an OCI
+//! The self-updater fetches an operator-configured registry (an OCI
 //! manifest + the artifact blob) via `ureq`. The operator sets the initial
 //! URL deliberately, so the meaningful SSRF risk is **redirects**: a
 //! compromised / MITM'd update endpoint (or a DNS/BGP redirect) could send
@@ -16,7 +16,7 @@
 //! makes per-hop validation independent of any literal-IP fast-path in
 //! ureq's resolver (we URL-validate every Location before fetching it).
 //!
-//! ## Two layers, mirroring the server's LC-152 `http_client.rs`
+//! ## Two layers, mirroring the server's `http_client.rs`
 //!
 //! 1. **URL-input validation** (`host_resolves_all_public`): resolve the
 //!    host and reject if ANY address is non-public. `to_socket_addrs`
@@ -51,7 +51,7 @@ pub enum Hop {
 
 /// Errors from the guarded fetch. Specific variants (not a bare string) so
 /// tests assert the rejection fired in the FILTER, not via a generic
-/// connect-failed (the LC-152 property-not-proxy lesson).
+/// connect-failed (the property-not-proxy lesson).
 #[derive(Debug)]
 pub enum GuardError {
     InvalidUrl(String),
@@ -121,7 +121,7 @@ fn host_resolves_all_public(url: &Url, policy: &IpPolicy) -> bool {
     }
 }
 
-/// LC-1250: a `ureq::Resolver` (ureq 3) that wraps the default resolver and
+/// a `ureq::Resolver` (ureq 3) that wraps the default resolver and
 /// filters its result to policy-passing addresses, erroring if any are
 /// non-public. Closes the resolve-then-connect TOCTOU on the guarded agent.
 /// ureq 3 replaced the closure-blanket resolver with this trait.
@@ -187,7 +187,7 @@ fn plain_agent(timeout: Duration) -> ureq::Agent {
 /// filter (the operator's deliberate choice, e.g. a private internal registry
 /// mirror); redirect targets are ALWAYS validated.
 ///
-/// LC-733: the bearer is attached ONLY while the chain stays on the initial URL's
+/// the bearer is attached ONLY while the chain stays on the initial URL's
 /// origin. An OCI registry routinely redirects a blob GET to a storage backend
 /// on another host, and replaying the user's registry token there would hand it
 /// to whoever the registry pointed at. Non-secret headers keep flowing on every
@@ -451,20 +451,20 @@ mod tests {
         );
     }
 
-    // Structural no-bypass ban (LC-152 shape): every outbound ureq
+    // Structural no-bypass ban ( shape): every outbound ureq
     // construction in desktop/src/ MUST go through net_guard, except the two
     // allow-listed files. net_guard.rs owns the guarded agents; welcome.rs is
     // the deliberately-unguarded LAN server probe (see its inline rationale).
     //
     // LC-210-GREPBAN-FULLPATH (#285): allow-list entries are full paths
     // RELATIVE TO src/ (forward-slash separated), NOT basenames - mirroring the
-    // LC-152/204/206 bans, which chose full paths specifically so a future
+    // bans, which chose full paths specifically so a future
     // same-basename file in a subdirectory cannot inherit the exemption (a
     // `src/foo/welcome.rs` is `foo/welcome.rs`, not `welcome.rs`). The walker
     // is recursive for the same reason: a raw ureq added in a future subdir
     // file must be SCANNED, not silently skipped as the old flat read_dir did.
     const BAN_ALLOWED: &[&str] = &["net_guard.rs", "welcome.rs"];
-    // LC-1250: the ureq 3 construction entry points (the 2.x builder /
+    // the ureq 3 construction entry points (the 2.x builder /
     // request_url / AgentBuilder are gone). Still bans raw agent/request
     // creation anywhere but the two allow-listed files.
     const BANNED: &[&str] = &[
@@ -590,7 +590,7 @@ mod tests {
         );
     }
 
-    // LC-733 test 1: a redirect that stays on the registry's origin keeps the
+    // test 1: a redirect that stays on the registry's origin keeps the
     // bearer, so the registry can bounce a blob GET around its own host without
     // the fetch losing its credential and 401-ing.
     #[test]
@@ -629,7 +629,7 @@ mod tests {
         }
     }
 
-    // LC-733 test 2 (the killer): an OCI registry redirecting a blob GET to a
+    // test 2 (the killer): an OCI registry redirecting a blob GET to a
     // storage backend on ANOTHER origin must NOT be handed the user's registry
     // token. Asserts the absence of the header on the cross-origin hop, and its
     // presence on the initial hop, so a fetch that never authenticated at all

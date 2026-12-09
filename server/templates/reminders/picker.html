@@ -1,8 +1,8 @@
-{# LC-63: "Remind me" picker, swapped into #lc-reminder-modal. Presets post
+{# "Remind me" picker, swapped into #lc-reminder-modal. Presets post
    via HTMX (no JS); the custom time converts datetime-local -> UTC in a
    small inline script before posting. Any successful POST returns the
    confirm fragment, which replaces this picker in the same slot.
-   LC-158: brought to modal-a11y parity with the poll/scheduled modals -
+   brought to modal-a11y parity with the poll/scheduled modals -
    focus trap (window.__lcDialogTrap), Escape to close, and focus restored
    to the opener on cancel. #}
 <div class="modal-backdrop"

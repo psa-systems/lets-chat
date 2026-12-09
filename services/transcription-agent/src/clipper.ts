@@ -1,4 +1,4 @@
-// LC-815: slice a participant's continuous PCM stream into ~CLIP_MS clips.
+// slice a participant's continuous PCM stream into ~CLIP_MS clips.
 //
 // LiveKit delivers audio as a stream of small frames (typically 10ms). lets-chat
 // transcribes short clips (the browser path uses a ~5s MediaRecorder cadence,

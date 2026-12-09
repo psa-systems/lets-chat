@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# LC-515: reject any change that modifies, renames, or deletes a migration
+# reject any change that modifies, renames, or deletes a migration
 # file already committed on `main`.
 #
 # lets-chat applies its SQLite migrations at runtime via `sqlx::migrate!`
@@ -11,14 +11,14 @@
 #
 #   migration <version> was previously applied but has been modified
 #
-# Committed migrations are therefore immutable (LC-212): the only safe change
+# Committed migrations are therefore immutable: the only safe change
 # is a NEW migration file with the next index. This gate fails any
 # PR (and push to main) that Modifies (M), Renames (R), or Deletes (D) a
 # migration relative to the merge-base with the base ref. Adding new migration
 # files passes.
 #
 # This exact break took down the mokosh-server v0.4.0 production deploy on
-# nc-01 (DEV-395). Review discipline alone has already failed, hence this gate.
+# nc-01. Review discipline alone has already failed, hence this gate.
 #
 # It fails loud (exit 2) if the diff itself cannot run, so a missing base ref
 # or a shallow clone never silently reads as "nothing changed". In CI the

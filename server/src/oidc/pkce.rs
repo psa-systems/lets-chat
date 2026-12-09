@@ -1,4 +1,4 @@
-//! LC-22: PKCE primitives + opaque-token helpers.
+//! PKCE primitives + opaque-token helpers.
 
 use base64::Engine;
 use rand::RngCore;

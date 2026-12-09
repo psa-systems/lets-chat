@@ -1,6 +1,6 @@
 -- LC-78-AVATAR-PROXY: cache of proxied foreign bridge-avatar fetches.
 --
--- The LC-78 v1 design rejected non-null foreign_avatar on bridge messages
+-- The v1 design rejected non-null foreign_avatar on bridge messages
 -- because hot-linking a foreign Matrix homeserver's avatar URL from rendered
 -- HTML leaks the viewer's IP + User-Agent + Referer to that homeserver on
 -- every render. This table backs the v2 proxy: lets-chat fetches the foreign

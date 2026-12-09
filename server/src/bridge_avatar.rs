@@ -33,13 +33,13 @@ use url::Url;
 pub const MAX_BYTES: usize = 1 << 20; // 1 MiB
 
 /// Hard cap on the foreign GET. Includes connect + headers + body read.
-/// Tighter than the LC-152 outgoing-webhook 10s because a slow homeserver
+/// Tighter than the outgoing-webhook 10s because a slow homeserver
 /// here just means initials-forever for that one avatar; the daemon's
 /// next message still flows.
 const FETCH_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub async fn fetch_and_cache(chat: &SqlitePool, hash: &str, foreign_url: &str) {
-    // LC-152: all URL validation (parse + scheme + host_resolves_public)
+    // all URL validation (parse + scheme + host_resolves_public)
     // happens inside `http_client::outbound_get`. Literal-IP URLs are
     // caught here (the resolver never sees them); hostname URLs are also
     // caught here AND again by the resolver inside reqwest's resolution
@@ -64,7 +64,7 @@ pub async fn fetch_and_cache(chat: &SqlitePool, hash: &str, foreign_url: &str) {
 
 /// Test seam: skip the SSRF guard so a test can target a loopback
 /// receiver. Production callers go through `fetch_and_cache`. Mirrors the
-/// LC-75 `run_delivery_tick_unchecked` shape.
+/// `run_delivery_tick_unchecked` shape.
 #[doc(hidden)]
 pub async fn fetch_and_cache_unchecked(
     chat: &SqlitePool,
@@ -135,7 +135,7 @@ async fn fetch_and_cache_inner(chat: &SqlitePool, req: reqwest::RequestBuilder, 
         return;
     }
 
-    // Re-encode through the uploads pipeline. LC-206: routed through the
+    // Re-encode through the uploads pipeline. routed through the
     // shared safe helper (spawn_blocking + JoinError panic boundary) so the
     // sync decoder never parks a runtime thread and a decoder panic is
     // caught, not unwound. The spike confirms image 0.25 does not panic on

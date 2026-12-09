@@ -1,5 +1,5 @@
-//! LC-78: data access for the `bridges` table. The sealed daemon config
-//! follows the LC-77 `imap_inbox_config` / `vapid_keys` two-column convention
+//! data access for the `bridges` table. The sealed daemon config
+//! follows the `imap_inbox_config` / `vapid_keys` two-column convention
 //! (`_encrypted` + `_nonce`) under `LETS_CHAT_SECRET_KEY`; a chat.db leak
 //! cannot reconstruct usable Matrix shared secrets.
 //!

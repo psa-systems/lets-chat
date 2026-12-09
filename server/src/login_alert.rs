@@ -1,4 +1,4 @@
-//! LC-580: new-login-location alert.
+//! new-login-location alert.
 //!
 //! On a genuine login (spliced into the Bunyip SSO callback after the session
 //! is created), resolve the client IP to a country and, when it differs from

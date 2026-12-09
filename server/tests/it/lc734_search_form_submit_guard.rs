@@ -1,4 +1,4 @@
-//! LC-734: a `<form>` wrapping a `[data-lc-search]` combobox must never fall
+//! a `<form>` wrapping a `[data-lc-search]` combobox must never fall
 //! back to the browser's default submit. These forms have no `action`, so a
 //! native submit GETs the current URL with `?q=<typed text>`, discarding the
 //! room view and leaking the query into the address bar, history and `Referer`.
@@ -103,7 +103,7 @@ fn every_search_form_guards_native_submit() {
 }
 
 /// The `autocomplete` attribute is only meaningful on `<form>` and on form
-/// controls. LC-734 removed two copies that sat on a wrapper `<div>` in
+/// controls. removed two copies that sat on a wrapper `<div>` in
 /// `enclave/settings.html`, where the browser ignores them.
 #[test]
 fn autocomplete_is_never_set_on_a_plain_div() {

@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard the single count-badge component (LC-889).
+# Guard the single count-badge component.
 #
 # Six separate count-badge implementations used to exist (`.lc-count-pill`,
 # `.lc-count-pill--alert`, `.lc-rail-badge`, and two hand-rolled danger-red
@@ -36,7 +36,7 @@ def main [] {
     )
 
     if ($problems | is-not-empty) {
-        print --stderr "Raw count-badge class outside the shared component. Render the badge through partials/unread_badge.html's `badge` macro instead of a literal lc-count-pill / lc-count-pill--alert / lc-rail-badge class, so every badge keeps its aria-label (LC-889):"
+        print --stderr "Raw count-badge class outside the shared component. Render the badge through partials/unread_badge.html's `badge` macro instead of a literal lc-count-pill / lc-count-pill--alert / lc-rail-badge class, so every badge keeps its aria-label:"
         for p in $problems { print --stderr $"  ($p)" }
         exit 1
     }

@@ -1,4 +1,4 @@
-{# LC-426: settings form feedback. Main content = inline status (swaps into the
+{# settings form feedback. Main content = inline status (swaps into the
    form's status slot); the OOB block appends a toast to #lc-toast-region. #}
 {%- if !toast_only -%}
 <span class="lc-status lc-status--{% if ok %}ok{% else %}err{% endif %}"><span class="lc-status-ico" aria-hidden="true">{% if ok %}&#10003;{% else %}!{% endif %}</span>{{ message }}</span>

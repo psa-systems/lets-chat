@@ -128,7 +128,7 @@ pub async fn mark_failed(pool: &SqlitePool, hash: &str, reason: &str) -> Result<
     Ok(result.rows_affected() > 0)
 }
 
-/// LC-207: aggregate cache stats for the admin diagnostic page. One query
+/// aggregate cache stats for the admin diagnostic page. One query
 /// with conditional SUMs (SQLite booleans are 1/0, so `SUM(cond)` counts).
 /// `total_bytes` sums `byte_size`, which is non-NULL only on `ok` rows, so
 /// it naturally reflects bytes-on-disk. `oldest_last_seen` is `MIN`
@@ -183,7 +183,7 @@ pub async fn cache_stats(pool: &SqlitePool) -> Result<CacheStats, sqlx::Error> {
     })
 }
 
-/// LC-207: the most-recently-referenced `failed` rows for the admin
+/// the most-recently-referenced `failed` rows for the admin
 /// diagnostic page. Ordered by `last_seen_at DESC` because that is the only
 /// non-NULL timestamp a failed row carries (`fetched_at` is set on `mark_ok`
 /// only) AND it surfaces the page's actual subjects first: a recently-seen

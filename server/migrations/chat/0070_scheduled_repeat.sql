@@ -1,4 +1,4 @@
--- LC-485: recurring scheduled messages. `repeat` controls whether a delivered
+-- recurring scheduled messages. `repeat` controls whether a delivered
 -- row re-enqueues its next occurrence. 'none' (default) preserves the one-shot
 -- behavior; 'daily'/'weekly'/'weekdays' (Mon-Fri) drive standups, reminders,
 -- digests. The next occurrence is enqueued as a fresh row inside the same

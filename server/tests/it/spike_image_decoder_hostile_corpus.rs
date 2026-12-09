@@ -18,12 +18,12 @@
 //! `catch_unwind` defense in depth on the production path, or a smaller cap,
 //! or a sandboxing layer. The spike is the gate, not the fix.
 //!
-//! ## LC-206 extension: 10 MiB ceiling
+//! ## extension: 10 MiB ceiling
 //!
 //! The avatar fetch caps at 1 MiB, but the UPLOAD path (which runs the same
 //! decoder) allows 10 MiB. Size-dependent decoder bugs (dimension /
 //! allocation overflow that only triggers at large inputs) are exactly what
-//! a 1 MiB-only spike misses. LC-206 re-ran the corpus scaled to 10 MiB and
+//! a 1 MiB-only spike misses. re-ran the corpus scaled to 10 MiB and
 //! it stayed clean (0 panics); those rows are promoted below so the
 //! validation is permanent, not a one-off pre-execution run.
 
@@ -200,7 +200,7 @@ fn known_good_png_round_trips() {
 }
 
 // ---------------------------------------------------------------------------
-// LC-206: the same corpus scaled to the upload path's 10 MiB ceiling. All
+// the same corpus scaled to the upload path's 10 MiB ceiling. All
 // rows stayed clean (Err, never panic) when first run; these guard against a
 // future image-crate bump regressing at the larger input size.
 // ---------------------------------------------------------------------------

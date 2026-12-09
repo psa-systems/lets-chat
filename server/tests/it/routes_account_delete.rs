@@ -181,7 +181,7 @@ async fn delete_wipes_user_and_chat_rows() {
         .execute(&t.chat)
         .await
         .unwrap();
-    // LC-62: a scheduled message authored by the user must also be
+    // a scheduled message authored by the user must also be
     // wiped, regardless of state (pending / delivered / dropped).
     let sched_id = db::scheduled::insert_scheduled(
         &t.chat,
@@ -290,7 +290,7 @@ async fn delete_wipes_user_and_chat_rows() {
         .await
         .unwrap();
     assert_eq!(n_enc, 0);
-    // LC-62: scheduled row authored by the deleted user is gone.
+    // scheduled row authored by the deleted user is gone.
     assert!(
         db::scheduled::get_scheduled(&t.chat, sched_id)
             .await
@@ -300,7 +300,7 @@ async fn delete_wipes_user_and_chat_rows() {
     );
 }
 
-// LC-22 cutover: the wrong-password test is gone. Account delete is now
+// cutover: the wrong-password test is gone. Account delete is now
 // session-cookie + confirm-phrase only; Bunyip owns credentials and there is
 // no password to re-confirm.
 
@@ -309,7 +309,7 @@ async fn delete_rejects_wrong_phrase() {
     let t = app_with_user().await;
     let (status, _, headers) =
         post_delete(&t.app, &t.session, &form(PASSWORD, "yes please delete")).await;
-    // LC-356: a wrong phrase now flashes inline on /settings, not a full-page 400.
+    // a wrong phrase now flashes inline on /settings, not a full-page 400.
     assert!(status.is_redirection(), "expected redirect, got {status}");
     let loc = headers
         .get(header::LOCATION)
@@ -342,7 +342,7 @@ async fn delete_refuses_when_sole_owner_with_other_members() {
 
     let (status, _body, headers) =
         post_delete(&t.app, &t.session, &form(PASSWORD, "delete my account")).await;
-    // LC-356: the sole-owner blocker now flashes inline on /settings; the
+    // the sole-owner blocker now flashes inline on /settings; the
     // blocking enclave name rides the error query param.
     assert!(status.is_redirection(), "expected redirect, got {status}");
     let loc = headers
@@ -378,7 +378,7 @@ async fn delete_refuses_when_caller_is_sole_admin_with_other_users() {
 
     let (status, _body, headers) =
         post_delete(&t.app, &t.session, &form(PASSWORD, "delete my account")).await;
-    // LC-356: the sole-admin blocker now flashes inline on /settings.
+    // the sole-admin blocker now flashes inline on /settings.
     assert!(status.is_redirection(), "expected redirect, got {status}");
     let loc = headers
         .get(header::LOCATION)
@@ -456,7 +456,7 @@ async fn delete_drops_solo_owned_enclave() {
     assert!(enc_still.is_none(), "solo-owned enclave must be removed");
 }
 
-// LC-908: `purge_user_chat` originally covered 17 tables by name and relied
+// `purge_user_chat` originally covered 17 tables by name and relied
 // on cascade for the rest. The chat schema has since grown past that; this
 // seeds every table the audit found uncovered and asserts none of them keep
 // a row (or a dangling actor reference) for the deleted user.
@@ -545,7 +545,7 @@ async fn delete_wipes_lc908_gap_tables() {
         .await
         .unwrap();
 
-    // enclave_bans / reply_tokens (LC-923)
+    // enclave_bans / reply_tokens
     sqlx::query("INSERT INTO enclave_bans (enclave_id, user_id) VALUES (?, ?)")
         .bind(general_id)
         .bind(&t.user_id)
@@ -562,7 +562,7 @@ async fn delete_wipes_lc908_gap_tables() {
     .await
     .unwrap();
 
-    // support_tickets / remote_control_events (LC-1017)
+    // support_tickets / remote_control_events
     sqlx::query(
         "INSERT INTO support_tickets (requester_id, room_id, room_name, body) \
          VALUES (?, ?, 'gap-room', 'need help')",
@@ -735,7 +735,7 @@ async fn delete_wipes_lc908_gap_tables() {
         .await
         .unwrap();
 
-    // dm_pairs (LC-947): the user has a DM room with the peer.
+    // dm_pairs: the user has a DM room with the peer.
     db::chat::create_dm_room(&t.chat, "dm", &t.user_id, &t.peer_id)
         .await
         .unwrap();
@@ -895,7 +895,7 @@ async fn delete_wipes_lc908_gap_tables() {
     );
 }
 
-// LC-908: schema-walking guard. `purge_user_chat` enumerates tables by name,
+// schema-walking guard. `purge_user_chat` enumerates tables by name,
 // which silently goes stale as `chat.db` grows (that staleness is exactly
 // how this issue's 16-table gap happened). This walks the live schema for
 // every column shaped like a user reference and requires each one to be
@@ -985,7 +985,7 @@ async fn chat_user_columns_are_purged_or_allowlisted() {
         ("slash_commands_custom", "created_by"),
         ("support_tickets", "handled_by"),
         ("transcript_segments", "user_id"),
-        // LC-1135: the staff member who filed a transcript action item as a
+        // the staff member who filed a transcript action item as a
         // YouTrack issue stays on the record, mirroring call_transcripts.started_by
         // and mod_actions.actor_user (the filing is also in the mod-action audit log).
         ("transcript_issue_proposals", "filed_by"),

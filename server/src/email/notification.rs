@@ -273,7 +273,7 @@ async fn resolve_sender_label(state: &AppState, raw: &db::chat::RawMessage) -> O
     }
 }
 
-/// Read the ingress domain from the LC-77 IMAP config, if any. The
+/// Read the ingress domain from the IMAP config, if any. The
 /// reply-to address is only meaningful when the operator has the
 /// email-ingress feature configured AND enabled; we read the row and
 /// extract `ingress_domain` (the same value the per-room inbox UI uses).

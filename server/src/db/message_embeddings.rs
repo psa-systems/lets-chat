@@ -1,4 +1,4 @@
-//! LC-549: storage for per-message text embeddings (semantic / related search).
+//! storage for per-message text embeddings (semantic / related search).
 //!
 //! One row per message in the `message_embeddings` sidecar table. Vectors are
 //! little-endian `f32` BLOBs (`embeddings::vec_to_bytes`). Ranking loads a room's
@@ -16,7 +16,7 @@ pub struct StoredEmbedding {
 /// Insert or replace the embedding for `message_id`. `vec` is the little-endian
 /// byte encoding from [`crate::embeddings::vec_to_bytes`]; `dim` is its length.
 /// `model` is the configured embeddings model name that produced `vec`
-/// (LC-911): the second cache key alongside `dim`, read back by
+///: the second cache key alongside `dim`, read back by
 /// [`list_unembedded`] so a model swap re-queues every message for backfill
 /// even when the dimensionality happens to match.
 pub async fn upsert(
@@ -63,7 +63,7 @@ pub async fn get(pool: &SqlitePool, message_id: i64) -> Result<Option<Vec<f32>>,
     }))
 }
 
-/// LC-673/LC-911: up to `limit` visible, non-system messages with a non-empty
+/// up to `limit` visible, non-system messages with a non-empty
 /// body that either have no embedding yet, or whose stored embedding's `model`
 /// differs from `model` (a model swap, so the vector is stale even though a row
 /// exists), newest-first. Drives the embeddings backfill both for history

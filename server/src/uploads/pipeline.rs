@@ -92,11 +92,11 @@ impl Format {
     }
 }
 
-/// LC-206: error from the async safe-decode helpers. `Pipeline` carries a
+/// error from the async safe-decode helpers. `Pipeline` carries a
 /// normal `process_image` / `preview_from_path` failure (decode / encode /
 /// unsupported / io); `Panic` carries a `spawn_blocking` `JoinError` (a
 /// decoder panic under `panic=unwind`; a task cancellation would also land
-/// here, matching the pre-LC-206 bridge-avatar code which bucketed every
+/// here, matching the pre- bridge-avatar code which bucketed every
 /// `JoinError` under "decoder panic"). Keeping the two variants distinct
 /// lets a caller log decode-vs-panic separately (bridge_avatar) or fold
 /// them (uploads / attachments) as it sees fit.
@@ -114,8 +114,8 @@ pub enum SafeImageError {
 /// `JoinError` under `panic=unwind`) into `SafeImageError::Panic` instead of
 /// letting it unwind. `#[doc(hidden)] pub` only so the killer test
 /// (`image_decode_safe_boundary`) can drive it with a synthetic panic; it is
-/// NOT a routine entry point. The LC-206 grep-ban forbids calling it from
-/// `src/` outside this file, exactly as LC-152 bans `outbound_unchecked` -
+/// NOT a routine entry point. The grep-ban forbids calling it from
+/// `src/` outside this file, exactly as bans `outbound_unchecked` -
 /// a `src/` caller would replicate the spawn_blocking + JoinError boilerplate
 /// inline and defeat the dedup these helpers exist to provide.
 #[doc(hidden)]

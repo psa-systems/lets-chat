@@ -1,4 +1,4 @@
-//! LC-76 integration: slash commands.
+//! integration: slash commands.
 //!
 //! Covers /help (ephemeral, not broadcast), /me, /shrug, /remind, unknown
 //! fallback to literal, custom static_text, admin-only RBAC, and the
@@ -162,7 +162,7 @@ async fn help_is_ephemeral_not_broadcast() {
         body.contains("lc-command-result"),
         "ephemeral OOB target, not a broadcast message"
     );
-    // LC-674: /help shows a concrete example under the abstract syntax.
+    // /help shows a concrete example under the abstract syntax.
     assert!(
         body.contains("e.g. /remind 1h Check the deploy"),
         "help shows an example line: {body}"
@@ -170,7 +170,7 @@ async fn help_is_ephemeral_not_broadcast() {
     assert_eq!(msg_count(&t.chat, room).await, 0, "/help posts no message");
 }
 
-/// LC-674: the autocomplete panel lists every command (empty query), carries the
+/// the autocomplete panel lists every command (empty query), carries the
 /// concrete example for a complex command, and offers the "See all commands"
 /// link to /help.
 #[tokio::test]
@@ -197,7 +197,7 @@ async fn autocomplete_panel_shows_examples_and_see_all() {
     );
 }
 
-/// LC-674: the argument-hint bar (typing `/remind `) keeps guiding with the
+/// the argument-hint bar (typing `/remind `) keeps guiding with the
 /// command's example after it is chosen.
 #[tokio::test]
 async fn hint_bar_shows_the_example() {
@@ -222,7 +222,7 @@ async fn hint_bar_shows_the_example() {
     );
 }
 
-/// LC-675: a slash command's own validation error (here /ask with no LLM
+/// a slash command's own validation error (here /ask with no LLM
 /// configured) is surfaced ephemerally to the invoker as a 200 with the real
 /// message + the X-LC-Slash-Error header - NOT a 4xx that the composer masks as
 /// a generic "could not send" banner, and nothing is posted.
@@ -264,7 +264,7 @@ async fn ask_error_surfaces_ephemerally_not_as_send_failure() {
     );
 }
 
-/// LC-675: the same treatment for a plain built-in usage error (/remind with no
+/// the same treatment for a plain built-in usage error (/remind with no
 /// arguments) - the usage message is shown, not the generic banner.
 #[tokio::test]
 async fn command_usage_error_is_ephemeral() {
@@ -282,7 +282,7 @@ async fn me_posts_italic_action() {
     let t = app().await;
     let room = make_room(&t).await;
     let (status, _) = post_msg(&t.app, &t.alice_session, room, "/me waves").await;
-    // LC-228: slash dispatch returns 204 for message-posting commands (form
+    // slash dispatch returns 204 for message-posting commands (form
     // is `hx-swap="none"`, so the rendered ComposerFragment was discarded).
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert_eq!(latest_body(&t.chat, room).await.unwrap(), "_waves_");
@@ -315,7 +315,7 @@ async fn remind_posts_and_sets_reminder() {
     let t = app().await;
     let room = make_room(&t).await;
     let (status, _) = post_msg(&t.app, &t.alice_session, room, "/remind 1h call mom").await;
-    // LC-228: see /me note above.
+    // see /me note above.
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert_eq!(latest_body(&t.chat, room).await.unwrap(), "call mom");
     let pending = db::reminders::list_pending_for_user(&t.chat, &t.alice)
@@ -358,7 +358,7 @@ async fn admin_only_command_rejects_non_admin() {
     )
     .await
     .unwrap();
-    // Bob is a plain user. LC-675: the RBAC block still prevents execution
+    // Bob is a plain user. the RBAC block still prevents execution
     // (nothing posted), but the refusal is now surfaced as an ephemeral message
     // (200 + the slash-error header) instead of a bare 403 the composer would
     // mask as a generic "could not send" banner.
@@ -395,7 +395,7 @@ async fn autocomplete_lists_matching_commands() {
     );
 }
 
-// LC-509: a query that matches no command name or description keyword renders
+// a query that matches no command name or description keyword renders
 // the subtle "no matching commands" empty state (not an empty/hidden body).
 #[tokio::test]
 async fn autocomplete_no_match_shows_empty_state() {
@@ -419,7 +419,7 @@ async fn autocomplete_no_match_shows_empty_state() {
     );
 }
 
-// LC-509: filtering also matches a description keyword, not just the name.
+// filtering also matches a description keyword, not just the name.
 // "action" appears only in /me's description ("Post an action in the third
 // person."), so it must surface /me.
 #[tokio::test]
@@ -440,7 +440,7 @@ async fn autocomplete_matches_description_keyword() {
     );
 }
 
-// LC-509: hint mode returns the single command's argument-usage bar (not the
+// hint mode returns the single command's argument-usage bar (not the
 // interactive list) for an exact command name.
 #[tokio::test]
 async fn autocomplete_hint_mode_returns_usage_bar() {
@@ -463,7 +463,7 @@ async fn autocomplete_hint_mode_returns_usage_bar() {
     );
 }
 
-// LC-509: hint mode for an unrecognized command renders nothing (the popover
+// hint mode for an unrecognized command renders nothing (the popover
 // stays hidden while typing args of a non-command).
 #[tokio::test]
 async fn autocomplete_hint_mode_unknown_is_empty() {

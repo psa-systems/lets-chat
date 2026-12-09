@@ -30,7 +30,7 @@ pub fn build(event: &ChatEvent) -> Result<Bytes, PayloadError> {
             };
             (title, snippet.clone(), format!("lc-{room_id}"), target_path)
         }
-        // LC-63: reminder. Distinct tag so a reminder does not collapse onto
+        // reminder. Distinct tag so a reminder does not collapse onto
         // a room's mention notification.
         ChatEvent::Reminder {
             room_label,
@@ -60,7 +60,7 @@ pub fn build(event: &ChatEvent) -> Result<Bytes, PayloadError> {
 mod tests {
     use super::*;
 
-    // LC-918: the reader cannot choose not to see a push toast, so a
+    // the reader cannot choose not to see a push toast, so a
     // spoiler must never reach the payload text even redacted-once-upstream.
     #[test]
     fn mentioned_payload_redacts_spoiler() {

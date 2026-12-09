@@ -1,4 +1,4 @@
-//! LC-78: POST /api/v1/bridges/{bridge_id}/messages
+//! POST /api/v1/bridges/{bridge_id}/messages
 //!
 //! Covers the bridge-post endpoint's scope isolation (separate from
 //! messages:write so the per-message actor override can't be reached by a
@@ -217,7 +217,7 @@ async fn bridge_post_with_invalid_foreign_avatar_url_is_400() {
 #[tokio::test]
 async fn bridge_post_with_private_resolving_foreign_avatar_is_400() {
     // SSRF re-resolve at submit time rejects loopback (`localhost` resolves
-    // to 127.0.0.1). The fetch task does its own re-resolve too (LC-152
+    // to 127.0.0.1). The fetch task does its own re-resolve too (
     // shape), but failing at submit time means the row never lands in the
     // proxy cache for a private target.
     let t = app().await;

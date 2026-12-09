@@ -571,7 +571,7 @@ async fn bounded_concurrency_caps_concurrent_push_sends() {
     );
 }
 
-// --- LC-476: politeness gate -------------------------------------------------
+// --- politeness gate -------------------------------------------------
 
 #[tokio::test]
 async fn broadcast_gate_blocks_non_privileged_author_admin_passes() {

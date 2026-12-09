@@ -1,4 +1,4 @@
-//! LC-77 email-to-room ingress. An operator-configured IMAP mailbox is
+//! email-to-room ingress. An operator-configured IMAP mailbox is
 //! polled; each unseen message addressed to `<token>@<ingress-domain>`
 //! posts to its room as a synthetic "Email" actor.
 //!

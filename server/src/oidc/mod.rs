@@ -1,4 +1,4 @@
-//! LC-22: "Log in with Bunyip" SSO client.
+//! "Log in with Bunyip" SSO client.
 //!
 //! Hand-rolled OIDC RP wrapper. Keeps the dependency surface narrow (just
 //! `jsonwebtoken` + the existing `reqwest`) instead of pulling in the

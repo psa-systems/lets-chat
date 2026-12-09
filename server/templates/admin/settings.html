@@ -3,7 +3,7 @@
 {% block title %}{{ "admin-settings-title"|t }} - Admin - Let's Chat{% endblock %}
 
 {% block admin_main %}
-{# LC-510: redesigned to the standardized card + toggle + save-feedback pattern
+{# redesigned to the standardized card + toggle + save-feedback pattern
    (matches settings / enclave-settings / room-manage). Each section is a
    bordered card; saves post via htmx and return the shared SettingsFeedback
    fragment (inline status + toast), with a plain-POST redirect fallback for
@@ -40,7 +40,7 @@
     </form>
   </div>
 
-  {# --- LC-712: AI help desk documentation knowledge base --- #}
+  {# --- AI help desk documentation knowledge base --- #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-helpdocs-heading"|t }}</h3>
@@ -165,7 +165,7 @@
     </form>
   </div>
 
-  {# --- GIF picker (Giphy) --- LC-1065 #}
+  {# --- GIF picker (Giphy) --- #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-giphy-heading"|t }}</h3>
@@ -216,7 +216,7 @@
     </form>
   </div>
 
-  {# --- YouTrack connection --- LC-1135 #}
+  {# --- YouTrack connection --- #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-youtrack-heading"|t }}</h3>
@@ -296,7 +296,7 @@
     </div>
     {% endif %}
     {% if !imap_recent_drops.is_empty() %}
-    {# LC-756: the drop log is a record list, so it renders the shared table
+    {# the drop log is a record list, so it renders the shared table
        component; `font-mono` stays, it is content styling, not layout. #}
     <div class="card lc-table-wrap mt-3">
       <table class="lc-table">

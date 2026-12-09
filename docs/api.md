@@ -1,7 +1,7 @@
 # lets-chat HTTP API (v1)
 
 A small, stable JSON API for bots, scripts, CI, and other machine clients.
-Authentication is by **personal API token** (LC-72), not the browser session
+Authentication is by **personal API token**, not the browser session
 cookie. Tokens are minted at **Settings -> API tokens** and shown exactly once.
 
 ## Authentication
@@ -24,7 +24,7 @@ membership / access rules on top of the scope check.
 
 The scheme is case-insensitive (`Bearer`, `bearer`, `BEARER` all work).
 
-### Bots (LC-73)
+### Bots
 
 A bot is a first-class non-human account. An admin creates one at **Admin -> Bots**; creation mints an initial API token (shown once) that authenticates exactly like a user token via the same `Authorization: Bearer` header and scope model. Messages a bot posts are attributed to the bot identity (name + avatar), and the same room-access and ban/mute rules apply.
 
@@ -79,7 +79,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 # => {"messages": [...older rows...], "next_cursor": null}   # history exhausted
 ```
 
-## Incoming webhooks (LC-74)
+## Incoming webhooks
 
 A separate, **unauthenticated** ingress for external systems (Grafana, CI,
 alerting) that speak HTTP + JSON but cannot hold a bearer token. A room
@@ -110,7 +110,7 @@ curl -X POST https://chat.example/webhook/lc_xxxxxxxx \
   -d '{"text":"deploy finished :rocket:","markdown":true}'
 ```
 
-## Outgoing webhooks (LC-75)
+## Outgoing webhooks
 
 Event subscriptions: an admin registers a delivery URL + event filter + scope
 at **Admin -> Webhooks**. When a matching event fires, the server POSTs a

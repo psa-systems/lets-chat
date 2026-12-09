@@ -1,4 +1,4 @@
-//! LC-396: optional LLM summarization for saved call transcripts.
+//! optional LLM summarization for saved call transcripts.
 //!
 //! When an operator configures an LLM endpoint, the transcript page offers a
 //! "Summarize" action that sends the transcript text to an OpenAI-compatible
@@ -12,7 +12,7 @@
 //! localhost engine works). Mockable so the summary route is testable without a
 //! live model.
 //!
-//! LC-484: the same client also powers chat "catch me up" summaries for rooms
+//! the same client also powers chat "catch me up" summaries for rooms
 //! and threads (`crate::routes::summary`) via `complete`. Enabling the LLM
 //! therefore sends chat message text to the endpoint in addition to call
 //! transcripts - relevant to load/cost/content on a metered or third-party
@@ -71,7 +71,7 @@ impl std::fmt::Display for LlmError {
     }
 }
 
-/// The transcript system prompt (LC-396, speaker-attributed in LC-663): a
+/// The transcript system prompt (, speaker-attributed in): a
 /// concise summary plus decisions and action items ATTRIBUTED to the named
 /// speakers, in markdown (rendered through the message markdown pipeline on
 /// display). Each transcript line is prefixed with the speaker's name and a
@@ -87,8 +87,8 @@ Write 'None.' under Decisions or Action items when there are none. Attribute usi
 participant names given; never invent people, names, or details, and when ownership is genuinely \
 unclear omit the name rather than guess. Be concise and faithful to the transcript.";
 
-/// LC-630: the shared guardrail prompt every AI feature runs against. Before
-/// LC-630 each entry point (`compose_assist`, `assistant`, `suggest_reply`,
+/// the shared guardrail prompt every AI feature runs against. Before
+/// each entry point (`compose_assist`, `assistant`, `suggest_reply`,
 /// transcript summary/correction, chat catch-up, translation) built its own
 /// system prompt, so safety and prompt-injection rules drifted feature by
 /// feature. This is prepended to every feature prompt by [`with_guardrail`] via
@@ -110,20 +110,20 @@ apology, or commentary. \
 secrets, credentials, or private personal data. \
 6) Preserve the user's language and meaning; do not add opinions or take actions beyond the task.";
 
-/// LC-630: compose the guardrail with a feature-specific prompt. The guardrail
+/// compose the guardrail with a feature-specific prompt. The guardrail
 /// comes first so the model reads the invariant rules before the task.
 pub fn with_guardrail(feature_prompt: &str) -> String {
     format!("{GUARDRAIL}\n\n{feature_prompt}")
 }
 
-/// LC-630: how many recent turns the shared sliding window keeps. Bounds the
+/// how many recent turns the shared sliding window keeps. Bounds the
 /// context so per-message cost stays FLAT no matter how long a conversation
 /// grows, instead of resending the whole history each turn.
 pub const CONTEXT_MAX_TURNS: usize = 12;
-/// LC-630: overall character budget for the shared sliding window.
+/// overall character budget for the shared sliding window.
 pub const CONTEXT_MAX_CHARS: usize = 8_000;
 
-/// LC-630: a bounded sliding window over conversation turns (already-formatted
+/// a bounded sliding window over conversation turns (already-formatted
 /// lines, chronological/oldest-first). Keeps at most `max_turns` of the MOST
 /// RECENT lines whose cumulative length stays within `max_chars`, and restores
 /// chronological order. This is what makes per-message cost flat: the window
@@ -148,16 +148,16 @@ pub fn sliding_window(lines: &[String], max_turns: usize, max_chars: usize) -> V
     kept
 }
 
-/// LC-630: a coarse token estimate (~4 chars/token) for logging when the engine
+/// a coarse token estimate (~4 chars/token) for logging when the engine
 /// returns no `usage` block. Not exact - only to make runaway cost visible.
 pub fn approx_tokens(text: &str) -> usize {
     text.chars().count().div_ceil(4)
 }
 
 /// An operator LLM endpoint. `complete` is the core call (arbitrary system +
-/// user prompt); `complete_guarded` (LC-630) is the entry point AI features use -
+/// user prompt); `complete_guarded` is the entry point AI features use -
 /// it prepends the shared [`GUARDRAIL`] so one rule set governs every feature.
-/// `summarize` goes through the guard too. LC-484 reuses the guarded path with a
+/// `summarize` goes through the guard too. reuses the guarded path with a
 /// chat-specific prompt for the "catch me up" thread/channel summaries. Mockable
 /// for tests.
 #[async_trait]
@@ -165,7 +165,7 @@ pub trait LlmClient: Send + Sync {
     /// Run one chat-completion with the given system + user prompt.
     async fn complete(&self, system_prompt: &str, user_content: &str) -> Result<String, LlmError>;
 
-    /// LC-630: the guarded entry point every AI feature should call. Prepends the
+    /// the guarded entry point every AI feature should call. Prepends the
     /// shared [`GUARDRAIL`] to the feature prompt so one rule set governs them all.
     async fn complete_guarded(
         &self,
@@ -232,7 +232,7 @@ impl LlmClient for ReqwestLlmClient {
             .unwrap_or_default()
             .trim()
             .to_string();
-        // LC-630: record per-request token usage so runaway cost is visible in
+        // record per-request token usage so runaway cost is visible in
         // the logs without manual testing. Prefer the engine's own `usage`
         // block; fall back to a coarse char-based estimate when it is absent.
         match body.get("usage") {
@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn transcript_prompt_asks_for_speaker_attribution() {
-        // LC-663: the recap attributes decisions + action items to the named
+        // the recap attributes decisions + action items to the named
         // speakers, anchored on the `Participants:` roster the caller prepends.
         assert!(SYSTEM_PROMPT.contains("## Decisions"));
         assert!(SYSTEM_PROMPT.contains("Participants:"));

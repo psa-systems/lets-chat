@@ -1,4 +1,4 @@
-//! LC-740: every user-facing file input renders through
+//! every user-facing file input renders through
 //! `partials/file_picker.html`, so all of them look the same, echo the chosen
 //! filename, and carry the attributes `assets/file_picker.js` validates against.
 //!
@@ -171,7 +171,7 @@ async fn enclave_branding_picker_shares_the_one_shape() {
     assert_picker(&body, "lc-logo-input", "1048576");
 }
 
-// LC-785: the /admin surface is standalone-only (the router gates it behind
+// the /admin surface is standalone-only (the router gates it behind
 // `#[cfg(feature = "standalone")]`), so these two admin cases 404 under `saas`.
 // This file is mixed - the settings/enclave pickers above run under both builds
 // - so the gate is per-test here rather than file-scope like the all-admin test
@@ -186,7 +186,7 @@ async fn admin_branding_pickers_share_the_one_shape() {
     assert_picker(&body, "favicon", "1048576");
 }
 
-// LC-785: standalone-only /admin surface, gated per-test (see the note above).
+// standalone-only /admin surface, gated per-test (see the note above).
 #[cfg(feature = "standalone")]
 #[tokio::test]
 async fn restore_archive_picker_shares_the_one_shape() {

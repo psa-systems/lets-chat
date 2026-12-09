@@ -1,4 +1,4 @@
-//! LC-750: template shape guards for the audit roll-up.
+//! template shape guards for the audit roll-up.
 //!
 //! Each test pins one thing the roll-up removed or established, so it cannot
 //! quietly come back. Most read the templates and assets off disk the same way
@@ -235,7 +235,7 @@ fn error_target_extension_is_absent_or_actually_used() {
     assert!(
         used || loaded.is_empty(),
         "the htmx {ext_name} extension is loaded but nothing uses \
-         hx-target-error; drop it or adopt it (LC-750 F24):\n  {}",
+         hx-target-error; drop it or adopt it ( F24):\n  {}",
         loaded.join("\n  ")
     );
 }

@@ -1,25 +1,25 @@
 <div id="thread-panel" class="lc-panel flex flex-col">
-  {# LC-461: the header references the PARENT message so it is obvious this panel
+  {# the header references the PARENT message so it is obvious this panel
      is the expanded view of that message's "N replies" pill. #}
   <header class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
     <div class="min-w-0">
-      {# LC-668: once generated, the AI thread title is the heading; otherwise the
+      {# once generated, the AI thread title is the heading; otherwise the
          generic "Thread" label. #}
       <div class="font-semibold leading-tight truncate">{% if let Some(title) = thread_title.as_ref() %}{{ title }}{% else %}{{ "room-thread-heading"|t }}{% endif %}</div>
-      {# LC-576: the replied-to name is accent-colored (matching the comp's
+      {# the replied-to name is accent-colored (matching the comp's
          "In reply to <name>"); the "In reply to" prefix stays muted. #}
       <div class="text-xs text-content-muted truncate">{{ "room-thread-replies-to"|t }} <span class="text-accent font-medium">{{ parent.label() }}</span></div>
     </div>
     <div class="flex items-center gap-2 flex-none">
-      {# LC-310: follow/unfollow this thread to be notified of new replies. #}
+      {# follow/unfollow this thread to be notified of new replies. #}
       {% let room_id = room.id %}
       {% let parent_id = parent.id %}
       {% let following = is_following %}
       {% include "partials/thread_follow_button.html" %}
-      {# LC-546: mute/unmute this thread to silence its reply notifications. #}
+      {# mute/unmute this thread to silence its reply notifications. #}
       {% let muted = is_muted %}
       {% include "partials/thread_mute_button.html" %}
-      {# LC-484: AI summary of this thread (root + replies), gated on an
+      {# AI summary of this thread (root + replies), gated on an
          operator LLM. Result swaps into #thread-summary-{parent} below. #}
       {% if llm_available %}
       <button
@@ -45,8 +45,8 @@
       >&#10005;</button>
     </div>
   </header>
-  {# LC-460: the thread root, visually marked as the parent the replies hang off. #}
-  {# LC-576: px-2 side gutter (the timeline's px-5 at panel scale) so the row's
+  {# the thread root, visually marked as the parent the replies hang off. #}
+  {# px-2 side gutter (the timeline's px-5 at panel scale) so the row's
      own rounded card insets instead of running edge to edge. #}
   <div class="border-b border-border px-2 py-2 bg-surface">
     {% let parent_message = parent %}
@@ -54,12 +54,12 @@
     {% let row_oob = false %}
     {% include "room/thread_reply_inner.html" %}
   </div>
-  {# LC-484: AI summary result swaps in here (empty until the Summarize button
+  {# AI summary result swaps in here (empty until the Summarize button
      in the header is clicked). #}
   <div id="thread-summary-{{ parent.id }}" class="empty:hidden border-b border-border px-3 py-2 bg-surface-elevated"></div>
-  {# LC-460: count divider labels the replies section so the root -> replies
+  {# count divider labels the replies section so the root -> replies
      relationship is explicit. #}
-  {# LC-797: the count is the WHOLE thread's, not the loaded page's, so paging
+  {# the count is the WHOLE thread's, not the loaded page's, so paging
      the panel does not make the label shrink. #}
   {% if reply_count > 0 %}
   <div class="lc-thread-count">
@@ -68,9 +68,9 @@
     <span class="lc-thread-count-rule"></span>
   </div>
   {% endif %}
-  {# LC-460: a left rail nests the replies under the root. #}
+  {# a left rail nests the replies under the root. #}
   <div id="thread-replies-{{ parent.id }}" class="lc-thread-replies flex-1 overflow-y-auto px-2 py-1">
-    {# LC-797: the panel renders one page; this sentinel pulls the previous page
+    {# the panel renders one page; this sentinel pulls the previous page
        when it scrolls into view, and each fetched page brings the next one. #}
     {% if let Some(u) = older_page_url.as_ref() %}
     {% let older_url = u %}
@@ -83,8 +83,8 @@
     {% include "room/thread_reply_inner.html" %}
     {% endfor %}
   </div>
-  {# LC-802: min-h-[1rem] reserves the text-xs line so the OOB toggle does not
-     resize #thread-replies above it. Same fix as LC-800 on #typing. #}
+  {# min-h-[1rem] reserves the text-xs line so the OOB toggle does not
+     resize #thread-replies above it. Same fix as on #typing. #}
   <div id="thread-typing-{{ parent.id }}" class="px-3 text-xs text-content-muted min-h-[1rem]"></div>
   <form
     id="thread-composer-{{ parent.id }}"
@@ -93,7 +93,7 @@
     hx-on::after-request="
       var ta = this.querySelector('textarea[name=body]');
       var err = this.querySelector('.thread-error');
-      /* LC-216: debounce. Distinct timer key from the main composer so the
+      /* debounce. Distinct timer key from the main composer so the
          two banners do not fight when both are active (the thread panel can
          resolve a successful post while the main composer's failure timer
          is still pending). */
@@ -101,7 +101,7 @@
       if (event.detail.successful) {
         ta.value = '';
         ta.style.height = 'auto';
-        /* LC-229: cancel a pending resize rAF so it cannot re-measure the
+        /* cancel a pending resize rAF so it cannot re-measure the
            just-cleared textarea (mirrors the main composer). */
         if (window.__lcThreadResizeRaf) { cancelAnimationFrame(window.__lcThreadResizeRaf); window.__lcThreadResizeRaf = 0; }
         if (window.__lcThreadRefreshSend) window.__lcThreadRefreshSend();
@@ -117,7 +117,7 @@
     "
     class="border-t border-border p-2"
   >
-    {# LC-461: cue that this composer posts INTO the open thread, not the main
+    {# cue that this composer posts INTO the open thread, not the main
        room composer below the timeline. #}
     <div class="mb-1 flex items-center gap-1.5 text-xs font-medium text-accent">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M4 4v5.5A2.5 2.5 0 006.5 12H15"/><path d="M12 9l3 3-3 3"/></svg>
@@ -135,11 +135,11 @@
         autofocus
         placeholder="{{ "room-thread-reply-placeholder"|t }}"
         aria-label="{{ "room-thread-reply-placeholder"|t }}"
-        {# LC-576: the same .lc-mdinput the main composer uses, instead of an
+        {# the same .lc-mdinput the main composer uses, instead of an
            ad-hoc `rounded border` that never picked up the token surface. #}
         class="lc-mdinput flex-1 max-h-32"
         oninput="
-          /* LC-229: rAF-coalesced auto-resize + cached send button, mirroring
+          /* rAF-coalesced auto-resize + cached send button, mirroring
              the main composer. Separate rAF handle so the thread panel and
              the main composer never cancel each other's pending resize. */
           var ta = this;
@@ -164,7 +164,7 @@
           }
         "
       ></textarea>
-      {# LC-553: emoji picker for thread replies (parity with the main composer).
+      {# emoji picker for thread replies (parity with the main composer).
          Self-contained: the button loads the shared picker into the slot and the
          inline script below splices the chosen glyph at the reply cursor. #}
       <span class="relative inline-flex self-center" data-lc-thread-emoji>
@@ -177,7 +177,7 @@
       <button
         type="submit"
         disabled
-        {# LC-576: the same .lc-composer-send as the main composer (32px square,
+        {# the same .lc-composer-send as the main composer (32px square,
            rounded-lg, accent fill) instead of a hand-rolled variant. #}
         class="thread-send lc-composer-send"
         aria-label="{{ "room-thread-send-reply"|t }}"
@@ -189,7 +189,7 @@
     </div>
   </form>
   <script data-lc-guard="teardown">
-  // LC-229: cache the thread textarea + send button once so the per-keystroke
+  // cache the thread textarea + send button once so the per-keystroke
   // disabled toggle hits closed-over references instead of a DOM query
   // (mirrors window.__lcRefreshSend in the main composer). The thread panel is
   // swapped via outerHTML, so each render re-runs this and rebinds the helper
@@ -202,7 +202,7 @@
     window.__lcThreadRefreshSend = function () {
       sendBtn.disabled = !ta.value.trim();
     };
-    // LC-553: thread-reply emoji picker. The button loads the shared picker into
+    // thread-reply emoji picker. The button loads the shared picker into
     // #lc-thread-emoji-slot; splice the chosen glyph at the reply cursor.
     // mousedown fires before the textarea blur; stopPropagation keeps any global
     // picker handler from double-inserting. Outside-click closes; the listener is

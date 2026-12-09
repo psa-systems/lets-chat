@@ -1,5 +1,5 @@
 ---
-# LC-810: optional overlay running the server-side transcription agent (LC-815)
+# optional overlay running the server-side transcription agent
 # alongside the app. It is OFF by default; enable it explicitly, once LiveKit and
 # the shared agent token are configured on the app:
 #

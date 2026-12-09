@@ -1,4 +1,4 @@
-// LC-840: run with `just test-js` (node --test). huddle_sfu.js is a browser
+// run with `just test-js` (node --test). huddle_sfu.js is a browser
 // IIFE; it is evaluated in a VM sandbox with a fake LiveKit SDK on
 // window.LivekitClient (so loadSdk() resolves without a script tag) and a fake
 // token endpoint. Pins the one thing the SFU session must get right about
@@ -170,7 +170,7 @@ test('ending a screen share falls back to the still-live camera', async () => {
   assert.deepEqual(h.hasVideo, [true]);
 });
 
-test('LC-840: a disconnect the client did not ask for reaches voice.js and drops the session', async () => {
+test('a disconnect the client did not ask for reaches voice.js and drops the session', async () => {
   const t = load();
   const h = hooks();
   assert.equal(await t.sfu.start({ roomId: 7 }, h), true);
@@ -186,7 +186,7 @@ test('LC-840: a disconnect the client did not ask for reaches voice.js and drops
   assert.deepEqual(h.calls, ['SERVER_SHUTDOWN']);
 });
 
-test('LC-840: a disconnect stop() asked for is not reported back', async () => {
+test('a disconnect stop() asked for is not reported back', async () => {
   const t = load();
   const h = hooks();
   await t.sfu.start({ roomId: 7 }, h);
@@ -197,7 +197,7 @@ test('LC-840: a disconnect stop() asked for is not reported back', async () => {
   assert.deepEqual(h.calls, [], 'the user left; voice.js already knows');
 });
 
-test('LC-840: a second session is not confused by the first room disconnecting late', async () => {
+test('a second session is not confused by the first room disconnecting late', async () => {
   const t = load();
   const first = hooks();
   await t.sfu.start({ roomId: 7 }, first);
@@ -212,10 +212,10 @@ test('LC-840: a second session is not confused by the first room disconnecting l
   assert.equal(t.sfu.active(), true, 'the live session is untouched');
 });
 
-// LC-1166: a real screen-share failure (not a user-cancel) must propagate so the
+// a real screen-share failure (not a user-cancel) must propagate so the
 // call UI can surface it. A Linux user missing GStreamer/PipeWire hit this and
 // toggleScreen used to swallow it, leaving the share button apparently dead.
-test('LC-1166: a non-cancel screen-share failure rethrows out of toggleScreen', async () => {
+test('a non-cancel screen-share failure rethrows out of toggleScreen', async () => {
   const t = load();
   const h = videoHooks();
   await t.sfu.start({ roomId: 7 }, h);
@@ -225,9 +225,9 @@ test('LC-1166: a non-cancel screen-share failure rethrows out of toggleScreen', 
   await assert.rejects(() => t.sfu.toggleScreen(), /no portal/);
 });
 
-// LC-1166: the user dismissing the OS picker (NotAllowedError/AbortError) is not
+// the user dismissing the OS picker (NotAllowedError/AbortError) is not
 // a fault - it is swallowed and the state stays off.
-test('LC-1166: a user-cancel of the screen picker is swallowed, not rethrown', async () => {
+test('a user-cancel of the screen picker is swallowed, not rethrown', async () => {
   const t = load();
   const h = videoHooks();
   await t.sfu.start({ roomId: 7 }, h);

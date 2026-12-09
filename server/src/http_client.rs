@@ -1,10 +1,10 @@
-//! LC-152: shared outbound HTTP with built-in SSRF guard.
+//! shared outbound HTTP with built-in SSRF guard.
 //!
 //! **Every outbound HTTP call in this server MUST go through `outbound_get()`
 //! or `outbound_post()`** below (redirect-following is the caller's job, per
 //! the "No auto-redirect client" note below). The one deliberate exception is
 //! `outbound_trusted_post()`, which targets OPERATOR-CONFIGURED endpoints
-//! (LC-393 server-side STT) WITHOUT the public-IP filter so a localhost/
+//! ( server-side STT) WITHOUT the public-IP filter so a localhost/
 //! internal service is reachable - same trust posture as the SMTP/IMAP relays;
 //! it must never see a user/remote-derived URL. It still lives in THIS module,
 //! so the grep-ban stays a single-file allowance. The
@@ -33,7 +33,7 @@
 //!    to publicly-routable IPs only and feeds reqwest the result reqwest
 //!    then connects on. Same resolution, no second resolve. Closes the
 //!    **hostname use-time TOCTOU** (the check-then-reqwest-reresolves
-//!    window in the original LC-152 audit). Without this layer, a
+//!    window in the original audit). Without this layer, a
 //!    rapid-flip DNS record between the URL-validation step and reqwest's
 //!    own resolution would reach an internal host through the resolved-
 //!    after-validation IP.
@@ -73,7 +73,7 @@
 //! would be followed WITHOUT either layer firing, an SSRF bypass. The only
 //! code that follows redirects (link unfurl) does it MANUALLY, re-running
 //! `outbound_get` (and thus full URL-input validation) on every hop, exactly
-//! like the desktop `net_guard` manual loop (LC-210). Any future redirect-
+//! like the desktop `net_guard` manual loop. Any future redirect-
 //! following caller MUST use that per-hop-validated pattern, never reqwest's
 //! `Policy::limited`.
 //!
@@ -129,7 +129,7 @@ pub enum OutboundError {
     HostNotPublic,
 }
 
-/// LC-152: refuse every resolution where any address is non-public. All-or-
+/// refuse every resolution where any address is non-public. All-or-
 /// nothing strictness mirrors `ssrf::host_resolves_public`'s pre-existing
 /// semantics: a dual-record `[public, private]` answer is the classic
 /// DNS-rebinding setup, and "we picked the public one" leaves a gap
@@ -231,7 +231,7 @@ pub async fn outbound_get(url: &str) -> Result<reqwest::RequestBuilder, Outbound
 }
 
 /// Issue a POST request to `url`. Same validation contract as
-/// `outbound_get`. Use for LC-75 outgoing webhook delivery, slash-command
+/// `outbound_get`. Use for outgoing webhook delivery, slash-command
 /// dispatch, Web Push.
 pub async fn outbound_post(url: &str) -> Result<reqwest::RequestBuilder, OutboundError> {
     let parsed = validate_url(url).await?;
@@ -255,9 +255,9 @@ fn client_trusted() -> &'static reqwest::Client {
 
 /// Issue a POST to an OPERATOR-CONFIGURED, TRUSTED endpoint, bypassing the
 /// public-IP SSRF filter so it can reach an internal/localhost service the
-/// operator deliberately configured (LC-393 server-side STT, `stt::SttConfig`).
+/// operator deliberately configured ( server-side STT, `stt::SttConfig`).
 /// Scheme is still gated to http/https. This is the ONLY blessed un-filtered
-/// HTTP path; it lives HERE, in the chokepoint module, so the LC-152 grep-ban
+/// HTTP path; it lives HERE, in the chokepoint module, so the grep-ban
 /// stays a single-file allowance. **Never** pass a URL derived from user or
 /// remote input - only operator env config (same trust posture as the SMTP /
 /// IMAP relays, which already connect to operator endpoints without an SSRF
@@ -275,7 +275,7 @@ pub async fn outbound_trusted_post(url: &str) -> Result<reqwest::RequestBuilder,
 /// GET sibling of [`outbound_trusted_post`]: same OPERATOR-CONFIGURED, TRUSTED
 /// posture (no public-IP SSRF filter, so it reaches an internal/localhost
 /// service the operator configured), scheme gated to http/https. Used for
-/// read-side calls to the same operator endpoint (LC-1135 YouTrack project
+/// read-side calls to the same operator endpoint ( YouTrack project
 /// lookup, paired with the create POST). **Never** pass a URL derived from user
 /// or remote input - only operator config.
 pub async fn outbound_trusted_get(url: &str) -> Result<reqwest::RequestBuilder, OutboundError> {
@@ -288,10 +288,10 @@ pub async fn outbound_trusted_get(url: &str) -> Result<reqwest::RequestBuilder, 
     Ok(client_trusted().get(parsed))
 }
 
-/// LC-152 test seam. Returns a fresh `reqwest::Client` with the DEFAULT
+/// test seam. Returns a fresh `reqwest::Client` with the DEFAULT
 /// reqwest resolver (no public-IP filter) AND no URL-input validation,
-/// so tests can target loopback receivers. Mirrors the LC-75
-/// `run_delivery_tick_unchecked` + LC-78 `fetch_and_cache_unchecked`
+/// so tests can target loopback receivers. Mirrors the
+/// `run_delivery_tick_unchecked` + `fetch_and_cache_unchecked`
 /// convention. **Production code MUST NOT call this; the grep-ban test
 /// rejects any call to `outbound_unchecked` in `server/src/` exactly as
 /// hard as raw `reqwest::Client::*` construction.**

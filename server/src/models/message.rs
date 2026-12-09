@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// LC-547: allowed self-destruct TTLs. Maps a composer form token to the
+/// allowed self-destruct TTLs. Maps a composer form token to the
 /// absolute expiry stamp (`"%Y-%m-%d %H:%M:%S"` UTC, the same shape as
 /// `datetime('now')`, so the sweep's `expires_at <= datetime('now')` compares
 /// lexicographically). Any token outside this closed set - including `""`,
@@ -38,22 +38,22 @@ pub struct Message {
     /// True for server-authored system notices (e.g. "started a call"),
     /// which render as a centered, non-interactive line.
     pub is_system: bool,
-    /// LC-74: `Some(N)` when posted by incoming webhook `N` (user_id is empty).
+    /// `Some(N)` when posted by incoming webhook `N` (user_id is empty).
     pub webhook_id: Option<i64>,
-    /// LC-77: `Some(N)` when posted by email-ingress inbox `N` (user_id is
+    /// `Some(N)` when posted by email-ingress inbox `N` (user_id is
     /// empty). Parallel to `webhook_id`; exactly one of the two is `Some`
     /// for any synthetic-actor message, both `None` for real-user messages.
     pub email_inbox_id: Option<i64>,
-    /// LC-78: `Some(N)` when posted by protocol bridge `N` (user_id is
+    /// `Some(N)` when posted by protocol bridge `N` (user_id is
     /// empty). At most one of webhook_id / email_inbox_id / bridge_id is
     /// `Some` for any given message.
     pub bridge_id: Option<i64>,
-    /// LC-78: snapshotted foreign display name (e.g. Matrix `alice:server`).
+    /// snapshotted foreign display name (e.g. Matrix `alice:server`).
     /// `Some` iff `bridge_id` is `Some`. Carried on the Message broadcast so
     /// the WS render reaches the actor resolver without a re-query; same
     /// pass-through shape as `webhook_id` + the join-resolved webhook name.
     pub bridge_foreign_name: Option<String>,
-    /// LC-78: snapshotted protocol kind (`matrix` / `irc` / `xmpp`). `Some`
+    /// snapshotted protocol kind (`matrix` / `irc` / `xmpp`). `Some`
     /// iff `bridge_id` is `Some`.
     pub bridge_kind: Option<String>,
     /// LC-78-AVATAR-PROXY: the cache key for the message's foreign avatar.

@@ -1,4 +1,4 @@
-//! LC-77 integration tests for the per-message processing pipeline.
+//! integration tests for the per-message processing pipeline.
 //!
 //! Exercises `email_ingress::poll::process_polled_message` end-to-end
 //! against an in-memory AppState. No IMAP transport is involved; the

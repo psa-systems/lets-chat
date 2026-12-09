@@ -1,4 +1,4 @@
-{# LC-568: persistent room Details panel, right column. Coexists with the
+{# persistent room Details panel, right column. Coexists with the
    full-page /room/{id}/info route (that route stays as the deep-dive view;
    this is the always-visible glance summary). Rendered inline as part of
    RoomPage - `room`, `mute_mode`, `member_count`, `has_pinned` are all
@@ -6,7 +6,7 @@
 <div id="details-panel" class="lc-panel">
   <header class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
     <h2 class="font-semibold">{{ "room-details-title"|t }}</h2>
-    {# LC-553: close the Details panel; the header info icon reopens it. #}
+    {# close the Details panel; the header info icon reopens it. #}
     <button type="button" data-lc-details-toggle aria-controls="details-panel" aria-expanded="true"
       onclick="window.__lcToggleDetails && window.__lcToggleDetails()"
       class="lc-panel-close" aria-label="{{ "room-thread-close"|t }}" data-lc-tip="{{ "room-thread-close"|t }}" data-lc-tip-pos="bottom">
@@ -15,7 +15,7 @@
       </svg>
     </button>
   </header>
-  {# LC-576: the prototype's Details rows are a plain key/value list - muted
+  {# the prototype's Details rows are a plain key/value list - muted
      sentence-case key on the left, content-colored value on the right, no card
      and no uppercase. (An earlier pass here wrapped each row in a bordered
      uppercase card; that was a deviation from the prototype, not a match to it.) #}
@@ -28,7 +28,7 @@
       <dt class="text-content-muted">{{ "room-details-members"|t }}</dt>
       <dd class="text-content font-medium tabular-nums">{{ member_count }}</dd>
     </div>
-    {# LC-568: reuses the header's notify dropdown (`room/notify_dropdown.html`,
+    {# reuses the header's notify dropdown (`room/notify_dropdown.html`,
        included once in `partials/room_header.html`) instead of duplicating its
        markup/ids/hx-post wiring here. This row shows the current value and,
        on click, opens the SAME functional dropdown via its existing toggle
@@ -42,7 +42,7 @@
                 aria-label="{{ "room-details-notifications"|t }}"
                 onclick="var t=document.getElementById('lc-notify-toggle-{{ room.id }}'); if (t) { t.click(); t.scrollIntoView({block: 'nearest'}); }">
           <span>{% if mute_mode == "none" %}{{ "room-notify-unmuted"|t }}{% else if mute_mode == "except_mentions" %}{{ "room-notify-muted-mentions"|t }}{% else %}{{ "room-notify-muted"|t }}{% endif %}</span>
-          {# LC-576: dropdown chevron so the row reads as the notifications picker
+          {# dropdown chevron so the row reads as the notifications picker
              it opens (matching the comp's Notifications row). #}
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 text-content-muted" aria-hidden="true">
             <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
@@ -55,14 +55,14 @@
       <dd class="text-content font-medium">{% if has_pinned %}{{ "room-details-pinned-yes"|t }}{% else %}{{ "room-details-pinned-no"|t }}{% endif %}</dd>
     </div>
   </dl>
-  {# LC-568: leaving only revokes access for `private` rooms - `public` room
+  {# leaving only revokes access for `private` rooms - `public` room
      access comes from enclave membership, not `room_members`, so a leave
      button there would look actionable but not actually remove the room from
      view (see `db::chat::search_messages_filtered`'s scope_clause). Hidden
      rather than shown-disabled to avoid a dead-looking control. #}
   {% if room.room_type == "private" %}
-  {# LC-576: the prototype renders this with a leading icon, not a filled
-     full-width danger button. LC-743: the outline variant keeps that (it is
+  {# the prototype renders this with a leading icon, not a filled
+     full-width danger button. the outline variant keeps that (it is
      unfilled) while reading as a control rather than as a link. #}
   <div class="px-3 pb-3 pt-1">
     <form method="post" action="/room/{{ room.id }}/leave"

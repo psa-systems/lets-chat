@@ -1,12 +1,12 @@
-{# LC-1054: the row pill (hover + active fill) lives on the whole row, so the
+{# the row pill (hover + active fill) lives on the whole row, so the
    hover controls sit inside it and the pill spans the sidebar gutter. #}
 <div class="lc-sb-row flex items-center group{% if room.active %} lc-room-row-active{% endif %}">
   <a href="/room/{{ room.id }}" {% include "partials/nav_boost.html" %}{% if room.active %} aria-current="page"{% endif %} data-lc-density-tight="row-dense" class="flex-1 min-w-0 flex items-center gap-2.5 px-2 py-1.5 rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring{% if room.active %}{% else if room.unread > 0 && room.mute_mode == "none" %} font-semibold text-content{% else if room.mute_mode != "none" %} text-content-subtle{% endif %}">
-    {# LC-371: fixed-width leading glyph so room rows align with the DM avatars. #}
+    {# fixed-width leading glyph so room rows align with the DM avatars. #}
     <span class="w-6 text-center shrink-0 text-content-subtle">{% if room.is_voice %}&#128266;{% else %}#{% endif %}</span>
     {% if room.is_voice %}
     <span class="flex-1 truncate min-w-0">{{ room.name }}</span>
-    {# LC-1068: voice rooms carry the same live in-call indicator as huddles, so
+    {# voice rooms carry the same live in-call indicator as huddles, so
        an active voice channel shows its participant count in the sidebar
        (Discord-style). Target span present even at 0 for the OOB swap. #}
     {% let incall_room_id = room.id %}
@@ -14,7 +14,7 @@
     {% include "partials/incall_badge.html" %}
     {% else %}
     <span class="flex-1 truncate min-w-0">{{ room.name }}</span>
-    {# LC-612: in-call indicator. Present (empty) even at 0 so the live OOB swap
+    {# in-call indicator. Present (empty) even at 0 so the live OOB swap
        (#incall-room-{id}) always has a target. #}
     {% let incall_room_id = room.id %}
     {% let in_call = room.in_call %}
@@ -31,11 +31,11 @@
     {% include "partials/mention_badge.html" %}
     {% endif %}
   </a>
-  {# LC-1054: hover controls. Desktop overlays them on the row pill (no
+  {# hover controls. Desktop overlays them on the row pill (no
      reserved width, so names and badges use the full row); touch keeps them
      inline. #}
   <div class="lc-sb-row-actions">
-    {# LC-258: per-room mark-as-read. Shown on hover only when the row carries an
+    {# per-room mark-as-read. Shown on hover only when the row carries an
        unread or mention badge; clears just this room (the per-room companion to
        the sidebar-footer "Mark all as read"). #}
     {% if room.unread > 0 || room.mentions > 0 %}

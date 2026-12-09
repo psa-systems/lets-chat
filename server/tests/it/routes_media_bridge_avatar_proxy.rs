@@ -175,7 +175,7 @@ async fn ok_row_serves_bytes_with_cache_headers() {
     // The handler does not decode; it serves bytes verbatim with the
     // Content-Type from the row.
     let png_bytes: &[u8] = b"PNGBYTES";
-    // LC-1112: write where the handler reads - db::bridge_avatars_dir(), which
+    // write where the handler reads - db::bridge_avatars_dir(), which
     // derives from the process-wide DATA_DIR OnceLock. In the single `it` test
     // binary another test may win that first-writer-wins OnceLock, so write and
     // read must both go through bridge_avatars_dir() rather than a local tempdir.

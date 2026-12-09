@@ -1,4 +1,4 @@
-//! LC-1135: gates for turning transcript action items into YouTrack issues.
+//! gates for turning transcript action items into YouTrack issues.
 //! The success path of the YouTrack HTTP call is covered by `youtrack`'s unit
 //! tests; here we pin the route gates (flag off, non-staff file) and that a
 //! generation with the flag + AI on stores and renders proposals.
@@ -399,7 +399,7 @@ async fn file_issues_passes_the_staff_gate_then_400s_when_unconfigured() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
-/// LC-1170: pins the `show` page's `ai_llm`/`youtrack_can_review`/
+/// pins the `show` page's `ai_llm`/`youtrack_can_review`/
 /// `youtrack_can_file` render-path booleans (the regression gate named by
 /// the issue's acceptance criteria) now that they are computed from a single
 /// `allowed_in_room`/`flag_on` read instead of each re-deriving its own.

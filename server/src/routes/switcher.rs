@@ -1,4 +1,4 @@
-//! LC-260: quick switcher (Ctrl/Cmd+K). `GET /switcher?q=&enclave_id=` returns
+//! quick switcher (Ctrl/Cmd+K). `GET /switcher?q=&enclave_id=` returns
 //! a flat, access-correct, capped list of rooms (current enclave), the viewer's
 //! DM conversations, and people, for the palette modal. Reuses the existing
 //! room/DM/people queries the sidebar and people-search already use.

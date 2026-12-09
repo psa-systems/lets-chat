@@ -73,7 +73,7 @@ use std::str::FromStr;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-/// LC-147: maximum active push subscriptions a single user may hold *per
+/// maximum active push subscriptions a single user may hold *per
 /// channel* (Web Push, APNs, FCM each get their own budget). Registering
 /// beyond this evicts the least-recently-seen rows for that user in that
 /// channel. Generous for real multi-device use; far below abuse levels. The
@@ -169,11 +169,11 @@ pub async fn open_chat_pool() -> SqlitePool {
 
 pub async fn open_auth_pool() -> SqlitePool {
     let pool = init_pool("auth", sqlx::migrate!("./migrations/auth")).await;
-    // LC-514: in-place hash any pre-migration sessions rows whose `id`
+    // in-place hash any pre-migration sessions rows whose `id`
     // is still the raw cookie token. Runs at most once per database
     // (gated by the `sessions_hash_migration_marker` table); idempotent.
     if let Err(e) = crate::db::auth::backfill_sessions_hashed_at_rest(&pool).await {
-        tracing::error!(error = %e, "LC-514: sessions hash backfill failed");
+        tracing::error!(error = %e, "sessions hash backfill failed");
     }
     pool
 }

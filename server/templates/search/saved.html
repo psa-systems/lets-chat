@@ -1,7 +1,7 @@
-{# LC-312: saved-searches list shown in the search popover when the box is
+{# saved-searches list shown in the search popover when the box is
    focused/empty. Each row re-runs the query by filling the search input
    (delegated [data-lc-saved-query] handler in layout.html); the × removes it.
-   Rendered into #sidebar-search-results (LC-369 unified search). Buttons +
+   Rendered into #sidebar-search-results ( unified search). Buttons +
    hx-include, not nested <form>s (which are invalid inside the search form). #}
 <div class="bg-surface-elevated border border-border-strong rounded shadow-lg max-h-80 overflow-y-auto">
   <div class="px-3 py-1.5 text-xs uppercase tracking-wide text-content-muted border-b border-border">{{ "search-saved-heading"|t }}</div>

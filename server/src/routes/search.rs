@@ -15,7 +15,7 @@ fn empty_popover() -> Html {
     Html(String::new())
 }
 
-/// LC-312: when the search box is focused/empty, show the caller's saved
+/// when the search box is focused/empty, show the caller's saved
 /// searches instead of an empty popover. Falls back to empty (collapsed) when
 /// they have none, preserving the old behavior for users with no saved searches.
 async fn saved_or_empty(state: &AppState, user_id: &str) -> Result<Html, AppError> {
@@ -23,7 +23,7 @@ async fn saved_or_empty(state: &AppState, user_id: &str) -> Result<Html, AppErro
     if queries.is_empty() {
         return Ok(empty_popover());
     }
-    // LC-938: the saved list is only ever rendered into the sidebar's unscoped
+    // the saved list is only ever rendered into the sidebar's unscoped
     // search popover (the room-header box always passes room_id and short-
     // circuits to `empty_popover` below), so the container id is fixed here.
     html(&SavedSearchesFragment {
@@ -74,17 +74,17 @@ pub async fn post_delete(
 pub struct SearchQuery {
     pub q: Option<String>,
     pub enclave_id: Option<i64>,
-    /// LC-268: scope the search to a single room (the room-header search box).
+    /// scope the search to a single room (the room-header search box).
     /// When set, takes precedence over `enclave_id`.
     pub room_id: Option<i64>,
-    /// LC-549: opt-in semantic mode (the room-header "Semantic" toggle). Ranks by
+    /// opt-in semantic mode (the room-header "Semantic" toggle). Ranks by
     /// embedding similarity instead of FTS keywords. Requires `room_id` and a
     /// configured embeddings endpoint; otherwise the search degrades to FTS.
     #[serde(default)]
     pub semantic: Option<String>,
 }
 
-/// LC-549: how many semantic hits to surface, and the minimum cosine similarity
+/// how many semantic hits to surface, and the minimum cosine similarity
 /// to count as a hit (drop near-orthogonal noise).
 const SEMANTIC_LIMIT: usize = 20;
 const SEMANTIC_MIN_SIMILARITY: f32 = 0.15;
@@ -94,7 +94,7 @@ fn flag_on(v: &Option<String>) -> bool {
     matches!(v.as_deref(), Some("1") | Some("on") | Some("true"))
 }
 
-/// LC-549: semantic ranking over one room's stored embeddings. Returns `None`
+/// semantic ranking over one room's stored embeddings. Returns `None`
 /// (so the caller degrades to FTS) when embeddings are unavailable or the query
 /// cannot be embedded; `Some(rows)` otherwise (possibly empty). Room access is
 /// enforced by the caller before this runs.
@@ -130,7 +130,7 @@ async fn semantic_rows(
         .filter(|(_, s)| *s >= SEMANTIC_MIN_SIMILARITY)
         .collect();
     if mismatched > 0 {
-        // LC-911: a stale (pre-model-swap) vector cannot be compared to the
+        // a stale (pre-model-swap) vector cannot be compared to the
         // current query vector; cosine_similarity would score it 0.0 and it
         // would be silently dropped below the relevance floor with no signal.
         tracing::warn!(
@@ -150,7 +150,7 @@ async fn semantic_rows(
 /// GET /search?q=... - full-text search over messages the caller can read.
 ///
 /// The response is a popover fragment rendered into the sidebar's unified
-/// `#sidebar-search-results` target (LC-369). An empty (or post-sanitisation
+/// `#sidebar-search-results` target. An empty (or post-sanitisation
 /// empty) query returns an empty body so the popover collapses via
 /// `empty:hidden`.
 pub async fn get_search(
@@ -166,7 +166,7 @@ pub async fn get_search(
     let query = q.unwrap_or_default();
     let trimmed = query.trim();
 
-    // LC-938: the room-header and sidebar popovers coexist in the DOM, so the
+    // the room-header and sidebar popovers coexist in the DOM, so the
     // fragment needs to know which container it is being swapped into (to
     // scope its ids) and which scope it actually searched (to label itself).
     let container_id = if room_id.is_some() {
@@ -183,7 +183,7 @@ pub async fn get_search(
     };
 
     if trimmed.is_empty() {
-        // LC-312: an empty query (the box was focused or cleared) shows the
+        // an empty query (the box was focused or cleared) shows the
         // caller's saved searches, scoped to the sidebar message-search box.
         // The room-header box passes room_id, so restrict the saved list to the
         // unscoped sidebar search to avoid surfacing it in the room header.
@@ -193,13 +193,13 @@ pub async fn get_search(
         return Ok(empty_popover());
     }
 
-    // LC-280: pull operator tokens (from:/before:/after:) out of the query; the
+    // pull operator tokens (from:/before:/after:) out of the query; the
     // remainder is the FTS text. Operators refine a text query - a query that is
     // ONLY operators leaves empty text and collapses the popover, same as today.
     let parsed = parse_operators(trimmed);
     let is_admin = user.role == "admin";
 
-    // LC-549: opt-in semantic mode. Room-scoped only (the room-header toggle);
+    // opt-in semantic mode. Room-scoped only (the room-header toggle);
     // access-check the room, then rank embeddings. On any miss - embeddings not
     // configured, the query cannot be embedded, or a DB error - fall through to
     // the FTS keyword path below so search always returns something.
@@ -208,7 +208,7 @@ pub async fn get_search(
             if !db::chat::is_room_accessible(&state.chat, rid, &user.id, is_admin).await? {
                 return Err(AppError::Forbidden);
             }
-            // LC-679: semantic ranking is behind the runtime flag + role gate. An
+            // semantic ranking is behind the runtime flag + role gate. An
             // ungated viewer silently falls through to the FTS keyword path below
             // rather than getting a 403 - search is a core feature, and the only
             // difference here is the embeddings-powered ranking.
@@ -245,7 +245,7 @@ pub async fn get_search(
         None => return Ok(empty_popover()),
     };
 
-    // LC-280: resolve from:<username> to an author id; an unknown user can match
+    // resolve from:<username> to an author id; an unknown user can match
     // nothing, so collapse rather than ignore the filter.
     let author_id = if let Some(name) = &parsed.from_name {
         match db::auth::find_user_by_username(&state.auth, name).await? {
@@ -264,7 +264,7 @@ pub async fn get_search(
         in_thread: parsed.in_thread,
     };
 
-    // LC-268: room-scoped search (the room-header box) takes precedence over an
+    // room-scoped search (the room-header box) takes precedence over an
     // enclave scope. Gate on room access (403) then narrow the FTS to that
     // room; the home-scope clause still enforces readability, so the room
     // filter only narrows. When no room is given, fall back to the existing
@@ -316,7 +316,7 @@ pub async fn get_search(
     .await
 }
 
-/// Turn ranked `models::SearchResult` rows (from FTS or LC-549 semantic ranking)
+/// Turn ranked `models::SearchResult` rows (from FTS or semantic ranking)
 /// into the rendered popover fragment, mapping DM hits to `/dm/{peer}` links and
 /// room hits to `#room` labels. Shared by both search paths so the DM/label
 /// logic stays in one place.
@@ -343,7 +343,7 @@ async fn render_results(
     // user_id, so we resolve it here, caching one lookup per distinct id.
     let mut username_cache: HashMap<String, String> = HashMap::new();
 
-    // LC-699: highlight the matched query terms in each snippet.
+    // highlight the matched query terms in each snippet.
     let terms = highlight_terms(highlight);
 
     let mut results: Vec<SearchResult> = Vec::with_capacity(rows.len());
@@ -403,7 +403,7 @@ async fn resolve_username(
     Ok(resolved)
 }
 
-/// LC-699: the distinct free-text words to highlight, ASCII-lowercased and
+/// the distinct free-text words to highlight, ASCII-lowercased and
 /// length-filtered so single-character noise ("a", punctuation) does not mark
 /// half the snippet. Operators were already stripped before this is called.
 fn highlight_terms(text: &str) -> Vec<String> {
@@ -419,7 +419,7 @@ fn highlight_terms(text: &str) -> Vec<String> {
     terms
 }
 
-/// LC-699: HTML-escape `body` and wrap case-insensitive matches of any term in
+/// HTML-escape `body` and wrap case-insensitive matches of any term in
 /// `<mark>`. Matching is done on an ASCII-lowercased copy so byte offsets stay
 /// aligned with the original (ASCII lowercasing never changes byte length), so
 /// multi-byte UTF-8 is never sliced mid-character. The result is safe HTML.
@@ -453,7 +453,7 @@ fn highlight_body(body: &str, terms: &[String]) -> String {
     out
 }
 
-/// LC-280 + LC-530: a raw query split into free text plus operator refinements.
+/// + a raw query split into free text plus operator refinements.
 #[derive(Default)]
 struct ParsedQuery {
     text: String,

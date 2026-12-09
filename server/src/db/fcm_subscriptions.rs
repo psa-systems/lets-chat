@@ -1,4 +1,4 @@
-//! LC-91: FCM (Android) registration-token storage. Mirrors
+//! FCM (Android) registration-token storage. Mirrors
 //! `push_subscriptions` but keyed by the Firebase-issued
 //! `registration_token` instead of a Web Push endpoint.
 
@@ -40,7 +40,7 @@ pub async fn insert_or_replace(
     Ok(row.get("id"))
 }
 
-/// LC-147: keep at most `MAX_PUSH_SUBSCRIPTIONS_PER_USER` fcm rows for
+/// keep at most `MAX_PUSH_SUBSCRIPTIONS_PER_USER` fcm rows for
 /// `user_id`, dropping the least-recently-seen first. See the Web Push
 /// `evict_over_cap` for the tie-break rationale.
 async fn evict_over_cap(pool: &SqlitePool, user_id: &str) -> Result<(), sqlx::Error> {

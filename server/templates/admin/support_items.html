@@ -1,4 +1,4 @@
-{# LC-714: open support-ticket rows. Shared by admin/support.html (full page) and
+{# open support-ticket rows. Shared by admin/support.html (full page) and
    admin/support_oob.html (live OOB swap) so a fresh load and a live update render
    identically. Iterates `tickets` (a slice of views::support::SupportView).
    Resolve POSTs with hx-swap="none"; the handler returns an OOB fragment (and
@@ -16,7 +16,7 @@
         <span class="text-sm font-medium">{{ t.requester_label }}</span>
         <span class="text-xs text-content-muted"><time datetime="{{ t.created_at|iso }}" title="{{ t.created_at }}">{{ t.created_at }}</time></span>
       </div>
-      {# LC-725: the old "open channel" link pointed at the ticket's origin room,
+      {# the old "open channel" link pointed at the ticket's origin room,
          which for a bubble-filed request is the requester's private assistant-bot
          DM - an admin is not a member, so it 403'd. The shared channel does not
          exist until the ticket is claimed (which then redirects here), so an open

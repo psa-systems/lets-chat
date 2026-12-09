@@ -1,6 +1,6 @@
-//! LC-614: coverage for the 1:1 call ring - the `Hub` ringing slot and the
-//! `relay_call_signal` policy. None of this had tests, and LC-596 AC4 requires
-//! the DM 1:1 path to keep its behaviour while LC-613 refactors call.js; this is
+//! coverage for the 1:1 call ring - the `Hub` ringing slot and the
+//! `relay_call_signal` policy. None of this had tests, and AC4 requires
+//! the DM 1:1 path to keep its behaviour while refactors call.js; this is
 //! the net that makes that refactor safe.
 
 use lets_chat::routes::test_support::relay_call_signal;
@@ -280,7 +280,7 @@ async fn reject_and_cancel_post_a_message_and_release_the_slot() {
 
 #[tokio::test]
 async fn busy_auto_decline_persists_a_distinct_message_from_a_plain_decline() {
-    // LC-1075: call.js sends `{kind: "reject", payload: "busy"}` for its
+    // call.js sends `{kind: "reject", payload: "busy"}` for its
     // auto-decline while the callee is already in another call. That must
     // persist as something other than the plain user-initiated "declined the
     // call." text, since the callee never saw or acted on the attempt.
@@ -315,7 +315,7 @@ async fn busy_auto_decline_persists_a_distinct_message_from_a_plain_decline() {
 
 #[tokio::test]
 async fn react_relays_the_glyph_to_the_peer_only_with_no_side_effects() {
-    // LC-1063: a 1-1 call reaction rides the call_signal channel as kind
+    // a 1-1 call reaction rides the call_signal channel as kind
     // "react" with the emoji in the payload. It must reach the peer (so they
     // see it float) and NOT echo back to the sender (who already floated it
     // locally), and it must not post a system message or disturb the ringing

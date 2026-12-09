@@ -34,10 +34,10 @@ pub struct UserRecord {
     pub notify_email_activity_enabled: bool,
     pub last_ws_seen_at: Option<String>,
     pub last_digest_sent_at: Option<String>,
-    /// LC-88: recurring Do Not Disturb schedule (quiet hours), JSON or NULL.
+    /// recurring Do Not Disturb schedule (quiet hours), JSON or NULL.
     /// See `crate::dnd::Schedule` for the shape.
     pub dnd_schedule_json: Option<String>,
-    /// LC-88: explicit manual pause instant (ISO-8601 UTC) or NULL. When in
+    /// explicit manual pause instant (ISO-8601 UTC) or NULL. When in
     /// the future it supersedes the schedule.
     pub dnd_paused_until: Option<String>,
     /// Optional notification address. Used by the email digest tick and
@@ -49,35 +49,35 @@ pub struct UserRecord {
     pub totp_nonce: Option<Vec<u8>>,
     pub totp_enabled: bool,
     pub totp_recovery_hashes: Option<String>,
-    /// LC-73: true for machine (bot) identities. Bots authenticate only via
+    /// true for machine (bot) identities. Bots authenticate only via
     /// API tokens; the cookie login path rejects them.
     pub is_bot: bool,
-    /// LC-100: preferred UI locale code (e.g. "en", "es"), or NULL to fall
+    /// preferred UI locale code (e.g. "en", "es"), or NULL to fall
     /// back to the request's Accept-Language.
     pub locale: Option<String>,
-    /// LC-541: preferred UI mode ("light"/"dark"/"hc-light"/"hc-dark"/"system"),
+    /// preferred UI mode ("light"/"dark"/"hc-light"/"hc-dark"/"system"),
     /// or NULL = system. (Renamed from `theme` when the palette axis was added.)
     pub theme_mode: Option<String>,
-    /// LC-541: preferred palette ("blue-harbor"/"cobalt"/"ink-ice"/"arctic"/
+    /// preferred palette ("blue-harbor"/"cobalt"/"ink-ice"/"arctic"/
     /// "deep-sea"/"royal-navy"/"amethyst"), or NULL = blue-harbor.
     pub theme_palette: Option<String>,
-    /// LC-569: preferred UI scale ("compact"/"default"/"large"/"xl"), or NULL = default.
+    /// preferred UI scale ("compact"/"default"/"large"/"xl"), or NULL = default.
     pub theme_scale: Option<String>,
-    /// LC-575 / LC-621: landing preference ("last-room"/"home"), or NULL = home.
+    /// landing preference ("last-room"/"home"), or NULL = home.
     pub home_landing: Option<String>,
-    /// LC-194: preferred UI density ("comfortable"/"compact"), NULL = comfortable.
+    /// preferred UI density ("comfortable"/"compact"), NULL = comfortable.
     pub density: Option<String>,
-    /// LC-533: short pronoun string (e.g. "she/her"), or NULL. Capped on write.
+    /// short pronoun string (e.g. "she/her"), or NULL. Capped on write.
     pub pronouns: Option<String>,
-    /// LC-533: newline-separated http(s) profile links, validated on write.
+    /// newline-separated http(s) profile links, validated on write.
     pub profile_links: Option<String>,
-    /// LC-533: IANA timezone name for the profile "local time" line, or NULL.
+    /// IANA timezone name for the profile "local time" line, or NULL.
     pub timezone: Option<String>,
-    /// LC-766: when the user confirmed their chat handle (accepted the derived
+    /// when the user confirmed their chat handle (accepted the derived
     /// one or picked their own). NULL means still derived and unconfirmed, which
     /// fires the first-entry handle prompt.
     pub username_confirmed_at: Option<String>,
-    /// LC-766: timestamp of the last deliberate handle change, feeding the
+    /// timestamp of the last deliberate handle change, feeding the
     /// per-account change cooldown. NULL when never changed.
     pub username_changed_at: Option<String>,
 }
@@ -110,40 +110,40 @@ pub struct User {
     /// LC-77-REPLY: per-message mention + DM email opt-in. See UserRecord.
     pub notify_email_activity_enabled: bool,
     pub totp_enabled: bool,
-    /// LC-73: true for bot identities. Drives the "bot" badge in chat.
+    /// true for bot identities. Drives the "bot" badge in chat.
     pub is_bot: bool,
-    /// LC-100: preferred UI locale code, or None for Accept-Language fallback.
+    /// preferred UI locale code, or None for Accept-Language fallback.
     pub locale: Option<String>,
-    /// LC-541: preferred UI mode ("light"/"dark"/"hc-light"/"hc-dark"/"system"),
+    /// preferred UI mode ("light"/"dark"/"hc-light"/"hc-dark"/"system"),
     /// or None = system. (Renamed from `theme` when the palette axis was added.)
     pub theme_mode: Option<String>,
-    /// LC-541: preferred palette ("blue-harbor"/"cobalt"/"ink-ice"/"arctic"/
+    /// preferred palette ("blue-harbor"/"cobalt"/"ink-ice"/"arctic"/
     /// "deep-sea"/"royal-navy"/"amethyst"), or None = blue-harbor.
     pub theme_palette: Option<String>,
-    /// LC-569: preferred UI scale ("compact"/"default"/"large"/"xl"), or None = default.
+    /// preferred UI scale ("compact"/"default"/"large"/"xl"), or None = default.
     pub theme_scale: Option<String>,
-    /// LC-575 / LC-621: landing preference ("last-room"/"home"), or None = home.
+    /// landing preference ("last-room"/"home"), or None = home.
     pub home_landing: Option<String>,
-    /// LC-194: preferred UI density ("comfortable"/"compact"), None = comfortable.
+    /// preferred UI density ("comfortable"/"compact"), None = comfortable.
     pub density: Option<String>,
-    /// LC-533: short pronoun string (e.g. "she/her"), or None.
+    /// short pronoun string (e.g. "she/her"), or None.
     pub pronouns: Option<String>,
-    /// LC-533: newline-separated http(s) profile links (validated on write).
+    /// newline-separated http(s) profile links (validated on write).
     pub profile_links: Option<String>,
-    /// LC-533: IANA timezone name for the "local time" line, or None.
+    /// IANA timezone name for the "local time" line, or None.
     pub timezone: Option<String>,
-    /// LC-766: NULL means the handle is still the derived value and unconfirmed,
+    /// NULL means the handle is still the derived value and unconfirmed,
     /// which fires the first-entry prompt gate. A timestamp means it was picked
     /// or accepted. Kept on the public projection only so the login gate can read
     /// it off the injected `User`; it is not identity data.
     pub username_confirmed_at: Option<String>,
-    /// LC-88: true when Do Not Disturb is currently active (manual pause or a
+    /// true when Do Not Disturb is currently active (manual pause or a
     /// schedule window). Computed at projection time from the record's DND
     /// columns against the wall clock; surfaces the "do not disturb" badge.
     pub dnd_active: bool,
 }
 
-/// LC-772: minimal identity for rendering a reference to a user (a friendly
+/// minimal identity for rendering a reference to a user (a friendly
 /// name + avatar) without loading the full `User` projection. Resolved in bulk
 /// by `db::auth::user_identities_for_ids` so callers with a list of ids (e.g.
 /// invitation inviters) avoid an N+1 across the auth pool.
@@ -167,7 +167,7 @@ impl UserIdentity {
 }
 
 impl User {
-    /// LC-541: saved mode preference, defaulting to "system" when unset.
+    /// saved mode preference, defaulting to "system" when unset.
     pub fn theme_mode_or_system(&self) -> &str {
         match self.theme_mode.as_deref() {
             Some(t @ ("light" | "dark" | "hc-light" | "hc-dark" | "system")) => t,
@@ -175,7 +175,7 @@ impl User {
         }
     }
 
-    /// LC-541: saved palette preference, defaulting to "blue-harbor" when unset.
+    /// saved palette preference, defaulting to "blue-harbor" when unset.
     pub fn theme_palette_or_default(&self) -> &str {
         match self.theme_palette.as_deref() {
             Some(
@@ -186,7 +186,7 @@ impl User {
         }
     }
 
-    /// LC-569: saved UI scale preference, defaulting to "default" when unset.
+    /// saved UI scale preference, defaulting to "default" when unset.
     pub fn theme_scale_or_default(&self) -> &str {
         match self.theme_scale.as_deref() {
             Some(s @ ("compact" | "default" | "large" | "xl")) => s,
@@ -194,7 +194,7 @@ impl User {
         }
     }
 
-    /// LC-575 / LC-621: saved landing preference, defaulting to "home" when
+    /// saved landing preference, defaulting to "home" when
     /// unset. "home" lands signed-in users on the Home dashboard (the
     /// cross-enclave "what did I miss" hub); "last-room" keeps the last-visited
     /// redirect for users who opt into it.
@@ -205,7 +205,7 @@ impl User {
         }
     }
 
-    /// LC-194: saved density preference, defaulting to "comfortable" when unset.
+    /// saved density preference, defaulting to "comfortable" when unset.
     pub fn density_or_default(&self) -> &str {
         match self.density.as_deref() {
             Some(d @ ("comfortable" | "compact")) => d,
@@ -221,7 +221,7 @@ impl User {
         }
     }
 
-    /// LC-535: whether the global posting mute is currently in force. A NULL
+    /// whether the global posting mute is currently in force. A NULL
     /// `muted_until` is a permanent mute; a non-NULL one auto-expires once the
     /// wall clock passes it. The background sweep (`clear_expired_mutes`) nulls
     /// the row shortly after, but every posting gate checks here so a user is
@@ -231,7 +231,7 @@ impl User {
         self.is_muted && mute_active(self.muted_until.as_deref(), chrono::Utc::now())
     }
 
-    /// Presence status to render in the avatar badge. LC-88: an active Do Not
+    /// Presence status to render in the avatar badge. an active Do Not
     /// Disturb shows the "do not disturb" (red) dot regardless of the stored
     /// presence status, so others can see the user is quiet.
     pub fn effective_status(&self) -> &str {
@@ -243,7 +243,7 @@ impl User {
     }
 }
 
-/// LC-535: is a mute with the given `muted_until` still active at `now`?
+/// is a mute with the given `muted_until` still active at `now`?
 /// `None` is a permanent mute (always active). A non-NULL value is the UTC
 /// `YYYY-MM-DD HH:MM:SS` string written by `mute_user`; once `now` reaches it
 /// the mute has lifted. An unparseable string fails safe to active so a
@@ -258,7 +258,7 @@ fn mute_active(muted_until: Option<&str>, now: chrono::DateTime<chrono::Utc>) ->
     }
 }
 
-/// LC-766: maximum handle length. LC-1011: capped at 18 for readability (a
+/// maximum handle length. capped at 18 for readability (a
 /// handle should not dominate a message row, member list entry or mention pill).
 /// This is a SUBSET of the `{1,32}` mention-token bound, not a match for it: the
 /// token pattern deliberately stays wider so handles grandfathered above 18 (the
@@ -267,11 +267,11 @@ fn mute_active(muted_until: Option<&str>, now: chrono::DateTime<chrono::Utc>) ->
 /// `users.username`, so a 19-to-32-char token simply resolves to nothing.
 pub const MAX_USERNAME_CHARS: usize = 18;
 
-/// LC-993: maximum display-name length, shared by the profile form and the SSO
+/// maximum display-name length, shared by the profile form and the SSO
 /// paths so an IdP `name` claim can never exceed what a user could type.
 pub const MAX_DISPLAY_NAME_CHARS: usize = 64;
 
-/// LC-993: trim and truncate (by chars, not bytes) an SSO name claim to
+/// trim and truncate (by chars, not bytes) an SSO name claim to
 /// `MAX_DISPLAY_NAME_CHARS`. Returns `None` for a blank claim.
 pub fn cap_display_name(raw: &str) -> Option<String> {
     let t = raw.trim();
@@ -281,7 +281,7 @@ pub fn cap_display_name(raw: &str) -> Option<String> {
     Some(t.chars().take(MAX_DISPLAY_NAME_CHARS).collect())
 }
 
-/// LC-1050: the letter shown on a user's placeholder avatar. Takes the display
+/// the letter shown on a user's placeholder avatar. Takes the display
 /// label (display_name, else handle) so the picture matches the name beside it,
 /// and skips a leading `@` or other punctuation so an `"@alice"` fallback label
 /// renders `A`, not `@`. Uppercased; `?` when the label has no alphanumeric.
@@ -293,12 +293,12 @@ pub fn avatar_initial(label: &str) -> String {
         .unwrap_or_else(|| "?".to_string())
 }
 
-/// LC-1011: a collision-resolution candidate handle - the base truncated so the
+/// a collision-resolution candidate handle - the base truncated so the
 /// `_{n}` suffix still fits `MAX_USERNAME_CHARS`, plus that suffix. Shared by the
 /// SSO (`pick_username`) and admin-seed (`pick_handle`) provisioning paths so a
 /// derived handle can never exceed the cap its own owner could re-enter in
 /// settings. The suffix uses `_` (not `-`) so the result passes
-/// `handle_char_allowed` (LC-1050). Callers use `n` in `2..=5` (one digit), for
+/// `handle_char_allowed`. Callers use `n` in `2..=5` (one digit), for
 /// which `MAX_USERNAME_CHARS - 2` reserves exactly the `_` + digit.
 pub fn collision_candidate(base: &str, n: u32) -> String {
     let stem: String = base
@@ -308,20 +308,20 @@ pub fn collision_candidate(base: &str, n: u32) -> String {
     format!("{stem}_{n}")
 }
 
-/// LC-766: characters allowed in a chat handle. Kept in one place so the SSO
+/// characters allowed in a chat handle. Kept in one place so the SSO
 /// provisioning sanitizer and the user-facing handle editor agree on exactly
-/// what a valid handle is. LC-996: ASCII letters, digits and `_` only, a subset
+/// what a valid handle is. ASCII letters, digits and `_` only, a subset
 /// of the mention token pattern, so lookalike (e.g. Cyrillic) handles are refused.
 pub fn handle_char_allowed(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
 
-/// LC-766: coerce an arbitrary string into a valid handle (drop disallowed
+/// coerce an arbitrary string into a valid handle (drop disallowed
 /// characters, fall back to `user`, truncate). This is the lenient provisioning
 /// path used at SSO signup, where there is no human to correct a bad value.
 pub fn sanitize_handle(s: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
-    // LC-996: decompose so accented Latin letters keep their base letter
+    // decompose so accented Latin letters keep their base letter
     // ("José" -> "jose"), then the filter drops the combining marks.
     let mut out: String = s
         .nfd()
@@ -335,7 +335,7 @@ pub fn sanitize_handle(s: &str) -> String {
     out
 }
 
-/// LC-766: strict validation for a human-entered handle. Unlike
+/// strict validation for a human-entered handle. Unlike
 /// `sanitize_handle` this never silently rewrites the value; it rejects a
 /// malformed handle with a message so the user sees exactly why, per the
 /// acceptance criteria. Returns the trimmed handle on success.
@@ -355,13 +355,13 @@ pub fn validate_handle(input: &str) -> Result<String, String> {
     Ok(t.to_string())
 }
 
-/// LC-533: write-path caps for the profile extras. Enforced by the settings
+/// write-path caps for the profile extras. Enforced by the settings
 /// handler; the hovercard trusts the stored value.
 pub const MAX_PRONOUNS_CHARS: usize = 40;
 pub const MAX_PROFILE_LINKS: usize = 5;
 pub const MAX_LINK_CHARS: usize = 200;
 
-/// LC-533: validate and normalise the free-text links box. Input is one URL
+/// validate and normalise the free-text links box. Input is one URL
 /// per line; blank lines are dropped. Each surviving line must be an http(s)
 /// URL within the length cap, and there is a hard cap on the count. Returns the
 /// normalised newline-joined string (`None` when empty) or a human-readable
@@ -397,7 +397,7 @@ pub fn validate_profile_links(input: &str) -> Result<Option<String>, String> {
     }
 }
 
-/// LC-533: split a stored links blob into individual URLs for rendering.
+/// split a stored links blob into individual URLs for rendering.
 /// Defensive: re-drops any blank/non-http(s) line so a value written before a
 /// future validation change can never render a bad href.
 pub fn profile_link_list(raw: &str) -> Vec<&str> {
@@ -407,7 +407,7 @@ pub fn profile_link_list(raw: &str) -> Vec<&str> {
         .collect()
 }
 
-/// LC-533: current wall-clock time in the user's IANA timezone, formatted for
+/// current wall-clock time in the user's IANA timezone, formatted for
 /// the hovercard (e.g. "3:45 PM EDT"). `None` when the tz is empty or unknown,
 /// so an unset or stale timezone simply hides the line.
 pub fn local_time_in(tz_name: &str, now: chrono::DateTime<chrono::Utc>) -> Option<String> {
@@ -501,7 +501,7 @@ mod tests {
         assert!(mute_active(Some("not-a-date"), now));
     }
 
-    // LC-533 profile extras.
+    // profile extras.
     use super::{local_time_in, profile_link_list, validate_profile_links, MAX_PROFILE_LINKS};
 
     #[test]
@@ -524,7 +524,7 @@ mod tests {
         assert!(validate_profile_links(&many).is_err());
     }
 
-    // LC-766 handle validation.
+    // handle validation.
     use super::{sanitize_handle, validate_handle, MAX_USERNAME_CHARS};
 
     #[test]
@@ -551,7 +551,7 @@ mod tests {
         assert!(validate_handle("ada lovelace").is_err());
         assert!(validate_handle("bad/slash").is_err());
         assert!(validate_handle("emoji😀").is_err());
-        // LC-996: Cyrillic "а" lookalike and the old `- .` symbols are refused.
+        // Cyrillic "а" lookalike and the old `- .` symbols are refused.
         assert!(validate_handle("\u{430}da").is_err());
         assert!(validate_handle("a-b").is_err());
         assert!(validate_handle("a.b").is_err());
@@ -562,7 +562,7 @@ mod tests {
 
     #[test]
     fn handle_cap_is_eighteen_chars() {
-        // LC-1011: the cap is 18. Pin the literal so changing the constant is a
+        // the cap is 18. Pin the literal so changing the constant is a
         // deliberate, visible edit, and cover the exact boundary the AC names.
         assert_eq!(MAX_USERNAME_CHARS, 18);
         assert!(
@@ -579,7 +579,7 @@ mod tests {
 
     #[test]
     fn collision_candidate_fits_the_cap_for_a_full_length_base() {
-        // LC-1011: a collision on a maximal base (as pick_username/pick_handle
+        // a collision on a maximal base (as pick_username/pick_handle
         // pass) must still yield a handle its own owner could re-enter - at most
         // 18 chars and a valid handle (so the `_` suffix, not `-`, is covered).
         use super::collision_candidate;
@@ -612,7 +612,7 @@ mod tests {
 
     #[test]
     fn sanitize_handle_truncates_multi_byte_input_by_chars_not_bytes() {
-        // LC-912: a naive `String::truncate(MAX_USERNAME_CHARS)` operates on
+        // a naive `String::truncate(MAX_USERNAME_CHARS)` operates on
         // byte offsets and panics when the cut falls inside a multi-byte
         // character. 80 three-byte ideographs must still yield exactly 64
         // characters without panicking.
@@ -647,8 +647,8 @@ mod tests {
                 validate_handle(&out).is_ok(),
                 "sanitize_handle({input:?}) = {out:?} was rejected by validate_handle"
             );
-            // LC-1012: on a collision, pick_username / pick_handle append `_{n}`
-            // to this output. The separator was `-{n}` before LC-1050, which
+            // on a collision, pick_username / pick_handle append `_{n}`
+            // to this output. The separator was `-{n}` before, which
             // `handle_char_allowed` rejects, so the account held a handle its own
             // settings form refused. The suffix is appended AFTER sanitize_handle
             // returns, so the bare assertion above missed it; assert the suffixed
@@ -709,7 +709,7 @@ mod theme_tests {
             last_active_at: String::new(),
             is_profile_public: false,
             notify_browser_enabled: false,
-            // LC-1120: sound cues (incoming-call ring, join/leave) default on.
+            // sound cues (incoming-call ring, join/leave) default on.
             notify_sound_enabled: true,
             notify_push_enabled: false,
             notify_email_digest_enabled: false,

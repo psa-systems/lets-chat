@@ -44,11 +44,11 @@ pub trait PushClient: Send + Sync {
 }
 
 /// Production `PushClient`: builds an encrypted, VAPID-signed Web Push
-/// request via `web-push-native` and sends it through the LC-152 shared
+/// request via `web-push-native` and sends it through the shared
 /// outbound helper (`http_client::outbound_post`). Holds the decrypted
 /// VAPID keypair and the `mailto:` contact for the JWT `sub` claim.
 ///
-/// **LC-152 security fix.** This path previously constructed a raw
+/// ** security fix.** This path previously constructed a raw
 /// `reqwest::Client::new()` with no SSRF guard. The destination is a
 /// user-supplied `PushSubscription.endpoint` (whatever URL the browser
 /// registered when subscribing); a malicious user could register a
@@ -110,7 +110,7 @@ impl PushClient for ReqwestPushClient {
             .map_err(|e| PushError::Encrypt(format!("encrypt: {e}")))?;
 
         let (parts, body) = request.into_parts();
-        // LC-152: every Web Push delivery routes through
+        // every Web Push delivery routes through
         // `http_client::outbound_post`, which applies the two-layer SSRF
         // guard. A user-controlled `sub.endpoint` pointing at e.g.
         // `http://169.254.169.254/...` (AWS metadata) is refused by the
@@ -181,9 +181,9 @@ impl PushClient for MockPushClient {
     }
 }
 
-// LC-91: native mobile push channels. Each is a thin trait so the dispatch
+// native mobile push channels. Each is a thin trait so the dispatch
 // fan-out stays channel-agnostic; the production HTTP senders (APNs
-// token-based JWT, FCM HTTP v1) land when the native client (LC-99/LC-123)
+// token-based JWT, FCM HTTP v1) land when the native client
 // and operator credentials exist. `AppState` carries each as an `Option`, so
 // an unconfigured channel is simply skipped at dispatch time.
 
@@ -294,13 +294,13 @@ fn push_fanout_sem() -> &'static tokio::sync::Semaphore {
 /// vendor, the OS owns the notification. Same semantics as `@username`
 /// today; documented here for future readers.
 pub async fn dispatch(state: &AppState, recipient_user_id: &str, event: &ChatEvent) {
-    // LC-91: bail cheap if no channel is configured at all. Web Push needs
+    // bail cheap if no channel is configured at all. Web Push needs
     // VAPID; the mobile channels each carry their own client (`None` until the
     // live senders + operator credentials land).
     if state.vapid.is_none() && state.apns_client.is_none() && state.fcm_client.is_none() {
         return;
     }
-    // LC-63: reminders also push. `mute_room` is the room to check against
+    // reminders also push. `mute_room` is the room to check against
     // the recipient's mute setting; `None` (reminders) skips the mute check,
     // since the user explicitly asked to be pinged.
     let mute_room = match event {
@@ -317,10 +317,10 @@ pub async fn dispatch(state: &AppState, recipient_user_id: &str, event: &ChatEve
         return;
     }
 
-    // LC-88: Do Not Disturb. A push is a real-time toast; there is no point
+    // Do Not Disturb. A push is a real-time toast; there is no point
     // delivering one that arrives during the user's quiet hours, so we drop it
     // (the in-app activity record was already written upstream). The email
-    // digest, by contrast, holds and re-sends; see digest::run_tick. LC-91:
+    // digest, by contrast, holds and re-sends; see digest::run_tick.:
     // this and the mute check below gate every channel uniformly, since they
     // run before any per-channel fan-out.
     if crate::dnd::is_suppressed(&recipient, chrono::Utc::now()) {

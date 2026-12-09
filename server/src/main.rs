@@ -22,7 +22,7 @@ async fn main() {
         return;
     }
     init_tracing();
-    // LC-77: rustls 0.23 requires a process-wide CryptoProvider before any
+    // rustls 0.23 requires a process-wide CryptoProvider before any
     // TLS connect. The IMAP poll loop (and any future rustls consumer in
     // this binary) panics on first use without this call. install_default
     // returns Err if a provider is already installed; we treat that as a
@@ -41,7 +41,7 @@ async fn main() {
         .or_else(|| std::env::var("LETS_CHAT_DATA_DIR").ok())
         .unwrap_or_else(|| "/data".to_string());
     tracing::info!(%data_dir, "starting lets-chat");
-    // LC-95: if the previous run staged a restore archive, swap the
+    // if the previous run staged a restore archive, swap the
     // staging directory into place before any pool opens against the
     // (about-to-be-replaced) data dir. A hard-stop on swap failure
     // is the right call: half-renamed state would surface as cryptic
@@ -54,14 +54,14 @@ async fn main() {
     db::set_data_dir(data_dir);
 
     let auth_pool = db::open_auth_pool().await;
-    // DEV-300: dev-only `SETUP_DEFAULT_ADMIN` bootstrap. No-op on a release
+    // dev-only `SETUP_DEFAULT_ADMIN` bootstrap. No-op on a release
     // build and once any admin exists; see server/src/setup_admin.rs.
     lets_chat::setup_admin::ensure_default_admin(&auth_pool).await;
     let chat_pool = db::open_chat_pool().await;
-    // LC-621: ensure every pre-existing user is a member of the General default
+    // ensure every pre-existing user is a member of the General default
     // enclave on each boot (idempotent INSERT OR IGNORE). The SSO signup path
     // auto-joins new users; only this backfill covers accounts that existed
-    // before LC-621 (or before they next sign in after the upgrade).
+    // before (or before they next sign in after the upgrade).
     if let Err(e) = db::enclave::backfill_general_membership(&auth_pool, &chat_pool).await {
         tracing::warn!(error = %e, "General enclave backfill failed");
     }
@@ -117,17 +117,17 @@ async fn main() {
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| r#"[{"urls":"stun:stun.l.google.com:19302"}]"#.to_string());
-    // LC-1219: load the optional TURN relay (ephemeral coturn credentials) once.
+    // load the optional TURN relay (ephemeral coturn credentials) once.
     // No-op unless LETS_CHAT_TURN_URLS + LETS_CHAT_TURN_SECRET are set.
     lets_chat::turn::init();
 
-    // LC-22 pure-RP cutover: load and initialize the Bunyip SSO client at
+    // pure-RP cutover: load and initialize the Bunyip SSO client at
     // startup. The four `LETS_CHAT_BUNYIP_SSO_*` env vars are mandatory;
     // bunyip-api must be reachable for discovery + JWKS. Missing env or
     // unreachable OP is a hard startup failure - there is no "off" state and
     // no fallback path.
     //
-    // LC-826: the ONE exception is `LETS_CHAT_DEV_NO_SSO=1`, a development-only
+    // the ONE exception is `LETS_CHAT_DEV_NO_SSO=1`, a development-only
     // opt-out for the local smoke (`just verify` / `dev/server-up`), which has
     // no Bunyip to talk to. It boots with no RP at all: nobody can sign in, the
     // SSO routes answer with a "not configured" login error, and a loud warning
@@ -158,7 +158,7 @@ async fn main() {
         }
     };
 
-    // LC-393 Phase 3: optional server-side STT. Enabled by LETS_CHAT_STT_URL;
+    // Phase 3: optional server-side STT. Enabled by LETS_CHAT_STT_URL;
     // when unset, transcription stays on the in-browser Web Speech engine.
     let stt_client: Option<std::sync::Arc<dyn lets_chat::stt::SttClient>> =
         match lets_chat::stt::SttConfig::from_env() {
@@ -167,7 +167,7 @@ async fn main() {
                 let provider = cfg.provider;
                 let client: std::sync::Arc<dyn lets_chat::stt::SttClient> =
                     std::sync::Arc::new(lets_chat::stt::ReqwestSttClient::new(cfg));
-                // LC-849: self-hosted engines load their model lazily on the
+                // self-hosted engines load their model lazily on the
                 // first request, so whoever speaks first after a deploy pays
                 // the multi-second load and their opening captions time out.
                 // Fire a tiny silent clip in the background so the model is
@@ -192,7 +192,7 @@ async fn main() {
             None => None,
         };
 
-    // LC-396: optional LLM for transcript summaries. Enabled by LETS_CHAT_LLM_URL.
+    // optional LLM for transcript summaries. Enabled by LETS_CHAT_LLM_URL.
     let llm_client: Option<std::sync::Arc<dyn lets_chat::llm::LlmClient>> =
         match lets_chat::llm::LlmConfig::from_env() {
             Some(cfg) => {
@@ -204,7 +204,7 @@ async fn main() {
             None => None,
         };
 
-    // LC-549: optional text-embeddings endpoint for semantic / related-message
+    // optional text-embeddings endpoint for semantic / related-message
     // search. Enabled by LETS_CHAT_EMBEDDINGS_URL; absent = FTS-only search.
     let embedding_client: Option<std::sync::Arc<dyn lets_chat::embeddings::EmbeddingClient>> =
         match lets_chat::embeddings::EmbeddingsConfig::from_env() {
@@ -218,10 +218,10 @@ async fn main() {
         };
 
     let bg = lets_chat::bg::spawn(auth_pool.clone());
-    // LC-580: optional IP -> country resolver for login-location alerts.
+    // optional IP -> country resolver for login-location alerts.
     // `None` (env unset or .BIN load failure) leaves the feature disabled.
     let geoip = lets_chat::geoip::GeoipResolver::from_env().map(std::sync::Arc::new);
-    // LC-587: opt-in suspicious-login approval gate. Off by default; any of
+    // opt-in suspicious-login approval gate. Off by default; any of
     // `1` / `true` / `yes` (case-insensitive) turns it on for this deployment.
     let login_approval_enabled = std::env::var("LOGIN_APPROVAL_ENABLED")
         .ok()
@@ -233,7 +233,7 @@ async fn main() {
         })
         .unwrap_or(false);
     if login_approval_enabled {
-        tracing::info!(target: "login_approval", "suspicious-login approval gate ENABLED (LC-587)");
+        tracing::info!(target: "login_approval", "suspicious-login approval gate ENABLED");
     }
     let state = AppState {
         auth: auth_pool,
@@ -247,7 +247,7 @@ async fn main() {
         secret_key,
         vapid,
         push_client,
-        // LC-91: mobile push senders are not wired yet (no native client +
+        // mobile push senders are not wired yet (no native client +
         // no operator credentials). Device tokens are still accepted and
         // stored; delivery begins once these become `Some`.
         apns_client: None,
@@ -316,7 +316,7 @@ fn init_tracing() {
 /// JavaScript whenever a JS-only change landed without a CSS rebuild: the query
 /// never bumped, and the service worker's cache-first store (keyed on the full
 /// URL including `?v=`) kept serving the previous script. That silently hid
-/// LC-764's `__lcCallDebug` instrumentation, which was live on disk but never
+///'s `__lcCallDebug` instrumentation, which was live on disk but never
 /// reached the browser. Walking the tree ties the version to whichever asset
 /// changed last, CSS or JS. Falls back to a per-process value if the tree cannot
 /// be walked, so cache busts are never silently disabled.
@@ -361,7 +361,7 @@ fn newest_asset_mtime_secs(dir: &std::path::Path) -> Option<u64> {
 /// `last_active_at` is older than 30 minutes. Runs every 60s. Each flip is
 /// broadcast over the hub so other viewers can refresh status circles.
 fn spawn_idle_scanner(state: AppState) {
-    // LC-1057: 10 minutes, Discord-style. `last_active_at` now moves only on
+    // 10 minutes, Discord-style. `last_active_at` now moves only on
     // real input (presence.js `activity` frames, typing, posting), so this is
     // "no input for 10 minutes" rather than "no HTTP for 30".
     const IDLE_AFTER_SECS: i64 = 10 * 60;
@@ -373,7 +373,7 @@ fn spawn_idle_scanner(state: AppState) {
             match db::auth::mark_idle_users(&state.auth, IDLE_AFTER_SECS).await {
                 Ok(flipped) => {
                     for uid in flipped {
-                        // LC-1057: an offline user already reads grey on every
+                        // an offline user already reads grey on every
                         // screen (the disconnect broadcast); repainting them
                         // yellow would claim a presence they do not have.
                         if !state.hub.is_user_connected(&uid) {
@@ -397,8 +397,8 @@ fn spawn_idle_scanner(state: AppState) {
     });
 }
 
-/// LC-319: periodically clear statuses whose `custom_status_expires_at` has
-/// passed. Runs every 60s, mirroring `spawn_idle_scanner`. LC-1057: the expiry
+/// periodically clear statuses whose `custom_status_expires_at` has
+/// passed. Runs every 60s, mirroring `spawn_idle_scanner`. the expiry
 /// covers the whole chosen status, so Away / DND revert to Online along with
 /// the custom text. Each cleared, connected user is broadcast over the hub so
 /// other viewers' avatars/hovercards update live. The 60s
@@ -412,7 +412,7 @@ fn spawn_status_expiry_scanner(state: AppState) {
             match db::auth::clear_expired_custom_statuses(&state.auth).await {
                 Ok(cleared) => {
                     for (uid, status) in cleared {
-                        // LC-1057: as in the idle scanner, never repaint an
+                        // as in the idle scanner, never repaint an
                         // offline user with their stored (often `active`) value.
                         if !state.hub.is_user_connected(&uid) {
                             continue;
@@ -430,7 +430,7 @@ fn spawn_status_expiry_scanner(state: AppState) {
     });
 }
 
-/// LC-535: every 60s, null out timed mutes whose `muted_until` has passed so
+/// every 60s, null out timed mutes whose `muted_until` has passed so
 /// the admin table and exports stop reporting an expired mute. Enforcement at
 /// the posting gates already honours expiry (`User::mute_in_effect`); this is
 /// purely DB truthfulness. Modeled on `spawn_status_expiry_scanner`; the 60s
@@ -474,7 +474,7 @@ fn spawn_digest_sender(state: AppState) {
 /// 24-hour threshold. Modeled on `spawn_digest_sender`. The sweep itself
 /// short-circuits cheaply when there are no candidates, so this stays quiet
 /// on idle deployments.
-/// LC-97: daily analytics aggregator. On startup it backfills every day
+/// daily analytics aggregator. On startup it backfills every day
 /// since the install's earliest activity (so a fresh deploy has its full
 /// history immediately), then ticks hourly to keep the current day fresh.
 /// Past days are immutable enough that an hourly recompute of today alone
@@ -518,7 +518,7 @@ fn spawn_analytics_aggregator(state: AppState) {
     });
 }
 
-/// LC-63: poll the reminders table and fire due reminders. Mirrors the
+/// poll the reminders table and fire due reminders. Mirrors the
 /// scheduled-message dispatcher: a 30s tick, claim-then-notify, errors
 /// logged and retried next tick.
 fn spawn_reminders_dispatcher(state: AppState) {
@@ -539,13 +539,13 @@ fn spawn_reminders_dispatcher(state: AppState) {
     });
 }
 
-/// LC-75: deliver due outgoing-webhook deliveries. A 10s tick POSTs the
+/// deliver due outgoing-webhook deliveries. A 10s tick POSTs the
 /// signed payload with retries + backoff; one shared reqwest client is built
 /// once and reused. The URL/secret are never logged.
 fn spawn_outgoing_webhook_dispatcher(state: AppState) {
     const TICK_SECS: u64 = 10;
     tokio::spawn(async move {
-        // LC-152: each delivery's reqwest::Client is reached via
+        // each delivery's reqwest::Client is reached via
         // `http_client::outbound_post`, which applies the two-layer SSRF
         // guard (URL-input check for literal IPs + PublicOnlyResolver for
         // hostname TOCTOU). No client construction at the call site; no
@@ -571,7 +571,7 @@ fn spawn_outgoing_webhook_dispatcher(state: AppState) {
     });
 }
 
-/// LC-665: post scheduled per-room AI activity digests. A slow tick (30 min)
+/// post scheduled per-room AI activity digests. A slow tick (30 min)
 /// posts a once-per-day digest for each opted-in room via the assistant bot;
 /// the once-per-interval + dedupe logic lives in `room_digest::run_digest_tick`.
 fn spawn_room_digest_dispatcher(state: AppState) {
@@ -596,7 +596,7 @@ fn spawn_room_digest_dispatcher(state: AppState) {
     });
 }
 
-/// LC-671: personal weekly recap DM. Operator opt-in (`LETS_CHAT_WEEKLY_RECAP`,
+/// personal weekly recap DM. Operator opt-in (`LETS_CHAT_WEEKLY_RECAP`,
 /// off by default), so the dispatcher is not even spawned unless it is set. A
 /// slow tick (6h) DMs each active user a short AI recap of their week at most
 /// once per 7 days; the dedupe + eligibility live in `weekly_recap`.
@@ -629,7 +629,7 @@ fn spawn_weekly_recap_dispatcher(state: AppState) {
     });
 }
 
-/// LC-673: backfill embeddings for messages posted before the embeddings
+/// backfill embeddings for messages posted before the embeddings
 /// endpoint was configured, so semantic search covers history and not just
 /// messages sent after it was turned on. A slow tick embeds a small batch per
 /// pass; a no-op once the backlog is drained or when no embeddings endpoint is
@@ -654,7 +654,7 @@ fn spawn_embedding_backfill_dispatcher(state: AppState) {
     });
 }
 
-/// LC-712: refresh the AI help desk documentation knowledge base. A slow tick
+/// refresh the AI help desk documentation knowledge base. A slow tick
 /// re-fetches the configured docs sources and re-embeds any page whose content
 /// changed (content-hash skips unchanged pages). A no-op when the AI flag is off,
 /// no embeddings endpoint is configured, or no sources are set. Errors are
@@ -677,7 +677,7 @@ fn spawn_help_docs_refresh_dispatcher(state: AppState) {
     });
 }
 
-/// LC-66: close polls whose deadline has passed and broadcast a re-render
+/// close polls whose deadline has passed and broadcast a re-render
 /// so the UI flips to results-only. 30s tick like the other dispatchers.
 fn spawn_polls_closer(state: AppState) {
     use lets_chat::ws::events::ChatEvent;
@@ -705,7 +705,7 @@ fn spawn_polls_closer(state: AppState) {
     });
 }
 
-/// LC-985: hourly tick that clears link-preview image bytes past the TTL.
+/// hourly tick that clears link-preview image bytes past the TTL.
 fn spawn_unfurl_image_sweeper(state: AppState) {
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(std::time::Duration::from_secs(3600));
@@ -916,7 +916,7 @@ fn spawn_message_retention_sweeper(state: AppState) {
     });
 }
 
-/// LC-547: unconditional 60-second sweep that hard-deletes messages whose
+/// unconditional 60-second sweep that hard-deletes messages whose
 /// self-destruct time (`expires_at`) has passed and broadcasts `MessagePurged`
 /// so connected clients drop the node from the DOM. Unlike
 /// `spawn_message_retention_sweeper`, this is never env-gated: a per-message TTL

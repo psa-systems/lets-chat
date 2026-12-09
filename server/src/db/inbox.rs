@@ -1,4 +1,4 @@
-//! Unread-message inbox (LC-81).
+//! Unread-message inbox.
 //!
 //! Flattens unread messages across every room the user has access to
 //! into a single newest-first timeline. Reuses the existing
@@ -29,7 +29,7 @@ pub async fn list_unread(
     limit: i64,
     before_id: Option<i64>,
 ) -> Result<Vec<InboxRow>, sqlx::Error> {
-    // LC-604: visibility comes from the shared predicate rather than a local
+    // visibility comes from the shared predicate rather than a local
     // copy. The previous non-admin clause was `room_type = 'public' OR member`,
     // with no enclave condition - so this query returned the room name and the
     // message body for any public room on the instance, including enclaves the

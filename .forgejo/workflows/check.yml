@@ -1,6 +1,6 @@
 ---
 
-# Tiered gate (LC-1250 CI, modeled on mokosh-server / storefront). develop is
+# Tiered gate ( CI, modeled on mokosh-server / storefront). develop is
 # the integration branch and main is the release branch. A PR into develop
 # gets the FAST gate; the full compile-and-test suite is deferred to the PR
 # that promotes develop -> main, so feature merges stay quick and the heavy
@@ -22,8 +22,8 @@
 # PR adds check-full, which covers the saas feature set. The compile job needs
 # the HEAVY label (the
 # opensuse-dev image's cc/linker; the base image dies with `linker cc not
-# found`, LC-642). The desktop crate is gated by desktop-check.yml, not here
-# (LC-997); its wrapper cannot bind-mount on this runner.
+# found`,). The desktop crate is gated by desktop-check.yml, not here
+#; its wrapper cannot bind-mount on this runner.
 name: Check
 
 on:
@@ -72,18 +72,18 @@ jobs:
         uses: https://code.forgejo.org/actions/checkout@v5
         with:
           # Full history so the migration-immutability guard can compute the
-          # merge-base with origin/main (LC-515).
+          # merge-base with origin/main.
           fetch-depth: 0
-          # The justfile imports common/common.just (LC-761); without this a
+          # The justfile imports common/common.just; without this a
           # submodule-less checkout errors on the very first `just` call below,
-          # and a plain checkout never surfaces that (LC-934).
+          # and a plain checkout never surfaces that.
           submodules: true
 
       - name: Justfile guard
         # A checkout that cannot resolve the common/common.just import (an
         # uninitialized submodule, or a root justfile that shadows one of its
         # protected recipes) must fail here, loudly, instead of silently never
-        # being exercised by CI. See docs/quickstart.md and LC-934.
+        # being exercised by CI. See docs/quickstart.md and.
         run: |
           just --list
           just check-justfile
@@ -92,12 +92,12 @@ jobs:
         # Committed migrations are immutable: sqlx verifies each migration's
         # checksum on startup, so editing, renaming, or deleting one already on
         # main breaks every deployed database. Reject such changes at PR time.
-        # See ci-build/check-migration-immutability.nu and LC-515 / DEV-395.
+        # See ci-build/check-migration-immutability.nu and.
         run: nu ci-build/check-migration-immutability.nu
 
       - name: Runner label guard
         # Keep the base/dev split honest: a job that compiles must request the
-        # dev label, and no job may install a toolchain at run time (LC-647).
+        # dev label, and no job may install a toolchain at run time.
         run: nu ci-build/check-runner-labels.nu
 
       - name: Desktop update injection guard
@@ -106,16 +106,16 @@ jobs:
         # once (the injected build arg named a variable no Rust source read, and
         # nothing published the tags the client asked for), and the desktop
         # crate's own tests cannot run on this runner. See
-        # ci-build/check-update-injection.nu and LC-831 / LC-594.
+        # ci-build/check-update-injection.nu and.
         run: nu ci-build/check-update-injection.nu
 
       - name: Changelog section guard
         # A release/v* branch's Cargo.toml version must have grown a matching
         # `## [vX.Y.Z]` CHANGELOG.md heading before its release PR can merge;
         # a no-op on every other branch. Three consecutive tagged releases
-        # (v0.3.0 / LC-968, v0.4.0 / LC-1038, v0.4.1 / LC-1046) each skipped
+        # (v0.3.0 /, v0.4.0 /, v0.4.1 /) each skipped
         # this step at least once before an audit or a human caught it. See
-        # ci-build/check-changelog-section.nu and LC-1047.
+        # ci-build/check-changelog-section.nu and.
         run: nu ci-build/check-changelog-section.nu
 
       - name: Asset color-token guard
@@ -125,41 +125,41 @@ jobs:
         # [aria-selected="true"] highlight in main.css, only visible while a
         # keyboard user is arrowing through a listbox, and for the templates,
         # whose last raw shades sat on the call overlays. See
-        # ci-build/check-asset-color-tokens.nu, LC-735, LC-736 and LC-741.
+        # ci-build/check-asset-color-tokens.nu, and.
         run: nu ci-build/check-asset-color-tokens.nu
 
       - name: File-picker shape guard
         # A raw <input type="file"> opts out of the filename echo, the
         # client-side type/size rejection and the inline error slot that
         # partials/file_picker.html provides. See
-        # ci-build/check-file-pickers.nu and LC-740.
+        # ci-build/check-file-pickers.nu and.
         run: nu ci-build/check-file-pickers.nu
 
       - name: Avatar cache-token guard
         # A bare /avatars/{id} URL forces a conditional request (plus a user
         # lookup and a stat) per author per navigation. Templates render the
         # versioned /avatars/{id}?v={token} via the avatar_url filter so the
-        # route answers immutable. See ci-build/check-avatar-cache.nu, LC-781 F11.
+        # route answers immutable. See ci-build/check-avatar-cache.nu, F11.
         run: nu ci-build/check-avatar-cache.nu
 
       - name: Table scroll-wrapper guard
         # A wrapper that clips instead of scrolling makes the trailing columns
         # unreachable on a 375px viewport: no scrollbar, no drag, and the
         # actions cell is the one that overflows. See
-        # ci-build/check-table-scroll.nu and LC-737.
+        # ci-build/check-table-scroll.nu and.
         run: nu ci-build/check-table-scroll.nu
 
       - name: Table shape guard
         # A hand-rolled table re-derives the row height, header color and row
         # rules that .lc-table already owns, so the same list rendered at two
         # different heights depending on the surface. See
-        # ci-build/check-table-shape.nu and LC-745.
+        # ci-build/check-table-shape.nu and.
         run: nu ci-build/check-table-shape.nu
 
       - name: Locale ellipsis guard
         # One ellipsis spelling in the catalogs: three periods, never U+2026.
         # The mixed spelling put "Search..." beside "Search…" in the same
-        # sidebar. See ci-build/check-locale-ellipsis.nu and LC-750.
+        # sidebar. See ci-build/check-locale-ellipsis.nu and.
         run: nu ci-build/check-locale-ellipsis.nu
 
       - name: Config doc env var guard
@@ -167,7 +167,7 @@ jobs:
         # truth for every server env var. Five fabricated LETS_CHAT_* names
         # (plus a wrong default and a wrong behavioral claim) sat in it with
         # no effect and no error for an operator who set them. See
-        # ci-build/check-config-doc-env-vars.nu and LC-1211.
+        # ci-build/check-config-doc-env-vars.nu and.
         run: nu ci-build/check-config-doc-env-vars.nu
 
       - name: Boolean-setting control guard
@@ -175,21 +175,21 @@ jobs:
         # .lc-toggle checkbox that carries role="switch" itself. A copy of the
         # switch markup drifts away from the shared feedback contract, and a
         # bare checkbox announces differently from the identical-looking switch
-        # one page over. See ci-build/check-boolean-settings.nu and LC-747.
+        # one page over. See ci-build/check-boolean-settings.nu and.
         run: nu ci-build/check-boolean-settings.nu
 
       - name: Single tab controller guard
         # Three copies of the tablist controller had already drifted: one reset
         # the visible panel on any hashchange, so an in-page anchor jumped the
         # user to a different tab. See
-        # ci-build/check-single-tab-controller.nu and LC-747.
+        # ci-build/check-single-tab-controller.nu and.
         run: nu ci-build/check-single-tab-controller.nu
 
       - name: Revoke confirmation guard
         # Revoking a credential cannot be undone and breaks every integration
         # using it on the next request. Five of the six revoke surfaces fired
         # on one click of a text link in a table row. See
-        # ci-build/check-revoke-confirm.nu and LC-738.
+        # ci-build/check-revoke-confirm.nu and.
         run: nu ci-build/check-revoke-confirm.nu
 
       - name: Inline confirm() apostrophe guard
@@ -198,11 +198,11 @@ jobs:
         # the string ends the JS literal early and the confirmation never runs.
         # The webhook rotate and DM block dialogs were disabled that way, with
         # no console error the operator sees. See
-        # ci-build/check-confirm-apostrophe.nu and LC-753.
+        # ci-build/check-confirm-apostrophe.nu and.
         run: nu ci-build/check-confirm-apostrophe.nu
 
       - name: Swap-safe inline script guard
-        # LC-837 boosts navigation, swapping <main id="main"> instead of
+        # boosts navigation, swapping <main id="main"> instead of
         # loading a new page, so every inline <script> inside it re-runs on
         # every navigation. A handler registered on document, a repeating
         # timer or an observer stacks a second copy each time, and nothing
@@ -211,11 +211,11 @@ jobs:
         # data-lc-guard="none|flag|teardown", and
         # "none" must contain no surviving-host registration. The script carries
         # its own self-test so a hollow rule engine fails before the scan. See
-        # ci-build/check-swap-safe-scripts.nu and LC-835.
+        # ci-build/check-swap-safe-scripts.nu and.
         run: nu ci-build/check-swap-safe-scripts.nu
 
       - name: Nav boost guard
-        # Boosted navigation is per anchor (LC-837): every link in the nav
+        # Boosted navigation is per anchor: every link in the nav
         # panel carries the partials/nav_boost.html include or an explicit
         # hx-boost="false", and hx-boost="true" lives in that include only. A
         # container-level boost is inherited by the sidebar's own htmx
@@ -223,14 +223,14 @@ jobs:
         # page and drops a live call. See ci-build/check-nav-boost.nu.
         run: nu ci-build/check-nav-boost.nu
 
-      - name: Workflow secrets stay out of argv (LC-987)
+      - name: Workflow secrets stay out of argv
         shell: nu {0}
         run: nu ci-build/check-workflow-secrets.nu
 
-      - name: Release workflow pin matches common submodule (LC-1049)
+      - name: Release workflow pin matches common submodule
         # create-release.yml pins the common reusable workflow by SHA, with a
         # comment stating that SHA must equal `git ls-tree HEAD common`. A
-        # submodule bump that forgets the pin (LC-1044 did, silently) now
+        # submodule bump that forgets the pin ( did, silently) now
         # fails here instead of waiting for the next parity audit. See
         # ci-build/check-release-pin.nu.
         run: nu ci-build/check-release-pin.nu
@@ -243,11 +243,11 @@ jobs:
         # page's mode bootstrap and brand name, and the em-dash
         # ban. A rule whose class is not clear yet reports its hits without
         # failing, and names the issue that enables it. See
-        # ci-build/check-ui-conventions.nu and LC-749.
+        # ci-build/check-ui-conventions.nu and.
         run: nu ci-build/check-ui-conventions.nu
 
       - name: Browser-asset tests
-        # LC-774: the PWA / browser JS carries node:test suites (sw.js precache
+        # the PWA / browser JS carries node:test suites (sw.js precache
         # failure logging, the device picker, media constraints, mute state).
         # Node's built-in runner, no dependency; mirrors `just test-js`. Node
         # ships in the opensuse runner image, like nu.
@@ -301,7 +301,7 @@ jobs:
         # integration binaries under server/tests/), so a develop PR is gated on
         # a real breakage, not just a lint error. `cargo test` compiles and runs
         # every target; --test-threads 4 caps the SQLite-pool storm (see
-        # check-full's Tests step for the full LC-605 / LC-1111 rationale).
+        # check-full's Tests step for the full rationale).
         run: cargo test -p lets-chat-server -- --test-threads 4
 
       - name: Report job metrics
@@ -351,11 +351,11 @@ jobs:
       - name: Build (server, saas)
         run: cargo build -p lets-chat-server --no-default-features --features saas
 
-      # LC-605: run the full server suite, not just `--lib`. `cargo test -p
+      # run the full server suite, not just `--lib`. `cargo test -p
       # lets-chat-server` compiles AND runs every server target - the 266
       # in-crate unit tests plus the ~177 integration binaries under
       # server/tests/ - so an integration-level breakage fails the pipeline
-      # (three reached main when CI ran only `--lib`; see LC-600 / LC-605). The
+      # (three reached main when CI ran only `--lib`; see). The
       # test compile builds those binaries itself, so no separate build step is
       # needed to cover them.
       #
@@ -365,14 +365,14 @@ jobs:
       # now mirrors `just check` (server only) and never links desktop. The
       # desktop crate is validated by build-desktop-linux.yml on push to main /
       # release (see the header comment for why it cannot run here).
-      # LC-1111: `--test-threads 4` caps the libtest harness so the many SQLite
+      # `--test-threads 4` caps the libtest harness so the many SQLite
       # pools each integration test opens do not storm a high-core runner and
       # time out (PoolTimedOut, seen on unrelated PRs). This is runtime test
       # concurrency, separate from CARGO_BUILD_JOBS (build/link parallelism).
       - name: Tests (server, standalone)
         run: cargo test -p lets-chat-server -- --test-threads 4
 
-      # LC-785: the saas build ships (BUILD_MODE=saas) but CI only compiled it
+      # the saas build ships (BUILD_MODE=saas) but CI only compiled it
       # (Clippy/Build steps above) and never ran its tests, so `just test-saas`
       # rotted red on main - two admin-surface tests assumed the standalone-only
       # /admin routes. Run the saas suite here so it cannot silently break again.
@@ -384,7 +384,7 @@ jobs:
         uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
 
   # Fail the build when cargo-audit finds a known advisory against Cargo.lock,
-  # so a vulnerable dependency cannot land silently (LC-1250 follow-up: ported
+  # so a vulnerable dependency cannot land silently ( follow-up: ported
   # from storefront's dependency scan). No compile - this downloads a pinned
   # static binary and scans the lockfile only, so it runs on the MEDIUM label.
   # Advisories with no reachable fix are accepted, with a reason and a review
@@ -421,16 +421,16 @@ jobs:
         run: ./cargo-audit audit --file Cargo.lock
 
   secrets:
-    # LC-977: kingfisher, trufflehog and noseyparker from the shared workflow, so
+    # kingfisher, trufflehog and noseyparker from the shared workflow, so
     # the contexts read `Check / ...` and match branch protection.
     uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/check-secrets.yml@main
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     with:
       # Brand favicons wrap a base64-encoded PNG; a substring of that blob trips
-      # KINGFISHER.CRATESIO.1 as a false positive (LC-471).
+      # KINGFISHER.CRATESIO.1 as a false positive.
       kingfisher_excludes: server/assets/favicon.svg server/assets/favicon-dot.svg
       # `docker run --user $(id -u):$(id -g)` in a historical .claude/settings.local.json
-      # reads as curl basic auth once Claude Code writes it as __CMDSUB_OUTPUT__ (LC-977).
+      # reads as curl basic auth once Claude Code writes it as __CMDSUB_OUTPUT__.
       kingfisher_skip_regex: __CMDSUB_OUTPUT__
       noseyparker_ignore_file: .noseyparker-ignore.txt
     secrets: inherit

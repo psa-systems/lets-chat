@@ -9,10 +9,10 @@ on:
   # Forgejo API. On this Forgejo instance, that API call raises BOTH a
   # `release: published` event and the ordinary `push: tags: v*` event below
   # for the same `vX.Y.Z` tag (get-tags.nu relies on the tag-push fact, and
-  # LC-708 run #4894 shows this workflow's sibling publish-release.yml firing
+  # run #4894 shows this workflow's sibling publish-release.yml firing
   # from `refs/tags/v0.3.0`). Keeping both triggers built every release twice
   # into the same Generic Packages path, racing the DELETE-then-PUT below
-  # (LC-1100), so only the tag push remains.
+  #, so only the tag push remains.
   push:
     branches:
       - "main"
@@ -52,7 +52,7 @@ jobs:
       # PACKAGE_NAME survive at job-env fine.
       PACKAGE_OWNER: ${{ vars.PSA_SYSTEMS_PRIVATE_PACKAGE_OWNER }}
       PACKAGE_NAME: lets-chat
-      # LC-1163: production server baked into a TAGGED build only (see the build
+      # production server baked into a TAGGED build only (see the build
       # step). Keep this in sync with publish-release.yml's DESKTOP_RELEASE_SERVER_URL
       # and build-desktop-windows.yml; a repo variable could single-source it.
       DESKTOP_RELEASE_SERVER_URL: https://chat.psa.systems
@@ -78,7 +78,7 @@ jobs:
         id: get-version
         shell: nu {0}
         run: |
-          # GOV-13: resolve the Generic Packages path label (`version`) from the
+          # resolve the Generic Packages path label (`version`) from the
           # TRIGGER, never from `git describe`. A release commit is at once a
           # push to `main` and the tagged commit, so a describe-derived label
           # made the main-push run and the tag/release run resolve the SAME
@@ -103,20 +103,20 @@ jobs:
         run: |
           # The runner owns cargo parallelism (build-parallelism step above).
           let jobs = $env.CARGO_BUILD_JOBS
-          # LC-214: inject build provenance. .dockerignore excludes .git/
+          # inject build provenance. .dockerignore excludes .git/
           # so build.rs cannot fall back to `git`; without these
           # --build-args the desktop binary bakes "unknown" into
           # version::banner.
           let git_hash = (^git rev-parse --short=12 HEAD | str trim)
           let git_version = (^git describe --tags --always --dirty | str trim)
           let build_date = (date now | format date "%Y-%m-%dT%H:%M:%SZ")
-          # LC-831: the same update coordinates publish-release.yml compiles in,
+          # the same update coordinates publish-release.yml compiles in,
           # derived from the same PACKAGE_OWNER / PACKAGE_NAME this job uploads
           # to. This build's binary is downloadable too, so it must poll where
           # releases land rather than whatever the source fallback happens to
           # name.
           let update_repository = $"($env.PACKAGE_OWNER)/($env.PACKAGE_NAME)"
-          # LC-1163: a tagged RELEASE build bakes the production server so the
+          # a tagged RELEASE build bakes the production server so the
           # Generic-Packages hand-download .deb/.AppImage match the Releases-page
           # installers publish-release.yml attaches; a main-push `latest` build
           # keeps the localhost default (empty) for dev. version == "latest" on a

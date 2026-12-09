@@ -1,4 +1,4 @@
-//! LC-206: structural no-bypass enforcement for image decoding.
+//! structural no-bypass enforcement for image decoding.
 //!
 //! Every image decode in `server/src/` MUST go through the shared safe
 //! helpers `crate::uploads::pipeline::process_image_safely()` /
@@ -18,7 +18,7 @@
 //!    `GifDecoder::new`, `image::open/load`, `image::io::Reader`). A new
 //!    decode site must live in `pipeline.rs` behind a helper, not scattered.
 //! 2. **`run_blocking`** - the `#[doc(hidden)] pub` panic-boundary seam.
-//!    Same posture as LC-152 banning `outbound_unchecked`: a `src/` caller
+//!    Same posture as banning `outbound_unchecked`: a `src/` caller
 //!    invoking `run_blocking(|| process_image(...))` directly would
 //!    replicate the spawn_blocking + JoinError boilerplate inline and defeat
 //!    the dedup the two `*_safely` helpers exist to provide. The seam is for
@@ -29,7 +29,7 @@
 //! so a future `src/foo/pipeline.rs` can't silently inherit the allowance.
 //! The sync `process_image` / `preview_from_path` stay `pub` as the
 //! pure-pipeline unit-test seam (see `uploads_pipeline.rs`); visibility is
-//! NOT the enforcement here, this grep-ban is - same as LC-152 keeps raw
+//! NOT the enforcement here, this grep-ban is - same as keeps raw
 //! `reqwest` construction visible inside `http_client.rs`.
 
 use std::path::{Path, PathBuf};
@@ -107,14 +107,14 @@ fn no_raw_image_decode_in_src() {
              `process_preview_safely()`. A raw decoder entry point, or a\n\
              direct `run_blocking()` call, outside src/uploads/pipeline.rs\n\
              replicates the spawn_blocking + JoinError boilerplate the helpers\n\
-             centralize (LC-206 existed to retire exactly that duplication).\n\
+             centralize ( existed to retire exactly that duplication).\n\
              \n\
              Offending sites:\n{body}\n"
         );
     }
 }
 
-/// Sanity test for the test itself (LC-152 / LC-204 meta-test shape). Proves
+/// Sanity test for the test itself ( meta-test shape). Proves
 /// the allow-listed file exists at that exact relative path AND actually
 /// contains a forbidden pattern - so the exception is load-bearing, not dead
 /// code that would let a future gutting of pipeline.rs pass unnoticed.

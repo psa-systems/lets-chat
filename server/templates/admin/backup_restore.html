@@ -45,7 +45,7 @@
     <form method="post" action="/admin/restore" enctype="multipart/form-data" class="lc-set-form"
           data-lc-confirm="{{ "admin-backup-stage-confirm"|t }}" onsubmit="return confirm(this.getAttribute('data-lc-confirm'))">
       <div class="lc-set-field">
-        {# LC-740: max_bytes mirrors the 10 GiB DefaultBodyLimit on
+        {# max_bytes mirrors the 10 GiB DefaultBodyLimit on
            POST /admin/restore in routes/admin.rs. #}
         {% let input_id = "lc-restore-archive" %}
         {% let name = "archive" %}

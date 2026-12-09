@@ -1,4 +1,4 @@
-//! LC-66: poll creation + voting.
+//! poll creation + voting.
 //!
 //! - `POST /room/{room_id}/poll` creates a poll from the compose modal.
 //! - `POST /poll/{message_id}/vote` records a vote and re-renders the block.
@@ -28,7 +28,7 @@ const MAX_OPTIONS: usize = 10;
 const MIN_OPTIONS: usize = 2;
 const MAX_QUESTION_LEN: usize = 300;
 const MAX_OPTION_LEN: usize = 150;
-/// LC-350: upper bound on `closes_in` (one year). Without it a huge value
+/// upper bound on `closes_in` (one year). Without it a huge value
 /// overflows `chrono::Duration::minutes` / the `Utc::now() + _` addition and
 /// panics the handler (500). The modal input also carries a matching `max`.
 const MAX_POLL_CLOSE_MINUTES: i64 = 365 * 24 * 60;
@@ -154,7 +154,7 @@ async fn require_post_access(
     if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
         return Err(AppError::Forbidden);
     }
-    // LC-1016: the same send gates the text/API post paths enforce (rate
+    // the same send gates the text/API post paths enforce (rate
     // limit, per-enclave burst, enclave ban, posting policy, slowmode,
     // new-member cooldown, DM block), previously missing here.
     super::room::check_send_gates(state, user, &room).await?;
@@ -172,7 +172,7 @@ pub async fn post_create(
     let options: Vec<String> = form.options.lines().map(|l| l.to_string()).collect();
     let closes_at = match form.closes_in {
         Some(m) if m > 0 => Some(
-            // LC-350: clamp before the Duration math so an out-of-range value
+            // clamp before the Duration math so an out-of-range value
             // cannot overflow and panic the request.
             (Utc::now() + Duration::minutes(m.min(MAX_POLL_CLOSE_MINUTES)))
                 .format("%Y-%m-%d %H:%M:%S")
@@ -194,7 +194,7 @@ pub async fn post_create(
     Ok((axum::http::StatusCode::OK, "").into_response())
 }
 
-/// LC-491: max lengths for the event title + location.
+/// max lengths for the event title + location.
 const MAX_EVENT_TITLE_LEN: usize = 300;
 const MAX_EVENT_LOCATION_LEN: usize = 200;
 
@@ -292,7 +292,7 @@ pub async fn post_vote(
         }
     } else {
         // Single choice: clicking the current pick clears it; any other pick
-        // replaces the existing vote. LC-907: read-decide-write runs inside
+        // replaces the existing vote. read-decide-write runs inside
         // one BEGIN IMMEDIATE transaction (the writer lock), matching
         // dispatch_one, so two concurrent requests from the same user cannot
         // each observe a stale vote set and leave two rows behind.

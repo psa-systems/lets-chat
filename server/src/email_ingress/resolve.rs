@@ -1,4 +1,4 @@
-//! LC-77 address -> resolution.
+//! address -> resolution.
 //!
 //! The IMAP-poll model's load-bearing uncertainty: the destination
 //! address (either `<inbox-secret>@<ingress-domain>` for per-room ingress

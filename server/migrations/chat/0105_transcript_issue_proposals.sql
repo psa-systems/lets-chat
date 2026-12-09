@@ -1,4 +1,4 @@
--- LC-1135: proposed YouTrack issues drawn from a call transcript.
+-- proposed YouTrack issues drawn from a call transcript.
 --
 -- After a call, the LLM proposes issues (summary + a plain-text assignee name +
 -- the transcript source lines each came from) and they are stored here as

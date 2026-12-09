@@ -97,7 +97,7 @@ fn render_html_snippet(s: &str) -> String {
     // Same shape as `db::mentions::TOKEN_PATTERN`: leading whitespace OR
     // start-of-string, then `@` + 1-32 chars of `[A-Za-z0-9_-]`. Captures
     // the username so we can wrap it in <strong> without including the
-    // leading whitespace inside the tag. LC-1011: the `{1,32}` bound stays wider
+    // leading whitespace inside the tag. the `{1,32}` bound stays wider
     // than the 18-char handle cap on purpose, so handles grandfathered above 18
     // stay matchable (see db::mentions::TOKEN_PATTERN).
     let mention_re = MENTION_RE
@@ -244,7 +244,7 @@ async fn send_one_digest(
     server_url: &str,
     cfg: &DigestConfig,
 ) -> Result<(), AppError> {
-    // LC-88: Do Not Disturb holds (does not drop) the digest. If the
+    // Do Not Disturb holds (does not drop) the digest. If the
     // recipient is in a quiet window right now, return without sending AND
     // without marking `last_digest_sent_at`, so the same misses stay eligible
     // and roll into the next tick once DND lifts.
@@ -323,7 +323,7 @@ async fn send_one_digest(
 
     let mention_count: usize = room_sections.iter().map(|s| s.items.len()).sum();
     let dm_count: usize = dm_sections.iter().map(|s| s.items.len()).sum();
-    // LC-672: when an LLM is configured, lead with a one-line AI gist of the
+    // when an LLM is configured, lead with a one-line AI gist of the
     // missed activity instead of a raw count. Bounded (one call per digest,
     // off the notification hot path); falls back to the count on any miss.
     let subject = match gist_subject(state, &mentions, &dms, &name_map).await {
@@ -339,7 +339,7 @@ async fn send_one_digest(
     Ok(())
 }
 
-/// LC-672: the digest-gist prompt - one short subject line summarizing the
+/// the digest-gist prompt - one short subject line summarizing the
 /// missed activity, not a count or a list.
 const GIST_SYSTEM: &str = "You write a single-line subject for a notification digest email that \
 tells the recipient, at a glance, what they missed. You are given their missed direct messages and \
@@ -348,7 +348,7 @@ with ONE short line, a phrase under about ten words, capturing the gist of what 
 count, not a list. Plain text only: no quotes, no 'Subject:' prefix, no markdown, no trailing \
 punctuation. Do not invent names or facts beyond the messages.";
 
-/// LC-672: how many missed items to feed the gist, and the char budget - a
+/// how many missed items to feed the gist, and the char budget - a
 /// burst summary needs only a sample, and this bounds the prompt.
 const GIST_MAX_ITEMS: usize = 30;
 const GIST_MAX_CHARS: usize = 4000;
@@ -365,7 +365,7 @@ fn gist_label(id: &str, name_map: &HashMap<String, (String, Option<String>)>) ->
     }
 }
 
-/// LC-672: assemble the "Name: message" prompt text from the missed DMs (first,
+/// assemble the "Name: message" prompt text from the missed DMs (first,
 /// higher signal) then mentions, bounded by item count and total length.
 fn build_gist_text(
     mentions: &[MissedMention],
@@ -399,7 +399,7 @@ fn build_gist_text(
     text
 }
 
-/// LC-672: normalize the model's answer into a tidy single-line subject phrase.
+/// normalize the model's answer into a tidy single-line subject phrase.
 fn clean_gist(raw: &str) -> String {
     let mut line = raw
         .lines()
@@ -424,7 +424,7 @@ fn clean_gist(raw: &str) -> String {
     line.chars().take(120).collect()
 }
 
-/// LC-672: a one-line AI gist of the missed activity for the digest subject, or
+/// a one-line AI gist of the missed activity for the digest subject, or
 /// `None` to fall back to the count-based subject (no LLM configured, nothing to
 /// summarize, or the model failed). One call per digest.
 async fn gist_subject(
@@ -434,7 +434,7 @@ async fn gist_subject(
     name_map: &HashMap<String, (String, Option<String>)>,
 ) -> Option<String> {
     let llm = state.llm_client.clone()?;
-    // LC-679: the runtime kill switch also silences the AI digest-subject gist;
+    // the runtime kill switch also silences the AI digest-subject gist;
     // the digest falls back to its plain count subject when off.
     if !crate::routes::ai_gate::flag_on(state).await {
         return None;
@@ -751,7 +751,7 @@ mod tests {
         assert_eq!(html, "Hello world");
     }
 
-    // LC-918: mention emails and the weekly digest redact spoilers in both
+    // mention emails and the weekly digest redact spoilers in both
     // the plaintext and HTML snippet forms.
     #[test]
     fn build_snippet_redacts_spoiler() {
@@ -762,7 +762,7 @@ mod tests {
         assert!(!html.contains("secret"), "secret leaked in html: {html}");
     }
 
-    // ── LC-672: digest-gist prompt assembly + cleanup ─────────────────────────
+    // ── digest-gist prompt assembly + cleanup ─────────────────────────
 
     fn name_map_of(
         pairs: &[(&str, &str, Option<&str>)],

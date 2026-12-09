@@ -1,4 +1,4 @@
-//! LC-352: the admin user-management actions must not strip admin capability
+//! the admin user-management actions must not strip admin capability
 //! from the last active admin (role=admin, not banned), which would lock
 //! everyone out of /admin. Covers demote (role change away from admin) and ban;
 //! delete is guarded the same way but is unreachable for the sole admin (the

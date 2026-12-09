@@ -1,4 +1,4 @@
-{# LC-685: card row with the author avatar (live presence dot) + a clear
+{# card row with the author avatar (live presence dot) + a clear
    hierarchy - author prominent, snippet readable, room + time quiet - replacing
    the flat all-muted line. The whole card is one deep-link to the message. #}
 {% for item in items %}
@@ -23,7 +23,7 @@
 </li>
 {% endfor %}
 {% if let Some(cursor) = next_cursor %}
-{# LC-799: `intersect root:#lc-inbox-list`, NOT `revealed`. The list scrolls
+{# `intersect root:#lc-inbox-list`, NOT `revealed`. The list scrolls
    inside #lc-inbox-list (inbox/page.html), and htmx's `revealed` only rescans
    on a `scroll` event at `window`, which an inner container's scroll never
    reaches, so the sentinel never fired and the inbox stopped at page one.

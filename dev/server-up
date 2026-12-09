@@ -4,7 +4,7 @@
 #
 # Usage: ./dev/server-up [--release] [cargo run args...]
 #
-# LC-826: runs in the SAME builder image and per-uid volumes as dev/cargo, so a
+# runs in the SAME builder image and per-uid volumes as dev/cargo, so a
 # binary built with `./dev/cargo build [--release] -p lets-chat-server` is
 # already in /cargo-target and starts instantly; only when no prebuilt binary
 # exists does it fall back to `cargo run` inside the container. (The previous
@@ -16,7 +16,7 @@
 #
 # Env passed through when set on the host: LETS_CHAT_DEV_NO_SSO (development-
 # only: boot with no Bunyip RP, nobody can sign in; what `just verify` uses),
-# SETUP_DEFAULT_ADMIN (DEV-300, `email:password`; seeds an admin on a debug
+# SETUP_DEFAULT_ADMIN (, `email:password`; seeds an admin on a debug
 # build only), and the four LETS_CHAT_BUNYIP_SSO_* vars for a dev with a real
 # Bunyip.
 set -euo pipefail

@@ -1,4 +1,4 @@
-//! LC-77 IMAP poll loop. Connects to the operator-configured mailbox,
+//! IMAP poll loop. Connects to the operator-configured mailbox,
 //! processes each UNSEEN message, and marks it \Seen unconditionally
 //! (success OR fail) so a poison message can never trigger retry-forever.
 //!
@@ -32,7 +32,7 @@ use super::{actor, parse, reply_actor, DropReason};
 /// not real-time). Skip-first-tick pattern mirrors the retention sweeper.
 pub const POLL_INTERVAL_SECS: u64 = 300;
 
-/// Per-inbox messages-per-minute cap. Matches LC-74
+/// Per-inbox messages-per-minute cap. Matches
 /// `WEBHOOK_RATE_PER_MIN`. Over-limit messages drop silently with
 /// `DropReason::RateLimited`.
 pub const POLL_RATE_LIMIT_PER_MIN: u32 = 60;
@@ -40,7 +40,7 @@ pub const POLL_RATE_LIMIT_PER_MIN: u32 = 60;
 /// Hard cap on the raw RFC 822 bytes we will FETCH per message. Larger
 /// than the parsed-body cap in `parse::MAX_BODY_BYTES` because the raw
 /// message carries headers, MIME boundaries, base64 expansion, etc.
-/// mail-parser does NOT impose a header-size limit (LC-77 spike A
+/// mail-parser does NOT impose a header-size limit ( spike A
 /// finding); this cap is the upstream bound that keeps a 1 MiB-header
 /// adversary from consuming server memory.
 pub const MAX_RAW_MESSAGE_BYTES: usize = 5 * 1024 * 1024;

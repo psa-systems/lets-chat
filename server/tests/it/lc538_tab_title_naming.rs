@@ -1,4 +1,4 @@
-//! LC-538: the browser tab / window title is the product name "Let's Chat"
+//! the browser tab / window title is the product name "Let's Chat"
 //! (title case, apostrophe), never the lowercase hyphenated system identifier
 //! `lets-chat`. The hyphenated form is reserved for single-token/repo/system
 //! references (crate name, `LETS_CHAT_*` env vars, `X-LetsChat-*` headers,
@@ -8,7 +8,7 @@
 //! This is a structural grep-ban over `templates/`: every Askama `<title>` /
 //! `{% block title %}` line must render "Let's Chat" and must not contain the
 //! literal `lets-chat`. It mechanically prevents a new page from reintroducing
-//! the lowercase form in the tab title (the exact drift LC-538 standardized).
+//! the lowercase form in the tab title (the exact drift standardized).
 
 use std::path::{Path, PathBuf};
 

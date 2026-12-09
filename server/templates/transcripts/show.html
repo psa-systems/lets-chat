@@ -9,17 +9,17 @@
       <h1 class="lc-h1 truncate">{{ "transcript-heading"|t }}</h1>
       <p class="lc-small text-content-muted truncate">{{ room_name }} &middot; <time datetime="{{ started_at|iso }}" title="{{ started_at }}">{{ started_at }}</time>{% if !ended %} &middot; {{ "transcript-in-progress"|t }}{% endif %}</p>
     </div>
-    {# LC-395: download as text / WebVTT. #}
+    {# download as text / WebVTT. #}
     <div class="flex shrink-0 items-center gap-2">
       <a href="/transcripts/{{ transcript_id }}/export?format=txt" class="rounded-md border border-border bg-surface-elevated px-2 py-1 text-xs text-content-muted hover:bg-surface-sunken hover:text-content">{{ "transcript-download-txt"|t }}</a>
       <a href="/transcripts/{{ transcript_id }}/export?format=vtt" class="rounded-md border border-border bg-surface-elevated px-2 py-1 text-xs text-content-muted hover:bg-surface-sunken hover:text-content">{{ "transcript-download-vtt"|t }}</a>
-      {# LC-629: the raw, uncorrected recognition (only meaningful when AI correction is configured). #}
+      {# the raw, uncorrected recognition (only meaningful when AI correction is configured). #}
       {% if llm_available %}<a href="/transcripts/{{ transcript_id }}/export?format=txt&amp;raw=1" class="rounded-md border border-border bg-surface-elevated px-2 py-1 text-xs text-content-muted hover:bg-surface-sunken hover:text-content">{{ "transcript-download-raw"|t }}</a>{% endif %}
     </div>
   </header>
   <div class="flex-1 overflow-y-auto px-4 py-3">
-    {# LC-396: AI summary / action items, only when an LLM endpoint is configured.
-       LC-659: card with a header (heading + scope), a summary-shaped skeleton +
+    {# AI summary / action items, only when an LLM endpoint is configured.
+       card with a header (heading + scope), a summary-shaped skeleton +
        staged status while the model runs, `.lc-ai-enter` fade on the result, and
        a disclaimer footer - matching the room "Catch me up" summary. #}
     {% if llm_available && !lines.is_empty() %}
@@ -31,7 +31,7 @@
       <div id="lc-transcript-summary" class="min-w-0 break-words p-3">
         {% if let Some(html) = summary_html.as_ref() %}
         <div class="lc-ai-enter lc-md text-content text-sm break-words">{{ html|safe }}</div>
-        {# LC-527: turn the action items into a trackable checklist posted to the room. #}
+        {# turn the action items into a trackable checklist posted to the room. #}
         <div id="lc-transcript-followups">
           {% if has_action_items %}
           <button type="button"
@@ -72,7 +72,7 @@
         {% endif %}
       </div>
     </div>
-    {# LC-664: a per-viewer "what did I miss" brief - decisions, action items aimed
+    {# a per-viewer "what did I miss" brief - decisions, action items aimed
        at the viewer, and anything that concerns them. Personalized, so it is
        generated on demand (never cached) and starts from a Generate button. #}
     <div class="lc-page-medium card mb-4 overflow-hidden">
@@ -94,7 +94,7 @@
         <p class="mt-2 text-xs text-content-subtle">{{ "transcript-brief-disclaimer"|t }}</p>
       </div>
     </div>
-    {# LC-506: LLM unconfigured but viewer is a site admin - disabled teaser. #}
+    {# LLM unconfigured but viewer is a site admin - disabled teaser. #}
     {% else if llm_teaser && !lines.is_empty() %}
     <div class="lc-page-medium card mb-4 overflow-hidden">
       <header class="border-b border-border px-3 py-2">
@@ -107,7 +107,7 @@
       </div>
     </div>
     {% endif %}
-    {# LC-1135: turn the transcript's action items into proposed YouTrack issues,
+    {# turn the transcript's action items into proposed YouTrack issues,
        reviewed and filed by a privileged user. Shown only to reviewers (flag on
        + AI gate); the file controls appear only for the staff set. #}
     {% if youtrack_can_review && !lines.is_empty() %}

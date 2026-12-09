@@ -1,4 +1,4 @@
-//! LC-62: scheduled dispatcher integration tests.
+//! scheduled dispatcher integration tests.
 //!
 //! Each test builds its own in-memory `AppState`, follows the
 //! `push_dispatch` fixture pattern for the harness setup, and exercises
@@ -386,7 +386,7 @@ async fn mention_target_renamed_between_schedule_and_delivery_drops_mention() {
     assert_eq!(robert.as_deref(), Some("robert"));
 }
 
-// LC-485: a delivered recurring row enqueues its next occurrence atomically,
+// a delivered recurring row enqueues its next occurrence atomically,
 // as a fresh pending row carrying the same repeat kind and a future time.
 #[tokio::test]
 async fn recurring_message_reenqueues_next_occurrence() {
@@ -445,7 +445,7 @@ async fn recurring_message_reenqueues_next_occurrence() {
     assert_eq!(stats2.delivered, 0, "future occurrence not yet due");
 }
 
-// LC-485: a non-recurring row does NOT enqueue anything.
+// a non-recurring row does NOT enqueue anything.
 #[tokio::test]
 async fn one_shot_message_does_not_reenqueue() {
     let state = build_state().await;

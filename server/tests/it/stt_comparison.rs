@@ -1,6 +1,6 @@
-//! LC-861: same-audio comparison harness for transcription services.
+//! same-audio comparison harness for transcription services.
 //!
-//! Engine selection (LC-843) is only useful with a way to judge services
+//! Engine selection is only useful with a way to judge services
 //! against each other. Comparing them across separate live meetings is not a
 //! controlled experiment - the audio differs every run, so results are not
 //! comparable and regressions are invisible. This harness replays the SAME
@@ -49,7 +49,7 @@ use lets_chat::stt::{
     MockSttClient, ReqwestSttClient, SttClient, SttConfig, SttProvider, SttRequest,
 };
 
-/// Latency budget per clip (LC-841's five-second target). Cells above it are
+/// Latency budget per clip ('s five-second target). Cells above it are
 /// flagged in the report so a slow service is visible at a glance.
 const LATENCY_BUDGET_MS: u128 = 5000;
 
@@ -378,7 +378,7 @@ async fn live_comparison_across_configured_services() {
     let candidates = candidates_from_env();
     if candidates.is_empty() {
         eprintln!(
-            "LC-861: set LETS_CHAT_STT_BENCH='label=provider,url,model[,api_key];...' to run. \
+            "set LETS_CHAT_STT_BENCH='label=provider,url,model[,api_key];...' to run. \
              Skipping."
         );
         return;

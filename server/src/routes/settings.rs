@@ -25,17 +25,17 @@ const MAX_EMAIL_CHARS: usize = 254;
 pub struct SettingsQuery {
     #[serde(default)]
     pub session_revoked: Option<String>,
-    /// LC-100: set by the language-save redirect to flash "Saved.".
+    /// set by the language-save redirect to flash "Saved.".
     #[serde(default)]
     pub saved: Option<String>,
-    /// LC-356: inline error flash for the profile / delete-account forms, set
+    /// inline error flash for the profile / delete-account forms, set
     /// by `settings_error_redirect` so a failed save keeps the user on the
     /// settings page instead of throwing a full-page error.
     #[serde(default)]
     pub error: Option<String>,
 }
 
-/// LC-356: redirect back to /settings with an inline error flash. `msg` is
+/// redirect back to /settings with an inline error flash. `msg` is
 /// always a fixed server-side validation string (never raw user input);
 /// Askama escapes it on render. Replaces the previous `AppError::BadRequest`
 /// full-page error on the profile and delete-account forms.
@@ -44,13 +44,13 @@ pub(crate) fn settings_error_redirect(msg: &str) -> Response {
     Redirect::to(&format!("/settings?error={encoded}")).into_response()
 }
 
-/// LC-426: true when the request was issued by htmx (so a form handler should
+/// true when the request was issued by htmx (so a form handler should
 /// return a small status fragment instead of a full-page redirect).
 fn is_hx(headers: &HeaderMap) -> bool {
     headers.contains_key("hx-request")
 }
 
-/// LC-426: HX-aware success. Returns the rendered feedback fragment for an htmx
+/// HX-aware success. Returns the rendered feedback fragment for an htmx
 /// request, or `None` so the caller falls back to its full-page redirect
 /// (progressive enhancement for a no-JS submit).
 fn hx_feedback(
@@ -63,7 +63,7 @@ fn hx_feedback(
     Some(html(&fb).map(IntoResponse::into_response))
 }
 
-/// LC-426: HX-aware error. An error status fragment for htmx, else the existing
+/// HX-aware error. An error status fragment for htmx, else the existing
 /// `?error=` redirect. `msg` is always a fixed server-side string.
 fn settings_error(headers: &HeaderMap, msg: &str) -> Response {
     if is_hx(headers) {
@@ -78,7 +78,7 @@ fn settings_error(headers: &HeaderMap, msg: &str) -> Response {
     }
 }
 
-/// LC-347: cache-buster for the avatar preview `<img>`. The avatar route serves
+/// cache-buster for the avatar preview `<img>`. The avatar route serves
 /// `Cache-Control: max-age=300`, and the page-wide `asset_version` is a build
 /// constant that never moves on upload, so without this the browser shows the
 /// stale avatar for up to 5 minutes after a successful upload. Keying on the
@@ -120,12 +120,12 @@ pub struct SettingsForm {
     /// substantially (single-event vs hourly batch).
     #[serde(default)]
     pub notify_email_activity_enabled: Option<String>,
-    /// LC-526 follow-up: opt out of the public kudos leaderboard.
+    /// follow-up: opt out of the public kudos leaderboard.
     #[serde(default)]
     pub kudos_leaderboard_opt_out: Option<String>,
 }
 
-/// LC-88: the DND fields split out of a `UserRecord` for form rendering.
+/// the DND fields split out of a `UserRecord` for form rendering.
 #[derive(Default)]
 struct DndView {
     paused_until: String,
@@ -190,7 +190,7 @@ pub async fn get_settings(
     let email_verified = db::auth::get_user_email_verified_at(&state.auth, &user.id)
         .await?
         .is_some();
-    // LC-514: `current_session` is the raw cookie value; the row id is
+    // `current_session` is the raw cookie value; the row id is
     // now the SHA-256 hash. Compare hashes when marking `is_current` so
     // the settings UI keeps highlighting the row that issued the request.
     let current_session = jar
@@ -203,7 +203,7 @@ pub async fn get_settings(
         format!("{:.2} MiB", storage_usage_bytes as f64 / (1024.0 * 1024.0));
     let storage_quota_display =
         storage_quota_bytes.map(|b| format!("{:.2} MiB", b as f64 / (1024.0 * 1024.0)));
-    // LC-88: read the raw DND columns (the public `User` only carries the
+    // read the raw DND columns (the public `User` only carries the
     // computed `dnd_active` flag, not the stored schedule/pause) to render the
     // editor in its current state.
     let dnd = match db::auth::find_user_by_id(&state.auth, &user.id).await? {
@@ -214,7 +214,7 @@ pub async fn get_settings(
         None => DndView::default(),
     };
     let timezones = timezone_options(&dnd.timezone);
-    // LC-100: language picker options. The empty-code entry is "use browser
+    // language picker options. The empty-code entry is "use browser
     // language" (clears the saved preference).
     let mut locales = vec![LocaleOption {
         code: String::new(),
@@ -238,13 +238,13 @@ pub async fn get_settings(
     }
 
     let keywords = db::notification_keywords::list(&state.auth, &user.id).await?;
-    // LC-482: the user's personal custom emoji for the Custom-emoji panel.
+    // the user's personal custom emoji for the Custom-emoji panel.
     let personal_emojis = db::custom_emojis::list_for_user(&state.chat, &user.id).await?;
-    // LC-487: the user's canned responses for the Saved-replies panel.
+    // the user's canned responses for the Saved-replies panel.
     let canned_responses = db::slash::list_canned_for_user(&state.chat, &user.id).await?;
     let avatar_version = avatar_cache_key(&user, &state.asset_version).await;
 
-    // LC-766: is the handle free to change now, or still on its cooldown? Admins
+    // is the handle free to change now, or still on its cooldown? Admins
     // are exempt. The date drives the "again on ..." help line when locked.
     let handle_cooldown_until =
         db::auth::handle_change_available_on(&state.auth, &user.id, user.role == "admin").await?;
@@ -310,7 +310,7 @@ pub struct KeywordForm {
     pub word: String,
 }
 
-/// LC-304: re-render the highlight-words chip list fragment for the caller.
+/// re-render the highlight-words chip list fragment for the caller.
 async fn keyword_list_fragment(state: &AppState, user_id: &str) -> Result<Html, AppError> {
     let keywords = db::notification_keywords::list(&state.auth, user_id).await?;
     let at_cap = keywords.len() >= db::notification_keywords::MAX_KEYWORDS_PER_USER;
@@ -336,7 +336,7 @@ pub async fn post_keyword_add(
         db::notification_keywords::add(&state.auth, &user.id, word).await?;
         added = true;
     }
-    // LC-426: the chip appears immediately (the swap), but pop a confirmation
+    // the chip appears immediately (the swap), but pop a confirmation
     // toast too so it matches the rest of the page. OOB block rides along with
     // the re-rendered list. Removal is left to the visible chip disappearing.
     let mut frag = keyword_list_fragment(&state, &user.id).await?;
@@ -522,7 +522,7 @@ pub async fn post_session_revoke(
     current: Option<axum::extract::Extension<CurrentSessionId>>,
 ) -> Result<Response, AppError> {
     if let Some(axum::extract::Extension(CurrentSessionId(cur))) = current {
-        // LC-514: `session_id` here is the row id, which is now the
+        // `session_id` here is the row id, which is now the
         // SHA-256 hex of the original cookie. `CurrentSessionId` still
         // carries the raw cookie value, so hash it before comparing.
         if db::auth::hash_session_token(&cur) == session_id {
@@ -535,7 +535,7 @@ pub async fn post_session_revoke(
     if removed {
         state.last_seen_ledger.remove(&session_id);
     }
-    // LC-426: htmx targets the row (outerHTML); the toast-only fragment removes
+    // htmx targets the row (outerHTML); the toast-only fragment removes
     // it (empty main content) and pops a confirmation toast.
     if let Some(r) = hx_feedback(
         &headers,
@@ -587,16 +587,16 @@ pub struct AppearanceForm {
     /// "system" / "light" / "dark" / "hc-light" / "hc-dark".
     #[serde(default)]
     pub theme: String,
-    /// LC-194: "comfortable" / "compact".
+    /// "comfortable" / "compact".
     #[serde(default)]
     pub density: String,
-    /// LC-569: "compact" / "default" / "large" / "xl".
+    /// "compact" / "default" / "large" / "xl".
     #[serde(default)]
     pub scale: String,
-    /// LC-541: "blue-harbor" / "cobalt" / "ink-ice" / "arctic" / "deep-sea" / "royal-navy" / "amethyst".
+    /// "blue-harbor" / "cobalt" / "ink-ice" / "arctic" / "deep-sea" / "royal-navy" / "amethyst".
     #[serde(default)]
     pub palette: String,
-    /// LC-575: "last-room" / "home" - the "Open on" landing preference.
+    /// "last-room" / "home" - the "Open on" landing preference.
     #[serde(default)]
     pub home_landing: String,
 }
@@ -655,7 +655,7 @@ pub struct ThemeForm {
     pub theme: String,
 }
 
-/// LC-292: POST /settings/theme - the sidebar quick-toggle's persist endpoint.
+/// POST /settings/theme - the sidebar quick-toggle's persist endpoint.
 /// Saves only the theme (no density), and returns 204 with a `lc-mode` cookie
 /// so the very next navigation reads the correct value (no flash-of-old-theme).
 /// The no-flash bootstrap + `resolve_locale` middleware otherwise mirror this
@@ -687,7 +687,7 @@ pub struct PaletteForm {
     pub palette: String,
 }
 
-/// LC-541: POST /settings/palette - the appearance picker's palette persist.
+/// POST /settings/palette - the appearance picker's palette persist.
 /// Returns 204 + an `lc-palette` cookie so the next navigation has no flash.
 pub async fn post_palette(
     State(state): State<AppState>,
@@ -715,7 +715,7 @@ pub struct ScaleForm {
     pub scale: String,
 }
 
-/// LC-569: POST /settings/scale - the appearance picker's UI-scale persist.
+/// POST /settings/scale - the appearance picker's UI-scale persist.
 /// Returns 204 + an `lc-scale` cookie so the next navigation has no flash.
 pub async fn post_scale(
     State(state): State<AppState>,
@@ -819,7 +819,7 @@ fn parse_window(start: &str, end: &str) -> Option<dnd::Window> {
     })
 }
 
-/// LC-88: save (or clear) the recurring DND schedule. An empty/invalid
+/// save (or clear) the recurring DND schedule. An empty/invalid
 /// timezone, or a timezone with no usable windows, clears the schedule.
 pub async fn post_dnd_schedule(
     State(state): State<AppState>,
@@ -866,7 +866,7 @@ pub struct DndPauseForm {
     pub minutes: i64,
 }
 
-/// LC-88: pause notifications for a fixed duration. Auto-expires by storing a
+/// pause notifications for a fixed duration. Auto-expires by storing a
 /// future instant; no sweeper needed. Capped at 7 days so a stray value can
 /// never silence a user indefinitely.
 pub async fn post_dnd_pause(
@@ -880,7 +880,7 @@ pub async fn post_dnd_pause(
     Ok(Redirect::to("/settings").into_response())
 }
 
-/// LC-88: clear an active manual pause (resume notifications now).
+/// clear an active manual pause (resume notifications now).
 pub async fn post_dnd_resume(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
@@ -897,16 +897,16 @@ pub async fn post_profile(
 ) -> Result<Response, AppError> {
     let mut display_name: Option<String> = None;
     let mut bio: Option<String> = None;
-    // LC-533: profile extras. Validated inline as the fields arrive.
+    // profile extras. Validated inline as the fields arrive.
     let mut pronouns: Option<String> = None;
     let mut profile_links: Option<String> = None;
     let mut timezone: Option<String> = None;
     let mut avatar_bytes: Option<Vec<u8>> = None;
     let mut email_present = false;
     let mut email: Option<String> = None;
-    // LC-766: the chat handle, edited alongside display name in the same form.
+    // the chat handle, edited alongside display name in the same form.
     let mut username_field: Option<String> = None;
-    let mut avatar_saved = false; // LC-426: drives the "picture updated" message
+    let mut avatar_saved = false; // drives the "picture updated" message
 
     while let Some(field) = multipart
         .next_field()
@@ -932,7 +932,7 @@ pub async fn post_profile(
                     Some(trimmed.to_string())
                 };
             }
-            // LC-766: the chat handle. Captured here; validated + applied after
+            // the chat handle. Captured here; validated + applied after
             // the loop so a handle refusal never half-writes the other fields.
             "username" => {
                 let v = field
@@ -959,7 +959,7 @@ pub async fn post_profile(
                     Some(trimmed.to_string())
                 };
             }
-            // LC-533: short pronoun string.
+            // short pronoun string.
             "pronouns" => {
                 let v = field
                     .text()
@@ -981,7 +981,7 @@ pub async fn post_profile(
                     Some(trimmed.to_string())
                 };
             }
-            // LC-533: one http(s) URL per line; validated + normalised.
+            // one http(s) URL per line; validated + normalised.
             "profile_links" => {
                 let v = field
                     .text()
@@ -992,7 +992,7 @@ pub async fn post_profile(
                     Err(msg) => return Ok(settings_error(&headers, &msg)),
                 }
             }
-            // LC-533: IANA timezone for the profile "local time" line. Empty
+            // IANA timezone for the profile "local time" line. Empty
             // clears it; a non-empty value must be a known zone.
             "timezone" => {
                 let v = field
@@ -1047,7 +1047,7 @@ pub async fn post_profile(
         }
     }
 
-    // LC-766: apply a handle change first, so a refusal (taken / reserved /
+    // apply a handle change first, so a refusal (taken / reserved /
     // cooldown / malformed) returns before any other field is written. An
     // unchanged handle is a no-op that never burns the cooldown.
     // Check for "unchanged" against the raw submission BEFORE validate_handle
@@ -1106,7 +1106,7 @@ pub async fn post_profile(
             }
             return Err(e.into());
         }
-        // LC-22 cutover: email verification was retired with the password
+        // cutover: email verification was retired with the password
         // path. `set_user_email` clears `email_verified_at` on change; the
         // verified flag survives as a column but is no longer maintained.
     }
@@ -1134,14 +1134,14 @@ pub async fn post_profile(
             }
         }
         db::auth::set_user_avatar_ext(&state.auth, &user.id, Some(new_ext)).await?;
-        // LC-781 (F11): the file's mtime just changed, so drop the cached version
+        // (F11): the file's mtime just changed, so drop the cached version
         // token; the next render re-stats and emits a fresh `?v=`, busting the
         // browser's immutable cache.
         crate::avatar_version::invalidate(&user.id);
         avatar_saved = true;
     }
 
-    // LC-173: refresh the editor's sidebar self block (avatar + name) in every
+    // refresh the editor's sidebar self block (avatar + name) in every
     // one of their other tabs. broadcast_to_user fans to all of this user's
     // connections; the WS send task gates on the recipient being the editor and
     // re-renders #sidebar-self OOB. Cross-surface refresh of how OTHER users
@@ -1153,7 +1153,7 @@ pub async fn post_profile(
         },
     );
 
-    // LC-426: confirm inline + toast. A picture change gets its own message so
+    // confirm inline + toast. A picture change gets its own message so
     // the upload (which has no other on-page confirmation) is unmistakable.
     let key = if avatar_saved {
         "settings-fb-avatar"
@@ -1166,11 +1166,11 @@ pub async fn post_profile(
     ) {
         return r;
     }
-    // LC-347: flash "Saved." on the full-page (no-JS) return.
+    // flash "Saved." on the full-page (no-JS) return.
     Ok(Redirect::to("/settings?saved=1").into_response())
 }
 
-/// LC-766: the identity-changed seam. Let's Chat owns the chat handle; Bunyip
+/// the identity-changed seam. Let's Chat owns the chat handle; Bunyip
 /// has no handle concept, so there is nothing to mirror back. We emit a
 /// structured event so a future Bunyip reconcile (or an audit) can observe every
 /// change, and refresh the user's own tabs so their sidebar shows the new handle
@@ -1211,7 +1211,7 @@ async fn render_welcome_handle(
     html(&page)
 }
 
-/// GET /welcome/handle - the first-entry prompt (LC-766). A user who already
+/// GET /welcome/handle - the first-entry prompt. A user who already
 /// confirmed a handle is bounced home; the gate never sends them here.
 pub async fn get_welcome_handle(
     State(state): State<AppState>,
@@ -1231,7 +1231,7 @@ pub struct WelcomeHandleForm {
 }
 
 /// POST /welcome/handle - validate + record the chosen handle, then release the
-/// gate by sending the user home (LC-766). The first-entry pick is not a
+/// gate by sending the user home. The first-entry pick is not a
 /// "change": it starts no cooldown and reserves no handle (the derived value it
 /// replaces was never anyone's).
 pub async fn post_welcome_handle(
@@ -1251,7 +1251,7 @@ pub async fn post_welcome_handle(
         }
     };
     // Accepting the derived handle unchanged: confirm it, unless it has since
-    // fallen inside another account's reservation window (LC-913), in which
+    // fallen inside another account's reservation window, in which
     // case fall through to the same reserved-handle refusal as a real change.
     if handle == user.username {
         if db::auth::handle_available_for(&state.auth, &handle, &user.id).await? {
@@ -1406,7 +1406,7 @@ async fn render_blocked_list(
     html(&page)
 }
 
-// LC-22 cutover: password change handler + helpers deleted. Bunyip owns
+// cutover: password change handler + helpers deleted. Bunyip owns
 // credential management; lets-chat no longer has a password to change.
 pub async fn post_avatar_delete(
     State(state): State<AppState>,
@@ -1418,17 +1418,17 @@ pub async fn post_avatar_delete(
         let _ = tokio::fs::remove_file(path).await;
     }
     db::auth::set_user_avatar_ext(&state.auth, &user.id, None).await?;
-    // LC-781 (F11): custom avatar gone; drop the cached token so renders fall
+    // (F11): custom avatar gone; drop the cached token so renders fall
     // back to the default SVG's URL rather than a stale immutable custom one.
     crate::avatar_version::invalidate(&user.id);
-    // LC-173: refresh the editor's other tabs (sidebar self block).
+    // refresh the editor's other tabs (sidebar self block).
     state.hub.broadcast_to_user(
         &user.id,
         &ChatEvent::UserProfileChanged {
             user_id: user.id.clone(),
         },
     );
-    // LC-432: confirm + revert the single on-page preview <img> to the generated
+    // confirm + revert the single on-page preview <img> to the generated
     // default. A fresh cache-buster is required because the file is now gone, so
     // the avatar route's mtime key no longer moves the URL off the cached custom
     // image.

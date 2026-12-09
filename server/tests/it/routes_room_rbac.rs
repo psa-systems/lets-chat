@@ -1,4 +1,4 @@
-//! LC-84 integration: per-room moderator overrides.
+//! integration: per-room moderator overrides.
 //!
 //! Covers the happy path (an org-Moderator-less user with a Moderator
 //! override can delete another user's message in that room), the
@@ -107,7 +107,7 @@ async fn send(app: &Router, sess: &str, method: Method, uri: &str, body: &str) -
     app.clone().oneshot(req).await.unwrap().status()
 }
 
-/// LC-677: an htmx toggle POST (assistant/digest/stage) returns the re-rendered
+/// an htmx toggle POST (assistant/digest/stage) returns the re-rendered
 /// switch reflecting the NEW state - the switch flips, and the hidden "next
 /// value" flips too - so the UI updates in place without a page reload, and a
 /// second click actually toggles back.
@@ -249,7 +249,7 @@ async fn grant_revoke_writes_audit_log_rows() {
 }
 
 // ----------------------------------------------------------------------
-// LC-599: the DM timeline used to compute `can_delete` from the org role
+// the DM timeline used to compute `can_delete` from the org role
 // alone, while the delete endpoint (shared with rooms) resolves the
 // effective role. A moderator-by-override therefore got no Delete item on a
 // message the endpoint would have let them delete. These two tests pin the

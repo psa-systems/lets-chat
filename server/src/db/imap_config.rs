@@ -1,4 +1,4 @@
-//! LC-77: IMAP-poll configuration stored at rest with the password
+//! IMAP-poll configuration stored at rest with the password
 //! AES-256-GCM-sealed under the process secret key. Mirrors the
 //! `crate::db::vapid` persistence pattern: singleton row at `id = 1`,
 //! sealed BLOB + nonce columns, plaintext config fields alongside.

@@ -26,7 +26,7 @@ services:
       GIT_HASH: ${GIT_HASH:-unknown}
       GIT_VERSION: ${GIT_VERSION:-unknown}
       BUILD_DATE: ${BUILD_DATE:-unknown}
-      # LC-940: pass-through only, no default. A developer with a real dev-SSO
+      # pass-through only, no default. A developer with a real dev-SSO
       # stack running can export these four in the calling shell and the
       # plain recipe boots against it; left unset, the server still exits 1
       # with the same bunyip-SSO startup error, now the developer's own doing.

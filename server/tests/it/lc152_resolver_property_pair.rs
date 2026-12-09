@@ -1,6 +1,6 @@
-//! LC-152: killer test pair - destination correctness + rejection correctness.
+//! killer test pair - destination correctness + rejection correctness.
 //!
-//! The whole LC-152 fix rests on TWO contracts, each closing a distinct
+//! The whole fix rests on TWO contracts, each closing a distinct
 //! attack class:
 //!
 //! 1. **Reqwest connects to the IP `dns::Resolve` returned.** Without

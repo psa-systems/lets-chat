@@ -1,4 +1,4 @@
-{# LC-66: singleton "create poll" modal, in the persistent shell so its JS
+{# singleton "create poll" modal, in the persistent shell so its JS
    survives composer swaps. Opened by the composer button via
    window.__lcOpenPollModal(); reads the current composer's data-room-id at
    open time. Submits to POST /room/{id}/poll and closes on 2xx. #}

@@ -1,5 +1,5 @@
--- LC-186: audit log for remote-control sessions (the TeamViewer-style feature,
--- LC-181). One row per granted session so a grant is traceable: who controlled
+-- audit log for remote-control sessions (the TeamViewer-style feature,
+--). One row per granted session so a grant is traceable: who controlled
 -- whom, in which DM room, and for how long.
 --
 -- A row is opened when the sharer grants control (the `grant` signal relayed in

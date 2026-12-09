@@ -1,4 +1,4 @@
-//! LC-1135: proposed YouTrack issues drawn from a call transcript.
+//! proposed YouTrack issues drawn from a call transcript.
 //!
 //! Generation (`routes::transcripts::propose_issues`) parses the LLM output
 //! into [`NewProposal`]s and calls [`replace_unfiled`], which swaps out the
@@ -113,7 +113,7 @@ pub async fn get(pool: &SqlitePool, id: i64) -> sqlx::Result<Option<IssueProposa
 /// `filing` status. Returns true iff THIS call won the claim (`rows_affected ==
 /// 1`). The caller must create the YouTrack issue only after a winning claim,
 /// so two concurrent filers of the same proposal cannot both POST to YouTrack
-/// (LC-1135 review #1: duplicate-on-race). On a lost claim, skip the row; on a
+/// ( review #1: duplicate-on-race). On a lost claim, skip the row; on a
 /// create failure, [`release_claim`] it back to `proposed`.
 ///
 /// Also records the claim time. If the owning process is instead

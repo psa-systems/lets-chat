@@ -5,7 +5,7 @@
 
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 #[derive(Template)]
 #[template(path = "email/notification.html")]

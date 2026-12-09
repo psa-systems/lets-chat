@@ -100,7 +100,7 @@ async fn setup(bob_opt_in: bool) -> TestApp {
         .unwrap();
     let dm_room = dm.id;
 
-    // LC-363: a mailer pointing at an unreachable host (SMTP submit returns
+    // a mailer pointing at an unreachable host (SMTP submit returns
     // Err, but the dispatcher inserts the reply-token row BEFORE the send).
     // Built without mutating the process-global LETS_CHAT_SMTP_* env vars,
     // which raced across parallel test threads (a concurrent remove_var made

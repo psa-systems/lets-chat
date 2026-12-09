@@ -1,7 +1,7 @@
 //! Actor identity for a message-render view.
 //!
-//! Messages can be authored by a real user (LC-1+), an incoming webhook
-//! (LC-74), an email-ingress inbox (LC-77), or a protocol bridge (LC-78).
+//! Messages can be authored by a real user (+), an incoming webhook
+//!, an email-ingress inbox, or a protocol bridge.
 //!
 //! The User variant is unit because real-user identity scalars (id,
 //! username, avatar_ext, status, custom_status, is_bot) already live on
@@ -34,15 +34,15 @@ pub struct BridgeActorMeta {
 #[derive(Debug, Clone)]
 pub enum MessageActor {
     User,
-    /// Incoming webhook (LC-74). The tuple field carries the webhook's
+    /// Incoming webhook. The tuple field carries the webhook's
     /// configured avatar URL (None = render initials).
     Webhook(Option<String>),
-    /// LC-77: email-ingress inbox. Mail addressed to the inbox's
+    /// email-ingress inbox. Mail addressed to the inbox's
     /// secret address is posted to its room as this actor. Same
     /// "secret IS the authorization" trust model as Webhook; same
     /// avatar-or-initials render shape.
     EmailInbox(Option<String>),
-    /// LC-78: out-of-process protocol bridge (Matrix in v1; IRC / XMPP
+    /// out-of-process protocol bridge (Matrix in v1; IRC / XMPP
     /// are pure daemon work, no schema change). The bridge daemon POSTs
     /// each foreign-protocol message to the bridge-messages endpoint
     /// with a per-message foreign_name + (future) foreign_avatar that

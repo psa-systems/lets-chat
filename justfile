@@ -1,4 +1,4 @@
-# psa-systems/common adoption (LC-761): the pre-commit hook, the release recipes,
+# psa-systems/common adoption: the pre-commit hook, the release recipes,
 # the hook installer, and the justfile guards all come from common/common.just.
 # Configure them through the variables below rather than shadowing the shared
 # recipes; common/README.md is the authority for every variable here. After a
@@ -14,11 +14,11 @@ dev_image := "ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie"
 # full matrix (standalone + SaaS server, desktop, both clippy passes, fmt, and
 # the convention guards) runs on the host as the existing `check` recipe via the
 # prepare seam, on the warm ./dev/cargo volume. Because that pass already covers
-# clippy and the compile, both container passes are gated off (PC-30) so the hook
+# clippy and the compile, both container passes are gated off so the hook
 # does not redundantly cold-recompile them; the container is left to run fmt plus
 # the standalone server test suite (the one step `check` does not cover).
 pre_commit_prepare := "check"
-# LC-1126: the pre-commit hook is the fmt-only leg (common's default
+# the pre-commit hook is the fmt-only leg (common's default
 # hook_layout "pre-push"), and common runs `pre_commit_prepare_fmt` before it,
 # which defaults to "inherit", i.e. the whole `check` above on every commit.
 # Nothing the fmt leg needs is prepared here, so it runs nothing: a commit costs
@@ -31,7 +31,7 @@ pre_commit_compile := "false"
 # statically linked test binaries); --jobs is passed only when it is set.
 cargo_jobs_arg := if env("CARGO_BUILD_JOBS", "") == "" { "" } else { "--jobs " + env("CARGO_BUILD_JOBS") }
 test_args := "-p lets-chat-server " + cargo_jobs_arg
-# LC-1111: cap test-runtime concurrency so the many SQLite pools each integration
+# cap test-runtime concurrency so the many SQLite pools each integration
 # test opens do not storm a busy host and time out (PoolTimedOut). This is the
 # libtest harness thread count, separate from the build/link parallelism above;
 # override with LC_TEST_THREADS when a host can take more.
@@ -70,44 +70,44 @@ docker_version_args := '--build-arg CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-defaul
 # Run every check: asset/template conventions, Rust compile, clippy, fmt, and JS, agent and saas tests.
 [group('check')]
 check: check-asset-color-tokens check-contrast check-file-pickers check-avatar-cache check-table-scroll check-table-shape check-locale-ellipsis check-config-doc-env-vars check-boolean-settings check-single-tab-controller check-revoke-confirm check-confirm-apostrophe check-swap-safe-scripts check-nav-boost check-workflow-secrets check-ui-conventions check-update-injection check-changelog-section check-count-badge check-release-pin check-server check-server-saas check-desktop check-clippy check-clippy-saas check-fmt test-js test-agent test-saas
-    # Note: LC-774: `test-js` runs the browser-asset node:test suites here too, so
+    # Note: `test-js` runs the browser-asset node:test suites here too, so
     # `just pre-commit` (whose `pre_commit_prepare := "check"` runs this recipe)
     # covers them alongside the Rust checks.
-    # Note: LC-944: `test-agent` (the transcription agent's bun suite) and
+    # Note: `test-agent` (the transcription agent's bun suite) and
     # `test-saas` (the saas-feature server suite) round this out to every suite CI
     # runs, so a green `just pre-commit` means a green CI.
 
-# Reject raw numbered palette utilities and untokenized selection-highlight backgrounds in the browser assets and templates; both must recolor from the design tokens (LC-735, LC-736, LC-741).
+# Reject raw numbered palette utilities and untokenized selection-highlight backgrounds in the browser assets and templates; both must recolor from the design tokens.
 [group('check')]
 check-asset-color-tokens:
     nu ci-build/check-asset-color-tokens.nu
 
-# WCAG contrast gate for the palette tokens: text pairs at AA/AAA, plus non-text state fills (sidebar-hover vs sidebar-surface) at the SC 1.4.11 3:1 floor across every palette and mode (LC-541, LC-1013).
+# WCAG contrast gate for the palette tokens: text pairs at AA/AAA, plus non-text state fills (sidebar-hover vs sidebar-surface) at the SC 1.4.11 3:1 floor across every palette and mode.
 [group('check')]
 check-contrast:
     bun server/scripts/contrast-check.mjs
 
-# Reject raw <input type="file"> in templates; every picker goes through partials/file_picker.html (LC-740).
+# Reject raw <input type="file"> in templates; every picker goes through partials/file_picker.html.
 [group('check')]
 check-file-pickers:
     nu ci-build/check-file-pickers.nu
 
-# Reject bare /avatars/{id} URLs in templates; render them versioned via the avatar_url filter so the route can answer immutable (LC-781 F11).
+# Reject bare /avatars/{id} URLs in templates; render them versioned via the avatar_url filter so the route can answer immutable ( F11).
 [group('check')]
 check-avatar-cache:
     nu ci-build/check-avatar-cache.nu
 
-# Reject tables with no horizontal scroll wrapper; a clipping wrapper makes the trailing columns unreachable on a narrow viewport (LC-737).
+# Reject tables with no horizontal scroll wrapper; a clipping wrapper makes the trailing columns unreachable on a narrow viewport.
 [group('check')]
 check-table-scroll:
     nu ci-build/check-table-scroll.nu
 
-# Every table is the shared .lc-table inside a .card, and its cells take their padding from the component rather than per-cell utilities (LC-745).
+# Every table is the shared .lc-table inside a .card, and its cells take their padding from the component rather than per-cell utilities.
 [group('check')]
 check-table-shape:
     nu ci-build/check-table-shape.nu
 
-# Reject U+2026 in the locale catalogs; the ellipsis is three periods (LC-750).
+# Reject U+2026 in the locale catalogs; the ellipsis is three periods.
 [group('check')]
 check-locale-ellipsis:
     nu ci-build/check-locale-ellipsis.nu
@@ -117,64 +117,64 @@ check-locale-ellipsis:
 check-config-doc-env-vars:
     nu ci-build/check-config-doc-env-vars.nu
 
-# A boolean setting announces as a switch, and only partials/settings_toggle.html hand-rolls the switch markup (LC-747).
+# A boolean setting announces as a switch, and only partials/settings_toggle.html hand-rolls the switch markup.
 [group('check')]
 check-boolean-settings:
     nu ci-build/check-boolean-settings.nu
 
-# Only assets/tabs.js drives the [data-lc-tab] contract; the three consumers go through window.lcInitTabs (LC-747).
+# Only assets/tabs.js drives the [data-lc-tab] contract; the three consumers go through window.lcInitTabs.
 [group('check')]
 check-single-tab-controller:
     nu ci-build/check-single-tab-controller.nu
 
-# Every revoke control asks first; a revoke is irreversible and breaks every integration using the credential (LC-738).
+# Every revoke control asks first; a revoke is irreversible and breaks every integration using the credential.
 [group('check')]
 check-revoke-confirm:
     nu ci-build/check-revoke-confirm.nu
 
-# No apostrophe in a catalog string interpolated into an inline confirm('...'); askama escapes it, the HTML parser hands a bare quote to the JS compiler, and the confirmation silently never runs (LC-753).
+# No apostrophe in a catalog string interpolated into an inline confirm('...'); askama escapes it, the HTML parser hands a bare quote to the JS compiler, and the confirmation silently never runs.
 [group('check')]
 check-confirm-apostrophe:
     nu ci-build/check-confirm-apostrophe.nu
 
-# Every inline <script> in a template that can render more than once declares how it survives the re-run (LC-835): data-lc-guard="none|flag|teardown".
+# Every inline <script> in a template that can render more than once declares how it survives the re-run: data-lc-guard="none|flag|teardown".
 [group('check')]
 check-swap-safe-scripts:
     # Note: carries its own self-test, so a rule engine that stops asserting fails
     # before the scan.
     nu ci-build/check-swap-safe-scripts.nu
 
-# LC-837: every anchor in the persistent nav panel is either boosted through the partials/nav_boost.html include (swap #main, keep the socket) or carries hx-boost="false" on purpose, and hx-boost="true" appears nowhere else since a container-level boost is inherited by the sidebar's own htmx controls.
+# every anchor in the persistent nav panel is either boosted through the partials/nav_boost.html include (swap #main, keep the socket) or carries hx-boost="false" on purpose, and hx-boost="true" appears nowhere else since a container-level boost is inherited by the sidebar's own htmx controls.
 [group('check')]
 check-nav-boost:
     nu ci-build/check-nav-boost.nu
 
-# LC-987: no `--password <value>` argument and no `${{ }}` inside a `run:` body in the publish workflows.
+# no `--password <value>` argument and no `${{ }}` inside a `run:` body in the publish workflows.
 [group('check')]
 check-workflow-secrets:
     nu ci-build/check-workflow-secrets.nu
 
-# The convention classes the 2026-08-11 UI audit closed, held closed: palette literals in templates, fake link buttons, open-coded .btn-danger-outline, untokenized borders, clipping table wrappers, raw h1 sizes, the offline page's mode bootstrap and brand name, and the em-dash ban (LC-749).
+# The convention classes the 2026-08-11 UI audit closed, held closed: palette literals in templates, fake link buttons, open-coded .btn-danger-outline, untokenized borders, clipping table wrappers, raw h1 sizes, the offline page's mode bootstrap and brand name, and the em-dash ban.
 [group('check')]
 check-ui-conventions:
     nu ci-build/check-ui-conventions.nu
 
-# The self-updater polls where the release publishes: every option_env! update name is injected by the release build, no build arg names a variable nothing reads, and every platform tag the client resolves is pushed (LC-831).
+# The self-updater polls where the release publishes: every option_env! update name is injected by the release build, no build arg names a variable nothing reads, and every platform tag the client resolves is pushed.
 [group('check')]
 check-update-injection:
     nu ci-build/check-update-injection.nu
 
-# A release/v* branch's Cargo.toml version must have a matching `## [vX.Y.Z]` heading in CHANGELOG.md before its release PR can merge; a no-op on every other branch (LC-1047).
+# A release/v* branch's Cargo.toml version must have a matching `## [vX.Y.Z]` heading in CHANGELOG.md before its release PR can merge; a no-op on every other branch.
 [group('check')]
 check-changelog-section:
     nu ci-build/check-changelog-section.nu
 
-# Every numeric count badge renders through partials/unread_badge.html's `badge` macro, so it always carries an aria-label (LC-889).
+# Every numeric count badge renders through partials/unread_badge.html's `badge` macro, so it always carries an aria-label.
 [group('check')]
 check-count-badge:
     nu ci-build/check-count-badge.nu
 
-# create-release.yml's `uses:` SHA for the common reusable workflow equals `git ls-tree HEAD common`, so a submodule bump that forgets the pin fails fast (LC-1049).
+# create-release.yml's `uses:` SHA for the common reusable workflow equals `git ls-tree HEAD common`, so a submodule bump that forgets the pin fails fast.
 [group('check')]
 check-release-pin:
     nu ci-build/check-release-pin.nu
@@ -229,11 +229,11 @@ build-css:
     cd server && ../dev/bun install --frozen-lockfile
     cd server && ../dev/bun run tailwindcss --input assets/tailwind.css --output assets/tailwind-built.css --minify
 
-# LC-512: vendor the LiveKit browser SDK same-origin (no CDN at runtime, no CSP change).
+# vendor the LiveKit browser SDK same-origin (no CDN at runtime, no CSP change).
 [group('build')]
 vendor-js:
     # Note: the output is gitignored + produced at build time like
-    # tailwind-built.css. LC-850: sourced from the bun-installed npm package
+    # tailwind-built.css. sourced from the bun-installed npm package
     # (pinned in package.json + bun.lock, checksummed) instead of a build-time
     # curl whose swallowed failure shipped images with no SDK and dead
     # huddles/stage audio. The npm package's dist/livekit-client.umd.js is
@@ -327,7 +327,7 @@ build-desktop-windows:
     docker cp "$container:/build/target/x86_64-pc-windows-gnu/release/lets-chat-desktop.exe" artifacts/lets-chat-desktop-windows-x86_64.exe
     echo "Artifact: artifacts/lets-chat-desktop-windows-x86_64.exe"
 
-# Build the macOS .app + .dmg bundles natively on a Mac (LC-1157). UNLIKE the
+# Build the macOS .app + .dmg bundles natively on a Mac. UNLIKE the
 # Linux/Windows cross-builds above this is NOT dockerized: macOS bundling needs
 # the native Apple toolchain (WKWebView frameworks, the Info.plist/entitlements
 # merge, the .dmg packager), which only exists on a real macOS host. Produces an
@@ -341,7 +341,7 @@ build-desktop-windows:
 build-desktop-mac:
     cd desktop && cargo tauri build --bundles app,dmg
 
-# LC-1168: a profileable macOS build - identical to build-desktop-mac but with
+# a profileable macOS build - identical to build-desktop-mac but with
 # the Web Inspector compiled in (the `devtools` feature), so the room/enclave
 # navigation can be profiled on real hardware: launch the .app, right-click ->
 # Inspect Element (or Develop menu), then the Timeline tab. NOT for distribution
@@ -350,7 +350,7 @@ build-desktop-mac:
 build-desktop-mac-devtools:
     cd desktop && cargo tauri build --bundles app --features devtools
 
-# LC-1163/LC-1171: identical to build-desktop-mac but bakes the production server
+# identical to build-desktop-mac but bakes the production server
 # (https://chat.psa.systems) as the installed app's default via
 # LETS_CHAT_DEFAULT_SERVER_URL (config.rs reads it through option_env!), matching
 # what the CI builds bake into the Windows/Linux installers. Use this for the
@@ -360,7 +360,7 @@ build-desktop-mac-devtools:
 # localhost default for local testing. Keep the URL in sync with the three
 # workflows' DESKTOP_RELEASE_SERVER_URL.
 #
-# Build the production macOS .app + .dmg for the private registry (LC-1171).
+# Build the production macOS .app + .dmg for the private registry.
 [group('build')]
 build-desktop-mac-release:
     cd desktop && LETS_CHAT_DEFAULT_SERVER_URL="https://chat.psa.systems" cargo tauri build --bundles app,dmg
@@ -394,7 +394,7 @@ run-down:
 # Start development server (web, standalone) locally on http://localhost:18080.
 [group('dev')]
 dev-web-local: build-css vendor-js
-    # Note: LC-936: vendor-js beside build-css so the LiveKit SDK is present
+    # Note: vendor-js beside build-css so the LiveKit SDK is present
     # before the server starts; otherwise huddles/stage audio 404 the moment
     # LiveKit is configured, invisible until then. Precondition: export the four
     # LETS_CHAT_BUNYIP_SSO_* variables, or use dev-web-local-mock.
@@ -404,8 +404,8 @@ dev-web-local: build-css vendor-js
 [group('dev')]
 dev-web-local-mock: build-css vendor-js
     # Note: DEV ONLY: boots the server for unauthenticated debug routes (e.g.
-    # /dev/theme-gallery) and, with LC-577's real auth-code flow, authenticated
-    # pages too. See dev/mock-oidc.py. LC-936: vendor-js beside build-css, same
+    # /dev/theme-gallery) and, with's real auth-code flow, authenticated
+    # pages too. See dev/mock-oidc.py. vendor-js beside build-css, same
     # reason as dev-web-local.
     {{ compose_uid }} {{ compose_env }} docker compose --file compose.dev-web-local.yml --file compose.dev-web-local-mock-sso.yml up
 
@@ -427,7 +427,7 @@ dev-web-local-clean:
 # Start development server (web, saas) locally on http://localhost:18080.
 [group('dev')]
 dev-web-local-saas: build-css vendor-js
-    # Note: LC-936: vendor-js beside build-css, same reason as dev-web-local.
+    # Note: vendor-js beside build-css, same reason as dev-web-local.
     # Precondition: export the four LETS_CHAT_BUNYIP_SSO_* variables, or use
     # dev-web-local-saas-mock.
     {{ compose_uid }} {{ compose_env }} docker compose --file compose.dev-web-local-saas.yml up
@@ -446,8 +446,8 @@ dev-web-local-saas-clean:
 [group('dev')]
 dev-web-local-saas-mock: build-css vendor-js
     # Note: DEV ONLY: boots the saas server for unauthenticated debug routes and,
-    # with LC-577's real auth-code flow, authenticated pages too. See
-    # dev/mock-oidc.py. LC-936: vendor-js beside build-css, same reason as
+    # with's real auth-code flow, authenticated pages too. See
+    # dev/mock-oidc.py. vendor-js beside build-css, same reason as
     # dev-web-local.
     {{ compose_uid }} {{ compose_env }} docker compose --file compose.dev-web-local-saas.yml --file compose.dev-web-local-mock-sso.yml up
 
@@ -460,7 +460,7 @@ dev-web-local-saas-mock-down:
 [group('dev')]
 dev-desktop:
     #!/usr/bin/env bash
-    # Note: LC-936: deliberately no vendor-js dependency. The desktop shell runs
+    # Note: deliberately no vendor-js dependency. The desktop shell runs
     # against a configured server URL and serves no assets of its own, so there
     # is no server here for a vendored SDK to be missing from.
     set -euo pipefail
@@ -496,14 +496,14 @@ test:
 test-saas:
     ./dev/cargo test -p lets-chat-server --no-default-features --features saas {{ test_threads_arg }}
 
-# Run the browser-asset unit tests (LC-628: media-constraints shape).
+# Run the browser-asset unit tests (media-constraints shape).
 [group('test')]
 test-js:
     # Note: uses Node's built-in test runner, no extra dependency. Globs
     # server/assets/*.test.js.
     node --test 'server/assets/**/*.test.js'
 
-# Run the transcription agent's unit tests (LC-816).
+# Run the transcription agent's unit tests.
 [group('test')]
 test-agent:
     # Note: four files under services/transcription-agent/test/. The suite imports
@@ -514,11 +514,11 @@ test-agent:
 # Run desktop crate tests; run this for any PR touching desktop/ since `just check` only compiles it.
 [group('test')]
 test-desktop:
-    # Note: LC-210 established the pattern: #[cfg(test)] modules in desktop/src/.
+    # Note: established the pattern: #[cfg(test)] modules in desktop/src/.
     # Desktop is bin-only, so these are in-crate unit tests.
     ./dev/cargo-desktop test -p lets-chat-desktop
 
-# Replay the fixtures in server/tests/fixtures/stt through each service listed in LETS_CHAT_STT_BENCH and print a WER + latency table (LC-861).
+# Replay the fixtures in server/tests/fixtures/stt through each service listed in LETS_CHAT_STT_BENCH and print a WER + latency table.
 [group('test')]
 stt-bench:
     # Note: LETS_CHAT_STT_BENCH format is 'label=provider,url,model[,api_key];...'.
@@ -530,7 +530,7 @@ stt-bench:
 [group('test')]
 verify: build-css vendor-js
     #!/usr/bin/env nu
-    # Note: LC-826: boots with LETS_CHAT_DEV_NO_SSO=1 (the development-only
+    # Note: boots with LETS_CHAT_DEV_NO_SSO=1 (the development-only
     # opt-out of the mandatory Bunyip RP, since the smoke has no Bunyip to talk
     # to), runs the release binary just built (dev/server-up shares dev/cargo's
     # target volume, so nothing recompiles in the container), fails fast if the

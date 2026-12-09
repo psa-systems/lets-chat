@@ -1,4 +1,4 @@
-// LC-628: run with `node --test server/assets/media_constraints.test.js`
+// run with `node --test server/assets/media_constraints.test.js`
 // (or `just test-js`). Asserts every mic path inherits echo cancellation,
 // noise suppression, and auto gain control, and that pinning a device does not
 // drop those flags.
@@ -28,7 +28,7 @@ test('each call returns a fresh object (no shared mutable constraint)', () => {
   assert.notEqual(a, b);
 });
 
-// LC-768: background blur video constraint.
+// background blur video constraint.
 
 test('video with no pin and no blur is the bare `true` the callers relied on', () => {
   assert.equal(media.video('', { blur: false, blurSupported: true }), true);

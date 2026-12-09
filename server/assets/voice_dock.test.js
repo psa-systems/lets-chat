@@ -1,4 +1,4 @@
-// LC-1195: unit tests for the unified call dock controller (voice_dock.js).
+// unit tests for the unified call dock controller (voice_dock.js).
 //
 // The dock's container behaviour is DOM-heavy and coordinates with transcribe.js,
 // so the full flow is exercised by hand in the browser. What is pinned here is the
@@ -45,7 +45,7 @@ function load() {
   return { window, document, body };
 }
 
-test('LC-1195: resolveTab picks the active tab, and a flag-off (absent) diag tab can never win', () => {
+test('resolveTab picks the active tab, and a flag-off (absent) diag tab can never win', () => {
   const { window } = load();
   const r = window.LetsChatDock.resolveTab;
   // Transcript showing always wins, whatever the remembered body tab.
@@ -111,7 +111,7 @@ test('a dock with no transcript tab leaves the shared drawer unpaired', () => {
   assert.equal(drawer.hasAttribute('aria-labelledby'), false);
 });
 
-test('LC-1195: with no dock on the page the module is an inert no-op', () => {
+test('with no dock on the page the module is an inert no-op', () => {
   const { window, body } = load();
   // It still exports the API (loaded globally), but touching it does nothing and
   // never throws on a page that has no dock.
