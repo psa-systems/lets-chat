@@ -62,11 +62,11 @@ pub enum RateLimitKind {
     /// messages processed per minute by the IMAP poll loop; over-limit
     /// messages are dropped silently and logged.
     EmailInbox,
-    /// LC-77-REPLY: per-user cap on outbound mention/DM notification emails.
+    /// email-reply: per-user cap on outbound mention/DM notification emails.
     /// Keyed by recipient user_id. 20/minute (~ hourly cap on per-minute
     /// rate); over-limit emails drop silently with `Outcome::Deny` and the
     /// dispatcher returns SkippedRateLimit. A future
-    /// LC-77-REPLY-COALESCE follow-up may replace this with a debounce.
+    /// email-reply-coalesce follow-up may replace this with a debounce.
     EmailMentionNotification,
     /// per-requester cap on remote-control `request` signals. Keyed by
     /// the requesting user_id. Blunts request spam / re-request harassment;

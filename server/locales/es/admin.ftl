@@ -444,7 +444,7 @@ admin-settings-defaults-digest = Los nuevos usuarios empiezan con el resumen por
 admin-settings-defaults-digest-note = Desactivado por defecto por privacidad. Solo afecta a futuros registros; los usuarios existentes no cambian. El resumen por correo tambien requiere SMTP configurado mediante variables de entorno.
 admin-settings-defaults-save = Guardar valor predeterminado
 
-# LC-207-OBSERVABILITY (#278): salud del sondeo de ingreso de correo + registro de descartes.
+# ingress-observability (#278): salud del sondeo de ingreso de correo + registro de descartes.
 admin-settings-ingress-health-heading = Salud del ingreso de correo
 admin-settings-ingress-last-poll = Ultimo sondeo
 admin-settings-ingress-last-ok = Ultimo sondeo correcto
@@ -458,7 +458,7 @@ admin-settings-ingress-drop-reason = Motivo
 admin-settings-ingress-drop-uid = UID
 admin-settings-ingress-drop-detail = Detalle
 
-# LC-207-OBSERVABILITY (#278): estado del barrido de retencion.
+# ingress-observability (#278): estado del barrido de retencion.
 admin-settings-retention-heading = Barrido de retencion de mensajes
 admin-settings-retention-enabled = Habilitado mediante LETS_CHAT_RETENTION_SWEEP_ENABLED.
 admin-settings-retention-disabled = Deshabilitado. Define LETS_CHAT_RETENTION_SWEEP_ENABLED=1 y reinicia para habilitar el barrido de borrado definitivo por sala.

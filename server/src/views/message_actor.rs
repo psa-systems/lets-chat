@@ -26,7 +26,7 @@ pub struct BridgeActorMeta {
     pub kind: String,
     /// Always None in v1: the bridge-messages endpoint 400s any non-null
     /// avatar_url to avoid leaking viewer IPs to arbitrary federated
-    /// homeservers on per-render fetch. The LC-78-AVATAR-PROXY follow-up
+    /// homeservers on per-render fetch. The bridge-avatar-proxy follow-up
     /// will populate this with a proxy-cached URL.
     pub avatar_url: Option<String>,
 }

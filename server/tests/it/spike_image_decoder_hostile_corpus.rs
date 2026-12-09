@@ -1,4 +1,4 @@
-//! LC-78-AVATAR-PROXY pre-execution spike (sharpening #4).
+//! bridge-avatar-proxy pre-execution spike (sharpening #4).
 //!
 //! The avatar-proxy fetch routes foreign-controlled image bytes (from
 //! arbitrary Matrix homeservers) through the same `image` crate the upload
@@ -141,7 +141,7 @@ fn pixel_bomb_dimension_overflow_does_not_panic() {
     // Hand-crafted PNG IHDR claiming 65535x65535 (~4 GB raw RGBA), but with a
     // bad CRC and a 2-byte IDAT, so image rejects it as MALFORMED at header
     // read - this row proves no-panic on a broken bomb, NOT memory-limit
-    // enforcement on a VALID one. (Correction, LC-206-IMAGE-LIMITS: an earlier
+    // enforcement on a VALID one. (Correction, image-decode-limits: an earlier
     // comment here claimed "image 0.25 has no default Limits"; that is wrong -
     // `Limits::default()` caps `max_alloc` at 512 MiB for the still path, while
     // `GifDecoder::new` starts at `no_limits()`. The production pipeline no

@@ -76,7 +76,7 @@ may be `localhost` or internal; never point one at an untrusted host.
 |---|---|---|
 | `LETS_CHAT_PUSH_CONTACT` | `mailto:admin@localhost` | VAPID contact address sent with Web Push delivery requests. |
 | `LETS_CHAT_RETENTION_SWEEP_ENABLED` | (unset = disabled) | Set to `1` or `true` to enable the destructive hard-delete sweep that enforces per-room message `retention_days`. Read once at startup; flipping it requires a restart. |
-| `LETS_CHAT_BRIDGE_AVATAR_PROXY_ENABLED` | (unset = enabled) | LC-78-AVATAR-PROXY. When enabled (the default), a bridge daemon may submit a `foreign_avatar` URL: the server fetches it once, magic-byte-sniffs and re-encodes it through the uploads pipeline, and serves it same-origin. Set to `false`/`0`/`no`/`off` to restore v1's posture (reject any non-null `foreign_avatar` with HTTP 400). Read per request. See [protocol-bridges.md](protocol-bridges.md). |
+| `LETS_CHAT_BRIDGE_AVATAR_PROXY_ENABLED` | (unset = enabled) | bridge-avatar-proxy. When enabled (the default), a bridge daemon may submit a `foreign_avatar` URL: the server fetches it once, magic-byte-sniffs and re-encodes it through the uploads pipeline, and serves it same-origin. Set to `false`/`0`/`no`/`off` to restore v1's posture (reject any non-null `foreign_avatar` with HTTP 400). Read per request. See [protocol-bridges.md](protocol-bridges.md). |
 
 ## Desktop app
 

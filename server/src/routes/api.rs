@@ -315,7 +315,7 @@ const BRIDGE_MESSAGE_RATE_PER_MIN: u32 = 600;
 struct PostBridgeMessageBody {
     body: String,
     foreign_name: String,
-    /// LC-78-AVATAR-PROXY (v2): an absolute http(s) URL the server fetches
+    /// bridge-avatar-proxy (v2): an absolute http(s) URL the server fetches
     /// once and caches; viewers' browsers only ever hit the same-origin
     /// proxy URL. Validated at submit time (URL shape + SSRF re-resolve),
     /// rejected with 400 on failure. Set
@@ -346,7 +346,7 @@ async fn post_bridge_message(
     if auth.user.is_banned || auth.user.mute_in_effect() {
         return Err(AppError::Forbidden);
     }
-    // LC-78-AVATAR-PROXY: validate + hash the foreign avatar URL up-front.
+    // bridge-avatar-proxy: validate + hash the foreign avatar URL up-front.
     // SSRF re-resolve happens here (submit time) AND in the fetch task
     // (fetch time per's pattern). Failure is fail-loud 400, mirroring
     // the v1 reject posture; operators flipping the gate off get the v1

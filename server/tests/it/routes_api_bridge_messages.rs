@@ -195,7 +195,7 @@ async fn bridge_post_from_wrong_bot_is_403() {
 
 #[tokio::test]
 async fn bridge_post_with_invalid_foreign_avatar_url_is_400() {
-    // LC-78-AVATAR-PROXY (v2): foreign_avatar is now accepted when the
+    // bridge-avatar-proxy (v2): foreign_avatar is now accepted when the
     // operator gate is on (default), but invalid URLs / non-http(s) schemes
     // / private-resolving hosts are still rejected with 400.
     let t = app().await;
@@ -238,7 +238,7 @@ async fn bridge_post_with_private_resolving_foreign_avatar_is_400() {
 
 #[tokio::test]
 async fn bridge_post_with_foreign_avatar_stores_hash_v2() {
-    // LC-78-AVATAR-PROXY (v2) happy path: accepts a valid public URL, stores
+    // bridge-avatar-proxy (v2) happy path: accepts a valid public URL, stores
     // the sha256 hash on the message row, upserts a `pending` row in
     // bridge_avatar_proxies. The fetch task is fire-and-forget; this test
     // does NOT wait for it to complete (would require a local HTTP receiver

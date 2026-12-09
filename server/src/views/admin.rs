@@ -472,14 +472,14 @@ pub struct SettingsPage<'a> {
     /// Some(N) renders a one-line success banner; None renders nothing.
     pub regenerated: Option<i64>,
     pub purged: Option<i64>,
-    /// LC-207-OBSERVABILITY (#278): IMAP poll-loop health. `None` until the
+    /// ingress-observability (#278): IMAP poll-loop health. `None` until the
     /// loop has ticked at least once (or it is disabled).
     pub imap_poll_status: Option<ImapPollStatusView>,
     /// Email-ingress drop counts by reason over the last 24h, highest first.
     pub imap_drop_counts: Vec<(String, i64)>,
     /// Most recent email-ingress drops, newest first.
     pub imap_recent_drops: Vec<DropView>,
-    /// LC-207-OBSERVABILITY: retention sweep. `enabled` reflects the
+    /// ingress-observability: retention sweep. `enabled` reflects the
     /// `LETS_CHAT_RETENTION_SWEEP_ENABLED` gate; `status` is `None` until the
     /// sweep has ticked at least once.
     pub retention_sweep_enabled: bool,
@@ -507,7 +507,7 @@ pub struct SettingsPage<'a> {
     pub youtrack_saved: bool,
 }
 
-/// LC-207-OBSERVABILITY (#278): admin-page view of the IMAP poll-loop health.
+/// ingress-observability (#278): admin-page view of the IMAP poll-loop health.
 pub struct ImapPollStatusView {
     pub last_poll_at: Option<String>,
     pub last_ok_at: Option<String>,

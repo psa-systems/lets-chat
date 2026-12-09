@@ -456,7 +456,7 @@ mod tests {
     // allow-listed files. net_guard.rs owns the guarded agents; welcome.rs is
     // the deliberately-unguarded LAN server probe (see its inline rationale).
     //
-    // LC-210-GREPBAN-FULLPATH (#285): allow-list entries are full paths
+    // grep-ban-fullpath (#285): allow-list entries are full paths
     // RELATIVE TO src/ (forward-slash separated), NOT basenames - mirroring the
     // bans, which chose full paths specifically so a future
     // same-basename file in a subdirectory cannot inherit the exemption (a

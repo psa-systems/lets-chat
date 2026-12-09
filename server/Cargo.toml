@@ -153,7 +153,7 @@ tokio-tungstenite = "0.29"
 # Already a normal dependency; this only makes it visible to the test crates.
 async-trait = "0.1"
 kamadak-exif = "0.5"
-# LC-206-IMAGE-LIMITS (#284): craft a valid PNG decompression-bomb fixture
+# image-decode-limits (#284): craft a valid PNG decompression-bomb fixture
 # (tiny file, huge decoded dimensions) by streaming zero scanlines through a
 # real zlib encoder, to prove the decode Limits reject it. Already in the tree
 # transitively (image -> png -> flate2), so this adds no new download.

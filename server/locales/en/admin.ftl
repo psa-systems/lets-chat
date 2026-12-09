@@ -446,7 +446,7 @@ admin-settings-defaults-digest = New users start with email digest enabled
 admin-settings-defaults-digest-note = Off by default for privacy. Only affects future registrations; existing users are not changed. Email digest also requires SMTP configured via environment variables.
 admin-settings-defaults-save = Save default
 
-# LC-207-OBSERVABILITY (#278): email-ingress poll health + drop log.
+# ingress-observability (#278): email-ingress poll health + drop log.
 admin-settings-ingress-health-heading = Email ingress health
 admin-settings-ingress-last-poll = Last poll
 admin-settings-ingress-last-ok = Last successful poll
@@ -460,7 +460,7 @@ admin-settings-ingress-drop-reason = Reason
 admin-settings-ingress-drop-uid = UID
 admin-settings-ingress-drop-detail = Detail
 
-# LC-207-OBSERVABILITY (#278): retention-sweep status.
+# ingress-observability (#278): retention-sweep status.
 admin-settings-retention-heading = Message retention sweep
 admin-settings-retention-enabled = Enabled via LETS_CHAT_RETENTION_SWEEP_ENABLED.
 admin-settings-retention-disabled = Disabled. Set LETS_CHAT_RETENTION_SWEEP_ENABLED=1 and restart to enable the per-room retention hard-delete sweep.

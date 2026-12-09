@@ -159,7 +159,7 @@ impl Mailer {
         Ok(())
     }
 
-    /// LC-77-REPLY: send a multipart/alternative message with a Reply-To
+    /// email-reply: send a multipart/alternative message with a Reply-To
     /// header set AND `Auto-Submitted: auto-generated`. Reply-To carries the
     /// `reply-<token>@<ingress-domain>` address the email-ingress stage 2
     /// resolver consumes; Auto-Submitted breaks reciprocal-loop chains with
@@ -222,7 +222,7 @@ impl Mailer {
     }
 }
 
-/// LC-77-REPLY: `Auto-Submitted` header (RFC 3834). Set to
+/// email-reply: `Auto-Submitted` header (RFC 3834). Set to
 /// `auto-generated` on every notification email so a recipient's
 /// auto-responder knows not to reply, breaking reciprocal-loop chains.
 /// lettre 0.11 has no typed header for this; we implement the trait

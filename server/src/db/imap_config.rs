@@ -28,7 +28,7 @@ pub struct ImapConfig {
     pub folder: String,
     pub ingress_domain: Option<String>,
     pub enabled: bool,
-    /// LC-77-DEAD-LETTER (#203): IMAP folder to UID COPY dropped
+    /// email-dead-letter (#203): IMAP folder to UID COPY dropped
     /// messages into before marking `\Seen` on the source UID.
     /// `None` keeps the v1 always-`\Seen` posture; structured drop logs
     /// remain the only diagnostic.

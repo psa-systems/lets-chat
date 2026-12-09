@@ -2,7 +2,7 @@
 //!
 //! The IMAP-poll model's load-bearing uncertainty: the destination
 //! address (either `<inbox-secret>@<ingress-domain>` for per-room ingress
-//! OR `reply-<token>@<ingress-domain>` for LC-77-REPLY stage 2 reply-by-
+//! OR `reply-<token>@<ingress-domain>` for email-reply stage 2 reply-by-
 //! email) can land in any of several recipient headers depending on how
 //! the operator routes mail into the polled mailbox. We check, in order:
 //!
@@ -14,7 +14,7 @@
 //! First header whose local-part resolves wins. The two namespaces are
 //! disambiguated by the `reply-` prefix on the local part (case-
 //! insensitive): a local part starting with `reply-` is treated as a
-//! reply-token attempt (LC-77-REPLY) and is NEVER HMAC-hashed against
+//! reply-token attempt (email-reply) and is NEVER HMAC-hashed against
 //! the per-room inbox secret table. Anything else is tried against the
 //! inbox-secret HMAC table.
 //!
@@ -50,7 +50,7 @@ pub enum ResolveOutcome {
     /// The caller drops with `DropReason::RevokedInbox`.
     Revoked(EmailInboxAuth),
     /// Active reply-by-email token; the caller posts the message as the
-    /// real user identified by `user_id` (LC-77-REPLY stage 2).
+    /// real user identified by `user_id` (email-reply stage 2).
     ReplyMatch(ReplyTokenRow),
     /// Reply-token row exists but its `expires_at` is in the past. The
     /// caller drops with `DropReason::ReplyExpired` so an operator log
@@ -98,7 +98,7 @@ pub async fn resolve_address(
                 continue;
             }
             // Namespace fork: the `reply-` prefix is reserved for the
-            // LC-77-REPLY reply-token table; the per-room inbox table is
+            // email-reply reply-token table; the per-room inbox table is
             // queried only when the prefix is absent. We never fall back
             // from one namespace to the other on a miss inside a single
             // address: a `reply-<token>` that doesn't resolve in the

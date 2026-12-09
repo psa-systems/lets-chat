@@ -230,7 +230,7 @@ pub async fn get_enclaves(
 
 // Settings ------------------------------------------------------------------
 
-// LC-77-SMTP-SEAL: the SMTP fields used to live here (smtp_host, _port,
+// email-smtp-seal: the SMTP fields used to live here (smtp_host, _port,
 // _user, _pass, _from) and got persisted to `settings.db` by `post_settings`.
 // They were write-only - no code read them back, because
 // `mail::Mailer::from_env` is the actual SMTP loader and reads exclusively
@@ -273,7 +273,7 @@ pub struct ImapSettingsForm {
     pub imap_password: String,
     pub imap_folder: String,
     pub imap_ingress_domain: String,
-    /// LC-77-DEAD-LETTER: optional IMAP folder name that dropped
+    /// email-dead-letter: optional IMAP folder name that dropped
     /// messages are UID COPYd into before being marked Seen on the
     /// source UID. Empty preserves the v1 always-Seen posture.
     #[serde(default)]
@@ -340,7 +340,7 @@ pub async fn get_settings(
         imap_dead_letter_folder,
         imap_enabled,
     ) = load_imap_settings_for_display(&state).await;
-    // LC-207-OBSERVABILITY (#278): poll-loop health + recent drops + retention
+    // ingress-observability (#278): poll-loop health + recent drops + retention
     // sweep status, surfaced read-only next to the config they describe.
     let imap_poll_status =
         db::imap_poll_status::read(&state.settings)
@@ -626,7 +626,7 @@ pub async fn post_purge_orphans(
     Ok(Redirect::to(&format!("/admin/settings?purged={}", stats.rows_deleted)).into_response())
 }
 
-/// LC-77-SMTP-SEAL: previously wrote the SMTP form into `settings.db`
+/// email-smtp-seal: previously wrote the SMTP form into `settings.db`
 /// (host/port/user/from plain, password plain), but `mail::Mailer::from_env`
 /// is the actual SMTP loader and reads exclusively from `LETS_CHAT_SMTP_*` env vars,
 /// so the writes were dead storage. The form is gone; this handler is

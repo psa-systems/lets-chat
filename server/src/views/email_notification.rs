@@ -1,4 +1,4 @@
-//! LC-77-REPLY: Askama view structs for the per-message mention + DM
+//! email-reply: Askama view structs for the per-message mention + DM
 //! notification email. Two parallel templates (text + HTML) render the
 //! same logical content from one set of fields; the dispatcher
 //! constructs the same struct shape for both renderers.

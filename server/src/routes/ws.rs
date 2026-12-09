@@ -1335,7 +1335,7 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                         muted,
                                     },
                                 );
-                                // log the mute broadcast so LC-764-style
+                                // log the mute broadcast so mute-style
                                 // mute divergence is visible in the record.
                                 // no just-opened call id in hand here, so
                                 // this is the one query site needs to stamp the

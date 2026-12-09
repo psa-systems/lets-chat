@@ -1,4 +1,4 @@
-//! LC-77-REPLY stage 1: dispatch a per-message mention or DM notification
+//! email-reply stage 1: dispatch a per-message mention or DM notification
 //! email. Fired from the mention-reconcile hook in `routes::room` for each
 //! newly-added mention (or DM recipient).
 //!
@@ -77,7 +77,7 @@ pub enum DispatchOutcome {
 /// See `RateLimitKind::EmailMentionNotification`.
 pub const RATE_PER_MIN: u32 = 20;
 
-/// Reply-token TTL. Per the LC-77-REPLY brainstorm: 7 days. Lengthen on
+/// Reply-token TTL. Per the email-reply brainstorm: 7 days. Lengthen on
 /// operator feedback; shortening invalidates outstanding notifications.
 pub const REPLY_TOKEN_TTL_HOURS: i64 = 7 * 24;
 

@@ -98,7 +98,7 @@
     <span class="text-[10px] font-bold uppercase tracking-wide bg-email-surface text-email-content rounded px-1 py-0.5" title="{{ "room-msg-email-title"|t }}">{{ "room-msg-email-badge"|t }}</span>
     {% when crate::views::message_actor::MessageActor::Bridge with (bridge_meta) %}
     {# protocol-bridge author - no user to DM. The kind is shown in the badge so a viewer can see which network the foreign actor came from. #}
-    {# LC-78-AVATAR-PROXY: when avatar_url (the proxy cache key) is Some, render <img> pointing at our same-origin proxy endpoint. onerror falls back to initials so a pending / failed fetch degrades gracefully without a page refresh. Falls back to initials immediately when the daemon submitted no foreign_avatar. #}
+    {# bridge-avatar-proxy: when avatar_url (the proxy cache key) is Some, render <img> pointing at our same-origin proxy endpoint. onerror falls back to initials so a pending / failed fetch degrades gracefully without a page refresh. Falls back to initials immediately when the daemon submitted no foreign_avatar. #}
     {% if let Some(hash) = bridge_meta.avatar_url %}
     <img src="/media/bridge-avatar-proxy/{{ hash }}" alt="" loading="lazy" class="h-9 w-9 rounded-full object-cover" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'h-9 w-9 text-sm rounded-full bg-surface-sunken text-content-muted flex items-center justify-center font-semibold',textContent:(this.dataset.fallback||'?')}))" data-fallback="{{ message.label()|avatar_initial }}">
     {% else %}

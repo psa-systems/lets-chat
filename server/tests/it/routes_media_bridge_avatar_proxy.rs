@@ -1,4 +1,4 @@
-//! LC-78-AVATAR-PROXY: GET /media/bridge-avatar-proxy/{hash}.
+//! bridge-avatar-proxy: GET /media/bridge-avatar-proxy/{hash}.
 //!
 //! Verifies: AuthUser gating, 404 on unknown / pending / failed hashes,
 //! served bytes + Content-Type + Cache-Control on `ok` rows, hash shape

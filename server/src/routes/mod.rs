@@ -528,7 +528,7 @@ pub(crate) async fn resolve_msg_author_persisted(
         let _ = bridge_id; // intentionally not gated on
         let kind = bridge_kind.unwrap_or("bridge").to_string();
         let name = name.to_string();
-        // LC-78-AVATAR-PROXY: pass the cache key through to the template
+        // bridge-avatar-proxy: pass the cache key through to the template
         // so it renders <img src=/media/bridge-avatar-proxy/{hash}>. The
         // proxy endpoint 404s when fetch is still pending / failed; the
         // template's onerror falls back to initials. None when the message

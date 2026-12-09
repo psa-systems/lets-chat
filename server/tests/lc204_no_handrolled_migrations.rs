@@ -83,7 +83,7 @@ fn no_handrolled_migration_lists_in_tests() {
     if !violations.is_empty() {
         let list = violations.join("\n");
         panic!(
-            "\n\nLC-204: hand-rolled migration list(s) found in tests/.\n\
+            "\n\nHand-rolled migration list(s) found in tests/.\n\
              \n\
              Build the pool via `common::auth_pool()` / `common::chat_pool()` /\n\
              `common::settings_pool()` instead - they run the full migration set\n\

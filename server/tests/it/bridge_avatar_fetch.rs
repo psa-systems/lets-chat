@@ -1,4 +1,4 @@
-//! LC-78-AVATAR-PROXY: fetch module round-trip + failure paths.
+//! bridge-avatar-proxy: fetch module round-trip + failure paths.
 //!
 //! Spawns a local HTTP receiver returning controlled bytes, points
 //! `fetch_and_cache_unchecked` (test seam that skips the SSRF

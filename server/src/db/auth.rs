@@ -1397,7 +1397,7 @@ pub async fn set_notify_email_digest_enabled(
     Ok(())
 }
 
-/// LC-77-REPLY: toggle the per-message mention + DM email opt-in. Separate
+/// email-reply: toggle the per-message mention + DM email opt-in. Separate
 /// from `set_notification_prefs` so the existing 4-arg bulk-update signature
 /// stays unchanged for callers that only care about the original notification
 /// toggles.

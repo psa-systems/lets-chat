@@ -145,7 +145,7 @@ pub fn spawn_email_poll(state: AppState) {
         loop {
             tick.tick().await;
             let result = poll_once(&state, secret_key.as_ref(), &config).await;
-            // LC-207-OBSERVABILITY (#278): persist per-tick health to
+            // ingress-observability (#278): persist per-tick health to
             // settings.db so the admin page can show "last poll / last success
             // / consecutive failures / last error" without container logs. A
             // status-write failure is itself just logged; it never blocks the
@@ -185,7 +185,7 @@ pub fn spawn_email_poll(state: AppState) {
     });
 }
 
-/// LC-207-OBSERVABILITY (#278): best-effort persist of a single drop to the
+/// ingress-observability (#278): best-effort persist of a single drop to the
 /// admin-visible drop log. A write failure is logged and swallowed - dropping
 /// a message must never be blocked by the observability write.
 async fn record_drop(state: &AppState, uid: u32, reason: DropReason, detail: &str) {
@@ -255,7 +255,7 @@ pub async fn poll_once(
                     &format!("FETCH failed: {e}"),
                 )
                 .await;
-                // LC-77-DEAD-LETTER: we tried to FETCH and failed; COPY
+                // email-dead-letter: we tried to FETCH and failed; COPY
                 // is unlikely to succeed either but we attempt for
                 // visibility. The helper logs INFO on failure and
                 // returns; \Seen still marks below.
@@ -313,7 +313,7 @@ pub async fn poll_once(
                 );
                 report.count_drop(reason);
                 record_drop(state, *uid, reason, &detail).await;
-                // LC-77-DEAD-LETTER: COPY the dropped UID into the
+                // email-dead-letter: COPY the dropped UID into the
                 // configured folder so the operator can inspect what
                 // was rejected without grepping logs. No-op when the
                 // config has no dead-letter folder set.
@@ -356,7 +356,7 @@ async fn fetch_one(
     Ok(fetch.body().map(<[u8]>::to_vec).unwrap_or_default())
 }
 
-/// LC-77-DEAD-LETTER: best-effort `UID COPY` of one UID into the
+/// email-dead-letter: best-effort `UID COPY` of one UID into the
 /// operator-configured dead-letter folder. Logs INFO on success, INFO
 /// on failure, and returns without error in either case. The caller
 /// still issues `STORE +Seen` on the source UID so a misconfigured
@@ -431,7 +431,7 @@ pub async fn process_polled_message(
         };
     }
 
-    // LC-77-MID-DEDUP: if the RFC 5322 Message-ID has already been
+    // email-message-id-dedup: if the RFC 5322 Message-ID has already been
     // processed in a prior tick (recorded after a successful post in
     // `db::email_ingress_dedup::mark_processed`), drop without
     // re-posting. This catches the rare race where a crash between

@@ -12,7 +12,7 @@
 --
 -- The SMTP password counterpart in `settings.smtp_pass` is currently stored
 -- plaintext. Migrating SMTP to this same sealed pattern is tracked as a
--- separate followup (LC-77-SMTP-SEAL); not in scope for v1.
+-- separate followup (email-smtp-seal); not in scope for v1.
 CREATE TABLE IF NOT EXISTS imap_inbox_config (
     id                  INTEGER PRIMARY KEY CHECK (id = 1),
     host                TEXT    NOT NULL,

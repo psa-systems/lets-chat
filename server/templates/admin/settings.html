@@ -267,7 +267,7 @@
   </div>
 
   {# --- Email ingress health (read-only) --- #}
-  {# LC-207-OBSERVABILITY (#278): poll-loop health + recent drops, so an operator can answer "is ingress alive / why didn't my email post?" without container logs. #}
+  {# ingress-observability (#278): poll-loop health + recent drops, so an operator can answer "is ingress alive / why didn't my email post?" without container logs. #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-ingress-health-heading"|t }}</h3>
@@ -373,7 +373,7 @@
   </div>
 
   {# --- Retention sweep status (read-only) --- #}
-  {# LC-207-OBSERVABILITY (#278): retention-sweep status, so an operator who enabled the destructive sweep can confirm it ran and how much it deleted. #}
+  {# ingress-observability (#278): retention-sweep status, so an operator who enabled the destructive sweep can confirm it ran and how much it deleted. #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-retention-heading"|t }}</h3>

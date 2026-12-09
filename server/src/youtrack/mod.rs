@@ -502,8 +502,8 @@ mod tests {
     #[test]
     fn parse_created_key_reads_id_readable() {
         assert_eq!(
-            parse_created_key(&serde_json::json!({"idReadable": "LC-1234"})),
-            Some("LC-1234".to_string())
+            parse_created_key(&serde_json::json!({"idReadable": "PROJ-1234"})),
+            Some("PROJ-1234".to_string())
         );
         assert_eq!(
             parse_created_key(&serde_json::json!({"idReadable": ""})),
@@ -519,7 +519,7 @@ mod tests {
         assert!(!is_internal_project_id("LC"));
         assert!(!is_internal_project_id("0-"));
         assert!(!is_internal_project_id("-28"));
-        assert!(!is_internal_project_id("LC-28"));
+        assert!(!is_internal_project_id("PROJ-28"));
     }
 
     #[test]

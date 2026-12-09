@@ -100,7 +100,7 @@ fn no_raw_reqwest_or_unchecked_in_src() {
     if !violations.is_empty() {
         let body = violations.join("\n");
         panic!(
-            "\n\nLC-152 grep-ban violations.\n\
+            "\n\nRaw-reqwest grep-ban violations.\n\
              \n\
              Every outbound reqwest call in server/src/ must go through\n\
              `crate::http_client::outbound_no_redirects()` or\n\

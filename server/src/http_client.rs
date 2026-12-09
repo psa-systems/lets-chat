@@ -64,7 +64,7 @@
 //! manipulation on a pooled HTTPS connection is bounded by the original
 //! SNI'd hostname.
 //!
-//! ## No auto-redirect client (LC-152-TOCTOU, #286)
+//! ## No auto-redirect client (toctou-guard, #286)
 //!
 //! There is deliberately NO reqwest-auto-redirect client here. reqwest's
 //! redirect follower resolves each new hop with its OWN connector, and the
@@ -309,7 +309,7 @@ pub fn outbound_unchecked() -> reqwest::Client {
 mod tests {
     use super::*;
 
-    // LC-152-TOCTOU (#286): the connect-time resolver is the authoritative
+    // toctou-guard (#286): the connect-time resolver is the authoritative
     // guard - it returns ONLY validated-public addresses, so the address
     // reqwest connects on is provably one this layer accepted. These exercise
     // `resolve_public_only` directly (the core the `Resolve` impl delegates to)

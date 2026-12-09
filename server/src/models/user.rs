@@ -28,7 +28,7 @@ pub struct UserRecord {
     pub notify_push_enabled: bool,
     pub notify_email_digest_enabled: bool,
     pub notify_login_alerts_enabled: bool,
-    /// LC-77-REPLY: per-user opt-in for per-message mention + DM email
+    /// email-reply: per-user opt-in for per-message mention + DM email
     /// notifications. Distinct from the hourly digest opt-in. OFF by default;
     /// mention emails are noisy and operators opt their users in deliberately.
     pub notify_email_activity_enabled: bool,
@@ -107,7 +107,7 @@ pub struct User {
     pub notify_push_enabled: bool,
     pub notify_email_digest_enabled: bool,
     pub notify_login_alerts_enabled: bool,
-    /// LC-77-REPLY: per-message mention + DM email opt-in. See UserRecord.
+    /// email-reply: per-message mention + DM email opt-in. See UserRecord.
     pub notify_email_activity_enabled: bool,
     pub totp_enabled: bool,
     /// true for bot identities. Drives the "bot" badge in chat.

@@ -1,4 +1,4 @@
-//! LC-78-AVATAR-PROXY: gate-off behavior. Setting
+//! bridge-avatar-proxy: gate-off behavior. Setting
 //! `LETS_CHAT_BRIDGE_AVATAR_PROXY_ENABLED=false` makes the proxy GET
 //! endpoint 404 every hash (no fingerprinting between "feature off" and
 //! "hash unknown"). Lives in its own binary so the process-global env var

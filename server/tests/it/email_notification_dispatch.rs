@@ -1,4 +1,4 @@
-//! LC-77-REPLY commit 1b: dispatcher gate tests for
+//! email-reply commit 1b: dispatcher gate tests for
 //! `crate::email::notification::dispatch_mention_notification`.
 //!
 //! The tests exercise the gating order without requiring SMTP. Each test

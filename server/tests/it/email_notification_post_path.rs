@@ -1,4 +1,4 @@
-//! LC-77-REPLY commit 1d: end-to-end tests confirming the post path
+//! email-reply commit 1d: end-to-end tests confirming the post path
 //! actually invokes the notification dispatcher.
 //!
 //! The dispatcher itself has gate tests in

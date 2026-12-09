@@ -236,7 +236,7 @@ async fn empty_wiki_body_clears_metadata() {
     assert!(body.is_none() && at.is_none() && by.is_none());
 }
 
-// LC-153-WIKI-DESC-CAP (#283): description + wiki bodies are capped like chat
+// wiki-desc-cap (#283): description + wiki bodies are capped like chat
 // messages so a moderator cannot feed a multi-MiB body to the markdown
 // renderer. MAX_DOC_CHARS is 64_000; the boundary is inclusive.
 #[tokio::test]

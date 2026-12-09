@@ -15,7 +15,7 @@
 --
 -- bridge_foreign_avatar is nullable now and ALWAYS NULL in v1: the bridge
 -- endpoint 400s any non-null avatar_url. The column exists so the
--- LC-78-AVATAR-PROXY follow-up (proxy / cache foreign avatars) can fill it
+-- bridge-avatar-proxy follow-up (proxy / cache foreign avatars) can fill it
 -- without a migration. Foreign avatar URLs are wider attack and privacy
 -- surface than webhook avatars (per-render fetch from arbitrary federated
 -- homeservers leaks viewer IP), so v1 rejects them outright.

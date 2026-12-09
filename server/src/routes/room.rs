@@ -1677,7 +1677,7 @@ pub(crate) async fn finalize_message_send(
             // dm_room_id)` and drop the event when the peer has muted
             // this DM.
             crate::push::dispatch(state, &peer_id, &event).await;
-            // LC-77-REPLY: per-DM email notification with Reply-To. Fire-
+            // email-reply: per-DM email notification with Reply-To. Fire-
             // and-forget so the post handler does not wait on SMTP. The
             // dispatcher's gates (verified email + opt-in + rate limit)
             // are the actual filtering surface.
@@ -1830,7 +1830,7 @@ pub(crate) async fn finalize_email_inbox_message_send(
                     )
                 })
                 .collect();
-            // WS fan-out + LC-77-REPLY email dispatch for each mentioned
+            // WS fan-out + email-reply email dispatch for each mentioned
             // user. Email-inbox messages don't go through `fanout_mention_events`
             // because they predate the helper ( v1 inlined the loop);
             // mirror the helper's email-side spawn here.
@@ -2149,7 +2149,7 @@ async fn fanout_mention_events(
         tokio::spawn(async move {
             crate::push::dispatch(&send_state, &user_for_push, &event_for_push).await;
         });
-        // LC-77-REPLY: email-side dispatch in parallel. Per-recipient
+        // email-reply: email-side dispatch in parallel. Per-recipient
         // gates + rate limit are in the dispatcher; no need to re-check
         // here. Mention events carry message_id; DM events do too. Both
         // map to NotificationKind::Mention here (the in-app Mentioned

@@ -463,7 +463,7 @@ pub async fn get_description_edit(
     })
 }
 
-/// LC-153-WIKI-DESC-CAP (#283): room description and wiki bodies render
+/// wiki-desc-cap (#283): room description and wiki bodies render
 /// through the same markdown + LaTeX pipeline as chat messages, but had no
 /// length bound - the only limit was Axum's ~2 MiB `DefaultBodyLimit`, so a
 /// privileged-but-untrusted room moderator could feed a multi-MiB body to the

@@ -1,4 +1,4 @@
-//! LC-77-REPLY stage 2: actor for posting a reply-by-email message as
+//! email-reply stage 2: actor for posting a reply-by-email message as
 //! the real user identified by a resolved [`ReplyTokenRow`].
 //!
 //! Differs from [`super::actor`] (the email-inbox synthetic-actor path) in

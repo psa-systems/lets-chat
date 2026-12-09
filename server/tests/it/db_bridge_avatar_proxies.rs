@@ -1,4 +1,4 @@
-//! LC-78-AVATAR-PROXY: storage helpers for the bridge-avatar cache.
+//! bridge-avatar-proxy: storage helpers for the bridge-avatar cache.
 
 use lets_chat::db::bridge_avatar_proxies as p;
 

@@ -89,7 +89,7 @@ pub struct RawMessage {
     /// snapshotted protocol kind for a bridge-posted message
     /// (`matrix` / `irc` / `xmpp`). `Some` iff `bridge_id` is `Some`.
     pub bridge_kind: Option<String>,
-    /// LC-78-AVATAR-PROXY: the cache key (sha256 of the canonical foreign
+    /// bridge-avatar-proxy: the cache key (sha256 of the canonical foreign
     /// avatar URL) snapshotted onto the row at POST time. `Some` when the
     /// daemon submitted `foreign_avatar` AND the proxy was enabled at
     /// submit time; otherwise `None` (render falls back to initials).
@@ -777,7 +777,7 @@ pub async fn insert_email_inbox_message(
 /// the row at post time, because the set of foreign actors is open-ended
 /// and there is no per-channel row to join back to at render time. The
 /// bridge daemon's role / room access has already been verified by the
-/// caller. `foreign_avatar` is reserved nullable for the LC-78-AVATAR-PROXY
+/// caller. `foreign_avatar` is reserved nullable for the bridge-avatar-proxy
 /// follow-up; v1 always passes `None` (the endpoint 400s any non-null
 /// foreign avatar URL).
 pub async fn insert_bridge_message(

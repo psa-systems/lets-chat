@@ -100,7 +100,7 @@ fn no_raw_image_decode_in_src() {
     if !violations.is_empty() {
         let body = violations.join("\n");
         panic!(
-            "\n\nLC-206 grep-ban violations.\n\
+            "\n\nImage-decode grep-ban violations.\n\
              \n\
              Every image decode in server/src/ must go through\n\
              `crate::uploads::pipeline::process_image_safely()` or\n\

@@ -1,4 +1,4 @@
-//! LC-78-AVATAR-PROXY: foreign bridge-avatar fetch + cache.
+//! bridge-avatar-proxy: foreign bridge-avatar fetch + cache.
 //!
 //! Called fire-and-forget from the bridge-messages POST handler when a new
 //! `bridge_avatar_proxies` row lands in `pending` status. Resolves the
@@ -15,7 +15,7 @@
 //! Production callers fetch via `http_client::outbound_get`, whose connect-time
 //! public-only resolver is the authoritative resolution reqwest connects on, so
 //! a DNS rebind to a private address is refused AT CONNECT rather than left as
-//! an open window (LC-152-TOCTOU, #286). The submit-time
+//! an open window (toctou-guard, #286). The submit-time
 //! `crate::ssrf::host_resolves_public` pre-check is a fast-fail + literal-IP
 //! gate layered on top of that.
 
@@ -189,7 +189,7 @@ async fn mark(chat: &SqlitePool, hash: &str, reason: &str) {
     let _ = bridge_avatar_proxies::mark_failed(chat, hash, reason).await;
 }
 
-/// LC-78-AVATAR-PROXY operator gate. Default ON in v2: the foreign-avatar
+/// bridge-avatar-proxy operator gate. Default ON in v2: the foreign-avatar
 /// proxy is enabled and the bridge endpoint accepts `foreign_avatar` URLs.
 /// Set `LETS_CHAT_BRIDGE_AVATAR_PROXY_ENABLED=false` (or `0`) to restore
 /// the v1 reject-non-null behavior; the POST endpoint then 400s any
@@ -207,7 +207,7 @@ pub fn proxy_enabled() -> bool {
     }
 }
 
-/// LC-78-AVATAR-PROXY GC sweep. Piggybacks on the hourly orphan tick.
+/// bridge-avatar-proxy GC sweep. Piggybacks on the hourly orphan tick.
 /// Two passes:
 ///
 /// 1. **Unreferenced retention.** Rows whose `last_seen_at` is older than

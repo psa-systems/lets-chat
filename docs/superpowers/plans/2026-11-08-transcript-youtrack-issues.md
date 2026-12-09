@@ -91,10 +91,10 @@
 **Interfaces:**
 - Produces:
   - `pub struct NewIssue<'a> { pub summary: &'a str, pub description: &'a str, pub assignee_login: Option<&'a str> }`
-  - `pub async fn create_issue(cfg: &YoutrackConfig, issue: &NewIssue<'_>) -> Result<String, YoutrackError>` - resolves the project to an id if needed, `POST {base}/api/issues?fields=idReadable` with `Authorization: Bearer {token}`, returns the created `idReadable` (e.g. `"LC-1234"`). Assignee set is best-effort: a failure to set it does not fail the call.
+  - `pub async fn create_issue(cfg: &YoutrackConfig, issue: &NewIssue<'_>) -> Result<String, YoutrackError>` - resolves the project to an id if needed, `POST {base}/api/issues?fields=idReadable` with `Authorization: Bearer {token}`, returns the created `idReadable` (e.g. `"PROJ-1234"`). Assignee set is best-effort: a failure to set it does not fail the call.
   - `pub enum YoutrackError { Http(...), Status(u16), Decode(...) }` - Display never includes the token.
 
-- [ ] **Step 1: Write failing tests** - `create_issue_posts_summary_and_returns_readable_key` (stub returns `{"idReadable":"LC-7"}`), `create_issue_surfaces_non_2xx_as_status`, `error_display_does_not_leak_token`. Inject the base URL as the loopback stub; use the `outbound_unchecked` seam in the TEST only (production path uses `outbound_trusted_post`).
+- [ ] **Step 1: Write failing tests** - `create_issue_posts_summary_and_returns_readable_key` (stub returns `{"idReadable":"PROJ-7"}`), `create_issue_surfaces_non_2xx_as_status`, `error_display_does_not_leak_token`. Inject the base URL as the loopback stub; use the `outbound_unchecked` seam in the TEST only (production path uses `outbound_trusted_post`).
 - [ ] **Step 2: Run, verify fail.**
 - [ ] **Step 3: Implement** `create_issue` over `outbound_trusted_post` (bearer header, JSON body, parse `idReadable`); map non-2xx to `Status`; keep the token out of every error.
 - [ ] **Step 4: Run tests, verify pass.**

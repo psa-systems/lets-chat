@@ -91,7 +91,7 @@ fn every_search_form_guards_native_submit() {
     if !violations.is_empty() {
         let body = violations.join("\n");
         panic!(
-            "\n\nLC-734 unguarded search form(s).\n\
+            "\n\nUnguarded search form(s).\n\
              \n\
              A form around a [data-lc-search] combobox submits natively on Enter\n\
              when no result is highlighted, navigating to `<current-url>?q=...`.\n\
@@ -127,6 +127,6 @@ fn autocomplete_is_never_set_on_a_plain_div() {
 
     if !violations.is_empty() {
         let body = violations.join("\n");
-        panic!("\n\nLC-734 dead `autocomplete` attribute(s):\n{body}\n");
+        panic!("\n\nDead `autocomplete` attribute(s):\n{body}\n");
     }
 }

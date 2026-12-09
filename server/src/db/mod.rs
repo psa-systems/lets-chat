@@ -117,7 +117,7 @@ pub fn uploads_dir() -> PathBuf {
     p
 }
 
-/// LC-78-AVATAR-PROXY: directory where bridge-avatar cache files live,
+/// bridge-avatar-proxy: directory where bridge-avatar cache files live,
 /// named `{hash}` (no extension; content type comes from
 /// `bridge_avatar_proxies.content_type`). One file per row in the cache
 /// table; the GC sweep deletes both together.
@@ -180,4 +180,81 @@ pub async fn open_auth_pool() -> SqlitePool {
 
 pub async fn open_settings_pool() -> SqlitePool {
     init_pool("settings", sqlx::migrate!("./migrations/settings")).await
+}
+
+/// Rewrite the checksums recorded in each database's `_sqlx_migrations` table
+/// to match the migration files shipped by this build, without running any
+/// migration. Run once, with the server stopped, after an upgrade whose only
+/// migration-file change was editing the text of an already-applied migration
+/// (for example a comment edit). sqlx verifies the recorded checksum against
+/// the embedded file on startup and refuses to boot when they differ, so an
+/// edit to applied migration SQL has to be reconciled in the database before
+/// the new build will start.
+///
+/// Refuses a recorded version this build does not ship, or whose description
+/// differs, so a database from a different lineage is never silently
+/// "repaired". Returns the total number of rows changed across all three
+/// databases.
+pub async fn refresh_migration_checksums() -> Result<u64, Box<dyn std::error::Error + Send + Sync>>
+{
+    let mut total = 0;
+    total += refresh_one_db("auth", sqlx::migrate!("./migrations/auth")).await?;
+    total += refresh_one_db("chat", sqlx::migrate!("./migrations/chat")).await?;
+    total += refresh_one_db("settings", sqlx::migrate!("./migrations/settings")).await?;
+    Ok(total)
+}
+
+async fn refresh_one_db(
+    name: &str,
+    migrator: sqlx::migrate::Migrator,
+) -> Result<u64, Box<dyn std::error::Error + Send + Sync>> {
+    let dir = data_dir();
+    let url = format!("sqlite:{dir}/{name}.db");
+    // Open read-write but never create: a missing database here means the
+    // command was pointed at the wrong data dir, and we want that surfaced
+    // rather than papered over with an empty file. Single connection: this
+    // is a one-shot maintenance pass, not the serving pool.
+    let opts = SqliteConnectOptions::from_str(&url)
+        .map_err(|e| format!("invalid {name} db url: {e}"))?
+        .create_if_missing(false)
+        .journal_mode(SqliteJournalMode::Wal)
+        .busy_timeout(Duration::from_secs(5));
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(opts)
+        .await
+        .map_err(|e| format!("failed to open {name} db at {dir}/{name}.db: {e}"))?;
+    let rows: Vec<(i64, String, Vec<u8>)> = sqlx::query_as(
+        "SELECT version, description, checksum FROM _sqlx_migrations ORDER BY version",
+    )
+    .fetch_all(&pool)
+    .await?;
+    let mut changed = 0u64;
+    for (version, description, recorded) in rows {
+        let Some(shipped) = migrator.iter().find(|m| m.version == version) else {
+            return Err(format!(
+                "{name}: applied migration {version} ({description}) is not shipped by this build"
+            )
+            .into());
+        };
+        if shipped.description != description {
+            return Err(format!(
+                "{name}: applied migration {version} is `{description}` but this build ships `{}`",
+                shipped.description
+            )
+            .into());
+        }
+        if recorded.as_slice() == shipped.checksum.as_ref() {
+            continue;
+        }
+        let result = sqlx::query("UPDATE _sqlx_migrations SET checksum = ? WHERE version = ?")
+            .bind(shipped.checksum.as_ref().to_vec())
+            .bind(version)
+            .execute(&pool)
+            .await?;
+        changed += result.rows_affected();
+    }
+    pool.close().await;
+    tracing::info!(db = name, changed, "migration checksums refreshed");
+    Ok(changed)
 }

@@ -22,6 +22,22 @@ async fn main() {
         return;
     }
     init_tracing();
+    if wants_refresh_migration_checksums() {
+        let data_dir = parse_data_dir()
+            .or_else(|| std::env::var("LETS_CHAT_DATA_DIR").ok())
+            .unwrap_or_else(|| "/data".to_string());
+        db::set_data_dir(data_dir);
+        match db::refresh_migration_checksums().await {
+            Ok(changed) => {
+                println!("migration checksums refreshed: {changed} row(s) changed");
+            }
+            Err(e) => {
+                eprintln!("refresh-migration-checksums failed: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     // rustls 0.23 requires a process-wide CryptoProvider before any
     // TLS connect. The IMAP poll loop (and any future rustls consumer in
     // this binary) panics on first use without this call. install_default
@@ -743,7 +759,7 @@ fn spawn_orphan_sweeper(state: AppState) {
                 Ok(_) => {}
                 Err(e) => tracing::warn!(error = %e, "orphan sweep failed"),
             }
-            // LC-77-REPLY: expired reply-by-email tokens piggyback on the
+            // email-reply: expired reply-by-email tokens piggyback on the
             // hourly orphan tick. The sweep is a single DELETE keyed on the
             // expires_at index; an idle deployment (no tokens issued)
             // touches zero rows.
@@ -754,7 +770,7 @@ fn spawn_orphan_sweeper(state: AppState) {
                 Ok(_) => {}
                 Err(e) => tracing::warn!(error = %e, "reply-token sweep failed"),
             }
-            // LC-77-MID-DEDUP: drop processed-Message-ID dedup rows
+            // email-message-id-dedup: drop processed-Message-ID dedup rows
             // older than 30 days. A sender re-issuing the same Message-ID
             // after that window is treated as a fresh message; this
             // matches typical mail-system Message-ID lifetimes (most
@@ -766,7 +782,7 @@ fn spawn_orphan_sweeper(state: AppState) {
                 Ok(_) => {}
                 Err(e) => tracing::warn!(error = %e, "email-ingress dedup sweep failed"),
             }
-            // LC-207-OBSERVABILITY: drop the admin-visible email-ingress drop
+            // ingress-observability: drop the admin-visible email-ingress drop
             // log at the same 30-day horizon as the dedup table.
             match lets_chat::db::email_ingress_drops::sweep_old(&state.chat, 30).await {
                 Ok(n) if n > 0 => {
@@ -775,7 +791,7 @@ fn spawn_orphan_sweeper(state: AppState) {
                 Ok(_) => {}
                 Err(e) => tracing::warn!(error = %e, "email-ingress drop-log sweep failed"),
             }
-            // LC-78-AVATAR-PROXY: drop unreferenced bridge-avatar cache
+            // bridge-avatar-proxy: drop unreferenced bridge-avatar cache
             // entries older than 30 days, and recover any pending-fetch
             // rows orphaned by a process restart (older than 10 minutes).
             let avatar_stats = lets_chat::bridge_avatar::sweep_tick(&state.chat, 30, 600).await;
@@ -888,7 +904,7 @@ fn spawn_message_retention_sweeper(state: AppState) {
                             state.hub.broadcast_to_room(*room_id, &event);
                         }
                     }
-                    // LC-207-OBSERVABILITY (#278): record every completed tick
+                    // ingress-observability (#278): record every completed tick
                     // (including zero-delete) so an operator who enabled the
                     // destructive sweep can confirm from the admin page that it
                     // ran and how much it deleted, without container logs.
@@ -968,4 +984,14 @@ fn wants_version_flag() -> bool {
     std::env::args()
         .skip(1)
         .any(|a| a == "--version" || a == "-V")
+}
+
+// One-shot maintenance subcommand. Reconciles `_sqlx_migrations` checksums
+// when an upgrade edited the text of an already-applied migration file (for
+// example a comment scrub), which sqlx otherwise refuses to start against.
+// Run with the server stopped: `lets-chat refresh-migration-checksums`.
+fn wants_refresh_migration_checksums() -> bool {
+    std::env::args()
+        .skip(1)
+        .any(|a| a == "refresh-migration-checksums")
 }

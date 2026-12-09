@@ -241,7 +241,7 @@ mod tests {
             .unwrap();
         let id = list_for_transcript(&pool, 7).await.unwrap()[0].id;
         assert!(claim_for_filing(&pool, id).await.unwrap());
-        assert!(finalize_filed(&pool, id, "LC-1", "u1").await.unwrap());
+        assert!(finalize_filed(&pool, id, "PROJ-1", "u1").await.unwrap());
         // Regenerate: a fresh proposal set replaces only the proposed rows.
         replace_unfiled(&pool, 7, &[np("New proposal", None, "")])
             .await
@@ -264,13 +264,13 @@ mod tests {
             .unwrap();
         let id = list_for_transcript(&pool, 7).await.unwrap()[0].id;
         assert!(claim_for_filing(&pool, id).await.unwrap());
-        assert!(finalize_filed(&pool, id, "LC-42", "alice").await.unwrap());
+        assert!(finalize_filed(&pool, id, "PROJ-42", "alice").await.unwrap());
         // Already filed: a new claim and finalize are both no-ops.
         assert!(!claim_for_filing(&pool, id).await.unwrap());
-        assert!(!finalize_filed(&pool, id, "LC-99", "bob").await.unwrap());
+        assert!(!finalize_filed(&pool, id, "PROJ-99", "bob").await.unwrap());
         let row = get(&pool, id).await.unwrap().unwrap();
         assert_eq!(row.status, "filed");
-        assert_eq!(row.youtrack_issue_id.as_deref(), Some("LC-42"));
+        assert_eq!(row.youtrack_issue_id.as_deref(), Some("PROJ-42"));
         assert_eq!(row.filed_by.as_deref(), Some("alice"));
         assert!(row.filed_at.is_some());
     }
@@ -329,7 +329,7 @@ mod tests {
         assert!(release_claim(&pool, id).await.unwrap());
         assert_eq!(get(&pool, id).await.unwrap().unwrap().status, "proposed");
         assert!(claim_for_filing(&pool, id).await.unwrap());
-        assert!(finalize_filed(&pool, id, "LC-7", "u1").await.unwrap());
+        assert!(finalize_filed(&pool, id, "PROJ-7", "u1").await.unwrap());
         assert_eq!(get(&pool, id).await.unwrap().unwrap().status, "filed");
     }
 }

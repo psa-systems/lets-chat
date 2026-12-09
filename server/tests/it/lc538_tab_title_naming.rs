@@ -69,7 +69,7 @@ fn tab_title_uses_product_name_not_system_identifier() {
     if !violations.is_empty() {
         let body = violations.join("\n");
         panic!(
-            "\n\nLC-538 tab-title naming violations.\n\
+            "\n\nTab-title naming violations.\n\
              \n\
              The browser tab / window title must read \"Let's Chat\" (title case,\n\
              apostrophe). The lowercase hyphenated `lets-chat` is the system/repo\n\

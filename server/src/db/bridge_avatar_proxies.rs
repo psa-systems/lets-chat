@@ -1,4 +1,4 @@
-//! LC-78-AVATAR-PROXY: storage for the bridge-avatar fetch cache.
+//! bridge-avatar-proxy: storage for the bridge-avatar fetch cache.
 //!
 //! Each row records one foreign avatar URL we've been asked to proxy: the
 //! cache key (`hash` = sha256 of the canonical URL), the URL itself, fetch

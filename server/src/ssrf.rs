@@ -7,7 +7,7 @@
 //! outbound client (`http_client`) resolves through a public-only
 //! `dns::Resolve` whose returned addresses ARE the addresses reqwest connects
 //! on, so a rebind to a private address between this submit-time check and the
-//! connect is refused at connect (LC-152-TOCTOU, #286). Literal-IP URLs are
+//! connect is refused at connect (toctou-guard, #286). Literal-IP URLs are
 //! rejected at submit (the connector's literal-IP fast path skips the
 //! resolver), and redirect-following re-runs the full check on every hop (see
 //! `unfurl`).

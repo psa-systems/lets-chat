@@ -390,7 +390,7 @@ async fn live_comparison_across_configured_services() {
         fixtures_dir()
     );
     let cells = run_comparison(&candidates, &fixtures).await;
-    println!("\nLC-861 transcription comparison\n");
+    println!("\nTranscription comparison\n");
     println!("{}", render_table(&candidates, &fixtures, &cells));
 }
 

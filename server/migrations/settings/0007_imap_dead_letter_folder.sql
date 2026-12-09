@@ -1,4 +1,4 @@
--- LC-77-DEAD-LETTER (#203): optional dead-letter IMAP folder for the
+-- email-dead-letter (#203): optional dead-letter IMAP folder for the
 -- poll loop. When set, every message that `process_polled_message`
 -- drops (parse_fail, address_no_match, revoked_inbox, loop_detected,
 -- rate_limited, reply_expired, duplicate, internal_error) is COPYd
