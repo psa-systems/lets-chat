@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shared entrypoint, byte-identical in every image (CONTAINER_UID_GID.md). As root: remap, hooks, chown, gosu.
+# Shared entrypoint, byte-identical in every image (common/docs/profile-standards.md, PSTD-1.5.7 through PSTD-1.5.15). As root: remap, hooks, chown, gosu.
 # As non-root (compose `user:` pin): no remap, hooks or chown; fail unless every $DATA_DIRS entry is writable.
 set -eu
 
