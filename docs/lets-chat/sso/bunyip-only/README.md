@@ -6,11 +6,11 @@ local password / TOTP / email-verification paths.
 
 Three already-shipped auth migrations cite documents in this tree:
 
-| Migration | Cites |
-| --- | --- |
-| `server/migrations/auth/0029_bunyip_sub.sql` | [`03-account-provisioning.md`](03-account-provisioning.md) §3.4 |
-| `server/migrations/auth/0030_purge_local_users.sql` | [`05-rollout-and-testing.md`](05-rollout-and-testing.md) §5.1 step 7, §5.2 |
-| `server/migrations/auth/0033_null_legacy_auth_columns.sql` | [`04-lets-chat-server-cutover.md`](04-lets-chat-server-cutover.md) §4.5 |
+| Migration                                                  | Cites                                                                      |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `server/migrations/auth/0029_bunyip_sub.sql`               | [`03-account-provisioning.md`](03-account-provisioning.md) §3.4            |
+| `server/migrations/auth/0030_purge_local_users.sql`        | [`05-rollout-and-testing.md`](05-rollout-and-testing.md) §5.1 step 7, §5.2 |
+| `server/migrations/auth/0033_null_legacy_auth_columns.sql` | [`04-lets-chat-server-cutover.md`](04-lets-chat-server-cutover.md) §4.5    |
 
 Those migration files are immutable (per, `sqlx::migrate!` hashes the
 whole file and refuses to start if a shipped migration's bytes change), so the

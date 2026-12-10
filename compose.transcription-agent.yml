@@ -10,7 +10,6 @@
 # services/transcription-agent/README.md.
 
 services:
-
   transcription-agent:
     build:
       context: ./services/transcription-agent

@@ -28,14 +28,14 @@ identity that `huddle_sfu.js` filters out of the roster.
 
 ## Configuration (environment)
 
-| Var | Required | Default | Meaning |
-| --- | --- | --- | --- |
-| `LIVEKIT_URL` | yes | | LiveKit signaling URL (same value lets-chat uses). |
-| `LIVEKIT_API_KEY` | yes | | LiveKit API key. |
-| `LIVEKIT_API_SECRET` | yes | | LiveKit API secret. |
-| `LETS_CHAT_TRANSCRIBE_AGENT_TOKEN` | yes | | Shared bearer for the `agent-clip` callback. MUST equal the value set on lets-chat. |
-| `LETS_CHAT_TRANSCRIBE_AGENT_NAME` | no | `transcriber` | Registered agent name. MUST equal lets-chat's `LETS_CHAT_TRANSCRIBE_AGENT_NAME` so dispatch targets this worker. |
-| `CLIP_MS` | no | `5000` | Clip cadence, mirroring the browser MediaRecorder. |
+| Var                                | Required | Default       | Meaning                                                                                                          |
+| ---------------------------------- | -------- | ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `LIVEKIT_URL`                      | yes      |               | LiveKit signaling URL (same value lets-chat uses).                                                               |
+| `LIVEKIT_API_KEY`                  | yes      |               | LiveKit API key.                                                                                                 |
+| `LIVEKIT_API_SECRET`               | yes      |               | LiveKit API secret.                                                                                              |
+| `LETS_CHAT_TRANSCRIBE_AGENT_TOKEN` | yes      |               | Shared bearer for the `agent-clip` callback. MUST equal the value set on lets-chat.                              |
+| `LETS_CHAT_TRANSCRIBE_AGENT_NAME`  | no       | `transcriber` | Registered agent name. MUST equal lets-chat's `LETS_CHAT_TRANSCRIBE_AGENT_NAME` so dispatch targets this worker. |
+| `CLIP_MS`                          | no       | `5000`        | Clip cadence, mirroring the browser MediaRecorder.                                                               |
 
 The transcript id and the lets-chat callback base URL are **not** env: they
 arrive in each dispatch's job metadata (`{transcript_id, base_url}`, sent by

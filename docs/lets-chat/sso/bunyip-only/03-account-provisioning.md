@@ -53,11 +53,11 @@ the additive design's nullable column plus a partial unique index.
 SQLite does not allow `ADD COLUMN ... UNIQUE` in a single statement, so the
 column and its uniqueness constraint land in a staged sequence:
 
-| Step | Migration | Effect |
-| --- | --- | --- |
-| 1 | `0029_bunyip_sub.sql` | `ALTER TABLE users ADD COLUMN bunyip_sub TEXT NOT NULL DEFAULT ''`. Every existing row gets the empty-string default (i.e. starts **unlinked**). |
-| 2 | `0030_purge_local_users.sql` | `DELETE FROM users WHERE bunyip_sub = ''` - the hard cut (see [`05-rollout-and-testing.md`](05-rollout-and-testing.md) §5.1). After this, every **surviving** row carries a real subject. |
-| 3 | `0031_bunyip_sub_unique.sql` | `CREATE UNIQUE INDEX users_bunyip_sub_unique ON users(bunyip_sub)`. Safe now that no row holds the empty-string default, so uniqueness is satisfied. |
+| Step | Migration                    | Effect                                                                                                                                                                                    |
+| ---- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `0029_bunyip_sub.sql`        | `ALTER TABLE users ADD COLUMN bunyip_sub TEXT NOT NULL DEFAULT ''`. Every existing row gets the empty-string default (i.e. starts **unlinked**).                                          |
+| 2    | `0030_purge_local_users.sql` | `DELETE FROM users WHERE bunyip_sub = ''` - the hard cut (see [`05-rollout-and-testing.md`](05-rollout-and-testing.md) §5.1). After this, every **surviving** row carries a real subject. |
+| 3    | `0031_bunyip_sub_unique.sql` | `CREATE UNIQUE INDEX users_bunyip_sub_unique ON users(bunyip_sub)`. Safe now that no row holds the empty-string default, so uniqueness is satisfied.                                      |
 
 The `DEFAULT ''` is what makes the empty string mean "unlinked" everywhere in
 the code (§3.3).

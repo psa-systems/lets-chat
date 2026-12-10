@@ -15,6 +15,7 @@ This is a bridge daemon's responsibility, not the server's. Verify your daemon's
 - **Outgoing webhook stream**: the server sends every event in the registered bounds to a URL the daemon subscribes to.
 
 What the server does NOT provide:
+
 - The daemon itself. The operator runs `matrix-appservice-bridge` or any community daemon configured against the schema.
 - Identity translation beyond the bridge-actor badge. Mapping foreign users to lets chat users is bridge-local state.
 

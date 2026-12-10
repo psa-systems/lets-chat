@@ -23,7 +23,6 @@
 # It authenticates one fixed identity with no password and no consent screen.
 # NEVER use this overlay outside local dev.
 services:
-
   app:
     environment:
       LETS_CHAT_BUNYIP_SSO_ISSUER: http://mock-oidc:9000

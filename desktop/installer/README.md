@@ -18,7 +18,7 @@ ever needed.
   package; `makensis` (the NSIS compiler) wraps the already-cross-built
   `lets-chat-desktop.exe` into `lets-chat-desktop-setup-x86_64.exe`.
 
-`makensis` is the Linux-native NSIS *compiler*; NSIS is the system/scripting
+`makensis` is the Linux-native NSIS _compiler_; NSIS is the system/scripting
 language it compiles. They are not alternatives - you author a `.nsi` and run
 `makensis` over it.
 
@@ -48,7 +48,7 @@ docker rm "$id"
   `PE32 ... Nullsoft Installer self-extracting archive`, extractable via
   `docker create` + `docker cp` exactly as the release workflow handles the raw
   `.exe`.
-- **WebView2 bootstrap**: the Dockerfile bundles the Evergreen *bootstrapper*
+- **WebView2 bootstrap**: the Dockerfile bundles the Evergreen _bootstrapper_
   (passed via `-DWEBVIEW2_BOOTSTRAPPER`); when the runtime is absent at install
   time the `.nsi` runs it `/silent /install`. The installer is ~1.75 MB with it
   bundled. Without the define (the standalone spike build) the script falls back
@@ -82,7 +82,7 @@ trivially from Linux in the same `zip` step - no Windows host.
   cert.p12 -pass ... -in setup.exe -out signed.exe`, with the cert as a Docker
   build secret.
 - **Real Windows 10+ install test** (cannot run from Linux CI, owned by
-): confirm the Program Files layout, Start-Menu shortcut, ARP entry, the
+  ): confirm the Program Files layout, Start-Menu shortcut, ARP entry, the
   WebView2 bootstrap firing on a clean VM, first-run welcome page, and a clean
   uninstall. The Linux build only proves the installer compiles to a valid PE.
   The portable zip above is the unsigned-first-delivery fallback if the

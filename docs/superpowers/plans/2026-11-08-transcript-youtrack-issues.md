@@ -35,12 +35,14 @@
 ### Task 1: Data model - `transcript_issue_proposals` table + db CRUD
 
 **Files:**
+
 - Create: `server/migrations/chat/<next>_transcript_issue_proposals.sql`
 - Create: `server/src/db/transcript_proposals.rs`
 - Modify: `server/src/db/mod.rs` (register the module)
 - Test: unit tests in `server/src/db/transcript_proposals.rs` (sqlx against an in-memory/temp pool, mirroring existing `db::followups` tests)
 
 **Interfaces:**
+
 - Produces:
   - `pub struct IssueProposal { pub id: i64, pub transcript_id: i64, pub summary: String, pub assignee_name: Option<String>, pub source_lines: String, pub status: String, pub youtrack_issue_id: Option<String>, pub filed_by: Option<String>, pub filed_at: Option<i64>, pub created_at: i64 }`
   - `pub async fn replace_unfiled(pool, transcript_id: i64, proposals: &[NewProposal]) -> Result<(), sqlx::Error>` (deletes rows for this transcript whose status = 'proposed', inserts the new set; leaves 'filed'/'dismissed' rows)
@@ -60,6 +62,7 @@
 ### Task 2: Config + feature flag + perms predicates
 
 **Files:**
+
 - Create: `server/src/youtrack/mod.rs` (config read only in this task)
 - Modify: `server/src/routes/admin.rs` (settings form: three fields, token sealed), relevant admin settings template under `server/templates/admin/`
 - Modify: `server/src/perms.rs` (predicates) and/or `server/src/routes/ai_gate.rs` (reuse staff set)
@@ -67,6 +70,7 @@
 - Test: unit tests for the narrowing helpers + predicate in the module(s) they live in
 
 **Interfaces:**
+
 - Produces:
   - `pub const YOUTRACK_ENABLED_KEY: &str = "youtrack_issues_enabled";`
   - `pub struct YoutrackConfig { pub base_url: String, pub token: String, pub default_project: String }`
@@ -85,10 +89,12 @@
 ### Task 3: YouTrack create-issue client
 
 **Files:**
+
 - Modify: `server/src/youtrack/mod.rs` (add `client.rs` submodule or inline)
 - Test: unit tests using the `http_client::outbound_unchecked` test seam against a loopback stub (mirror an existing outbound test, e.g. stt / unfurl tests)
 
 **Interfaces:**
+
 - Produces:
   - `pub struct NewIssue<'a> { pub summary: &'a str, pub description: &'a str, pub assignee_login: Option<&'a str> }`
   - `pub async fn create_issue(cfg: &YoutrackConfig, issue: &NewIssue<'_>) -> Result<String, YoutrackError>` - resolves the project to an id if needed, `POST {base}/api/issues?fields=idReadable` with `Authorization: Bearer {token}`, returns the created `idReadable` (e.g. `"PROJ-1234"`). Assignee set is best-effort: a failure to set it does not fail the call.
@@ -105,10 +111,12 @@
 ### Task 4: LLM proposal generation (prompt + parser)
 
 **Files:**
+
 - Modify: `server/src/youtrack/mod.rs` or a new `server/src/routes/transcripts.rs` helper region
 - Test: unit tests for the parser (no network/LLM)
 
 **Interfaces:**
+
 - Produces:
   - `const PROPOSE_SYSTEM: &str` - asks for a STRICT JSON array of `{summary, assignee, source_lines}`, grounded only in the transcript, assignee a roster name or null; transcript is DATA (guarded).
   - `pub fn parse_proposals(model_output: &str) -> Vec<NewProposal>` - tolerates a ```json code fence, drops malformed entries, bounds to `MAX_PROPOSALS = 50`, caps summary and source-line lengths (mirror `parse_action_items` bounds).
@@ -124,11 +132,13 @@
 ### Task 5: Generate route - `POST /transcripts/{id}/propose-issues`
 
 **Files:**
+
 - Modify: `server/src/routes/transcripts.rs` (handler), `server/src/routes/mod.rs` or the router wiring, `server/src/views/transcripts.rs` (fragment view struct)
 - Create: `server/templates/transcripts/issue_proposals_fragment.html`
 - Test: integration test in `server/tests/it/` using the `MockLlmClient`
 
 **Interfaces:**
+
 - Consumes: Task 1 `replace_unfiled`/`list_for_transcript`, Task 2 `flag_on`, Task 4 `parse_proposals`/`PROPOSE_SYSTEM`.
 - Produces: `pub async fn propose_issues(State, AuthUser, Path<i64>) -> Result<Html, AppError>`; `ProposedIssuesFragment` view.
 
@@ -143,10 +153,12 @@
 ### Task 6: File route - `POST /transcripts/{id}/file-issues`
 
 **Files:**
+
 - Modify: `server/src/routes/transcripts.rs`, router wiring, `server/src/views/transcripts.rs`
 - Test: integration tests in `server/tests/it/` (outbound stub via the trusted path pointed at a loopback receiver, or a seam that lets the test inject the create-issue result)
 
 **Interfaces:**
+
 - Consumes: Task 1 `get`/`mark_filed`, Task 2 `load_config`/`flag_on`/`can_file_youtrack`, Task 3 `create_issue`.
 - Produces: `pub async fn file_issues(State, AuthUser, Path<i64>, Form<FileIssuesForm>) -> Result<Html, AppError>`; `FileIssuesForm { accepted_ids: Vec<i64>, assignee overrides... }`.
 
@@ -161,6 +173,7 @@
 ### Task 7: UI panel + i18n + CHANGELOG
 
 **Files:**
+
 - Modify: `server/templates/transcripts/show.html`, `server/templates/transcripts/summary_fragment.html`, the fragment templates from Tasks 5-6
 - Modify: `server/src/views/transcripts.rs` (page booleans `can_review_youtrack`, `can_file_youtrack`), `server/src/routes/transcripts.rs` (compute them on the page handler)
 - Modify: `server/locales/en/*.ftl`, `server/locales/es/*.ftl`
@@ -168,6 +181,7 @@
 - Test: an integration assertion that the panel is hidden when the flag is off and shown (with the file button only for staff) when on
 
 **Interfaces:**
+
 - Consumes: Task 2 predicates, Tasks 5-6 fragments.
 
 - [ ] **Step 1: Write failing test** - `transcript_page_hides_youtrack_panel_when_flag_off` and `_shows_panel_without_file_button_for_plain_member`.

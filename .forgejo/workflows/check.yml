@@ -456,3 +456,21 @@ jobs:
         with:
           # Pinned MAJOR.MINOR.PATCH, never a range or `latest`.
           version: "10.5.2"
+
+  dprint:
+    name: dprint
+    # Every trigger, no compile (MEDIUM): `just check-dprint` runs dprint over
+    # the YAML and Markdown the shared dprint-base.json governs. Skip only the
+    # title/label-only re-runs, never gated on classify (a docs/yaml-only change
+    # must still be formatted). The recipe (never dprint directly) reads the
+    # root dprint.json, which extends common/dprint-base.json.
+    if: github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          submodules: true
+
+      - name: Check dprint
+        run: just check-dprint
