@@ -8,6 +8,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+### Security
+
+- Updated `lettre` to 0.11.26 to clear five advisories against 0.11.24: path traversal in `FileTransport::read` (RUSTSEC-2026-0665), CR/LF header injection (RUSTSEC-2026-0668), SMTP command injection via line breaks in command arguments (RUSTSEC-2026-0669), quadratic line-ending conversion DoS (RUSTSEC-2026-0666), and predictable MIME boundaries (RUSTSEC-2026-0667). lets-chat sends outbound email (notifications, email-ingress replies) through `lettre`, so deploy promptly; no operator action beyond deploying.
+
 ### Changed
 
 - **Upgrade action: run `lets-chat refresh-migration-checksums` before starting the new build.** A one-time tracker-reference scrub rewrote comments in already-shipped migration files. sqlx checksums each migration's full bytes and refuses to boot a database whose recorded checksum no longer matches (`migration <N> was previously applied but has been modified`), so a deployed database must have its recorded checksums reconciled first. Stop the server, run `lets-chat refresh-migration-checksums` (it rewrites `_sqlx_migrations.checksum` across the auth/chat/settings databases to match the shipped files and refuses a database from a different lineage), then start the new build. No schema change; a fresh database is unaffected.
