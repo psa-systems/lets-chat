@@ -1,4 +1,4 @@
-//! LC-495: workflow-automations section on the room manage page. The same
+//! workflow-automations section on the room manage page. The same
 //! partial (`partials/room_automations.html`) is `{% include %}`d by the manage
 //! page and rendered standalone by the create/toggle/delete handlers, so a
 //! mutation swaps `#lc-automations` in place without a full reload (the shared-

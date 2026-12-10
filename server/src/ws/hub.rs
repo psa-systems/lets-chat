@@ -67,7 +67,7 @@ pub struct Hub {
     connections: DashMap<ConnId, Connection>,
     /// room_id -> set of conn_ids subscribed
     rooms: DashMap<i64, HashSet<ConnId>>,
-    /// LC-160: typed topic string ("enclave:5", "user:abc", "admin") -> set of
+    /// typed topic string ("enclave:5", "user:abc", "admin") -> set of
     /// conn_ids subscribed. Parallel to `rooms` so room fan-out is unchanged;
     /// this carries the non-room live-update channels. Subscription is
     /// authorized per topic kind at subscribe time (see ws.rs).
@@ -80,7 +80,7 @@ pub struct Hub {
     /// Kept separate from `typing` so room-composer typing and thread-composer
     /// typing don't bleed into each other's UI surfaces.
     thread_typing: DashMap<(i64, i64, String), std::time::Instant>,
-    /// LC-498: (room_id, user_id) -> last "editing the wiki" Instant. Ephemeral
+    /// (room_id, user_id) -> last "editing the wiki" Instant. Ephemeral
     /// presence like `typing` (no DB); drives the "X is editing the wiki" banner
     /// on the room About page. This is the presence-only slice of live wiki
     /// co-editing - true concurrent editing (CRDT/OT) is deferred.
@@ -91,7 +91,7 @@ pub struct Hub {
     /// conn_id -> the voice channel it joined, for O(1) cleanup on leave or
     /// disconnect. A connection is in at most one voice channel.
     voice_conn: DashMap<ConnId, i64>,
-    /// LC-1116: room_id -> the `voice_calls` row the room's current huddle
+    /// room_id -> the `voice_calls` row the room's current huddle
     /// opened, so the leave that empties it closes that exact call.
     voice_calls: DashMap<i64, i64>,
     /// DM `room_id` -> the single pending 1:1 call. Holds the caller's id so
@@ -99,46 +99,46 @@ pub struct Hub {
     /// race) is resolved server-side: the first invite wins, the second is
     /// converted into an incoming UI for its sender by replaying the winner.
     ringing: DashMap<i64, RingingSlot>,
-    /// LC-494: ephemeral "stage" control-plane state per room (speaker/listener
+    /// ephemeral "stage" control-plane state per room (speaker/listener
     /// roles + raised hands). Keyed by `room_id`; participants are keyed by
     /// user_id (a person is on stage regardless of how many tabs they have).
-    /// No media here - the audio transport lands in the LC-512 SFU follow-up.
+    /// No media here - the audio transport lands in the SFU follow-up.
     stages: DashMap<i64, StageState>,
-    /// LC-853: room_id -> user_ids currently announcing a live screen share in
+    /// room_id -> user_ids currently announcing a live screen share in
     /// that huddle/voice channel. Ephemeral like `voice_rooms` - fed by the
     /// `voice_screen` frame, cleared on the matching `sharing: false`, on
     /// voice-leave, and on disconnect. The huddle remote-control relay uses it
     /// to route a control request to the sharer, so it is authoritative enough
     /// to fail closed on: an empty or ambiguous set refuses the request.
     voice_screens: DashMap<i64, HashSet<String>>,
-    /// LC-1232: room_id -> user_ids with a raised hand, in RAISE ORDER (the
+    /// room_id -> user_ids with a raised hand, in RAISE ORDER (the
     /// speaking queue). Ephemeral like `voice_screens` - set by the `voice_hand`
     /// frame, cleared on lower, on moderator lower / lower-all, on voice-leave,
     /// and on disconnect. A Vec (not a set) so the order who-raised-first is the
     /// host's queue.
     voice_hands: DashMap<i64, Vec<String>>,
-    /// LC-1246: room_id -> the user_ids a host has force-muted for the whole
+    /// room_id -> the user_ids a host has force-muted for the whole
     /// call. Ephemeral like `voice_hands`: set by `voice_force_mute` (moderator
     /// only), cleared on `voice_force_unmute`, and on the target's voice-leave /
     /// disconnect so a fresh rejoin is not stale. Mesh has no server media, so
     /// this flag drives client enforcement (every receiver silences the target)
     /// rather than a server-side track stop; a joiner is seeded from it.
     voice_force_muted: DashMap<i64, Vec<String>>,
-    /// LC-853: room_id -> the single pending remote-control request for that
+    /// room_id -> the single pending remote-control request for that
     /// huddle (requester waiting on the sharer's Allow/Deny). One slot per
     /// room, never a queue: a second request while one is pending is refused
     /// as busy. Entries expire after [`CONTROL_PENDING_TTL`] so an abandoned
     /// prompt (sharer closed the tab mid-prompt) cannot wedge the room.
     control_pending: DashMap<i64, ControlPending>,
-    /// LC-859: room_id -> the open transcript session whose server-side
-    /// transcription AGENT (LC-814) is live. Set when the agent dispatch
+    /// room_id -> the open transcript session whose server-side
+    /// transcription AGENT is live. Set when the agent dispatch
     /// succeeds, cleared when the session finalizes. Present clients learn of it
     /// through the TranscriptAgentActive broadcast; late joiners read it via
     /// GET .../transcript/active. Either way they suppress their own per-client
     /// clip capture, since the agent already transcribes every track (without it
     /// the browser and the agent both run whisper on the same speaker).
     transcript_agents: DashMap<i64, i64>,
-    /// LC-1033: room_id -> the transcript_id of the session currently open for
+    /// room_id -> the transcript_id of the session currently open for
     /// that room (`None` once it has finalized), set when a session starts and
     /// cleared (or advanced to the next session) when it finalizes.
     /// `set_transcript_agent` checks this before writing so a dispatch
@@ -149,7 +149,7 @@ pub struct Hub {
     /// rather than closed, so it is not guarded; every real call always calls
     /// `set_open_transcript` before a dispatch can be confirmed.
     open_transcripts: DashMap<i64, Option<i64>>,
-    /// LC-928: transcript_id -> (user_id -> resolved display label), scoped to
+    /// transcript_id -> (user_id -> resolved display label), scoped to
     /// one call session so a speaker's label is looked up at most once per
     /// session instead of once per live caption. Cleared when the session
     /// finalizes (mirrors `transcript_agents`'s lifetime).
@@ -171,22 +171,22 @@ pub struct Hub {
 /// the reconnect gap the mic/screen re-assertion on `htmx:wsOpen` already assumes.
 pub const VOICE_HAND_HOLD_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// LC-853: one pending huddle control request (see `Hub::control_pending`).
+/// one pending huddle control request (see `Hub::control_pending`).
 struct ControlPending {
     requester_id: String,
-    /// LC-905: the sharer this request was aimed at, so the slot can be
+    /// the sharer this request was aimed at, so the slot can be
     /// released precisely when THAT sharer stops sharing, not merely when the
     /// room has no sharers left.
     sharer_id: String,
     at: std::time::Instant,
 }
 
-/// LC-853: how long a pending control request stays claimable. Longer than the
+/// how long a pending control request stays claimable. Longer than the
 /// client's ~12s request timeout and ~30s prompt auto-deny, so the server slot
 /// outlives every legitimate answer window but still self-clears.
 const CONTROL_PENDING_TTL: std::time::Duration = std::time::Duration::from_secs(45);
 
-/// LC-494: the live roster of one stage room. `participants` is everyone on the
+/// the live roster of one stage room. `participants` is everyone on the
 /// stage (speakers + listeners); `speakers` is the subset granted the floor;
 /// `hands` is listeners who requested to speak.
 #[derive(Default, Clone)]
@@ -357,12 +357,12 @@ impl Hub {
         Some((room_id, conn.user_id.clone(), conn.username.clone()))
     }
 
-    /// LC-1116: record the call `room_id`'s huddle opened.
+    /// record the call `room_id`'s huddle opened.
     pub fn set_voice_call(&self, room_id: i64, call_id: i64) {
         self.voice_calls.insert(room_id, call_id);
     }
 
-    /// LC-1116: remove and return the call recorded for `room_id`, if any.
+    /// remove and return the call recorded for `room_id`, if any.
     pub fn take_voice_call(&self, room_id: i64) -> Option<i64> {
         self.voice_calls.remove(&room_id).map(|(_, id)| id)
     }
@@ -413,7 +413,7 @@ impl Hub {
             .unwrap_or(false)
     }
 
-    // ---- LC-853 huddle remote-control state ---------------------------
+    // ---- huddle remote-control state ---------------------------
 
     /// Record (or clear) `user_id`'s screen-share announcement for `room_id`.
     pub fn set_voice_screen(&self, room_id: i64, user_id: &str, sharing: bool) {
@@ -438,7 +438,7 @@ impl Hub {
             .unwrap_or_default()
     }
 
-    /// LC-1232: raise or lower `user_id`'s hand in `room_id`. Returns true when
+    /// raise or lower `user_id`'s hand in `room_id`. Returns true when
     /// the state actually changed (so the caller only broadcasts a real toggle,
     /// not a no-op re-raise). Raising appends to the end of the queue; it never
     /// reorders an already-raised hand.
@@ -462,7 +462,7 @@ impl Hub {
         }
     }
 
-    /// LC-1232: lower every raised hand in `room_id` (moderator "lower all").
+    /// lower every raised hand in `room_id` (moderator "lower all").
     /// Returns the user_ids whose hands were lowered, so the caller can announce
     /// each one. Also clears any mid-grace-window holds for the room, so a
     /// user dropped (but not yet expired) at the moment of a lower-all
@@ -487,7 +487,7 @@ impl Hub {
         lowered
     }
 
-    /// LC-1232: the user_ids with a raised hand in `room_id`, in raise order.
+    /// the user_ids with a raised hand in `room_id`, in raise order.
     pub fn voice_hands(&self, room_id: i64) -> Vec<String> {
         self.voice_hands
             .get(&room_id)
@@ -495,7 +495,7 @@ impl Hub {
             .unwrap_or_default()
     }
 
-    /// LC-1246: set (or clear) a host force-mute for `user_id` in `room_id`.
+    /// set (or clear) a host force-mute for `user_id` in `room_id`.
     /// Returns whether the state actually changed, so the caller only
     /// broadcasts a real toggle (not a no-op re-mute of someone already muted).
     pub fn set_voice_force_mute(&self, room_id: i64, user_id: &str, muted: bool) -> bool {
@@ -518,7 +518,7 @@ impl Hub {
         }
     }
 
-    /// LC-1246: the user_ids a host has force-muted in `room_id`, so a joiner
+    /// the user_ids a host has force-muted in `room_id`, so a joiner
     /// can be seeded with the current state (the same way a joiner is seeded
     /// with the raised-hands queue).
     pub fn voice_force_muted(&self, room_id: i64) -> Vec<String> {
@@ -599,10 +599,10 @@ impl Hub {
             .is_some()
     }
 
-    // ---- LC-859 transcription-agent presence --------------------------
+    // ---- transcription-agent presence --------------------------
 
     /// Mark `room_id`'s server-side transcription agent live for `transcript_id`.
-    /// LC-1033: a no-op if `room_id` has a tracked open transcript (see
+    /// a no-op if `room_id` has a tracked open transcript (see
     /// `open_transcripts`) and it is not `transcript_id` - guards against a
     /// dispatch confirmation that resolves after its own session ended (and
     /// possibly after a later session has already opened in the same room)
@@ -630,21 +630,21 @@ impl Hub {
         self.transcript_agents.contains_key(&room_id)
     }
 
-    /// LC-1033: record that `transcript_id` is now the open session for
+    /// record that `transcript_id` is now the open session for
     /// `room_id`. Called when a session starts (including a re-hit `start`
     /// that joins the already-open session, which is idempotent here).
     pub fn set_open_transcript(&self, room_id: i64, transcript_id: i64) {
         self.open_transcripts.insert(room_id, Some(transcript_id));
     }
 
-    /// LC-1198: the transcript session currently open for `room_id`, if any.
+    /// the transcript session currently open for `room_id`, if any.
     /// `None` when transcription is not running for the room's call. Used to
     /// mirror typed in-call chat into the running transcript.
     pub fn open_transcript(&self, room_id: i64) -> Option<i64> {
         self.open_transcripts.get(&room_id).and_then(|o| *o)
     }
 
-    /// LC-1033: mark `room_id` as having no open transcript, but only if
+    /// mark `room_id` as having no open transcript, but only if
     /// `transcript_id` is still the one on record. Called on finalize; the
     /// guard means a finalize call for a session that has already been
     /// superseded by a newer one (finalize is also called from backstops that
@@ -747,7 +747,7 @@ impl Hub {
             .map(|(_, p)| p.requester_id)
     }
 
-    // ---- LC-494 stage control plane -----------------------------------
+    // ---- stage control plane -----------------------------------
 
     /// Join `user_id` to stage `room_id` as a listener (idempotent).
     pub fn stage_join(&self, room_id: i64, user_id: &str) {
@@ -846,7 +846,7 @@ impl Hub {
         username: &str,
     ) -> (ConnId, broadcast::Receiver<ChatEvent>, bool) {
         let id = next_conn_id();
-        // LC-1200: per-connection live-event queue. A receiver that falls more
+        // per-connection live-event queue. A receiver that falls more
         // than this many events behind gets `Lagged` and loses the skipped events;
         // the send task then asks the client to resync (ws.rs). 64 was small
         // enough that an ordinary burst (a busy room, a reaction/typing flurry, a
@@ -905,7 +905,7 @@ impl Hub {
         }
     }
 
-    /// LC-160: subscribe a connection to a typed topic (caller authorizes
+    /// subscribe a connection to a typed topic (caller authorizes
     /// first). Re-subscribing is idempotent (the set dedups).
     pub fn subscribe_topic(&self, conn_id: ConnId, topic: &str) {
         self.topics
@@ -914,14 +914,14 @@ impl Hub {
             .insert(conn_id);
     }
 
-    /// LC-176: unsubscribe a single connection from a typed topic. Idempotent.
+    /// unsubscribe a single connection from a typed topic. Idempotent.
     pub fn unsubscribe_topic(&self, conn_id: ConnId, topic: &str) {
         if let Some(mut conns) = self.topics.get_mut(topic) {
             conns.remove(&conn_id);
         }
     }
 
-    /// LC-176: drop every one of a user's connections from `topic`, so a user
+    /// drop every one of a user's connections from `topic`, so a user
     /// who just lost access (kicked from / left / had-deleted an enclave) stops
     /// receiving that topic's events immediately instead of leaking updates
     /// until they happen to navigate. No-op if the user has no live
@@ -941,9 +941,9 @@ impl Hub {
     /// Drop every one of a user's connections from every topic whose key starts
     /// with `prefix`, sweeping a whole family of topics in one call instead of a
     /// per-topic call. Used on role demotion: `"enclave:"` drops the god-mode
-    /// enclave grants across every enclave the demoted admin held (LC-1148), and
+    /// enclave grants across every enclave the demoted admin held, and
     /// `"call_diag:"` drops the per-room diagnostics topics whose gate is checked
-    /// only at subscribe time (LC-1147). No-op if the user has no live
+    /// only at subscribe time. No-op if the user has no live
     /// connections; connection ids are collected before mutating `topics` so no
     /// `user_conns` borrow is held across the topic update.
     pub fn unsubscribe_user_from_topic_prefix(&self, user_id: &str, prefix: &str) {
@@ -968,7 +968,7 @@ impl Hub {
         }
     }
 
-    /// LC-1148: drop every one of a user's connections from a room subscription
+    /// drop every one of a user's connections from a room subscription
     /// that only exists because of the site-admin god-mode grant
     /// (`is_room_accessible`'s `is_site_admin` branch). Called from `post_role`
     /// right after a demotion so a non-member admin's open tab stops receiving
@@ -1011,7 +1011,7 @@ impl Hub {
         }
     }
 
-    /// LC-160: broadcast an event to every connection subscribed to `topic`.
+    /// broadcast an event to every connection subscribed to `topic`.
     pub fn broadcast_to_topic(&self, topic: &str, event: &ChatEvent) {
         if let Some(conns) = self.topics.get(topic) {
             for &conn_id in conns.iter() {
@@ -1083,7 +1083,7 @@ impl Hub {
         }
     }
 
-    /// LC-838: a rename reached the live record; keep this connection's copy
+    /// a rename reached the live record; keep this connection's copy
     /// of the display label (read by the typing, wiki-editing and voice roster
     /// paths) in step with it. No-op for an unknown id.
     pub fn set_username(&self, conn_id: ConnId, username: &str) {
@@ -1097,7 +1097,7 @@ impl Hub {
         self.connections.get(&conn_id).map(|c| c.username.clone())
     }
 
-    /// LC-836: deliver `event` to exactly one connection. For state that is
+    /// deliver `event` to exactly one connection. For state that is
     /// per-connection rather than per-user (which page a tab is on), a
     /// `broadcast_to_user` would make every other tab of the same user
     /// re-render for a move it did not make. No-op for an unknown id.
@@ -1155,7 +1155,7 @@ impl Hub {
         }
     }
 
-    /// LC-498: record a "editing the wiki" heartbeat for a connection. Mirrors
+    /// record a "editing the wiki" heartbeat for a connection. Mirrors
     /// `notify_typing`: broadcasts `WikiEditing` to the room (excluding the
     /// editor) on the first frame, then evicts after 5s of silence. The client
     /// heartbeats every ~3s while the wiki editor is focused, so the banner
@@ -1258,7 +1258,7 @@ impl Hub {
 mod tests {
     use super::*;
 
-    // LC-982: a grant/deny only resolves a request addressed to the caller.
+    // a grant/deny only resolves a request addressed to the caller.
     #[test]
     fn take_control_pending_is_bound_to_the_recorded_sharer() {
         let hub = Hub::new();
@@ -1276,7 +1276,7 @@ mod tests {
         assert!(!hub.control_pending_active(1));
     }
 
-    // LC-1232: raise-hand state is an ordered per-room queue. Raising appends
+    // raise-hand state is an ordered per-room queue. Raising appends
     // (preserving who-raised-first), re-raising is a no-op, lowering removes just
     // that one, lower-all clears and reports who was lowered, and rooms are
     // independent. set_voice_hand returns whether it actually changed state so
@@ -1413,7 +1413,7 @@ mod tests {
         assert_eq!(hub.voice_hands(7).join(","), "bob");
     }
 
-    // LC-176: a user dropped from a topic stops receiving its events on every
+    // a user dropped from a topic stops receiving its events on every
     // one of their connections, while other users on the topic are unaffected.
     #[test]
     fn unsubscribe_user_from_topic_stops_delivery_for_that_user_only() {
@@ -1448,7 +1448,7 @@ mod tests {
         assert!(rx3.try_recv().is_ok(), "u2 stays subscribed");
     }
 
-    // LC-983: a demoted/banned/deleted admin is dropped from `admin` and gets
+    // a demoted/banned/deleted admin is dropped from `admin` and gets
     // no further frames, while remaining admins keep receiving them.
     #[test]
     fn unsubscribe_from_admin_topic_stops_frames_for_revoked_user() {
@@ -1467,7 +1467,7 @@ mod tests {
         assert!(rx2.try_recv().is_ok());
     }
 
-    // LC-1148: a demoted admin's god-mode `enclave:*` subscriptions are
+    // a demoted admin's god-mode `enclave:*` subscriptions are
     // dropped across every enclave at once, on every tab, while an unrelated
     // topic and other users are unaffected.
     #[test]
@@ -1512,7 +1512,7 @@ mod tests {
         );
     }
 
-    // LC-1147: a demoted admin is dropped from every call_diag:* topic across
+    // a demoted admin is dropped from every call_diag:* topic across
     // rooms, while another admin subscribed to the same topics is unaffected.
     #[test]
     fn unsubscribe_user_from_topic_prefix_stops_delivery_for_that_user_only() {
@@ -1555,7 +1555,7 @@ mod tests {
         hub.unsubscribe_user_from_topic("ghost", "enclave:1");
     }
 
-    // LC-1147: a demoted admin's connections are dropped from every
+    // a demoted admin's connections are dropped from every
     // call_diag:* topic, while another admin's subscriptions are unaffected.
     #[test]
     fn unsubscribe_user_from_topic_prefix_drops_only_matching_topics_for_that_user() {
@@ -1608,7 +1608,7 @@ mod tests {
         hub.unsubscribe_user_from_topic_prefix("ghost", "call_diag:");
     }
 
-    // LC-859: the transcription-agent marker a late joiner reads to decide
+    // the transcription-agent marker a late joiner reads to decide
     // whether to suppress its own per-client capture.
     #[test]
     fn transcript_agent_marker_is_set_and_cleared_per_room() {
@@ -1632,7 +1632,7 @@ mod tests {
         );
     }
 
-    // LC-1246: host force-mute flag - set/clear reports a real change only, and
+    // host force-mute flag - set/clear reports a real change only, and
     // the per-room list seeds a joiner.
     #[test]
     fn voice_force_mute_tracks_per_room_and_reports_changes() {
@@ -1676,7 +1676,7 @@ mod tests {
         );
     }
 
-    // LC-1033: a dispatch confirmation for a session that has already ended -
+    // a dispatch confirmation for a session that has already ended -
     // and possibly been superseded by a new session in the same room - must
     // not re-arm the agent marker on that later session's behalf.
     #[test]
@@ -1705,7 +1705,7 @@ mod tests {
         );
     }
 
-    // LC-1033: `clear_open_transcript` only clears the marker it names -
+    // `clear_open_transcript` only clears the marker it names -
     // finalize backstops racing a fresh `start` must not wipe a newer
     // session's own open-transcript marker.
     #[test]
@@ -1723,7 +1723,7 @@ mod tests {
         );
     }
 
-    // LC-498: a wiki-editing heartbeat broadcasts WikiEditing to the room except
+    // a wiki-editing heartbeat broadcasts WikiEditing to the room except
     // the editor's own connection; stop_wiki_editing broadcasts WikiStoppedEditing
     // to everyone (incl. the editor) and is idempotent.
     #[tokio::test]

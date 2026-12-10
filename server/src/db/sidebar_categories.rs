@@ -1,4 +1,4 @@
-//! Per-enclave room categorization (LC-79 redesign).
+//! Per-enclave room categorization ( redesign).
 //!
 //! Categories and assignments live in `chat.db`: they are part of the
 //! enclave's shared state, managed by the enclave's admin / moderator /

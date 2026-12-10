@@ -32,20 +32,20 @@ pub enum AppError {
     Redirect(Redirect),
 }
 
-/// LC-220: maximum length of the caller-supplied `detail` rendered on the error
+/// maximum length of the caller-supplied `detail` rendered on the error
 /// page. `BadRequest` / `Conflict` / `PayloadTooLarge` callers sometimes
 /// interpolate user-supplied strings (e.g. `format!("invalid mute_mode: {}",
 /// form.mute_mode)`); Askama auto-escapes HTML so XSS is prevented, but clamping
 /// the length limits same-session content reflection.
 const MAX_DETAIL_LEN: usize = 200;
 
-/// LC-220 / LC-552: render the styled error page, or fall back to bare text +
+/// render the styled error page, or fall back to bare text +
 /// the raw status code if Askama somehow fails. Used by `AppError::IntoResponse`
 /// for every variant except `Redirect`. The `back_url` is hardcoded to `/`;
 /// the auth middleware redirects unauthed visitors to `/login` from there, so a
 /// single value works for both cases.
 ///
-/// LC-552: the page always shows a friendly, localized `description` keyed by
+/// the page always shows a friendly, localized `description` keyed by
 /// the error variant (so even a bare 404 / 403 now reads as human copy, not an
 /// empty heading). `detail` is the caller's specific, curated reason - shown as
 /// a secondary line when present (e.g. "Pin cap reached (max 50)"), because
@@ -150,7 +150,7 @@ impl IntoResponse for AppError {
                 None,
             ),
             AppError::Internal(msg) => {
-                // LC-220 / LC-552: log the underlying error for the operator but
+                // log the underlying error for the operator but
                 // NEVER expose `msg` to the client. `detail = None` so a sqlx /
                 // askama / panic-trace message cannot leak into the response
                 // body; the user sees only the friendly generic description.
@@ -192,7 +192,7 @@ mod tests {
         String::from_utf8_lossy(&bytes).into_owned()
     }
 
-    // LC-552: a client-error variant shows BOTH the friendly per-status copy
+    // a client-error variant shows BOTH the friendly per-status copy
     // and the caller's curated reason (helpful validation feedback).
     #[tokio::test]
     async fn bad_request_shows_friendly_copy_and_curated_detail() {
@@ -209,7 +209,7 @@ mod tests {
         );
     }
 
-    // LC-552: the truly-internal variant NEVER leaks its sqlx / host / panic
+    // the truly-internal variant NEVER leaks its sqlx / host / panic
     // text - that is the security-relevant guarantee.
     #[tokio::test]
     async fn internal_error_never_leaks_its_message() {
@@ -224,7 +224,7 @@ mod tests {
         assert!(body.contains("Something went wrong on our end"));
     }
 
-    // LC-552: a bare no-detail variant still gets human copy instead of an
+    // a bare no-detail variant still gets human copy instead of an
     // empty heading.
     #[tokio::test]
     async fn not_found_renders_friendly_description() {

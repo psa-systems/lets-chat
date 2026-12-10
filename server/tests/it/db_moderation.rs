@@ -113,7 +113,7 @@ async fn test_mute_and_unmute_user() {
     assert_eq!(user.mute_reason, None);
 }
 
-// LC-535: the 60s background sweep nulls a timed mute once its expiry passes,
+// the 60s background sweep nulls a timed mute once its expiry passes,
 // but never touches a permanent (NULL muted_until) or still-future mute.
 #[tokio::test]
 async fn test_clear_expired_mutes_lifts_past_mute() {

@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard one ellipsis spelling in the locale catalogs (LC-750, F23).
+# Guard one ellipsis spelling in the locale catalogs (, F23).
 #
 # Both catalogs used to mix three periods with U+2026 on the same kind of
 # string, so the sidebar showed "Search..." beside "Search…" and the outbox

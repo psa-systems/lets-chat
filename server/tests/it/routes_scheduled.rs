@@ -1,4 +1,4 @@
-//! LC-62: integration tests for the `/scheduled` HTTP routes.
+//! integration tests for the `/scheduled` HTTP routes.
 //!
 //! Uses the shared `common::pool(...)` migration helper (sqlx::migrate!
 //! at compile time picks up `0033_scheduled_messages.sql` automatically;
@@ -166,7 +166,7 @@ async fn post_creates_pending_row_for_valid_input() {
     assert_eq!(row.repeat, "none", "absent repeat defaults to one-shot");
 }
 
-// LC-485: the `repeat` form field is stored on the pending row.
+// the `repeat` form field is stored on the pending row.
 #[tokio::test]
 async fn post_with_repeat_stores_recurrence() {
     let t = fresh_app().await;
@@ -197,7 +197,7 @@ async fn post_with_repeat_stores_recurrence() {
     assert_eq!(row.repeat, "daily");
 }
 
-// LC-485: an unknown repeat value is rejected.
+// an unknown repeat value is rejected.
 #[tokio::test]
 async fn post_rejects_invalid_repeat() {
     let t = fresh_app().await;
@@ -221,9 +221,9 @@ async fn post_rejects_invalid_repeat() {
 
 #[tokio::test]
 async fn post_rejects_over_length_body() {
-    // LC-349: the scheduled body must be length-capped on the write path like the
+    // the scheduled body must be length-capped on the write path like the
     // live send path (MAX_MESSAGE_CHARS = 16_000), or it renders uncapped through
-    // markdown::render on /scheduled views and at delivery (LC-153 hazard).
+    // markdown::render on /scheduled views and at delivery ( hazard).
     let t = fresh_app().await;
     let when = iso(Utc::now() + Duration::hours(1));
     let huge = "a".repeat(16_001);

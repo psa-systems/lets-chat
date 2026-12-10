@@ -1,5 +1,5 @@
-//! LC-486: inline per-message translation fragment.
-//! LC-688: the target language is user-chosen (an in-block picker), not the
+//! inline per-message translation fragment.
+//! the target language is user-chosen (an in-block picker), not the
 //! viewer's UI locale, so translation is not limited to the two shipped locales.
 
 use crate::i18n::filters; // in-scope for the |t template filter.
@@ -103,7 +103,7 @@ pub fn resolve_target(requested: Option<&str>, viewer_locale: &str) -> &'static 
 /// `selected` code) and a "show original" affordance (the template clears the
 /// container).
 ///
-/// LC-694: `translated_html` is `None` in the picker-only state (the first
+/// `translated_html` is `None` in the picker-only state (the first
 /// Translate click opens the picker and runs no LLM call, so an already-in-your-
 /// language message never burns a wasted translation) and `Some(html)` once a
 /// target has been chosen and translated.

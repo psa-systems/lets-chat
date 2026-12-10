@@ -1,4 +1,4 @@
-//! LC-63: message-reminder dispatcher. Polls `reminders` for due,
+//! message-reminder dispatcher. Polls `reminders` for due,
 //! not-yet-fired rows, claims each atomically, and pings the owner through
 //! the existing notification pipeline (on-screen toast over the WS hub +
 //! Web Push) with a deep link back to the message.

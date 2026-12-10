@@ -1,4 +1,4 @@
-//! Per-user and per-enclave storage quotas (LC-93).
+//! Per-user and per-enclave storage quotas.
 //!
 //! Quotas are stored on chat.db so the upload-time check stays
 //! single-domain: `user_storage_quotas` holds per-user caps, and the
@@ -16,7 +16,7 @@ use sqlx::{Row, SqlitePool};
 
 /// SUM of `file_uploads.size_bytes` owned by `user_id`. Excludes
 /// uploads attached to a system message (`messages.is_system = 1`),
-/// matching the LC-93 acceptance criterion that system-generated
+/// matching the acceptance criterion that system-generated
 /// uploads should not count against the user's cap. Orphan uploads
 /// (no message yet) DO count: they still consume disk and they
 /// belong to the uploader until the sweep claims them.

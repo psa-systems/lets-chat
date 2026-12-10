@@ -1,4 +1,4 @@
-//! LC-393 Phase 3: optional server-side speech-to-text for call transcription.
+//! Phase 3: optional server-side speech-to-text for call transcription.
 //!
 //! Phase 1/2 transcribe in the browser (Web Speech API). Phase 3 lets an
 //! operator point lets-chat at a self-hosted STT endpoint instead: the browser
@@ -14,11 +14,11 @@
 //! Most self-hosted engines expose exactly this.
 //!
 //! The endpoint is OPERATOR-configured and trusted (same posture as the SMTP /
-//! IMAP relays): the request is NOT run through the LC-210 public-IP SSRF
+//! IMAP relays): the request is NOT run through the public-IP SSRF
 //! filter, precisely so it can reach a `localhost`/internal STT service. Never
 //! point `LETS_CHAT_STT_URL` at an untrusted host.
 //!
-//! LC-483: the same endpoint also transcribes uploaded VOICE MESSAGES (an audio
+//! the same endpoint also transcribes uploaded VOICE MESSAGES (an audio
 //! attachment carrying a waveform), off the request path in
 //! `routes::room::maybe_transcribe_voice_message`. So configuring STT now sends
 //! both call audio AND voice-message audio to the endpoint - relevant to load /
@@ -29,24 +29,24 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 
-/// LC-590: default STT request timeout when `LETS_CHAT_STT_TIMEOUT_SECS` is
+/// default STT request timeout when `LETS_CHAT_STT_TIMEOUT_SECS` is
 /// unset. Deliberately far above the 10s shared `http_client` ceiling: a minute
 /// of speech on a CPU-bound self-hosted engine routinely takes tens of seconds,
 /// and the shared default silently dropped those clips.
 pub const DEFAULT_STT_TIMEOUT_SECS: u64 = 60;
 
-/// LC-590: ceiling for the duration-scaled timeout, matching the recorder's own
+/// ceiling for the duration-scaled timeout, matching the recorder's own
 /// `MAX_SECONDS = 300` cap (`templates/room/composer.html`). Nothing we submit
 /// can be longer than this, so nothing needs longer than base + 300s. An
 /// operator who configures a larger base is never clamped below it.
 pub const MAX_STT_TIMEOUT_SECS: u64 = 300;
 
-/// LC-590: delay before each retry. The number of attempts is
+/// delay before each retry. The number of attempts is
 /// `STT_BACKOFF.len() + 1` (three: immediate, +1s, +4s). Exposed so the retry
 /// policy is one visible constant rather than a magic loop bound.
 pub const STT_BACKOFF: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(4)];
 
-/// LC-590: the timeout LIVE call clips use instead of the operator's base.
+/// the timeout LIVE call clips use instead of the operator's base.
 ///
 /// The base exists for voice messages, which can be minutes long and whose
 /// transcript is a permanent artifact worth waiting for. A call clip is 5
@@ -60,24 +60,24 @@ pub const STT_BACKOFF: [Duration; 2] = [Duration::from_secs(1), Duration::from_s
 ///
 /// A caption that takes longer than this to come back has already scrolled out
 /// of usefulness, so there is nothing to lose by cutting it short. Bounding the
-/// CONCURRENCY properly (a worker queue) is LC-592's job; this just keeps
-/// LC-590 from making the load worse than it found it.
+/// CONCURRENCY properly (a worker queue) is's job; this just keeps
+/// from making the load worse than it found it.
 pub const LIVE_CLIP_TIMEOUT_SECS: u64 = 15;
 
-/// LC-846: default confidence floor for a whisper segment's `avg_logprob`.
+/// default confidence floor for a whisper segment's `avg_logprob`.
 /// Matches faster-whisper's own `log_prob_threshold`: below this the engine
-/// considers the decode failed, and with a single pinned temperature (LC-844's
+/// considers the decode failed, and with a single pinned temperature ('s
 /// `temperature=0`) it has no fallback ladder, so the junk text is returned
 /// anyway - fabricated captions that read like the transcript "answering" the
 /// speaker. Segments under the floor are dropped rather than shown.
 pub const DEFAULT_STT_MIN_LOGPROB: f64 = -1.0;
 
-/// LC-846: default ceiling for a segment's `no_speech_prob`, matching
+/// default ceiling for a segment's `no_speech_prob`, matching
 /// faster-whisper's `no_speech_threshold`. Above it the segment is more likely
 /// silence/noise than speech; whisper's output for those is pure invention.
 pub const DEFAULT_STT_MAX_NO_SPEECH: f64 = 0.6;
 
-/// LC-593: which provider's wire shape the STT endpoint speaks. Selects the
+/// which provider's wire shape the STT endpoint speaks. Selects the
 /// request builder and response parser behind [`SttClient`]; the normalized
 /// [`SttResult`] is identical across providers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -106,7 +106,7 @@ impl SttProvider {
 /// STT is disabled and clients fall back to the browser engine.
 #[derive(Debug, Clone)]
 pub struct SttConfig {
-    /// LC-593: the provider wire shape (`openai` default, or `deepgram`).
+    /// the provider wire shape (`openai` default, or `deepgram`).
     pub provider: SttProvider,
     /// Full transcription endpoint URL (e.g. `http://127.0.0.1:8090/v1/audio/transcriptions`
     /// for OpenAI, `https://api.deepgram.com/v1/listen` for Deepgram).
@@ -116,30 +116,30 @@ pub struct SttConfig {
     /// Model name. Sent as the `model` form field (OpenAI) or `model` query
     /// param (Deepgram). Defaults to `whisper-1`.
     pub model: String,
-    /// LC-591: optional operator glossary/style hint. Sent as the `prompt` field
+    /// optional operator glossary/style hint. Sent as the `prompt` field
     /// (OpenAI); Deepgram has no equivalent and ignores it. A single global
     /// string; per-room glossaries are out of scope.
     pub prompt: Option<String>,
-    /// LC-590: base request timeout in seconds, replacing the 10s shared
+    /// base request timeout in seconds, replacing the 10s shared
     /// `http_client` default for STT only. Scaled up by the clip's recorded
     /// length where known; see [`stt_timeout`].
     pub timeout_secs: u64,
-    /// LC-844: send `vad_filter=true` (OpenAI provider only). faster-whisper's
+    /// send `vad_filter=true` (OpenAI provider only). faster-whisper's
     /// VAD strips silence before decoding, which suppresses whisper's
     /// dialogue-continuation hallucination on fixed-length live clips (speech
     /// then a silent tail invites the model to "answer" the speaker). Env-gated
     /// rather than always-on because the field is a faster-whisper extension
     /// that other OpenAI-shaped engines may reject.
     pub vad_filter: bool,
-    /// LC-846: drop verbose_json segments whose `avg_logprob` is below this
+    /// drop verbose_json segments whose `avg_logprob` is below this
     /// (see [`DEFAULT_STT_MIN_LOGPROB`]). Segments without the field pass, so
     /// engines that report no confidence are unaffected. Set very low (e.g.
     /// -99) to effectively disable the gate.
     pub min_logprob: f64,
-    /// LC-846: drop verbose_json segments whose `no_speech_prob` is above this
+    /// drop verbose_json segments whose `no_speech_prob` is above this
     /// (see [`DEFAULT_STT_MAX_NO_SPEECH`]). Set to 1 to effectively disable.
     pub max_no_speech: f64,
-    /// LC-859: fallback language (ISO-639-1, e.g. `en`) used when a clip carries
+    /// fallback language (ISO-639-1, e.g. `en`) used when a clip carries
     /// no per-speaker locale hint. Without it whisper runs a language-detection
     /// pass on every clip (visible in speaches logs, often at low confidence on a
     /// short live clip), which is wasted CPU when the room's language is known.
@@ -151,17 +151,17 @@ pub struct SttConfig {
 impl SttConfig {
     /// Read from `LETS_CHAT_STT_URL` (required to enable), `LETS_CHAT_STT_API_KEY`
     /// (optional), `LETS_CHAT_STT_MODEL` (optional, default `whisper-1`),
-    /// `LETS_CHAT_STT_PROMPT` (optional glossary, LC-591), and
-    /// `LETS_CHAT_STT_PROVIDER` (optional, `openai` default; LC-593), and
+    /// `LETS_CHAT_STT_PROMPT` (optional glossary,), and
+    /// `LETS_CHAT_STT_PROVIDER` (optional, `openai` default;), and
     /// `LETS_CHAT_STT_TIMEOUT_SECS` (optional, default
-    /// [`DEFAULT_STT_TIMEOUT_SECS`]; LC-590), and `LETS_CHAT_STT_VAD_FILTER`
-    /// (optional, `1`/`true` to enable; LC-844), and the LC-846 confidence gate
+    /// [`DEFAULT_STT_TIMEOUT_SECS`];), and `LETS_CHAT_STT_VAD_FILTER`
+    /// (optional, `1`/`true` to enable;), and the confidence gate
     /// `LETS_CHAT_STT_MIN_LOGPROB` / `LETS_CHAT_STT_MAX_NO_SPEECH` (optional,
     /// defaults [`DEFAULT_STT_MIN_LOGPROB`] / [`DEFAULT_STT_MAX_NO_SPEECH`]).
     /// An unrecognized provider value falls back to `openai`; an unparseable or
     /// zero timeout falls back to the default rather than disabling the
     /// timeout; an unparseable threshold likewise falls back to its default.
-    /// `LETS_CHAT_STT_LANGUAGE` (optional, ISO-639-1; LC-859) sets the fallback
+    /// `LETS_CHAT_STT_LANGUAGE` (optional, ISO-639-1;) sets the fallback
     /// language for clips with no per-speaker locale, so whisper skips its
     /// per-clip detection pass; unset leaves the engine autodetecting.
     pub fn from_env() -> Option<Self> {
@@ -199,7 +199,7 @@ impl SttConfig {
     }
 }
 
-/// LC-591: one timed piece of a transcription, in seconds relative to the start
+/// one timed piece of a transcription, in seconds relative to the start
 /// of the submitted clip. Present only when the engine honours
 /// `response_format=verbose_json`; an engine that ignores it yields a result
 /// with `text` and no segments.
@@ -210,10 +210,10 @@ pub struct SttSegment {
     pub text: String,
 }
 
-/// LC-591: the normalized result of transcribing one clip. `text` is the full
+/// the normalized result of transcribing one clip. `text` is the full
 /// recognized string (kept for voice-note display and as the caption body);
 /// `segments` carries real timings when the engine provides them, else empty.
-/// Every provider (LC-593) normalizes onto this shape.
+/// Every provider normalizes onto this shape.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SttResult {
     pub text: String,
@@ -223,7 +223,7 @@ pub struct SttResult {
 impl SttResult {
     /// The clip's spoken span in milliseconds: last segment end minus first
     /// segment start. 0 when the engine returned no segments, so callers fall
-    /// back to the pre-LC-591 synthetic cue duration.
+    /// back to the pre- synthetic cue duration.
     pub fn duration_ms(&self) -> i64 {
         match (self.segments.first(), self.segments.last()) {
             (Some(f), Some(l)) => (((l.end - f.start) * 1000.0).round() as i64).max(0),
@@ -236,7 +236,7 @@ impl SttResult {
 pub enum SttError {
     /// Network / transport failure reaching the endpoint, including a timeout.
     Transport(String),
-    /// LC-590: the endpoint answered with a non-success HTTP status. Split out
+    /// the endpoint answered with a non-success HTTP status. Split out
     /// of `BadResponse` so the retry policy can classify it: the status code is
     /// the only signal distinguishing "the engine is briefly unwell" from "this
     /// clip will never be accepted".
@@ -246,7 +246,7 @@ pub enum SttError {
 }
 
 impl SttError {
-    /// LC-590: whether retrying this failure could plausibly succeed. Transport
+    /// whether retrying this failure could plausibly succeed. Transport
     /// failures (connect refused, timeout, reset) and 5xx / 408 / 429 are the
     /// engine being briefly unwell. Every other 4xx is deterministic - a
     /// rejected container, a bad key, a too-large body - and retrying it just
@@ -270,7 +270,7 @@ impl std::fmt::Display for SttError {
     }
 }
 
-/// LC-590: one transcription request. Grew out of the old
+/// one transcription request. Grew out of the old
 /// `(audio, content_type, language)` argument list once the timeout needed the
 /// clip's recorded length too; a struct keeps the call sites readable and lets
 /// the retry helper clone a request without re-threading four positional args.
@@ -323,7 +323,7 @@ impl SttRequest {
     }
 }
 
-/// LC-590: the effective timeout for one clip. The base is the operator's
+/// the effective timeout for one clip. The base is the operator's
 /// `LETS_CHAT_STT_TIMEOUT_SECS`; a known recording length is added on top,
 /// because a 4-minute voice message legitimately takes far longer to transcribe
 /// than a 5-second call clip. Capped at [`MAX_STT_TIMEOUT_SECS`], except that an
@@ -345,7 +345,7 @@ pub trait SttClient: Send + Sync {
     async fn transcribe(&self, req: SttRequest) -> Result<SttResult, SttError>;
 }
 
-/// LC-590: transcribe with the production retry policy ([`STT_BACKOFF`]).
+/// transcribe with the production retry policy ([`STT_BACKOFF`]).
 /// Voice messages use this rather than calling the client directly, so a
 /// transient engine hiccup no longer drops a stored artifact on the floor.
 /// Live call clips must NOT: see [`transcribe_live_clip`].
@@ -356,7 +356,7 @@ pub async fn transcribe_with_retry(
     transcribe_with_backoff(client, req, &STT_BACKOFF).await
 }
 
-/// LC-848: transcribe a LIVE call clip - a single attempt, no backoff.
+/// transcribe a LIVE call clip - a single attempt, no backoff.
 ///
 /// The caller holds one of the [`crate::stt_load::permits`] worker permits
 /// (two by default) for the duration of this call, and a new clip arrives every
@@ -365,7 +365,7 @@ pub async fn transcribe_with_retry(
 /// engine hiccup pinned BOTH permits within 10s and every later clip was shed
 /// "at capacity". Worse, each retry re-POSTed the same clip while the engine
 /// was still decoding the abandoned earlier attempt (a client-side timeout
-/// closes the connection; the engine does not cancel - LC-845 measured this),
+/// closes the connection; the engine does not cancel - measured this),
 /// so the retry policy fed the overload it was retrying against, and ONE
 /// speaker could spiral the engine to 500%+ CPU with no way to drain.
 ///
@@ -379,7 +379,7 @@ pub async fn transcribe_live_clip(
     transcribe_with_backoff(client, req, &[]).await
 }
 
-/// LC-849: retry schedule for the boot warm-up. Much longer than
+/// retry schedule for the boot warm-up. Much longer than
 /// [`STT_BACKOFF`] because the engine container routinely comes up AFTER the
 /// app on a stack restart, and there is no hurry - the warm-up races only the
 /// first human speaker, not a 5s clip cadence. Six attempts spread over about
@@ -393,7 +393,7 @@ pub const STT_WARMUP_BACKOFF: [Duration; 5] = [
     Duration::from_secs(30),
 ];
 
-/// LC-849: a minimal valid WAV clip (200ms of 16kHz mono 16-bit PCM silence)
+/// a minimal valid WAV clip (200ms of 16kHz mono 16-bit PCM silence)
 /// used to force the engine to load its model at boot. Engines like speaches
 /// load the whisper model into RAM lazily on the FIRST transcription request,
 /// so without this the first human speaker after a deploy pays the multi-second
@@ -419,7 +419,7 @@ pub fn warmup_clip() -> Vec<u8> {
     w
 }
 
-/// LC-849: send the warm-up clip through the normal client so the engine loads
+/// send the warm-up clip through the normal client so the engine loads
 /// its model before the first real speaker. Transient failures (engine
 /// container still starting) retry on [`STT_WARMUP_BACKOFF`]; a permanent
 /// failure (bad key, wrong URL) returns immediately - warming cannot fix a
@@ -431,7 +431,7 @@ pub async fn warmup(client: &dyn SttClient) -> Result<SttResult, SttError> {
 }
 
 /// The retry loop, with the delays injected. Attempts = `backoff.len() + 1`, so
-/// an empty slice is exactly the pre-LC-590 single-shot behaviour - which is
+/// an empty slice is exactly the pre- single-shot behaviour - which is
 /// also what the tests pass, to exercise the policy without sleeping through it.
 /// Only transient failures are retried; a permanent one returns immediately.
 pub async fn transcribe_with_backoff(
@@ -471,8 +471,8 @@ pub async fn transcribe_with_backoff(
 /// declared MIME type, so the filename attached to the multipart `file` part
 /// must match the clip's actual container.
 ///
-/// LC-496: browser clips are video containers (video/webm|mp4|quicktime);
-/// voice messages are audio containers (audio/webm|ogg). LC-943 (F-N1): the
+/// browser clips are video containers (video/webm|mp4|quicktime);
+/// voice messages are audio containers (audio/webm|ogg). (F-N1): the
 /// server-capture transcription agent posts raw WAV (`audio/wav`, and the
 /// `x-wav`/`wave` spellings some tooling uses), which used to fall through to
 /// the `media.webm` default and fail to decode on a filename-sniffing engine.
@@ -509,7 +509,7 @@ impl ReqwestSttClient {
 
 impl ReqwestSttClient {
     /// OpenAI `/v1/audio/transcriptions`: multipart `file` + `model`, asking for
-    /// `verbose_json` segment timings, with the language + prompt hints (LC-591).
+    /// `verbose_json` segment timings, with the language + prompt hints.
     async fn transcribe_openai(&self, req: SttRequest) -> Result<SttResult, SttError> {
         let SttRequest {
             audio,
@@ -527,22 +527,22 @@ impl ReqwestSttClient {
             .map_err(|e| SttError::Transport(e.to_string()))?;
         let mut form = reqwest::multipart::Form::new()
             .text("model", self.cfg.model.clone())
-            // LC-591: ask for segment timings. An engine that does not support
+            // ask for segment timings. An engine that does not support
             // verbose_json ignores this field and returns the plain {text}
             // shape, which `parse_openai_result` still handles.
             .text("response_format", "verbose_json")
-            // LC-844: greedy decoding. Whisper's default temperature-fallback
+            // greedy decoding. Whisper's default temperature-fallback
             // ladder is where the creative dialogue-continuation hallucinations
             // come from on silence-heavy live clips; 0 is a documented OpenAI
             // field, so it is safe to send to every OpenAI-shaped engine.
             .text("temperature", "0")
             .part("file", part);
-        // LC-844: faster-whisper extension, operator-gated (see SttConfig).
+        // faster-whisper extension, operator-gated (see SttConfig).
         if self.cfg.vad_filter {
             form = form.text("vad_filter", "true");
         }
-        // LC-591: language hint when known (else the engine autodetects), and
-        // the operator glossary when configured. LC-859: fall back to the
+        // language hint when known (else the engine autodetects), and
+        // the operator glossary when configured. fall back to the
         // operator's configured default language when the speaker carries no
         // locale, so whisper skips its per-clip detection pass.
         let lang = language
@@ -557,7 +557,7 @@ impl ReqwestSttClient {
         let mut req = crate::http_client::outbound_trusted_post(&self.cfg.url)
             .await
             .map_err(|e| SttError::Transport(e.to_string()))?
-            // LC-590: per-request override of the 10s shared client default.
+            // per-request override of the 10s shared client default.
             .timeout(stt_timeout(
                 timeout_secs.unwrap_or(self.cfg.timeout_secs),
                 duration_secs,
@@ -574,7 +574,7 @@ impl ReqwestSttClient {
         ))
     }
 
-    /// LC-593: Deepgram prerecorded `/v1/listen`: the raw audio as the request
+    /// Deepgram prerecorded `/v1/listen`: the raw audio as the request
     /// body (not multipart), `Authorization: Token <key>`, and model/language
     /// as query params. Deepgram has no `prompt` equivalent, so the operator
     /// glossary does not apply here.
@@ -589,7 +589,7 @@ impl ReqwestSttClient {
         let mut req = crate::http_client::outbound_trusted_post(&self.cfg.url)
             .await
             .map_err(|e| SttError::Transport(e.to_string()))?
-            // LC-590: per-request override of the 10s shared client default.
+            // per-request override of the 10s shared client default.
             .timeout(stt_timeout(
                 timeout_secs.unwrap_or(self.cfg.timeout_secs),
                 duration_secs,
@@ -624,7 +624,7 @@ async fn send_for_json(req: reqwest::RequestBuilder) -> Result<serde_json::Value
         .await
         .map_err(|e| SttError::Transport(e.to_string()))?;
     if !resp.status().is_success() {
-        // LC-590: keep the raw code so `is_transient` can classify it.
+        // keep the raw code so `is_transient` can classify it.
         return Err(SttError::Status(resp.status().as_u16()));
     }
     resp.json()
@@ -632,7 +632,7 @@ async fn send_for_json(req: reqwest::RequestBuilder) -> Result<serde_json::Value
         .map_err(|e| SttError::BadResponse(e.to_string()))
 }
 
-/// LC-593: the Deepgram query parameters. `model` always; `language` when a
+/// the Deepgram query parameters. `model` always; `language` when a
 /// hint is given (else Deepgram autodetects); `punctuate` + `smart_format` for
 /// readable output. Split out so the request shape is unit-testable without a
 /// live endpoint.
@@ -648,7 +648,7 @@ pub fn deepgram_query(model: &str, language: Option<&str>) -> Vec<(String, Strin
     params
 }
 
-/// LC-593: parse a Deepgram prerecorded response into the normalized
+/// parse a Deepgram prerecorded response into the normalized
 /// [`SttResult`]. `text` is the first channel's first alternative transcript;
 /// the alternative's `words[]` give the real timings, aggregated into one
 /// clip-level segment (`start` = first word, `end` = last word) - which is what
@@ -696,16 +696,16 @@ pub fn parse_deepgram_result(body: &serde_json::Value) -> SttResult {
     SttResult { text, segments }
 }
 
-/// LC-591: parse the OpenAI-compatible transcription body into an [`SttResult`],
+/// parse the OpenAI-compatible transcription body into an [`SttResult`],
 /// tolerating both the verbose_json shape (`text` + `segments[]{start,end,text}`)
 /// and the plain shape (`{text}` only, no segments). A malformed/missing `text`
-/// yields an empty string, matching the pre-LC-591 behaviour. Split out so it is
-/// unit-testable without a live endpoint. Reused by the OpenAI provider (LC-593).
+/// yields an empty string, matching the pre- behaviour. Split out so it is
+/// unit-testable without a live endpoint. Reused by the OpenAI provider.
 ///
-/// LC-846: verbose_json segments also carry whisper's own confidence
+/// verbose_json segments also carry whisper's own confidence
 /// (`avg_logprob`, `no_speech_prob`). A segment below `min_logprob` or above
 /// `max_no_speech` is one the engine itself considers a failed decode or
-/// non-speech - with a pinned temperature (LC-844) that junk is returned rather
+/// non-speech - with a pinned temperature that junk is returned rather
 /// than retried, and it is exactly the fabricated "the transcript answered me"
 /// caption. Drop those segments; a segment missing the fields passes, so
 /// engines that report no confidence behave as before. When anything was
@@ -766,28 +766,28 @@ pub fn parse_openai_result(
     SttResult { text, segments }
 }
 
-/// Test double returning a canned transcription. `canned_segments` (LC-591) lets
+/// Test double returning a canned transcription. `canned_segments` lets
 /// a test exercise the real-timestamp path; empty means "engine returned no
 /// segments" (the plain-json fallback). `fail_first` / `fail_permanent`
-/// (LC-590) script failures so the retry policy is testable end to end.
+/// script failures so the retry policy is testable end to end.
 #[derive(Default)]
 pub struct MockSttClient {
     pub canned: String,
     pub canned_segments: Vec<SttSegment>,
-    /// LC-590: fail this many leading calls before succeeding. `usize::MAX`
+    /// fail this many leading calls before succeeding. `usize::MAX`
     /// means "always fail".
     pub fail_first: usize,
-    /// LC-590: make the scripted failures permanent (a 400) instead of
+    /// make the scripted failures permanent (a 400) instead of
     /// transient, so a test can assert the retry policy does NOT retry them.
     pub fail_permanent: bool,
-    /// LC-590: total calls received, so a test can assert the attempt count
+    /// total calls received, so a test can assert the attempt count
     /// rather than only the final outcome.
     pub calls: AtomicUsize,
-    /// LC-592: artificial latency, so overlapping calls actually overlap. An
+    /// artificial latency, so overlapping calls actually overlap. An
     /// instant mock can never exceed one concurrent call, which would make a
     /// concurrency-bound assertion vacuously true.
     pub delay_ms: u64,
-    /// LC-592: live call count and its high-water mark, so a test can assert
+    /// live call count and its high-water mark, so a test can assert
     /// the concurrency limiter is real rather than only that work completes.
     /// Public so an out-of-crate test can `..Default::default()` the struct;
     /// read them through [`MockSttClient::max_concurrent`], not directly.
@@ -804,7 +804,7 @@ impl MockSttClient {
         }
     }
 
-    /// LC-590: fail the first `n` calls transiently, then return `canned`.
+    /// fail the first `n` calls transiently, then return `canned`.
     /// `usize::MAX` never succeeds.
     pub fn failing(canned: impl Into<String>, n: usize) -> Self {
         Self {
@@ -814,7 +814,7 @@ impl MockSttClient {
         }
     }
 
-    /// LC-590: fail every call with a permanent (non-retryable) 400.
+    /// fail every call with a permanent (non-retryable) 400.
     pub fn failing_permanently() -> Self {
         Self {
             fail_first: usize::MAX,
@@ -823,7 +823,7 @@ impl MockSttClient {
         }
     }
 
-    /// LC-592: a mock that takes `delay_ms` per call, so concurrent callers
+    /// a mock that takes `delay_ms` per call, so concurrent callers
     /// genuinely overlap and [`Self::max_concurrent`] means something.
     pub fn slow(canned: impl Into<String>, delay_ms: u64) -> Self {
         Self {
@@ -838,7 +838,7 @@ impl MockSttClient {
         self.calls.load(Ordering::SeqCst)
     }
 
-    /// LC-592: the most calls that were ever in flight at the same time.
+    /// the most calls that were ever in flight at the same time.
     pub fn max_concurrent(&self) -> usize {
         self.max_in_flight.load(Ordering::SeqCst)
     }
@@ -848,7 +848,7 @@ impl MockSttClient {
 impl SttClient for MockSttClient {
     async fn transcribe(&self, _req: SttRequest) -> Result<SttResult, SttError> {
         let n = self.calls.fetch_add(1, Ordering::SeqCst);
-        // LC-592: track the high-water mark across the whole call, including the
+        // track the high-water mark across the whole call, including the
         // delay, since that is the window a concurrency limiter has to bound.
         let live = self.in_flight.fetch_add(1, Ordering::SeqCst) + 1;
         self.max_in_flight.fetch_max(live, Ordering::SeqCst);
@@ -915,7 +915,7 @@ mod tests {
 
     #[test]
     fn malformed_body_yields_empty_text() {
-        // Matches the pre-LC-591 behaviour: a body with no usable text is empty,
+        // Matches the pre- behaviour: a body with no usable text is empty,
         // not an error (the caller drops empty results).
         let r = parse_openai_result(
             &serde_json::json!({ "unexpected": 1 }),
@@ -928,7 +928,7 @@ mod tests {
 
     #[test]
     fn confidence_gate_drops_junk_segments_and_rebuilds_text() {
-        // LC-846: the middle segment is what whisper flags as a failed decode
+        // the middle segment is what whisper flags as a failed decode
         // (avg_logprob under -1.0) - the fabricated "the transcript answered
         // me" caption. It must vanish and the text must be rebuilt from the
         // survivors, not keep the engine's full concatenation.
@@ -967,7 +967,7 @@ mod tests {
     #[test]
     fn confidence_gate_passes_segments_without_confidence_fields() {
         // An engine that returns segments but no confidence info (non-whisper
-        // OpenAI-shaped engines) must behave exactly as before LC-846.
+        // OpenAI-shaped engines) must behave exactly as before.
         let body = serde_json::json!({
             "text": "hello world",
             "segments": [ { "start": 0.0, "end": 1.0, "text": "hello world" } ],
@@ -1039,7 +1039,7 @@ mod tests {
             SttProvider::OpenAi,
             "provider defaults to openai"
         );
-        assert!(!cfg.vad_filter, "vad filter defaults off (LC-844)");
+        assert!(!cfg.vad_filter, "vad filter defaults off");
         unsafe {
             std::env::remove_var("LETS_CHAT_STT_URL");
             std::env::remove_var("LETS_CHAT_STT_PROMPT");
@@ -1093,7 +1093,7 @@ mod tests {
         assert_eq!(
             SttConfig::from_env().unwrap().default_language.as_deref(),
             Some("en"),
-            "LC-859: read and trimmed"
+            "read and trimmed"
         );
         unsafe { std::env::set_var("LETS_CHAT_STT_LANGUAGE", "   ") };
         assert_eq!(
@@ -1278,7 +1278,7 @@ mod tests {
 
     #[tokio::test]
     async fn live_clips_never_retry() {
-        // LC-848: one speaker's stalled clip must cost ONE caption, not a
+        // one speaker's stalled clip must cost ONE caption, not a
         // 50s permit hold plus duplicated engine load. Even a transient
         // failure (the retryable kind) gets exactly one attempt.
         let mock = MockSttClient::failing("never shown", usize::MAX);
@@ -1295,7 +1295,7 @@ mod tests {
 
     #[test]
     fn warmup_clip_is_a_valid_wav() {
-        // LC-849: a malformed header would make the engine 4xx the warm-up,
+        // a malformed header would make the engine 4xx the warm-up,
         // which never retries (permanent), silently leaving the model cold.
         let w = warmup_clip();
         assert_eq!(&w[0..4], b"RIFF");
@@ -1317,7 +1317,7 @@ mod tests {
 
     #[test]
     fn warmup_backoff_is_patient() {
-        // LC-849: the engine container may come up well after the app; the
+        // the engine container may come up well after the app; the
         // schedule must tolerate that without hammering. Pin the shape so a
         // future edit cannot quietly turn boot into a retry storm.
         assert_eq!(STT_WARMUP_BACKOFF.len() + 1, 6, "six attempts");
@@ -1367,7 +1367,7 @@ mod tests {
 
     #[test]
     fn stt_filename_covers_every_producer_content_type() {
-        // LC-943 (F-N1): one arm per content type the tree's producers actually
+        // (F-N1): one arm per content type the tree's producers actually
         // emit. A new producer that arrives without an arm here falls through
         // to "media.webm" and fails this test rather than failing silently at
         // the STT engine.
@@ -1385,7 +1385,7 @@ mod tests {
 
     #[test]
     fn stt_filename_covers_wav_spelling_variants() {
-        // LC-943: the agent declares `audio/wav`; other tooling in the wild
+        // the agent declares `audio/wav`; other tooling in the wild
         // spells WAV as `audio/x-wav` or `audio/wave`. All three must resolve
         // to a `.wav` filename, never the `media.webm` default.
         assert_eq!(stt_filename("audio/wav"), "audio.wav");

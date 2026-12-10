@@ -1,16 +1,16 @@
-//! LC-494: stage control-plane view (speakers vs listeners + request-to-speak).
-//! Roster + per-viewer controls only; audio transport is the LC-512 SFU
+//! stage control-plane view (speakers vs listeners + request-to-speak).
+//! Roster + per-viewer controls only; audio transport is the SFU
 //! follow-up, so the panel carries an explicit "audio coming soon" note.
 
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t filter.
+use askama::Template; // in-scope for the |t filter.
 
 /// One person on the stage roster.
 pub struct StageMember {
     pub user_id: String,
     pub label: String,
-    /// LC-884: routes the roster avatar through `partials/avatar.html`.
+    /// routes the roster avatar through `partials/avatar.html`.
     pub avatar_ext: Option<String>,
     pub status: String,
     pub custom_status: Option<String>,
@@ -34,7 +34,7 @@ pub struct StagePanel {
     pub is_speaker: bool,
     /// The viewer has a raised hand.
     pub hand_raised: bool,
-    /// LC-512: stage audio (LiveKit) is configured, so the client should connect
+    /// stage audio (LiveKit) is configured, so the client should connect
     /// the media transport when the viewer is on the stage.
     pub livekit_available: bool,
     /// True when this fragment is an OOB live swap (vs the initial page render).

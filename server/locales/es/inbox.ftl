@@ -1,4 +1,4 @@
-# LC-188: Catálogo en español de la bandeja de no leídos. Debe definir los
+# Catálogo en español de la bandeja de no leídos. Debe definir los
 # mismos ids que en/inbox.ftl.
 
 ## Inbox

@@ -230,7 +230,7 @@ async fn link_preview_cache_round_trips() {
     assert!(row.image_url.is_none());
 }
 
-/// LC-925: `get_unfurl_image` reads cached bytes from the row instead of
+/// `get_unfurl_image` reads cached bytes from the row instead of
 /// re-fetching the remote origin on a second request. This exercises the
 /// cache storage the route relies on: absent until `set_cached_image` is
 /// called, then round-tripping the exact bytes and content type, and moving
@@ -283,7 +283,7 @@ async fn link_preview_image_cache_round_trips() {
     assert_eq!(cached2.bytes, bytes2);
 }
 
-/// LC-985: the global quota refuses writes past the cap, and the sweep clears
+/// the global quota refuses writes past the cap, and the sweep clears
 /// bytes older than the TTL.
 #[tokio::test]
 async fn link_preview_image_cache_quota_and_expiry() {

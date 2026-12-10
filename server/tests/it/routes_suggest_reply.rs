@@ -1,4 +1,4 @@
-//! LC-548 integration: AI suggested replies (`/messages/{id}/suggest-reply`).
+//! integration: AI suggested replies (`/messages/{id}/suggest-reply`).
 //!
 //! Drives the handler over HTTP with a mock LLM: the happy path returns a panel
 //! of tappable chips (each an apply button carrying its own draft); a missing
@@ -35,7 +35,7 @@ async fn app(llm: Option<Arc<dyn lets_chat::llm::LlmClient>>) -> TestApp {
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-679: opt this AI-feature test into the runtime flag (default off).
+    // opt this AI-feature test into the runtime flag (default off).
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
         .unwrap();
@@ -88,7 +88,7 @@ async fn make_room(t: &TestApp) -> i64 {
     let room_id = db::chat::create_room(&t.chat, "general", None, "public", None, Some(eid))
         .await
         .unwrap();
-    // LC-941: these tests exercise suggest-reply itself, not the room AI
+    // these tests exercise suggest-reply itself, not the room AI
     // toggle, so opt the room in (the toggle defaults off).
     db::chat::set_room_assistant_enabled(&t.chat, room_id, true)
         .await

@@ -181,7 +181,7 @@ async fn autocomplete_returns_room_members() {
 
 #[tokio::test]
 async fn autocomplete_includes_enclave_user_groups() {
-    // Per-enclave user groups (LC-83) should show up in the mention popover
+    // Per-enclave user groups should show up in the mention popover
     // alongside users so callers do not have to type the entire group name
     // by hand. The group lives in enclave 1, so the General room (id=1)
     // sees it; the row is identified by `data-username="mods"`.
@@ -411,7 +411,7 @@ async fn send_message_with_mention_inserts_row() {
     assert_eq!(n, 1, "expected one mention row for alice");
 }
 
-// LC-903: when the mentioning author is blocked by (or has blocked) the
+// when the mentioning author is blocked by (or has blocked) the
 // mentioned user, fanout_mention_events must drop that recipient before the
 // push dispatch, mirroring the silence the room timeline already gives them.
 #[tokio::test]
@@ -542,7 +542,7 @@ async fn self_mention_dropped() {
     );
 }
 
-/// LC-1050: autocomplete applies the same visibility gates as
+/// autocomplete applies the same visibility gates as
 /// `db::auth::search_users`: a user blocked in either direction, or with a
 /// private profile, is not suggested.
 async fn mention_body(t: &TestApp, q: &str) -> String {
@@ -580,7 +580,7 @@ async fn autocomplete_hides_private_profiles() {
     assert!(!body.contains("data-username=\"alice\""), "body: {body}");
 }
 
-/// LC-1050: the avatar placeholder letter follows the display name, not the
+/// the avatar placeholder letter follows the display name, not the
 /// handle.
 #[tokio::test]
 async fn autocomplete_avatar_initial_uses_display_name() {

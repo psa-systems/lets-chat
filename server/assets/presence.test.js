@@ -1,4 +1,4 @@
-// LC-1057: run with `just test-js` (node --test). presence.js is a browser IIFE;
+// run with `just test-js` (node --test). presence.js is a browser IIFE;
 // it runs in a VM sandbox whose document/window record their listeners, so fake
 // input, socket-open and ping events can be pushed through them. Pins the
 // activity throttle, the visibility gate, the reconnect rule and the pong reply.

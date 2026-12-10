@@ -1,4 +1,4 @@
-//! LC-78: bridge daemon heartbeat + sealed-config roundtrip + removal
+//! bridge daemon heartbeat + sealed-config roundtrip + removal
 //! preserves historical snapshot (stop-new lifecycle).
 
 use axum::body::{to_bytes, Body};

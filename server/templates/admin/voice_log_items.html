@@ -1,4 +1,4 @@
-{# LC-859: voice-call lifecycle rows. Shared by admin/voice_log.html (full page)
+{# voice-call lifecycle rows. Shared by admin/voice_log.html (full page)
    and admin/voice_log_oob.html (live OOB swap) so a fresh load and a live update
    render identically. Iterates `events` (a slice of views::admin::VoiceLogRow).
    Each row carries the room id, participant id + label, the event kind, and the
@@ -24,7 +24,7 @@
         <td class="text-xs text-content-muted whitespace-nowrap"><time datetime="{{ e.created_at|iso }}" title="{{ e.created_at }}">{{ e.created_at }}</time></td>
         <td>
           {# `dropped` (an ungraceful disconnect) and `error` (a client-reported
-             ICE/track failure, LC-869) are the audio-fault signals an admin
+             ICE/track failure,) are the audio-fault signals an admin
              scans for, so they get the danger badge; the rest are quiet. #}
           {% if e.kind == "dropped" || e.kind == "error" %}
           <span class="rounded bg-danger-surface text-danger text-xs px-1.5 py-0.5 uppercase tracking-wide font-mono">{{ e.kind }}</span>

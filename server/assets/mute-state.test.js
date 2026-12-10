@@ -1,4 +1,4 @@
-// LC-764: run with `node --test server/assets/mute-state.test.js` (or
+// run with `node --test server/assets/mute-state.test.js` (or
 // `just test-js`). Asserts the mute button's pressed state is always taken from
 // the track's real post-toggle reading, and that a rejected or no-op toggle is
 // reported as failed so the call UI can surface it.

@@ -1,4 +1,4 @@
-//! LC-77-REPLY commit 1a: schema round-trip + behavior tests for the
+//! email-reply commit 1a: schema round-trip + behavior tests for the
 //! `reply_tokens` side table that backs reply-by-email.
 
 use lets_chat::db;

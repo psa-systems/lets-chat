@@ -1,4 +1,4 @@
-//! LC-426: settings forms return an htmx status fragment (inline status + an
+//! settings forms return an htmx status fragment (inline status + an
 //! out-of-band toast) when the request carries `HX-Request`, and keep their
 //! full-page redirect otherwise (progressive enhancement). Exercised through
 //! the language save; the same `hx_feedback` helper backs every save form.
@@ -90,7 +90,7 @@ async fn avatar_delete_hx_returns_single_oob_image_reset() {
     let resp = app.clone().oneshot(req).await.unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
     let body = body_string(resp).await;
-    // LC-432: a single preview <img> is OOB-swapped back to the avatar URL -
+    // a single preview <img> is OOB-swapped back to the avatar URL -
     // no second placeholder element.
     assert!(
         body.contains("id=\"lc-set-avatar-img\"") && body.contains("hx-swap-oob"),

@@ -1,4 +1,4 @@
-//! LC-541: developer-only theme/component gallery.
+//! developer-only theme/component gallery.
 //!
 //! Renders every shared component across all seven palettes x four modes so a
 //! human can eyeball the token contract (surface/content/border/accent/state

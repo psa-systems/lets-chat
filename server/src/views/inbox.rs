@@ -1,6 +1,6 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::db::inbox::InboxRow;
 use crate::models::User;
@@ -12,7 +12,7 @@ pub struct InboxItem {
     pub room_id: i64,
     pub room_label: String,
     pub author_label: String,
-    /// LC-685: author identity for the row avatar (`partials/avatar.html`).
+    /// author identity for the row avatar (`partials/avatar.html`).
     pub author_user_id: String,
     pub avatar_ext: Option<String>,
     /// Effective presence (`online`/`idle`/`dnd`/`offline`) for the avatar dot,
@@ -70,7 +70,7 @@ pub struct InboxAuthor {
 /// `InboxItem`. Author identity + the DM peer's display label are the caller's
 /// job (they cross the auth.db / chat.db split); this function just formats the
 /// bits the view layer can handle on its own. `peer_id` drives the DM deep-link,
-/// `peer_label` the caption (LC-685: previously the raw peer id leaked into the
+/// `peer_label` the caption (previously the raw peer id leaked into the
 /// caption as "DM with @<uuid>").
 pub fn render_item(
     row: &InboxRow,
@@ -115,7 +115,7 @@ mod tests {
     use super::*;
     use crate::db::inbox::InboxRow;
 
-    // LC-918: /inbox previews redact spoilers rather than printing the
+    // /inbox previews redact spoilers rather than printing the
     // hidden text verbatim.
     #[test]
     fn render_item_redacts_spoiler() {

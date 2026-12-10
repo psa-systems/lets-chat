@@ -31,12 +31,12 @@ pub struct UploadRow {
     /// otherwise. Parsed into `Attachment::waveform` / `voice_duration` by
     /// `parse_waveform`.
     pub waveform: Option<String>,
-    /// LC-483: server-side voice-message transcript, `None` until produced.
+    /// server-side voice-message transcript, `None` until produced.
     pub transcript: Option<String>,
-    /// LC-590: outcome of the last transcription attempt - [`TRANSCRIPT_PENDING`],
+    /// outcome of the last transcription attempt - [`TRANSCRIPT_PENDING`],
     /// [`TRANSCRIPT_DONE`], [`TRANSCRIPT_FAILED`], or `None` for never-attempted.
     pub transcript_status: Option<String>,
-    /// LC-537: author-provided image alt text, `None` when unset.
+    /// author-provided image alt text, `None` when unset.
     pub alt_text: Option<String>,
 }
 
@@ -112,19 +112,19 @@ pub async fn link_upload_to_message(
     Ok(())
 }
 
-/// LC-590: `transcript_status` values. A retry is queued (`pending`), produced a
+/// `transcript_status` values. A retry is queued (`pending`), produced a
 /// transcript (`done`), or exhausted its attempts (`failed`). A `NULL` column is
-/// "never attempted", which is every pre-LC-590 row and every non-transcribable
+/// "never attempted", which is every pre- row and every non-transcribable
 /// attachment.
 pub const TRANSCRIPT_PENDING: &str = "pending";
 pub const TRANSCRIPT_DONE: &str = "done";
 pub const TRANSCRIPT_FAILED: &str = "failed";
 
-/// LC-483: store a voice message's server-side transcript on its upload row.
+/// store a voice message's server-side transcript on its upload row.
 /// Best-effort, overwrites any prior value; the caller transcribes off the
 /// request path and only calls this on a non-empty result.
 ///
-/// LC-590: also clears any earlier `failed` / `pending` status, so a successful
+/// also clears any earlier `failed` / `pending` status, so a successful
 /// retry retires the Retry control in the same write that stores the text.
 pub async fn set_transcript(
     pool: &SqlitePool,
@@ -140,7 +140,7 @@ pub async fn set_transcript(
     Ok(())
 }
 
-/// LC-590: set the transcription status without touching the transcript text.
+/// set the transcription status without touching the transcript text.
 /// Used to mark `failed` on exhaustion and `pending` when a retry is queued.
 pub async fn set_transcript_status(
     pool: &SqlitePool,
@@ -155,7 +155,7 @@ pub async fn set_transcript_status(
     Ok(())
 }
 
-/// LC-590: the recorded length in seconds from a stored waveform blob, used to
+/// the recorded length in seconds from a stored waveform blob, used to
 /// scale the STT timeout. `None` when the attachment carries no waveform or the
 /// client could not determine a duration.
 pub fn waveform_duration(waveform: Option<&str>) -> Option<f32> {
@@ -165,7 +165,7 @@ pub fn waveform_duration(waveform: Option<&str>) -> Option<f32> {
         .filter(|d| d.is_finite() && *d > 0.0)
 }
 
-/// LC-537: set (or clear, with `None`) the author-provided alt text on an
+/// set (or clear, with `None`) the author-provided alt text on an
 /// image upload. Authorization is the caller's responsibility; this only
 /// touches the row.
 pub async fn set_upload_alt_text(
@@ -271,9 +271,9 @@ pub async fn attachments_for_message(
 /// `hours` ago. Uses `idx_file_uploads_orphan`.
 ///
 /// Two exemptions keep intentional orphans alive:
-/// - LC-96: rows referenced by `branding.logo_upload_id` - logos are
+/// - rows referenced by `branding.logo_upload_id` - logos are
 ///   never attached to a message but must survive the sweep.
-/// - LC-62: rows referenced by a pending scheduled message - an
+/// - rows referenced by a pending scheduled message - an
 ///   attachment on a scheduled-for-tomorrow message would otherwise
 ///   be swept before delivery. `idx_sched_file` keeps that lookup
 ///   O(1) per candidate.
@@ -353,7 +353,7 @@ pub async fn count_orphans(pool: &SqlitePool) -> Result<i64, sqlx::Error> {
 
 /// List every image upload row. Used by the admin regenerate-thumbnails
 /// action to walk all images and backfill missing previews.
-/// LC-87: file-kind filter for the per-room Files tab. `All` returns
+/// file-kind filter for the per-room Files tab. `All` returns
 /// every upload regardless of mime; the other variants translate to a
 /// `mime_type LIKE 'image/%'` / `'video/%'` / `'audio/%'` predicate, or
 /// to "pdf" via an exact `application/pdf` match. `Other` returns
@@ -391,7 +391,7 @@ impl FileKindFilter {
     }
 }
 
-/// LC-87: list uploads attached to a room, newest first.
+/// list uploads attached to a room, newest first.
 ///
 /// Filters:
 /// - `kind` narrows by mime-type bucket (see [`FileKindFilter`]).
@@ -491,7 +491,7 @@ pub async fn get_link_preview(
     }))
 }
 
-/// LC-925: the thumbnail bytes cached on a `link_previews` row, alongside
+/// the thumbnail bytes cached on a `link_previews` row, alongside
 /// when they were fetched. `image_fetched_at` is `None` until the first
 /// successful `fetch_image` for this hash, distinct from the row's own
 /// `fetched_at` (the page metadata and the image can be (re)fetched at
@@ -534,7 +534,7 @@ pub async fn get_cached_image(
 
 /// Store the freshly fetched thumbnail bytes for `url_hash`, stamping
 /// `image_fetched_at` to now. A no-op if the row itself doesn't exist (it is
-/// written by `upsert_link_preview` before this is ever called). LC-985:
+/// written by `upsert_link_preview` before this is ever called).:
 /// refuses (returns `false`) when the write would push the total cached image
 /// bytes over `max_total_bytes`, not counting this row's current bytes.
 pub async fn set_cached_image(
@@ -562,7 +562,7 @@ pub async fn set_cached_image(
     Ok(res.rows_affected() > 0)
 }
 
-/// LC-985: clear cached image bytes on rows whose image is older than
+/// clear cached image bytes on rows whose image is older than
 /// `ttl_secs`. Returns the number of rows cleared.
 pub async fn clear_expired_cached_images(
     pool: &SqlitePool,

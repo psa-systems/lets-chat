@@ -1,4 +1,4 @@
-//! Integration tests for `routes::drafts` (LC-64 server-persisted drafts).
+//! Integration tests for `routes::drafts` ( server-persisted drafts).
 //!
 //! Covers the four handler paths (visibility 403 / empty-delete /
 //! race-guard noop / upsert), the 60-day lazy cleanup (asserting the
@@ -632,7 +632,7 @@ async fn room_delete_cascades_drafts_via_fk() {
 // composer template renders it as the textarea inner content.
 // ----------------------------------------------------------------------
 
-// LC-173: the sidebar self block (own avatar + name) lives in the swappable
+// the sidebar self block (own avatar + name) lives in the swappable
 // #sidebar-self region the own-profile OOB fragment targets, so a profile edit
 // refreshes it live in every tab. Pin the region + its contents so the
 // extraction into partials/sidebar_self.html cannot silently regress.
@@ -667,7 +667,7 @@ async fn room_render_pre_populates_textarea_with_draft() {
     );
 }
 
-// LC-171: the composer's Enter-to-submit handler must defer to an open
+// the composer's Enter-to-submit handler must defer to an open
 // mention/slash combobox so Enter never both submits the partial text and
 // inserts the highlighted option. The guard is a single inline check in the
 // textarea's onkeydown; this pins it so a refactor of the composer cannot
@@ -784,7 +784,7 @@ async fn race_guard_query_plan_uses_an_index() {
 }
 
 // ----------------------------------------------------------------------
-// LC-239: per-conversation draft indicator. The set query that feeds the
+// per-conversation draft indicator. The set query that feeds the
 // sidebar badge, plus the page render asserting the badge appears next to a
 // room with a draft and is absent (empty id-keyed span) otherwise.
 // ----------------------------------------------------------------------
@@ -837,7 +837,7 @@ async fn room_ids_with_drafts_returns_only_fresh_nonempty_rows() {
     );
 }
 
-/// LC-605: return the draft badge element for `room_id`, so these tests can
+/// return the draft badge element for `room_id`, so these tests can
 /// assert on the badge's *state* (empty target span vs. populated indicator)
 /// rather than on the glyph inside it.
 ///
@@ -890,9 +890,9 @@ async fn sidebar_omits_draft_pencil_when_no_draft() {
 }
 
 // ----------------------------------------------------------------------
-// LC-242: jump-to-latest pill renders (hidden) on the room page with its
+// jump-to-latest pill renders (hidden) on the room page with its
 // localized strings. Counter/scroll behaviour is JS-only and covered by the
-// LC-243 QA pass; this just pins that the markup and i18n keys are present.
+// QA pass; this just pins that the markup and i18n keys are present.
 // ----------------------------------------------------------------------
 
 #[tokio::test]
@@ -922,9 +922,9 @@ async fn room_page_renders_jump_to_latest_pill_hidden() {
 }
 
 // ----------------------------------------------------------------------
-// LC-244: message-list date separators. Day boundaries are UTC; the first
+// message-list date separators. Day boundaries are UTC; the first
 // message and each day change render a divider. Live insertion is JS-only
-// (LC-245 QA pass); these pin the server render + the data-lc-day attribute.
+// ( QA pass); these pin the server render + the data-lc-day attribute.
 // ----------------------------------------------------------------------
 
 async fn set_created_at(chat: &SqlitePool, message_id: i64, created_at: &str) {
@@ -985,8 +985,8 @@ async fn message_list_no_duplicate_separator_within_a_day() {
 }
 
 // ----------------------------------------------------------------------
-// LC-248: Arrow-Up in an empty composer edits the last own message. The
-// find-last-and-click + Esc-cancel are JS-only (LC-249 QA pass); these pin
+// Arrow-Up in an empty composer edits the last own message. The
+// find-last-and-click + Esc-cancel are JS-only ( QA pass); these pin
 // that the shortcut script ships and the edit form auto-focuses.
 // ----------------------------------------------------------------------
 
@@ -1021,7 +1021,7 @@ async fn edit_form_autofocuses_its_input() {
 }
 
 // ----------------------------------------------------------------------
-// LC-252: keyboard-shortcuts cheat-sheet. The `?` keybind, open/close, and
+// keyboard-shortcuts cheat-sheet. The `?` keybind, open/close, and
 // focus trap are JS-only; this pins that the singleton modal + its `?`
 // handler ship in the persistent shell and the sidebar exposes the link.
 // ----------------------------------------------------------------------
@@ -1046,7 +1046,7 @@ async fn room_page_ships_shortcuts_overlay() {
 }
 
 // ----------------------------------------------------------------------
-// LC-254: composer Markdown formatting toolbar. The wrap/link transforms and
+// composer Markdown formatting toolbar. The wrap/link transforms and
 // Ctrl/Cmd+B/I are JS-only; this pins that the toolbar markup + handler ship.
 // ----------------------------------------------------------------------
 
@@ -1066,7 +1066,7 @@ async fn room_page_ships_formatting_toolbar() {
 }
 
 // ----------------------------------------------------------------------
-// LC-256: collapse long messages. The fold is JS-measured (auto_scroll.html);
+// collapse long messages. The fold is JS-measured (auto_scroll.html);
 // the server always ships the marker + hidden toggle, so this pins that a
 // non-empty message body carries the collapse markup.
 // ----------------------------------------------------------------------
@@ -1088,7 +1088,7 @@ async fn message_body_ships_collapse_markup() {
 }
 
 // ----------------------------------------------------------------------
-// LC-262: image lightbox. The viewer is JS-driven; the server marks image
+// image lightbox. The viewer is JS-driven; the server marks image
 // attachment anchors with data-lc-lightbox and ships the singleton modal.
 // ----------------------------------------------------------------------
 
@@ -1128,7 +1128,7 @@ async fn image_attachment_ships_lightbox_markup() {
 }
 
 // ----------------------------------------------------------------------
-// LC-270: collapse-sidebar-to-rail. The toggle + persistence are JS/CSS; this
+// collapse-sidebar-to-rail. The toggle + persistence are JS/CSS; this
 // pins that the rail ships the toggle and the bootstrap exposes the flipper.
 // ----------------------------------------------------------------------
 
@@ -1148,7 +1148,7 @@ async fn page_ships_sidebar_collapse_toggle() {
 }
 
 // ----------------------------------------------------------------------
-// LC-272: code-block copy button. The enhancer is JS (wraps each .lc-md pre);
+// code-block copy button. The enhancer is JS (wraps each .lc-md pre);
 // this pins that the page ships it.
 // ----------------------------------------------------------------------
 
@@ -1168,7 +1168,7 @@ async fn page_ships_code_copy_enhancer() {
 }
 
 // ----------------------------------------------------------------------
-// LC-276: composer markdown preview. POST /room/{id}/preview renders the draft
+// composer markdown preview. POST /room/{id}/preview renders the draft
 // through the server markdown pipeline (access-gated), for the Write/Preview
 // toggle.
 // ----------------------------------------------------------------------
@@ -1212,7 +1212,7 @@ async fn preview_forbidden_when_inaccessible() {
 }
 
 // ----------------------------------------------------------------------
-// LC-284: self-mention highlight. A message that @-mentions the viewer gets the
+// self-mention highlight. A message that @-mentions the viewer gets the
 // lc-mentioned class; one that does not, does not.
 // ----------------------------------------------------------------------
 

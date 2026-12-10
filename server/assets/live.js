@@ -1,4 +1,4 @@
-// LC-822: document-agnostic click delegation. The huddle dock can be MOVED into
+// document-agnostic click delegation. The huddle dock can be MOVED into
 // a Document Picture-in-Picture window (huddle_popout.js), and a listener on
 // this page's `document` never sees clicks from that window's document. Modules
 // whose controls live in the dock (voice/call controls, device picker,
@@ -29,7 +29,7 @@
   window.LetsChatDelegate = { onClick: onClick, attach: attach, detach: detach };
 })();
 
-// LC-156: declarative live-update subscription.
+// declarative live-update subscription.
 //
 // A page opts into WebSocket room updates by putting `data-lc-live-room="<id>"`
 // on any element in its markup. This single module - loaded once from base.html
@@ -37,7 +37,7 @@
 // such an element is loaded into the DOM, replacing the per-page copy-paste
 // `htmx:wsOpen` IIFEs that previously lived in room/dm/voice page templates.
 //
-// LC-160: a page may also subscribe to a typed topic with
+// a page may also subscribe to a typed topic with
 // `data-lc-live-topic="enclave:5"` / `"user:abc"` / `"admin"`, which sends a
 // `{type:"subscribe_topic",topic}` frame. The server authorizes each topic
 // before adding the connection to its fan-out set.
@@ -48,7 +48,7 @@
 // a room already subscribed is harmless server-side (the subscriber set is a
 // HashSet).
 //
-// LC-834: neither frame above can REMOVE a subscription, which breaks once one
+// neither frame above can REMOVE a subscription, which breaks once one
 // socket serves several pages. The `page_context` frame below carries the whole
 // page's context (room and enclave, null included) and the server rebuilds the
 // connection from it, so a subscription lasts for a PAGE, not for the socket.
@@ -91,10 +91,10 @@
     });
   }
 
-  // LC-834: both keys are always sent, null included, because silence already
+  // both keys are always sent, null included, because silence already
   // means "this page has no enclave" and so cannot also mean "left the enclave".
   // Sourced from the page's own markup rather than the sidebar's
-  // `sidebar-nav-{id}` (which the LC-415 header reads): the sidebar sits outside
+  // `sidebar-nav-{id}` (which the header reads): the sidebar sits outside
   // the #main swap target and still shows the page we just left.
   function pageContext(root) {
     var roomEl = root.querySelector('[data-lc-live-room]');
@@ -103,7 +103,7 @@
     var enclave = topicEl
       ? Number(topicEl.getAttribute('data-lc-live-topic').slice('enclave:'.length))
       : NaN;
-    // LC-1051: in-enclave pages with no enclave topic of their own (room info,
+    // in-enclave pages with no enclave topic of their own (room info,
     // pins, voice, ...) still name their enclave on <main>, so the sidebar
     // re-render does not fall back to the Home layout. The server authorizes
     // the id in apply_page_context either way.
@@ -118,7 +118,7 @@
     };
   }
 
-  // LC-1077: exposed so other shell scripts (the add-room modal) can read the
+  // exposed so other shell scripts (the add-room modal) can read the
   // viewer's CURRENT enclave synchronously, the same value this module sends
   // over the socket on #main's own htmx:afterSwap. Reading this instead of the
   // sidebar's last-rendered `{{ add_eid }}` means the add-room target no longer
@@ -142,11 +142,11 @@
     subscribeWithin(evt.detail.socketWrapper, document);
   });
 
-  // LC-834: a navigation is a swap of #main and only of #main. Deliberately not
+  // a navigation is a swap of #main and only of #main. Deliberately not
   // the htmx:load / htmx:afterSettle pair below, which also fire for partial
   // swaps (modal, thread panel, lazy message page); a frame built from a
   // partial's subtree would tear down the real page's state. Today the only
-  // #main swap is LC-318's reconnect soft-refresh of the SAME url, so the frame
+  // #main swap is's reconnect soft-refresh of the SAME url, so the frame
   // re-asserts what the connection already has and the server no-ops it.
   document.body.addEventListener('htmx:afterSwap', function (evt) {
     // Which element names #main depends on the swap style: htmx fires on the
@@ -158,7 +158,7 @@
     }
   });
 
-  // LC-837: back/forward. htmx restores #main from the server (history cache
+  // back/forward. htmx restores #main from the server (history cache
   // is 0, see nav.js) and fires htmx:historyRestore instead of afterSwap, so
   // the frame is sent here or the server keeps the page the user left.
   document.body.addEventListener('htmx:historyRestore', function () {
@@ -179,7 +179,7 @@
   document.body.addEventListener('htmx:load', onContentSwap);
   document.body.addEventListener('htmx:afterSettle', onContentSwap);
 
-  // LC-230: optimistic-echo dedupe. The composer renders a pending
+  // optimistic-echo dedupe. The composer renders a pending
   // placeholder tagged data-client-id into #messages at submit time; the
   // canonical render arrives over the WS as an OOB beforeend fragment whose
   // wrapper carries the same id in data-lc-client-id (author's connections
@@ -203,7 +203,7 @@
     if (pending) pending.remove();
   });
 
-  // LC-415 follow-up: tell the server which enclave's sidebar the viewer is
+  // follow-up: tell the server which enclave's sidebar the viewer is
   // currently looking at, on every htmx request. Routes that re-render the
   // whole sidebar (category add/rename/delete/reorder, star toggle/reorder,
   // mark-read / mark-unread) need the viewer's CURRENT enclave to render the
@@ -224,7 +224,7 @@
     }
   });
 
-  // LC-528: read a message aloud via the browser SpeechSynthesis API. Entirely
+  // read a message aloud via the browser SpeechSynthesis API. Entirely
   // client-side - no route, no LLM. Clicking the "Read aloud" menu item speaks
   // the message's rendered text; clicking it again (or reading another message)
   // stops. When the browser has no speech synthesis, the item is hidden by the
@@ -292,12 +292,12 @@
     window.addEventListener('pagehide', function () { synth.cancel(); });
   }
 
-  // LC-532: composer AI writing-assistant apply / dismiss. The result panel
+  // composer AI writing-assistant apply / dismiss. The result panel
   // (server-rendered into #composer-ai-panel) carries the suggestion as plain
   // text; "Use this" writes it into the composer textarea and fires an input
   // event so the autosize / highlight / draft-autosave hooks pick it up.
   document.body.addEventListener('click', function (evt) {
-    // LC-655: close any open sparkle mode menu on an outside click (native
+    // close any open sparkle mode menu on an outside click (native
     // <details> only closes on its own summary).
     var openMenus = document.querySelectorAll('details.lc-ai-menu[open]');
     for (var mi = 0; mi < openMenus.length; mi++) {
@@ -306,9 +306,9 @@
     var apply = evt.target.closest && evt.target.closest('[data-lc-ai-apply]');
     if (apply) {
       var panel = apply.closest('[data-lc-ai-panel]');
-      // LC-548: the suggested-reply panel renders several chips, each its own
+      // the suggested-reply panel renders several chips, each its own
       // apply button carrying its draft; prefer the chip-local suggestion and
-      // fall back to the panel-level one (LC-532 single-suggestion assistant).
+      // fall back to the panel-level one ( single-suggestion assistant).
       var sug =
         (apply.querySelector && apply.querySelector('[data-lc-ai-suggestion]')) ||
         (panel && panel.querySelector('[data-lc-ai-suggestion]'));
@@ -324,9 +324,9 @@
             ta.setSelectionRange(end, end);
           } catch (e) {}
           ta.focus();
-          // Drives the LC-399 highlight backdrop, autosize, and draft hooks (a
+          // Drives the highlight backdrop, autosize, and draft hooks (a
           // programmatic value set fires no native input); the rAF re-sync keeps
-          // the highlight backdrop aligned after the autosize settles (LC-653).
+          // the highlight backdrop aligned after the autosize settles.
           ta.dispatchEvent(new Event('input', { bubbles: true }));
           requestAnimationFrame(function () {
             ta.scrollTop = 0;
@@ -334,7 +334,7 @@
           });
         };
         setDraft(sug.textContent);
-        // LC-655: replace the preview with an inline "Applied - Undo" affordance
+        // replace the preview with an inline "Applied - Undo" affordance
         // (the toast API has no action button) so the user never loses their
         // original draft without a way back. The applied text stays editable.
         var outer = document.getElementById('composer-ai-panel');
@@ -375,11 +375,11 @@
     }
   });
 
-  // LC-692: native <details> flyout menus (the rail Settings gear, the sidebar
+  // native <details> flyout menus (the rail Settings gear, the sidebar
   // org switcher) only toggle from their own <summary> - the browser never
   // closes them on an outside click. Any <details data-lc-flyout> opts into the
   // shared dismissal here so every dropdown behaves like the account menu
-  // (sidebar_self.html) and the composer AI menu (LC-655): an outside click or
+  // (sidebar_self.html) and the composer AI menu: an outside click or
   // Escape collapses it. A click INSIDE the flyout leaves it open, so item
   // links / htmx actions still fire before anything hides them.
   document.body.addEventListener('click', function (evt) {
@@ -398,7 +398,7 @@
     }
   });
 
-  // LC-694: remember the viewer's last translation target (per browser) so the
+  // remember the viewer's last translation target (per browser) so the
   // message Translate picker defaults to it - a frequent user does not re-pick
   // every time. Persist on any target change; pre-select only the picker-only
   // <select> (data-lc-translate-preset), never the translated-state one (whose
@@ -425,7 +425,7 @@
   document.body.addEventListener('htmx:load', function (e) { lcTranslatePreset(e.target); });
   document.body.addEventListener('htmx:afterSettle', function (e) { lcTranslatePreset(e.target); });
 
-  // LC-700: huddle dock collapse/expand. Pure UI (no WebRTC), so it lives here
+  // huddle dock collapse/expand. Pure UI (no WebRTC), so it lives here
   // rather than in voice.js: flips the root's lc-huddle--collapsed class and the
   // toggle's aria-expanded, and remembers the choice per room across reloads.
   function lcHuddleKey(root) {
@@ -445,7 +445,7 @@
     lcApplyHuddleCollapsed(root, collapsed);
     try { localStorage.setItem(lcHuddleKey(root), collapsed ? '1' : '0'); } catch (e) { /* storage off */ }
   });
-  // LC-820: user-resizable dock. The handle ([data-lc-huddle-resize]) on the
+  // user-resizable dock. The handle ([data-lc-huddle-resize]) on the
   // dock's top edge drives --lc-huddle-h on the root (the participant area's
   // max-height; the tile size derives from it in main.css). Pointer drag (mouse
   // + touch via pointer events), arrow keys on the focused handle (ARIA window
@@ -547,7 +547,7 @@
       var v = null;
       try { v = localStorage.getItem(lcHuddleKey(r)); } catch (e) { v = null; }
       if (v === '1') lcApplyHuddleCollapsed(r, true);
-      // LC-820: restore the dock height (re-clamped, in case the viewport is
+      // restore the dock height (re-clamped, in case the viewport is
       // smaller than when it was saved); otherwise just sync the ARIA range.
       var h = null;
       try { h = parseFloat(localStorage.getItem(lcHuddleHeightKey(r))); } catch (e) { h = null; }
@@ -557,7 +557,7 @@
   lcRestoreHuddle(document);
   document.body.addEventListener('htmx:afterSettle', function (e) { lcRestoreHuddle(e.target); });
 
-  // LC-650: uniform "AI is working" feedback. AI actions call a possibly-slow
+  // uniform "AI is working" feedback. AI actions call a possibly-slow
   // LLM (seconds on a CPU model), and their htmx targets are empty until the
   // response lands, so without this the click feels dead. Any trigger tagged
   // `data-lc-ai-pending` gets a spinner + label injected into its htmx target
@@ -599,12 +599,12 @@
     target.appendChild(wrap);
   }
 
-  // LC-654: a summary-shaped skeleton for the AI summary surfaces. The output is
+  // a summary-shaped skeleton for the AI summary surfaces. The output is
   // a text summary, so previewing its shape (a heading bar, a few summary lines,
   // then a short action-items cluster) reads far better than a bare spinner
   // while the local model works. Widths prefixed "gap " get extra top spacing.
   // Skeleton shapes by surface. "summary" previews a heading + a few lines + a
-  // short action-items cluster; "writing" (LC-655) previews a short rewritten
+  // short action-items cluster; "writing" previews a short rewritten
   // message (a few lines). Defaults to summary for any unknown value.
   var LC_AI_SKEL = {
     summary: ['38%', '100%', '92%', '80%', 'gap 34%', '64%'],
@@ -669,7 +669,7 @@
     // (some triggers live inside their own target, e.g. the Summarize button;
     // without this a 4xx would leave an empty box and no way to retry).
     target._lcAiOriginal = target.innerHTML;
-    // Everything the inline Retry needs to re-fire the same request (LC-654).
+    // Everything the inline Retry needs to re-fire the same request.
     target._lcAiRetry = {
       url: el.getAttribute('hx-post'),
       sel: el.getAttribute('hx-target'),
@@ -738,7 +738,7 @@
     }
     // Failure: htmx does NOT swap a non-2xx body, so the pending block would
     // otherwise spin forever. Skeleton surfaces get an inline error + one-click
-    // Retry; the rest restore the original trigger and toast (LC-650).
+    // Retry; the rest restore the original trigger and toast.
     var retry = target._lcAiRetry;
     if (el.getAttribute('data-lc-ai-skeleton') && retry && retry.url) {
       lcAiShowError(target, retry);

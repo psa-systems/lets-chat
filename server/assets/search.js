@@ -1,4 +1,4 @@
-// LC-157: shared keyboard navigation + ARIA for the HTMX-driven search bars
+// shared keyboard navigation + ARIA for the HTMX-driven search bars
 // (sidebar people / messages, enclave invite, group add-members).
 //
 // HTMX still owns the debounced fetch + result swap; this module only layers a
@@ -12,7 +12,7 @@
 // loaded once and uses delegated listeners, so it survives HTMX swaps without
 // re-binding.
 (function () {
-  // LC-736: the highlight's appearance is owned solely by main.css, keyed on
+  // the highlight's appearance is owned solely by main.css, keyed on
   // the `aria-selected` attribute this module sets. No class is toggled here.
 
   function resultsContainer(input) {

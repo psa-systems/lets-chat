@@ -1,4 +1,4 @@
-// LC-1063: small shared sound-and-duration helper for calls.
+// small shared sound-and-duration helper for calls.
 //
 // Two unrelated call surfaces want a few audio cues: the 1-1 call (call.js)
 // needs an incoming-call ringtone and a call-duration readout, and a voice
@@ -69,7 +69,7 @@
     osc.stop(t + dur + 0.02);
   }
 
-  // LC-1120: someone else joined - a bright, cheerful rising major triad
+  // someone else joined - a bright, cheerful rising major triad
   // (C5-E5-G5) on a triangle wave, louder than the old two-note cue so it is
   // easy to notice over call audio. Leaving is a softer falling two-note so it
   // reads as quieter/less celebratory but is still audible.
@@ -86,7 +86,7 @@
       beep(440.0, 0.12, 0.28, 0.2, 'triangle');
     }
   }
-  // LC-1181: a new in-call chat message arrived while you were not looking (chat
+  // a new in-call chat message arrived while you were not looking (chat
   // drawer closed or window unfocused). One short, soft sine blip - quieter and
   // shorter than the join/leave cues so it reads as a gentle "ping", not an event.
   function playMessage() {
@@ -94,7 +94,7 @@
       beep(783.99, 0, 0.09, 0.08, 'sine');
     }
   }
-  // LC-1232: someone else raised their hand. A gentle two-note rising sine
+  // someone else raised their hand. A gentle two-note rising sine
   // chime - softer and shorter than the join cue so it reads as a polite "psst,
   // a hand went up", never startling. Self-gates on the sound preference; the
   // caller additionally suppresses it for your own hand and while you are the
@@ -105,7 +105,7 @@
       beep(987.77, 0.09, 0.15, 0.11, 'sine'); // B5
     }
   }
-  // LC-1196: you are talking while muted. A short two-note rising nudge (soft
+  // you are talking while muted. A short two-note rising nudge (soft
   // triangle) - bright enough to catch your attention over your own speech, but
   // quieter and shorter than the join cue so it reads as a gentle reminder, not
   // an alarm. Self-gates on the sound preference like every other cue.
@@ -127,7 +127,7 @@
   }
   function stopRing() { if (ringTimer) { clearInterval(ringTimer); ringTimer = null; } }
 
-  // LC-1120: prime the shared context on the first real user gesture. Every cue
+  // prime the shared context on the first real user gesture. Every cue
   // above (incoming-call ring, a peer join/leave) fires from a WS event with no
   // user gesture in the call stack, so a context first created there starts
   // 'suspended' and resume() loses the race against the immediate beep

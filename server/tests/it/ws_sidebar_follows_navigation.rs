@@ -1,17 +1,17 @@
-//! LC-836: the sidebar stays correct without a page load.
+//! the sidebar stays correct without a page load.
 //!
 //! `layout.html` renders the sidebar outside `<main id="main">`, so a
-//! navigation that swaps only `#main` (LC-837) leaves it showing the page the
+//! navigation that swaps only `#main` leaves it showing the page the
 //! tab came from: the wrong active row, and an unread badge the page GET just
 //! cleared. The fix rides the existing whole-sidebar OOB path (`render_sidebar`,
 //! the one mark-all-read and mute already use) and is driven server-side from
-//! the LC-834 `page_context` frame, which already tells the server where the
+//! the `page_context` frame, which already tells the server where the
 //! client went: `apply_page_context` reports a real move, the receive loop
 //! sends `ChatEvent::PageChanged` to that ONE connection, and the send task
 //! re-renders its sidebar for the destination.
 //!
 //! Two things the tests pin that are easy to lose: the connect frame and a
-//! same-url re-assert (LC-318's reconnect soft-refresh) are NOT moves, so a
+//! same-url re-assert ('s reconnect soft-refresh) are NOT moves, so a
 //! full page load today gets no redundant OOB swap of a sidebar it just
 //! rendered; and the refresh reaches only the connection that moved, never the
 //! user's other tabs.
@@ -144,7 +144,7 @@ impl PageState {
 
 /// Whether the anchor whose `href` is exactly `href` carries `aria-current="page"`
 /// somewhere in its opening tag. Scoped to the tag rather than an adjacency
-/// check, because other attributes (LC-837's per-anchor boost) sit between
+/// check, because other attributes ('s per-anchor boost) sit between
 /// `href` and `aria-current`.
 fn anchor_is_active(html: &str, href: &str) -> bool {
     let needle = format!("href=\"{href}\"");
@@ -189,7 +189,7 @@ async fn the_connect_frame_and_a_same_page_reassert_are_not_moves() {
             .await,
         "the first frame on a connection is not a move"
     );
-    // LC-318's reconnect soft-refresh re-asserts the same url.
+    //'s reconnect soft-refresh re-asserts the same url.
     assert!(
         !page
             .navigate(&fx, conn_id, Some(fx.enclave_room), Some(fx.enclave_id))
@@ -234,7 +234,7 @@ async fn the_oob_sidebar_highlights_the_room_the_connection_is_on() {
         !room_active(&first, fx.other_room),
         "no other room is active, got:\n{first}"
     );
-    // LC-865: the enclave rail (outside #sidebar) follows the move too - it
+    // the enclave rail (outside #sidebar) follows the move too - it
     // lights the enclave the connection is in, not Home.
     assert!(
         anchor_is_active(&first, &format!("/enclave/{}", fx.enclave_id)),
@@ -260,7 +260,7 @@ async fn the_oob_sidebar_highlights_the_room_the_connection_is_on() {
 
     // A page with no room (Home) highlights no sidebar row. Scope the check to
     // the #sidebar fragment: render_sidebar now also emits the enclave rail OOB
-    // (LC-865), whose Home tile is legitimately lit here.
+    //, whose Home tile is legitimately lit here.
     page.navigate(&fx, conn_id, None, None).await;
     let home = page.sidebar(&fx).await;
     let home_sidebar = home.split("<nav id=\"switcher\"").next().unwrap_or(&home);
@@ -268,7 +268,7 @@ async fn the_oob_sidebar_highlights_the_room_the_connection_is_on() {
         !home_sidebar.contains("aria-current=\"page\""),
         "Home highlights no sidebar row, got:\n{home}"
     );
-    // LC-865: and the rail follows back to Home - it lights the Home tile and
+    // and the rail follows back to Home - it lights the Home tile and
     // drops the enclave it just left.
     assert!(
         anchor_is_active(&home, "/?home=1"),
@@ -375,7 +375,7 @@ async fn the_refresh_reaches_only_the_connection_that_moved() {
     );
 }
 
-/// LC-1051: the Navigation block (Inbox, Activity, Saved, ...) is Home-only.
+/// the Navigation block (Inbox, Activity, Saved, ...) is Home-only.
 /// Inside an enclave the sidebar is that enclave's rooms, on both the live
 /// re-render and (same partial) a full page load.
 #[tokio::test]
@@ -406,7 +406,7 @@ async fn navigation_block_shows_on_home_only() {
     );
 }
 
-/// LC-1054: the room-list controls are a labeled toolbar (unread-only pill +
+/// the room-list controls are a labeled toolbar (unread-only pill +
 /// mark-all-read icon), the active fill sits on the whole row so the hover
 /// controls live inside the pill, the add-chat trigger exists once (beside the
 /// search, not again on the ROOMS header), and the category disclosure reads
@@ -442,7 +442,7 @@ async fn sidebar_controls_are_one_toolbar_and_rows_own_their_pill() {
         1,
         "one add-chat trigger"
     );
-    // LC-1060: it lives on the Rooms section header, not beside the search box.
+    // it lives on the Rooms section header, not beside the search box.
     assert!(html.contains("class=\"lc-sb-section-add\" data-lc-add-chat"));
     assert!(!html.contains("lc-sidebar-add"));
     assert!(html.contains("+ New category"));

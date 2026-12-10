@@ -6,14 +6,14 @@
 <header class="lc-header">
   <h1 class="lc-h1">{{ "settings-heading"|t }}</h1>
 </header>
-{# LC-426: tabbed two-column settings. settings.js makes the tabs real
+{# tabbed two-column settings. settings.js makes the tabs real
    (show one panel at a time, hash + sessionStorage synced); every form posts
    via htmx and swaps a status fragment into its slot + a toast. Progressive
    enhancement: with no JS the panels all show and the forms full-page submit. #}
 <div class="flex-1 overflow-y-auto" data-lc-settings>
   {# Progressive enhancement: with JS the non-active panels carry `hidden` and
      the tabs switch them. The no-JS fallback lives in base.html's <head>
-     (LC-1051). #}
+. #}
   <div class="lc-set-shell">
     <nav class="lc-set-nav" role="tablist" aria-orientation="vertical" aria-label="{{ "settings-sections-nav"|t }}">
       <button type="button" role="tab" id="lc-tab-profile" data-lc-tab="profile" aria-controls="lc-panel-profile" aria-selected="true" class="lc-set-tab">
@@ -36,12 +36,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 3a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2H3zm0 4h14v8H3V7z"/></svg>
         <span>{{ "settings-section-account"|t }}</span>
       </button>
-      {# LC-482: personal custom emoji #}
+      {# personal custom emoji #}
       <button type="button" role="tab" id="lc-tab-emoji" data-lc-tab="emoji" aria-controls="lc-panel-emoji" aria-selected="false" tabindex="-1" class="lc-set-tab">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 100-2 1 1 0 000 2zm7-1a1 1 0 11-2 0 1 1 0 012 0zm-.464 5.535a1 1 0 10-1.415-1.414 3 3 0 01-4.242 0 1 1 0 00-1.415 1.414 5 5 0 007.072 0z" clip-rule="evenodd"/></svg>
         <span>{{ "settings-section-emoji"|t }}</span>
       </button>
-      {# LC-487: canned responses / saved replies #}
+      {# canned responses / saved replies #}
       <button type="button" role="tab" id="lc-tab-canned" data-lc-tab="canned" aria-controls="lc-panel-canned" aria-selected="false" tabindex="-1" class="lc-set-tab">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 4.75A2.75 2.75 0 014.75 2h10.5A2.75 2.75 0 0118 4.75v6.5A2.75 2.75 0 0115.25 14H7.5l-3.6 2.7A.75.75 0 012.7 16.1L3 13.9A2.75 2.75 0 012 11.25v-6.5zM6 7a1 1 0 100 2h8a1 1 0 100-2H6zm0 3.5a1 1 0 100 2h5a1 1 0 100-2H6z" clip-rule="evenodd"/></svg>
         <span>{{ "settings-section-canned"|t }}</span>
@@ -77,7 +77,7 @@
                 hx-target="#st-profile" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"
                 class="lc-set-form">
             <div class="lc-set-avatar-row">
-              {# LC-432: ONE preview element. /avatars/{id} always resolves (it
+              {# ONE preview element. /avatars/{id} always resolves (it
                  serves a generated initial-on-color SVG when there is no custom
                  avatar), so a single <img> covers both the default and the
                  chosen/saved image - no second placeholder circle. #}
@@ -86,7 +86,7 @@
               <div class="flex-1 min-w-0">
                 <div class="lc-set-field">
                   <span class="lc-set-label">{{ "settings-profile-picture"|t }}</span>
-                  {# LC-740: max_bytes mirrors MAX_AVATAR_BYTES in routes/settings.rs. #}
+                  {# max_bytes mirrors MAX_AVATAR_BYTES in routes/settings.rs. #}
                   {% let input_id = "lc-avatar-input" %}
                   {% let name = "avatar" %}
                   {% let accept = "image/png,image/jpeg,image/webp" %}
@@ -102,7 +102,7 @@
                 </div>
               </div>
             </div>
-            {# LC-766: the chat handle, editable in the same form as the display
+            {# the chat handle, editable in the same form as the display
                name. Disabled while the per-account change cooldown is active. #}
             <div class="lc-set-field lc-set-field--narrow">
               <label class="lc-set-label" for="lc-username">{{ "settings-handle"|t }}</label>
@@ -119,7 +119,7 @@
             <div class="lc-set-field lc-set-field--narrow">
               <label class="lc-set-label" for="lc-display-name">{{ "settings-display-name"|t }}</label>
               <input id="lc-display-name" class="input" type="text" name="display_name" maxlength="64" value="{% if let Some(n) = user.display_name.as_ref() %}{{ n }}{% endif %}">
-              {# LC-809: state the scope so this reads as the everywhere name,
+              {# state the scope so this reads as the everywhere name,
                  distinct from a per-room nickname. #}
               <p class="lc-set-help">{{ "settings-display-name-help"|t }}</p>
             </div>
@@ -132,7 +132,7 @@
               <label class="lc-set-label" for="lc-bio">{{ "settings-bio"|t }}</label>
               <textarea id="lc-bio" class="input" name="bio" maxlength="500" rows="3">{% if let Some(b) = user.bio.as_ref() %}{{ b }}{% endif %}</textarea>
             </div>
-            {# LC-533: public-profile extras shown on the hovercard. #}
+            {# public-profile extras shown on the hovercard. #}
             <div class="lc-set-field lc-set-field--narrow">
               <label class="lc-set-label" for="lc-pronouns">{{ "settings-pronouns"|t }}</label>
               <input id="lc-pronouns" class="input" type="text" name="pronouns" maxlength="40" placeholder="{{ "settings-pronouns-placeholder"|t }}" value="{% if let Some(p) = user.pronouns.as_ref() %}{{ p }}{% endif %}">
@@ -152,7 +152,7 @@
               </select>
               <p class="lc-set-help">{{ "settings-profile-timezone-help"|t }}</p>
             </div>
-            {# LC-432: status sits immediately after Save (so it clearly belongs
+            {# status sits immediately after Save (so it clearly belongs
                to the save), Remove avatar is pushed to the far right. #}
             <div class="lc-set-actions">
               <button type="submit" class="btn btn-primary"><span class="lc-spinner htmx-indicator" aria-hidden="true"></span><span>{{ "settings-save-profile"|t }}</span></button>
@@ -208,7 +208,7 @@
           <form method="post" action="/settings/appearance"
                 hx-post="/settings/appearance" hx-target="#st-appearance" hx-swap="innerHTML"
                 hx-disabled-elt="find button[type=submit]" class="lc-set-form">
-            {# LC-541/LC-567: seven-palette picker. Askama has no literal-array
+            {# seven-palette picker. Askama has no literal-array
                {% for %} and |t needs a static string key, so the seven swatches
                are unrolled explicit labels rather than a loop. #}
             <fieldset class="lc-set-field">
@@ -265,7 +265,7 @@
                 </label>
               </div>
             </fieldset>
-            {# LC-553: theme mode as a segmented control (prototype THEME MODE),
+            {# theme mode as a segmented control (prototype THEME MODE),
                replacing the select. Radios keep name="theme" so the form still
                posts the value; onchange live-previews via __lcSetMode. #}
             <div class="lc-set-field">
@@ -293,7 +293,7 @@
                 </label>
               </div>
             </div>
-            {# LC-553: density as a two-option segmented control (prototype DISPLAY). #}
+            {# density as a two-option segmented control (prototype DISPLAY). #}
             <div class="lc-set-field">
               <label class="lc-set-label">{{ "settings-density"|t }}</label>
               <div class="lc-set-seg" role="radiogroup" aria-label="{{ "settings-density"|t }}">
@@ -307,10 +307,10 @@
                 </label>
               </div>
             </div>
-            {# LC-569: UI scaling. Scales the whole interface (root rem), persisted
+            {# UI scaling. Scales the whole interface (root rem), persisted
                server-side like mode/palette so it follows the account across devices.
                Distinct from the device-local message text size below. #}
-            {# LC-553: UI scaling as a segmented control (prototype DISPLAY >
+            {# UI scaling as a segmented control (prototype DISPLAY >
                Scaling). Same live-preview + immediate persist as the old select. #}
             <div class="lc-set-field">
               <label class="lc-set-label">{{ "settings-scale"|t }}</label>
@@ -333,7 +333,7 @@
                 </label>
               </div>
             </div>
-            {# LC-575: "Open on" landing preference. Submitted with the appearance
+            {# "Open on" landing preference. Submitted with the appearance
                form (server-persisted); chooses whether logging in drops you into
                your last room or onto the Home dashboard. Default "last-room"
                keeps today's behavior for everyone who never touches it. #}
@@ -345,7 +345,7 @@
               </select>
               <p class="lc-set-help">{{ "settings-home-landing-help"|t }}</p>
             </div>
-            {# LC-327: device-local text size (localStorage), not submitted. #}
+            {# device-local text size (localStorage), not submitted. #}
             <div class="lc-set-field lc-set-field--narrow">
               <label class="lc-set-label" for="lc-textsize-select">{{ "settings-textsize"|t }}</label>
               <select id="lc-textsize-select" class="input" aria-label="{{ "settings-textsize"|t }}"
@@ -413,7 +413,7 @@
               <span class="lc-toggle-track" aria-hidden="true"></span>
               <span class="lc-toggle-text"><span class="lc-toggle-title">{{ "settings-pref-push"|t }}</span>{% if !push_available %}<span class="lc-toggle-desc">{{ "settings-pref-push-unavailable-prefix"|t }} <code class="font-mono">LETS_CHAT_SECRET_KEY</code> {{ "settings-pref-push-unavailable-suffix"|t }}</span>{% else %}<span class="lc-toggle-desc">{{ "settings-pref-push-available"|t }}</span>{% endif %}</span>
             </label>
-            {# LC-343: explicit opt-in. Clicking requests the browser
+            {# explicit opt-in. Clicking requests the browser
                Notification permission on a user gesture and registers the push
                subscription immediately (creating the push_subscriptions row),
                instead of waiting for a future background mention to do it.
@@ -466,7 +466,7 @@
               {% let desc = "settings-pref-email-activity-help"|t %}
               {% include "partials/toggle_row.html" %}
             {% endif %}
-            {# LC-526 follow-up: opt out of the public kudos leaderboard. #}
+            {# follow-up: opt out of the public kudos leaderboard. #}
             {% let name = "kudos_leaderboard_opt_out" %}
             {% let checked = kudos_opt_out %}
             {% let disabled = false %}
@@ -614,7 +614,7 @@
       <section id="lc-panel-account" role="tabpanel" aria-labelledby="lc-tab-account" data-lc-tabpanel="account" class="lc-set-panel" hidden>
         <h2 class="lc-set-panel-title">{{ "settings-section-account"|t }}</h2>
 
-        {# LC-1050: read-only view of the Bunyip identity this account is linked
+        {# read-only view of the Bunyip identity this account is linked
            to (users.bunyip_sub), so a user can confirm the link. #}
         <div class="card lc-set-card" id="lc-bunyip-account">
           <div class="lc-set-card-head">
@@ -679,7 +679,7 @@
         </div>
       </section>
 
-      {# ===== Custom emoji (LC-482) ===== #}
+      {# ===== Custom emoji ===== #}
       <section id="lc-panel-emoji" role="tabpanel" aria-labelledby="lc-tab-emoji" data-lc-tabpanel="emoji" class="lc-set-panel" hidden>
         <h2 class="lc-set-panel-title">{{ "settings-section-emoji"|t }}</h2>
         <div class="card lc-set-card">
@@ -714,7 +714,7 @@
             </div>
             <div class="lc-set-field">
               <span class="lc-set-label">{{ "settings-emoji-image-label"|t }}</span>
-              {# LC-740: max_bytes mirrors MAX_EMOJI_BYTES in routes/custom_emojis.rs. #}
+              {# max_bytes mirrors MAX_EMOJI_BYTES in routes/custom_emojis.rs. #}
               {% let input_id = "lc-user-emoji-file" %}
               {% let name = "file" %}
               {% let accept = "image/png,image/gif,image/webp" %}
@@ -735,7 +735,7 @@
         </div>
       </section>
 
-      {# ===== Saved replies / canned responses (LC-487) ===== #}
+      {# ===== Saved replies / canned responses ===== #}
       <section id="lc-panel-canned" role="tabpanel" aria-labelledby="lc-tab-canned" data-lc-tabpanel="canned" class="lc-set-panel" hidden>
         <h2 class="lc-set-panel-title">{{ "settings-section-canned"|t }}</h2>
         <div class="card lc-set-card">

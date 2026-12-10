@@ -7,9 +7,9 @@
   <header class="lc-header">
     <h1 class="lc-h1 truncate">{{ "saved-heading"|t }}</h1>
   </header>
-  {# LC-178: live region. bookmark/unbookmark/label broadcasts SavedChanged to
+  {# live region. bookmark/unbookmark/label broadcasts SavedChanged to
      every tab; the WS send task swaps #lc-saved-list. Tabs not on /saved have
-     no such id and drop it. LC-479: the active filter lives on the stable
+     no such id and drop it. the active filter lives on the stable
      #lc-saved-wrap (which the live swap does NOT replace), so client-side
      filtering survives a live refresh. #}
   <div id="lc-saved-wrap" data-lc-active-filter="" class="flex-1 overflow-y-auto">
@@ -19,7 +19,7 @@
   </div>
 </div>
 <script data-lc-guard="flag">
-// LC-479: client-side label filtering for /saved. Filter chips live inside the
+// client-side label filtering for /saved. Filter chips live inside the
 // live-swapped #lc-saved-list; the active filter is stored on the stable
 // #lc-saved-wrap so it survives the SavedChanged OOB refresh. Rows carry
 // data-lc-saved-label; chips carry data-lc-saved-filter ("" = All, the reserved
@@ -27,7 +27,7 @@
 // every htmx settle so a live refresh re-applies the active filter.
 (function(){
   var UNLABELED = '__lc_unlabeled__';
-  // LC-835: apply() resolves both roots per call instead of closing over them.
+  // apply() resolves both roots per call instead of closing over them.
   // The settle hook below is registered once and outlives a #main swap, so the
   // function it holds must not pin the pre-swap nodes.
   function apply(){
@@ -61,7 +61,7 @@
     wrap.setAttribute('data-lc-active-filter', chip.getAttribute('data-lc-saved-filter') || '');
     apply();
   });
-  // LC-835: document.body outlives a #main swap, so register the settle hook
+  // document.body outlives a #main swap, so register the settle hook
   // once; a second one would re-apply the filter twice per settle.
   if (!window.__lcSavedFilterWired) {
     window.__lcSavedFilterWired = true;

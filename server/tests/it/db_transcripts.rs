@@ -1,4 +1,4 @@
-//! LC-914: `call_transcripts` "one open session per room" invariant, covered
+//! `call_transcripts` "one open session per room" invariant, covered
 //! at the DB layer directly (the HTTP surface is covered in `transcripts.rs`).
 
 use sqlx::SqlitePool;
@@ -46,7 +46,7 @@ async fn second_start_session_joins_and_reports_not_created() {
     assert_eq!(active, vec![first.id]);
 }
 
-/// LC-914 AC: two concurrent `start_session` calls for the same room must
+/// AC: two concurrent `start_session` calls for the same room must
 /// still yield exactly one `call_transcripts` row, both resolving to the same
 /// transcript id, with `created = true` for exactly one of the two calls -
 /// that flag is what `routes::transcripts::start` uses (instead of a separate
@@ -96,7 +96,7 @@ async fn concurrent_start_session_calls_create_exactly_one_session() {
     );
 }
 
-/// LC-914: the 0099 migration's dedupe step (run before the unique index is
+/// the 0099 migration's dedupe step (run before the unique index is
 /// created) must resolve pre-existing duplicate active rows deterministically
 /// by ending every one except the highest-id (most recently opened) row.
 /// Reproduced here against a hand-built duplicate state, since a fresh pool

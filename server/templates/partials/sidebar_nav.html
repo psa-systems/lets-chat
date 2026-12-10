@@ -1,5 +1,5 @@
 {% import "partials/unread_badge.html" as unread_badge %}
-{# LC-174: the scrollable sidebar nav body (starred / enclave categories /
+{# the scrollable sidebar nav body (starred / enclave categories /
    rooms / DMs / add-category), shared by partials/sidebar.html and the live
    OOB fragment (ws/sidebar_nav_live.html) so an enclave room add/remove can
    refresh just this region for members currently viewing that enclave. The
@@ -7,7 +7,7 @@
    connections whose current page is that enclave. References the sidebar_*
    fields + `user` from whichever parent includes it.
 
-   LC-371: the three top-level sections (Starred / Channels / Direct messages)
+   the three top-level sections (Starred / Channels / Direct messages)
    are device-local collapsible groups. The header is a [data-lc-group-toggle]
    button driving window.__lcToggleGroup; hiding + chevron rotation are pure CSS
    keyed on <html data-lc-collapsed-groups> (base.html no-flash bootstrap), so
@@ -44,7 +44,7 @@
     {% if let Some(_eid) = sidebar_current_enclave %}
     <div data-category-list{% if can_manage_sidebar_categories %} data-positions-url="/enclave/{{ _eid }}/sidebar/categories/positions"{% endif %} class="space-y-4">
     {% for category in sidebar_categories %}
-    {# LC-1060: a member never sees an empty category (a bare heading with no
+    {# a member never sees an empty category (a bare heading with no
        chats under it reads as broken); a manager does, with a drop hint. #}
     {% if !category.rooms.is_empty() || can_manage_sidebar_categories %}
     <section data-lc-sb-section data-category-id="{{ category.id }}"{% if can_manage_sidebar_categories %} draggable="true"{% endif %}>
@@ -58,7 +58,7 @@
           <input type="hidden" name="collapsed" value="1">
           {% endif %}
           <button type="submit" class="w-full text-left lc-section-label hover:text-content focus:outline-hidden focus:ring-2 focus:ring-ring rounded flex items-center gap-1" title="{% if category.collapsed %}{{ "sidebar-category-expand"|t }}{% else %}{{ "sidebar-category-collapse"|t }}{% endif %}">
-            {# LC-1054: same SVG chevron as the ROOMS / DMs group headers (was a
+            {# same SVG chevron as the ROOMS / DMs group headers (was a
                text triangle), rotated when folded. #}
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3 shrink-0{% if category.collapsed %} -rotate-90{% endif %}" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
             <span class="flex-1 truncate">{{ category.name }}{% if category.collapsed %} <span class="text-content-subtle normal-case">({{ category.rooms.len() }})</span>{% endif %}</span>
@@ -98,7 +98,7 @@
         </li>
         {% endfor %}
         {% if category.rooms.is_empty() && can_manage_sidebar_categories %}
-        {# LC-1060: an empty category shows where its chats will go. No
+        {# an empty category shows where its chats will go. No
            data-room-id, so sidebar_dnd.js ignores it when reading the order. #}
         <li data-lc-cat-empty class="lc-sb-cat-empty">{{ "sidebar-category-empty"|t }}</li>
         {% endif %}
@@ -109,10 +109,10 @@
     {% endfor %}
     </div>
     {% endif %}
-    {# LC-336: in an enclave the ROOMS header always renders (even with no rooms);
-       outside an enclave (Home) it shows only when there are rooms. LC-1060: the
+    {# in an enclave the ROOMS header always renders (even with no rooms);
+       outside an enclave (Home) it shows only when there are rooms. the
        header carries the single add-chat `+` (it sat beside the search box from
-       LC-1054 until LC-1060). #}
+ until). #}
     {% if sidebar_current_enclave.is_some() || !sidebar_rooms.is_empty() %}
     <section data-lc-sb-section data-lc-sb-group="rooms">
       <div class="flex items-center justify-between gap-1 px-2">
@@ -124,11 +124,11 @@
           </svg>
           <span class="flex-1 text-left truncate">{% if !sidebar_categories.is_empty() %}{{ "sidebar-section-all-rooms"|t }}{% else %}{{ "sidebar-section-rooms"|t }}{% endif %}</span>
         </button>
-        {# LC-1060: Add chat lives on the Rooms header (Discord-style), not beside
-           the search box. Opens the shell's add-chat modal (LC-400), so a sidebar
+        {# Add chat lives on the Rooms header (Discord-style), not beside
+           the search box. Opens the shell's add-chat modal, so a sidebar
            swap cannot destroy a half-typed name. Manager-only, as before. #}
         {% if can_manage_sidebar_categories %}{% if let Some(add_eid) = sidebar_current_enclave %}
-        {# LC-1067: pass the CURRENT enclave id so the shell modal (rendered once
+        {# pass the CURRENT enclave id so the shell modal (rendered once
            at page load) retargets to the enclave actually being viewed, not the
            one the page first loaded in. Without this, adding a room after a
            boosted enclave switch posts to the stale enclave. #}
@@ -178,7 +178,7 @@
       </div>
     </section>
     {% endif %}
-    {# LC-576: the create-category form used to sit permanently open at the foot of
+    {# the create-category form used to sit permanently open at the foot of
        the room list - a text input and an Add button taking a whole block of the
        sidebar, for an occasional manager-only action the prototype has no
        equivalent of. It is now a collapsed disclosure: one quiet line that opens

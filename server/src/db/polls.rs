@@ -1,4 +1,4 @@
-//! LC-66: polls / voting. A poll is anchored to a `messages` row (the body
+//! polls / voting. A poll is anchored to a `messages` row (the body
 //! holds the question); `poll_options` + `poll_votes` carry the choices and
 //! tallies. Voting mirrors reactions: toggle a row, then broadcast a
 //! re-rendered fragment to the room.
@@ -13,7 +13,7 @@ pub struct Poll {
     pub anonymous: bool,
     pub closes_at: Option<String>,
     pub closed_at: Option<String>,
-    /// LC-491: when set, this poll is an event; `event_at` is the start time
+    /// when set, this poll is an event; `event_at` is the start time
     /// (UTC `%Y-%m-%d %H:%M:%S`) and the options are the RSVP choices.
     pub event_at: Option<String>,
     pub event_location: Option<String>,
@@ -74,7 +74,7 @@ pub async fn create(
     Ok(message_id)
 }
 
-/// LC-491: create an event (a poll with `event_at`/`event_location` set and a
+/// create an event (a poll with `event_at`/`event_location` set and a
 /// fixed set of RSVP `options`). Single-choice, non-anonymous, never auto-closes
 /// (RSVP stays open). Atomic, mirrors [`create`]. Returns the message id.
 pub async fn create_event(
@@ -117,7 +117,7 @@ pub async fn create_event(
     Ok(message_id)
 }
 
-/// LC-491: events in a room - polls carrying an `event_at`, joined to their
+/// events in a room - polls carrying an `event_at`, joined to their
 /// (non-deleted) message. Drives the iCal feed. Returns
 /// `(message_id, title, event_at, location)` ordered by start time.
 pub async fn events_for_room(
@@ -159,7 +159,7 @@ fn map_poll(r: sqlx::sqlite::SqliteRow) -> Poll {
     }
 }
 
-/// LC-66: which of `message_ids` are polls. Lets the bulk message-history
+/// which of `message_ids` are polls. Lets the bulk message-history
 /// loaders skip `build_poll_view` for ordinary messages with a single query
 /// instead of one `polls` probe per message.
 pub async fn poll_message_ids(
@@ -184,7 +184,7 @@ pub async fn poll_message_ids(
         .collect())
 }
 
-/// LC-102: scheduled polls in a room - poll messages that carry a `closes_at`,
+/// scheduled polls in a room - poll messages that carry a `closes_at`,
 /// joined to their (non-deleted) message. Drives the iCal feed's VEVENT-per-
 /// poll heuristic. Returns `(message_id, question, closes_at)` ordered by the
 /// close time.
@@ -254,7 +254,7 @@ pub async fn options_with_counts(
 
 /// Option ids the user has voted for in this poll. Takes an executor (pool or
 /// transaction/connection) so the single-choice vote path can read inside the
-/// same `BEGIN IMMEDIATE` transaction that then writes (LC-907).
+/// same `BEGIN IMMEDIATE` transaction that then writes.
 pub async fn user_votes<'e, E>(
     executor: E,
     message_id: i64,

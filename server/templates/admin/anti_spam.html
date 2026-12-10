@@ -19,7 +19,7 @@
         <label class="lc-set-label" for="rate_limit_messages">{{ "admin-antispam-messages-per-user"|t }}</label>
         <input id="rate_limit_messages" name="rate_limit_messages" type="number" min="0" max="10000" value="{{ rate_limit_messages }}" class="input">
       </div>
-      {# LC-22 cutover: registration / login / password-reset per-IP caps are
+      {# cutover: registration / login / password-reset per-IP caps are
          gone with the local-auth surface. Bunyip handles credential rate limits
          upstream. #}
     </div>

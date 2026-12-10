@@ -1,5 +1,5 @@
--- LC-527: trackable follow-up tasks. A follow-up list is anchored to a
--- `messages` row (mirroring polls, LC-66): the message body is a short header
+-- trackable follow-up tasks. A follow-up list is anchored to a
+-- `messages` row (mirroring polls,): the message body is a short header
 -- and the interactive checklist renders beneath it. Items are extracted from a
 -- call transcript's "## Action items" summary section, but the list itself is a
 -- plain per-room card so it works for any room. Each item can be self-claimed
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS followup_items (
     message_id  INTEGER NOT NULL REFERENCES followups(message_id) ON DELETE CASCADE,
     position    INTEGER NOT NULL,
     text        TEXT    NOT NULL,
-    -- Self-claimed assignee (a user id) or NULL when unclaimed. LC-527 is
+    -- Self-claimed assignee (a user id) or NULL when unclaimed. is
     -- self-claim only (no assigning work to others), so this is set to the
     -- claiming user's own id.
     assignee_id TEXT,

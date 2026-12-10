@@ -1,4 +1,4 @@
-# LC-188: Catálogo en español de la interfaz de autenticación. Debe definir los
+# Catálogo en español de la interfaz de autenticación. Debe definir los
 # mismos ids que en/auth.ftl (CI verifica la cobertura). Las claves principales
 # de inicio de sesión están en main.ftl y se reutilizan aquí.
 
@@ -54,7 +54,7 @@ verify-email-title = Verificación de correo
 verify-email-open-link = Abrir Let's Chat
 verify-email-signin-link = Iniciar sesión
 
-## Login SSO errors (LC-951)
+## Login SSO errors
 login-sso-error-dance = No se pudo completar el inicio de sesión. Inténtalo de nuevo.
 login-sso-error-op = Bunyip rechazó el intento de inicio de sesión.
 login-sso-error-banned = Tu cuenta está suspendida.

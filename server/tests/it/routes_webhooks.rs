@@ -1,4 +1,4 @@
-//! LC-74: incoming webhooks. Admin creates a webhook (URL revealed once),
+//! incoming webhooks. Admin creates a webhook (URL revealed once),
 //! POSTing to it appends a webhook-attributed message, revoke -> 410, unknown
 //! secret -> 401, rate limit -> 429, markdown flag, and room-delete cascade.
 

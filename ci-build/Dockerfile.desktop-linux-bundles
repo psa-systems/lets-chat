@@ -19,14 +19,14 @@ FROM ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie AS builder
 ARG GIT_HASH=unknown
 ARG GIT_VERSION=unknown
 ARG BUILD_DATE=unknown
-# LC-594 / LC-831: the update coordinates compiled into the binary. These are
+# the update coordinates compiled into the binary. These are
 # the two names desktop/src/update.rs reads through option_env!; the release
 # pipeline passes the same registry and repository it pushes the artifacts to,
 # so the client cannot poll a location the release never writes. Empty here so
 # a local build keeps the in-source fallback.
 ARG LETS_CHAT_UPDATE_REGISTRY_URL=
 ARG LETS_CHAT_UPDATE_REPOSITORY=
-# LC-1163: the default server a released installer opens on first launch
+# the default server a released installer opens on first launch
 # (config.rs reads it through option_env!). Empty here so a local build keeps
 # the localhost fallback; publish-release.yml injects the production URL.
 ARG LETS_CHAT_DEFAULT_SERVER_URL=

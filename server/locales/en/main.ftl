@@ -1,10 +1,10 @@
-# LC-100: English message catalog (source locale). Message ids are kebab-case,
+# English message catalog (source locale). Message ids are kebab-case,
 # area-prefixed. Fluent ids cannot contain "." (that denotes an attribute), so
 # use "-" between segments. Keep this file the canonical key set; every other
 # locale must define the same ids (CI checks this).
 
 ## Forms
-# LC-750 (F25): the sr-only half of the required-field marker
+# (F25): the sr-only half of the required-field marker
 # (partials/required_mark.html renders it as "(required)" beside the `*`).
 form-required = required
 
@@ -30,7 +30,7 @@ theme-light = Light
 theme-dark = Dark
 theme-hc-light = High contrast (light)
 theme-hc-dark = High contrast (dark)
-# LC-541: six-palette picker (settings > Appearance)
+# six-palette picker (settings > Appearance)
 settings-palette = Palette
 settings-mode = Mode
 palette-blue-harbor = Blue Harbor
@@ -43,13 +43,13 @@ palette-amethyst = Amethyst
 settings-density = Density
 density-comfortable = Comfortable
 density-compact = Compact
-# LC-327: message text size (device-local reading scale)
+# message text size (device-local reading scale)
 settings-scale = Scaling
 scale-compact = Compact
 scale-default = Default
 scale-large = Large
 scale-xl = Extra large
-# LC-575: "Open on" landing preference
+# "Open on" landing preference
 settings-home-landing = Open on
 settings-home-landing-help = Where you land after signing in.
 home-landing-last-room = Last room

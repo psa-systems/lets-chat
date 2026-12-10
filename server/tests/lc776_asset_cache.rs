@@ -1,4 +1,4 @@
-//! LC-776: `/assets/*` claims a one-year immutable cache lifetime for a
+//! `/assets/*` claims a one-year immutable cache lifetime for a
 //! version-busted URL.
 //!
 //! Two halves, and both are load-bearing. The route half asserts the header is
@@ -102,7 +102,7 @@ async fn versioned_asset_is_immutable_for_a_year() {
 async fn unversioned_asset_is_not_pinned() {
     // A bare URL (no `?v=`) must NOT get the immutable header, or a rebuilt file
     // would be stranded at a stale copy for a year. The app now version-busts
-    // the icons (LC-794), but the withhold-on-bare invariant still holds for any
+    // the icons, but the withhold-on-bare invariant still holds for any
     // reference that arrives without a version.
     let app = app().await;
     let resp = get(&app, "/assets/icon-192.png").await;
@@ -136,7 +136,7 @@ async fn body_string(resp: axum::response::Response) -> String {
 
 #[tokio::test]
 async fn manifest_is_version_substituted_and_immutable() {
-    // LC-794: the manifest is served from a route that substitutes the asset
+    // the manifest is served from a route that substitutes the asset
     // version, so its icon `src` values carry `?v=` and the whole response is
     // immutable-cacheable like every other versioned asset.
     let app = app().await;
@@ -163,7 +163,7 @@ async fn manifest_is_version_substituted_and_immutable() {
 
 #[tokio::test]
 async fn offline_page_is_version_substituted_and_immutable() {
-    // LC-794: same treatment for the service worker's navigation fallback, so
+    // same treatment for the service worker's navigation fallback, so
     // its favicon `href` carries the version.
     let app = app().await;
     let resp = get(&app, "/assets/offline.html?v=testver").await;
@@ -186,7 +186,7 @@ async fn offline_page_is_version_substituted_and_immutable() {
 
 /// URLs deliberately left unversioned, keyed by the file that emits them.
 ///
-/// LC-794 closed the icon-family hole: `manifest.webmanifest` and `offline.html`
+/// closed the icon-family hole: `manifest.webmanifest` and `offline.html`
 /// are now served from routes that substitute the asset version, so `base.html`
 /// and `sw.js` version-bust the icons too. What remains is the dev theme gallery
 /// (no `asset_version` field at all, see its own header comment) and the web-push
@@ -294,7 +294,7 @@ fn every_emitted_asset_url_is_version_busted() {
     }
     assert!(
         violations.is_empty(),
-        "these /assets/ URLs carry no ?v= cache bust, so the LC-776 immutable \
+        "these /assets/ URLs carry no ?v= cache bust, so the immutable \
          header would strand them at a stale copy. Add `?v=` (asset_version in \
          a template, the data-lc-asset-version attribute in a script), or add \
          the URL to UNVERSIONED_ALLOWED with the reason:\n  {}",

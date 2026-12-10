@@ -1,4 +1,4 @@
--- LC-304: per-user highlight words. A posted/edited message containing one of
+-- per-user highlight words. A posted/edited message containing one of
 -- a user's words triggers the same treatment as an @mention (badge, row
 -- highlight, inbox, notification) by writing a normal chat.db::mentions row at
 -- write time; this table only stores the words to match against.

@@ -1,6 +1,6 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::models::User;
 use crate::views::layout::{SidebarPeer, SidebarRoom, SwitcherEntry};
@@ -36,7 +36,7 @@ pub struct PinnedStripFragment<'a> {
     pub has_more: bool,
     pub pin_path: &'a str,
     pub top_pins: Vec<PinnedStripRow>,
-    /// LC-481: message id of the most recently pinned message (top_pins is
+    /// message id of the most recently pinned message (top_pins is
     /// ordered pinned_at DESC, so the first row), or 0 when there are no pins.
     /// The client keys its per-room "dismissed" state on this so a NEW pin
     /// (different id) re-shows a previously dismissed banner, Telegram-style.

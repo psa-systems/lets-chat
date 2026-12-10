@@ -1,4 +1,4 @@
-//! LC-230: optimistic local echo - server-side contract.
+//! optimistic local echo - server-side contract.
 //!
 //! The composer tags each send with a client-generated `client_id`; the
 //! server echoes it on the author's `ChatEvent::NewMessage` broadcast so the
@@ -7,7 +7,7 @@
 //!
 //!   1. A POST carrying `client_id` broadcasts a NewMessage event carrying
 //!      the same id.
-//!   2. A POST without `client_id` (every pre-LC-230 client, plus the API /
+//!   2. A POST without `client_id` (every pre- client, plus the API /
 //!      slash / scheduled paths) broadcasts `client_id: None`.
 //!   3. Sanitization drops (never rejects) ids outside `[A-Za-z0-9-]` or
 //!      longer than 64 chars - the echo is a UX nicety and must never block
@@ -102,7 +102,7 @@ async fn post_form(app: &Router, session: &str, room_id: i64, form: &str) -> Sta
     status
 }
 
-/// Same as `post_form`, but also returns whether the LC-230 `X-LC-Echo-Drop`
+/// Same as `post_form`, but also returns whether the `X-LC-Echo-Drop`
 /// response header was set (the no-broadcast-coming signal).
 async fn post_form_with_headers(
     app: &Router,
@@ -170,7 +170,7 @@ async fn next_new_message_full(
 
 #[tokio::test]
 async fn author_gets_echo_even_when_not_subscribed() {
-    // LC-397: the author who just sent a message MUST receive their own echo
+    // the author who just sent a message MUST receive their own echo
     // (carrying the client_id, which reconciles the optimistic placeholder)
     // even when this connection is NOT in the room's `subscribed` set. That gap
     // is what left enclave-room sends stuck on "Sending..." while DMs were
@@ -218,7 +218,7 @@ async fn author_gets_echo_even_when_not_subscribed() {
 
 #[tokio::test]
 async fn admin_non_member_gets_own_echo() {
-    // LC-1137: a site admin can post in a room they reach via god-mode but never
+    // a site admin can post in a room they reach via god-mode but never
     // joined (dropping into a call late). `broadcast_room_message` fans a
     // NewMessage out to the room's MEMBERS; the admin is not a member, so their
     // own connection was skipped and their echo never arrived. Most visible in
@@ -270,7 +270,7 @@ async fn admin_non_member_gets_own_echo() {
 
 #[tokio::test]
 async fn call_participant_non_member_gets_others_messages() {
-    // LC-1192: the receiver side of LC-1137. A participant who is IN THE CALL for a
+    // the receiver side of. A participant who is IN THE CALL for a
     // room but is not a formal member (a site admin reaching it through god-mode)
     // must receive OTHER participants' in-call chat messages, not only their own
     // echo. broadcast_room_message fans a NewMessage to the room's members plus the
@@ -349,7 +349,7 @@ async fn post_without_client_id_broadcasts_none() {
     let t = setup().await;
     let (_conn, mut rx, _) = t.state.hub.connect(&t.alice_id, "alice");
 
-    // Pre-LC-230 form shape: no client_id field at all.
+    // Pre- form shape: no client_id field at all.
     let status = post_form(&t.app, &t.alice_session, t.room_id, "body=plain").await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
@@ -536,11 +536,11 @@ async fn new_message_fragment_renders_dedupe_attribute_only_when_set() {
     .unwrap();
     assert!(
         !without_id.contains("data-lc-client-id"),
-        "OOB wrapper must stay byte-identical to the pre-LC-230 shape when no client id is attached"
+        "OOB wrapper must stay byte-identical to the pre- shape when no client id is attached"
     );
 }
 
-// LC-1214: a voice room's live message append must target the room-scoped list
+// a voice room's live message append must target the room-scoped list
 // id (lc-call-messages-{room}), never the generic #messages. The in-call chat
 // dock floats/pops out and survives navigation into OTHER rooms, so a generic
 // #messages would collide with the room you navigate to and htmx would fan the

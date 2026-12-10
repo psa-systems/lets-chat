@@ -1,4 +1,4 @@
-//! LC-77-MID-DEDUP commit 1: schema round-trip + sweep behavior tests
+//! email-message-id-dedup commit 1: schema round-trip + sweep behavior tests
 //! for the `processed_message_ids` dedup table.
 
 use lets_chat::db::email_ingress_dedup as dedup;

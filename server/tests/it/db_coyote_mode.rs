@@ -1,4 +1,4 @@
-//! LC-339: Coyote Mode DB-layer invariants - the toggle, enclave ban-list,
+//! Coyote Mode DB-layer invariants - the toggle, enclave ban-list,
 //! cross-room burst counter, and scoped 24h soft-purge. Uses the migrate!-backed
 //! common chat pool so migration 0064 is applied automatically.
 

@@ -1,7 +1,7 @@
 # 03 - Account provisioning
 
 How a `users` row is resolved or created for a verified Bunyip identity after
-the LC-22 cutover, and how that identity is stored.
+the cutover, and how that identity is stored.
 
 The authoritative implementation is `resolve_or_provision_user` in
 `server/src/routes/bunyip_sso.rs`, which calls `create_user_from_bunyip` in
@@ -21,7 +21,7 @@ token's `sub` (the stable Bunyip subject) to a local `users` row:
 3. A row whose email is present but **unverified** is released (not adopted) so
    the email can be claimed cleanly by whoever verifies it through Bunyip.
 4. A row already linked to a **different or rotated** `bunyip_sub` is refused as
-   an identity conflict rather than silently relinked (LC-618 relinked a rotated
+   an identity conflict rather than silently relinked ( relinked a rotated
    subject once; that is now a hard conflict).
 5. Failing all of the above, a fresh account is provisioned by
    `create_user_from_bunyip`.
@@ -53,16 +53,16 @@ the additive design's nullable column plus a partial unique index.
 SQLite does not allow `ADD COLUMN ... UNIQUE` in a single statement, so the
 column and its uniqueness constraint land in a staged sequence:
 
-| Step | Migration | Effect |
-| --- | --- | --- |
-| 1 | `0029_bunyip_sub.sql` | `ALTER TABLE users ADD COLUMN bunyip_sub TEXT NOT NULL DEFAULT ''`. Every existing row gets the empty-string default (i.e. starts **unlinked**). |
-| 2 | `0030_purge_local_users.sql` | `DELETE FROM users WHERE bunyip_sub = ''` - the hard cut (see [`05-rollout-and-testing.md`](05-rollout-and-testing.md) §5.1). After this, every **surviving** row carries a real subject. |
-| 3 | `0031_bunyip_sub_unique.sql` | `CREATE UNIQUE INDEX users_bunyip_sub_unique ON users(bunyip_sub)`. Safe now that no row holds the empty-string default, so uniqueness is satisfied. |
+| Step | Migration                    | Effect                                                                                                                                                                                    |
+| ---- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `0029_bunyip_sub.sql`        | `ALTER TABLE users ADD COLUMN bunyip_sub TEXT NOT NULL DEFAULT ''`. Every existing row gets the empty-string default (i.e. starts **unlinked**).                                          |
+| 2    | `0030_purge_local_users.sql` | `DELETE FROM users WHERE bunyip_sub = ''` - the hard cut (see [`05-rollout-and-testing.md`](05-rollout-and-testing.md) §5.1). After this, every **surviving** row carries a real subject. |
+| 3    | `0031_bunyip_sub_unique.sql` | `CREATE UNIQUE INDEX users_bunyip_sub_unique ON users(bunyip_sub)`. Safe now that no row holds the empty-string default, so uniqueness is satisfied.                                      |
 
 The `DEFAULT ''` is what makes the empty string mean "unlinked" everywhere in
 the code (§3.3).
 
-### 3.4.1 Follow-up: multiple unlinked rows (LC-698)
+### 3.4.1 Follow-up: multiple unlinked rows
 
 The 0031 index was **unconditional**, which made the empty string itself unique:
 at most one row could be unlinked, so an admin could not unlink a second user to

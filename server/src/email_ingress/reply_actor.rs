@@ -1,4 +1,4 @@
-//! LC-77-REPLY stage 2: actor for posting a reply-by-email message as
+//! email-reply stage 2: actor for posting a reply-by-email message as
 //! the real user identified by a resolved [`ReplyTokenRow`].
 //!
 //! Differs from [`super::actor`] (the email-inbox synthetic-actor path) in
@@ -26,8 +26,8 @@
 //!
 //! Posting gates mirror the HTTP `post_message` path: banned/muted check,
 //! `is_room_accessible`, then the full [`crate::routes::room::check_send_gates`]
-//! set (rate limit, per-enclave burst, LC-339 enclave ban, posting policy,
-//! LC-534 slowmode, new-member cooldown, DM block). Any gate failure drops
+//! set (rate limit, per-enclave burst, enclave ban, posting policy,
+//! slowmode, new-member cooldown, DM block). Any gate failure drops
 //! the reply with a specific [`super::DropReason`] so an operator log can
 //! distinguish "user replied from a quarantined account" from "user
 //! replied to a room they were removed from."
@@ -158,7 +158,7 @@ pub async fn post_reply_message(
     }
 
     // 4. The same send gates the HTTP/API post paths enforce: per-user rate
-    // limit, per-enclave burst, LC-339 enclave ban, posting policy, LC-534
+    // limit, per-enclave burst, enclave ban, posting policy,
     // slowmode, new-member cooldown, DM block. Previously this actor
     // duplicated only a subset (rate limit, posting policy, DM block) and
     // silently skipped the enclave-ban and slowmode checks.

@@ -1,9 +1,9 @@
-# LC-188: Room UI strings (source locale). Keys are kebab-case, prefixed
+# Room UI strings (source locale). Keys are kebab-case, prefixed
 # "room-", no dots. Grouped by template area.
 
 ## Shared
 room-save = Save
-# LC-746: accessible name for the inline message editor's textarea.
+# accessible name for the inline message editor's textarea.
 room-edit-message-label = Edit message
 room-cancel = Cancel
 
@@ -17,9 +17,9 @@ room-composer-message-placeholder = Message
 room-composer-create-poll = Create poll
 room-composer-create-event = Create event
 room-composer-gif = Add a GIF
-# LC-506: admin-only hint when an AI action is shown but the LLM is unconfigured
+# admin-only hint when an AI action is shown but the LLM is unconfigured
 ai-needs-setup = AI is not configured. Set LETS_CHAT_LLM_URL to enable.
-# LC-511: admin-only hint when the GIF button is shown but Giphy is unconfigured
+# admin-only hint when the GIF button is shown but Giphy is unconfigured
 gif-needs-setup = GIF picker is not configured. Set LETS_CHAT_GIPHY_API_KEY to enable.
 room-composer-schedule-title = Schedule for later
 room-composer-schedule-aria = Schedule message for later
@@ -50,11 +50,11 @@ room-composer-format-link-text-ph = text
 room-composer-format-strike-ph = strikethrough
 room-composer-format-list-ph = list item
 room-composer-format-quote-ph = quote
-# LC-332: composer character counter. %n% is replaced client-side with the count
+# composer character counter. %n% is replaced client-side with the count
 # (a plain token, not a Fluent placeable, so the brace-free text round-trips).
 room-composer-chars-remaining = %n% left
 room-composer-chars-over = %n% over limit
-# LC-323: #channel autocomplete popover.
+# #channel autocomplete popover.
 room-channel-popover-aria = Channel suggestions
 
 ## Quote chip
@@ -163,7 +163,7 @@ room-info-files-pdf = PDF
 room-info-files-other = Other
 room-info-files-empty = No files uploaded in this room yet.
 
-# LC-321: per-room nickname (docs tab)
+# per-room nickname (docs tab)
 room-nickname-heading = Your nickname in
 room-nickname-help = Shown on your messages in this room instead of your display name. Only applies here.
 room-nickname-placeholder = e.g. Captain
@@ -173,14 +173,14 @@ room-nickname-clear = Clear
 room-wiki-label = Wiki (Markdown)
 
 ## Message row
-# LC-680: collapsed run of consecutive call/system events. %n% is the event count.
+# collapsed run of consecutive call/system events. %n% is the event count.
 room-callgroup-summary = %n% call events
 room-callgroup-transcript = 📄 Transcript
 room-msg-unread-divider = Unread messages
-# LC-294: floating pill that scrolls back to the unread divider.
+# floating pill that scrolls back to the unread divider.
 room-jump-unread-label = Unread
 room-jump-unread-aria = Jump to first unread message
-# LC-244: date separators in the message list.
+# date separators in the message list.
 room-day-today = Today
 room-day-yesterday = Yesterday
 room-msg-webhook-title = Posted by an incoming webhook
@@ -206,7 +206,7 @@ room-msg-unpin = Unpin
 room-msg-pin = Pin
 room-msg-unsave = Unsave
 room-msg-save = Save
-# LC-490: acknowledgement / required-read
+# acknowledgement / required-read
 room-msg-require-ack = Require acknowledgement
 room-msg-unrequire-ack = Clear acknowledgement
 room-ack-required = Acknowledgement required
@@ -215,14 +215,14 @@ room-ack-done = Acknowledged
 room-ack-count-prefix = Acknowledged by
 room-msg-remind = Remind
 room-msg-mark-unread = Mark unread
-# LC-528: read a message aloud (browser speech synthesis)
+# read a message aloud (browser speech synthesis)
 room-msg-read-aloud = Read aloud
 room-msg-stop-reading = Stop reading
 room-msg-forward = Forward
 room-msg-report = Report
 room-msg-edit = Edit
 room-msg-delete = Delete
-# LC-486: inline translation
+# inline translation
 room-msg-translate = Translate
 room-msg-translate-to = Translate to
 room-msg-translated-to = Translated to
@@ -231,10 +231,10 @@ room-msg-show-original = Show original
 room-msg-delete-confirm = Delete this message?
 room-msg-quote-deleted = (quoted message was deleted)
 room-msg-seen = Seen
-# LC-302: accessible name for the one-tap quick-reaction hover bar.
+# accessible name for the one-tap quick-reaction hover bar.
 room-quick-react-aria = Quick reactions
 
-## Report (LC-334): report-a-message modal + site-admin review queue.
+## Report: report-a-message modal + site-admin review queue.
 report-title = Report message
 report-close = Close
 report-intro = Tell the moderators what's wrong with this message.
@@ -261,19 +261,19 @@ report-action-resolve = Resolve
 report-action-dismiss = Dismiss
 report-message-deleted = (message deleted)
 report-room-dm = Direct message
-# LC-714: AI help desk support-ticket queue (/admin/support).
+# AI help desk support-ticket queue (/admin/support).
 support-queue-title = Support
 support-queue-empty = No open support tickets.
 support-jump = Open channel
 support-row-in = In:
 support-action-claim = Claim
 support-action-resolve = Resolve
-# LC-726: admin support visibility outside the admin section.
+# admin support visibility outside the admin section.
 support-rail-label = Support requests
 support-home-title = Support requests
 support-home-open-queue = Open the support queue
 
-## Forward (LC-278)
+## Forward
 room-forward-title = Forward message
 room-forward-label = Forward message to a conversation
 room-forward-rooms = Rooms
@@ -305,21 +305,21 @@ room-mods-who-can-post = Who can post
 room-mods-policy-all = Everyone (default)
 room-mods-policy-mods = Moderators only (announcement)
 room-mods-policy-admins = Admins only (announcement)
-# LC-480: announcement-channel banner + read-only composer notice
+# announcement-channel banner + read-only composer notice
 room-announce-label = Announcement
 room-announce-admins = Only admins can post in this channel.
 room-announce-mods = Only moderators can post in this channel.
 room-readonly-hint = You can still react to messages.
-# LC-489: group-room "Seen by" avatar stack label.
+# group-room "Seen by" avatar stack label.
 room-seen-by = Seen by
-# LC-476: broadcast-mention (@here / @channel) policy
+# broadcast-mention (@here / @channel) policy
 room-broadcast-policy-heading = Broadcast mentions
 room-broadcast-policy-intro = Controls who can use @here and @channel to notify many people at once. Restrict it to curb noise; normal @mentions are unaffected.
 room-broadcast-who = Who can use @here / @channel
 room-broadcast-all = Everyone (default)
 room-broadcast-mods = Moderators only
 room-broadcast-admins = Admins only
-# LC-492: in-channel AI assistant toggle (room manage page).
+# in-channel AI assistant toggle (room manage page).
 room-assistant-heading = AI assistant
 room-assistant-intro = Controls every AI surface for this room: /ask, translate, suggested replies, compose assist, find related, summaries, and semantic search ranking. Includes
 room-assistant-unconfigured = No LLM is configured on this server yet, so the assistant will not answer until an operator sets LETS_CHAT_LLM_URL.
@@ -327,14 +327,14 @@ room-assistant-on-label = On.
 room-assistant-on-text = Members can use /ask, translate, suggested replies, compose assist, find related, summaries, and semantic search in this room.
 room-assistant-off-label = Off.
 room-assistant-off-text = All AI features are disabled in this room: /ask, translate, suggested replies, compose assist, find related, summaries, and semantic search. Messages in this room are not sent to the AI assistant or embeddings endpoints.
-# LC-665: scheduled AI digest toggle (room manage page).
+# scheduled AI digest toggle (room manage page).
 room-digest-heading = Daily digest
 room-digest-intro = Post a short AI recap of this room's recent activity once a day, as the assistant bot.
 room-digest-on-label = On.
 room-digest-on-text = A daily activity digest is posted to this room.
 room-digest-off-label = Off.
 room-digest-off-text = No automatic digest is posted to this room.
-# LC-494: stage-mode toggle (room manage page).
+# stage-mode toggle (room manage page).
 room-stage-heading = Stage mode
 room-stage-intro = Turn this room into a stage with speakers and listeners, where people request to speak.
 room-stage-audio-note = Roles and request-to-speak ship now; large-audience audio needs a media server (coming soon).
@@ -407,12 +407,12 @@ room-rpreview-confirm = Confirm
 room-slash-help-heading = Slash commands
 room-slash-dismiss = Dismiss
 room-slash-no-match = No matching commands
-# LC-674: slash-command discoverability - toolbar button, "see all" link, tip.
+# slash-command discoverability - toolbar button, "see all" link, tip.
 room-composer-commands = Commands (/)
 room-slash-see-all = See all commands
 room-slash-tip = Tip: type / for commands, @ to mention, : for emoji.
 room-slash-tip-dismiss = Dismiss tip
-# LC-675: shown when a slash command the user lacks permission to run is invoked.
+# shown when a slash command the user lacks permission to run is invoked.
 room-slash-forbidden = You do not have permission to run that command.
 
 ## Notify dropdown
@@ -429,14 +429,14 @@ room-pins-back = Back
 
 ## Thread panel
 room-thread-heading = Thread
-# LC-460: thread/reply affordance labels
+# thread/reply affordance labels
 room-thread-view = View thread
 room-quote-jump = Jump to the replied message
-# LC-461: thread panel parent reference + composer cue
+# thread panel parent reference + composer cue
 room-thread-replies-to = Replies to
 room-thread-composer-cue = Replying in thread
 room-thread-close = Close thread
-# LC-310: thread following toggle.
+# thread following toggle.
 room-thread-follow = Follow
 room-thread-follow-title = Follow this thread to be notified of new replies
 room-thread-following = Following
@@ -451,7 +451,7 @@ room-info-danger-heading = Danger zone
 room-info-delete-room = Delete room
 room-info-delete-room-confirm = Delete this room and all of its messages? This cannot be undone.
 
-# LC-454: room Manage page + Preferences tab + delete-room confirm
+# room Manage page + Preferences tab + delete-room confirm
 room-prefs-nickname-desc = Shown on your messages in this room instead of your display name. Only applies here.
 room-manage-heading = Manage
 room-manage-integrations-heading = Integrations
@@ -467,7 +467,7 @@ room-delete-confirm-prefix = Type
 room-delete-confirm-phrase = delete this room
 room-delete-confirm-suffix = to confirm.
 
-# LC-683: room members panel (opened from the header avatar cluster)
+# room members panel (opened from the header avatar cluster)
 members-panel-title = Members
 members-count-suffix = members
 members-open-label = View members
@@ -478,26 +478,26 @@ members-role-moderator = Mod
 members-manage-link = Manage members
 members-you = You
 
-# LC-484: AI "catch me up" summaries (threads + channel)
+# AI "catch me up" summaries (threads + channel)
 summary-catch-up-heading = Catch me up
 summary-unread-suffix = unread messages
 summary-recent-scope = Summarize recent activity
 summary-generate = Generate summary
 summary-regenerate = Regenerate
 summary-disclaimer = AI-generated from recent messages. May be incomplete.
-# LC-650: shared "AI is working" pending labels shown while an LLM request runs.
+# shared "AI is working" pending labels shown while an LLM request runs.
 ai-generating = Generating...
 ai-summarizing = Summarizing...
 ai-translating = Translating...
 ai-working-slow = Warming up the local model - the first request after it has been idle can take a few seconds.
-# LC-654: first stage of the catch-me-up skeleton status, before "Summarizing...".
+# first stage of the catch-me-up skeleton status, before "Summarizing...".
 ai-reading-messages = Reading recent messages...
-# LC-655: staged status for the composer writing assistant.
+# staged status for the composer writing assistant.
 ai-thinking = Thinking...
 ai-writing = Writing...
 room-thread-summarize = Summarize
 
-# LC-495: workflow automations (room manage page)
+# workflow automations (room manage page)
 room-automations-heading = Automations
 room-automations-intro = No-code rules that run when something happens in this room.
 room-automations-empty = No automations yet. Add one below.
@@ -522,7 +522,7 @@ room-automations-do-ph = The message to post
 room-automations-vars-help = Placeholders, each wrapped in curly braces: user, text, emoji.
 room-automations-create = Create automation
 
-## LC-527: follow-up tasks (from a call transcript's action items)
+## follow-up tasks (from a call transcript's action items)
 followup-card-title = Follow-up tasks
 followup-create-button = Create follow-up tasks
 followup-created = Follow-up tasks posted to the room.
@@ -531,7 +531,7 @@ followup-assigned-you = You
 followup-toggle-aria = Toggle done
 followup-done-suffix = done
 
-## LC-529: reaction highlights recap
+## reaction highlights recap
 room-highlights-title = Highlights
 room-highlights-window = Most-reacted in the past 7 days
 room-highlights-empty = No reactions in the past 7 days yet.
@@ -540,7 +540,7 @@ room-highlights-reactions = reactions
 partials-room-highlights = Highlights
 partials-room-highlights-title = Reaction highlights
 
-## LC-526: kudos / recognition
+## kudos / recognition
 kudos-recognition-prefix = 🎉 Kudos to
 kudos-title = Kudos leaderboard
 kudos-window = Kudos in the past 30 days
@@ -562,11 +562,11 @@ stats-top-channels-empty = No channel activity yet.
 stats-hint = Only you can see your stats.
 sidebar-link-stats = Your stats
 
-## LC-532: composer AI writing assistant
+## composer AI writing assistant
 compose-assist-tip = AI writing assistant
 # Still used by the suggested-reply panel (dismiss the chips, no draft change).
 compose-assist-dismiss = Dismiss
-# LC-655: mode menu + preview panel (Accept / Regenerate / Discard).
+# mode menu + preview panel (Accept / Regenerate / Discard).
 compose-assist-menu-label = Rewrite with AI
 compose-assist-heading = AI assistant
 compose-assist-accept = Accept
@@ -577,24 +577,24 @@ compose-assist-action-grammar = Fix grammar
 compose-assist-action-concise = Make shorter
 compose-assist-action-friendly = Friendlier tone
 compose-assist-action-formal = More formal
-# LC-669: on-demand tone/clarity nudge (a read-only review, not a rewrite).
+# on-demand tone/clarity nudge (a read-only review, not a rewrite).
 compose-assist-action-tone = Check tone
 compose-tone-heading = Tone check
 compose-tone-checking = Checking tone...
 compose-tone-looks-good = Looks clear and friendly.
 compose-tone-dismiss = Dismiss
 
-## LC-548: AI suggested replies
+## AI suggested replies
 room-msg-suggest-reply = Suggest reply
 suggest-reply-heading = Tap a draft to add it to your message
 
-## LC-549: semantic / related-message search
+## semantic / related-message search
 room-msg-related = Find related
 related-heading = Related messages
 related-subheading = Ranked by meaning, not keywords
 related-empty = No closely related messages found.
 
-## LC-534: per-channel slowmode
+## per-channel slowmode
 room-slowmode-heading = Slowmode
 room-slowmode-intro = Limit how often each member can post in this channel. Moderators are exempt.
 room-slowmode-label = Cooldown between posts
@@ -605,9 +605,9 @@ room-slowmode-30s = 30 seconds
 room-slowmode-60s = 1 minute
 room-slowmode-saved = Slowmode updated.
 
-## LC-568: Details panel (right column, below the thread panel)
+## Details panel (right column, below the thread panel)
 room-details-title = Details
-# LC-576: collapse/expand chevron for the Details panel (mirrors the left sidebar's)
+# collapse/expand chevron for the Details panel (mirrors the left sidebar's)
 room-details-toggle = Toggle details panel
 room-details-created = Created
 room-details-members = Members
@@ -618,12 +618,12 @@ room-details-pinned-no = No
 room-details-leave = Leave room
 room-details-leave-confirm = Leave this room? You'll need a new invite to rejoin.
 
-# LC-805: room page htmx error toast. Shown when any room control's request
+# room page htmx error toast. Shown when any room control's request
 # fails; htmx does not swap a non-2xx body, so without this the click would look
 # like it did nothing. The composer keeps its own inline .composer-error banner.
 room-action-failed = That action could not be completed. Please try again.
 
-# LC-1059: wave at an enclave newcomer
+# wave at an enclave newcomer
 room-welcome-wave = Wave to say hi
-# LC-1066: polite live-region announcement when a wave animation plays.
+# polite live-region announcement when a wave animation plays.
 room-waved = waved to say hi

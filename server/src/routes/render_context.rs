@@ -1,4 +1,4 @@
-//! LC-780: viewer-independent render context for per-recipient WebSocket renders.
+//! viewer-independent render context for per-recipient WebSocket renders.
 //!
 //! Every connected recipient of a message event runs its own render task. The
 //! producer of the event used to hand them only the message (or just its id),
@@ -226,7 +226,7 @@ pub struct EditedMessageContext {
     pub reactions: Vec<Reaction>,
     /// The "who reacted" tooltip text, aligned to `reactions`.
     pub reactor_titles: Vec<String>,
-    /// LC-783: whether the message currently requires acknowledgement.
+    /// whether the message currently requires acknowledgement.
     pub ack_required: bool,
     /// The acknowledgement roster, with every acker id; a recipient derives
     /// its own `acked_by_me` from them. Empty when `ack_required` is false.
@@ -388,7 +388,7 @@ impl ThreadReplyContext {
     }
 }
 
-/// A per-viewer lookup that already degraded to a default before LC-780. The
+/// A per-viewer lookup that already degraded to a default before. The
 /// degrade stays (the message still renders), but the failure is logged with
 /// the ids that locate it instead of vanishing into the default.
 pub(crate) fn warn_default<T: Default, E: std::fmt::Display>(

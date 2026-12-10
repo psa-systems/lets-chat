@@ -1,4 +1,4 @@
-//! LC-636: `GET /messages/{id}` must enforce room access. A message id alone
+//! `GET /messages/{id}` must enforce room access. A message id alone
 //! must not let an authenticated non-member read a message from a room they
 //! cannot see. Mirrors the `get_message_raw` gate exercised in
 //! `routes_reactions_authz.rs`.

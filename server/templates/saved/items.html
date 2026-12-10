@@ -1,13 +1,13 @@
-{# LC-178: the saved-message list body, shared by saved/page.html and the live
+{# the saved-message list body, shared by saved/page.html and the live
    OOB fragment (ws/saved_live.html) so a bookmark/unbookmark/label change from
    anywhere refreshes the list identically. References `entries` plus the
    `labels()` / `has_unlabeled()` helpers from whichever parent includes it.
-   LC-479: a per-row inline label editor + filter chips. Filtering is
+   a per-row inline label editor + filter chips. Filtering is
    client-side (saved/page.html script) over `data-lc-saved-label`, so the
    chips + this whole region can be replaced wholesale by the live refresh
    without the server needing to know each tab's active filter. #}
 {% if entries.is_empty() %}
-{# LC-684: shared empty-state treatment (icon + muted copy) instead of a bare
+{# shared empty-state treatment (icon + muted copy) instead of a bare
    paragraph, matching the room About / Manage surfaces. #}
 {% let empty_text_key = "saved-empty" %}
 {% include "partials/empty_state.html" %}
@@ -23,7 +23,7 @@
   {% endif %}
 </div>
 {% endif %}
-{# LC-684: card rows on the app's token surfaces (border + elevated surface +
+{# card rows on the app's token surfaces (border + elevated surface +
    rounded), replacing the flat divide-y lines. Content prominent, metadata quiet
    secondary text. Token colors only, so all four themes + both densities hold. #}
 <ul class="flex flex-col gap-2 p-4">
@@ -34,13 +34,13 @@
       <span class="min-w-0 truncate">
         <span class="font-medium text-content">{{ e.author_label }}</span>
         &middot; {{ "saved-in"|t }}
-        {# LC-684: the caption links to the permalink route, which jumps to this
+        {# the caption links to the permalink route, which jumps to this
            exact message in its original room / DM context. #}
         <a href="{{ e.context_path }}" class="text-accent hover:underline">{{ e.context_label }}</a>
         &middot; {{ "saved-saved-at"|t }} <time data-lc-ts datetime="{{ e.saved_at|iso }}" title="{{ e.saved_at }}">{{ e.saved_at }}</time>
       </span>
       <span class="flex items-center gap-2 shrink-0">
-        {# LC-479: inline label editor (tag-style). Posts on change (htmx sends
+        {# inline label editor (tag-style). Posts on change (htmx sends
            this input's value); the SavedChanged broadcast refreshes list + chips. #}
         <input type="text" name="label" value="{{ e.label_value() }}" maxlength="40"
                hx-post="/messages/{{ e.message_id }}/bookmark/label"
@@ -48,7 +48,7 @@
                placeholder="{{ "saved-label-placeholder"|t }}"
                aria-label="{{ "saved-label-aria"|t }}"
                class="input w-24 rounded-full bg-surface-sunken px-2.5 py-0.5 text-xs placeholder:text-content-muted focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent">
-        {# LC-684: Unsave as a clear secondary/destructive control with a confirm
+        {# Unsave as a clear secondary/destructive control with a confirm
            step, so an accidental click doesn't silently drop a save. #}
         <button hx-delete="/messages/{{ e.message_id }}/bookmark"
                 hx-target="#saved-row-{{ e.message_id }}"
@@ -57,7 +57,7 @@
                 class="btn btn-sm btn-danger-outline">{{ "saved-unsave"|t }}</button>
       </span>
     </div>
-    {# LC-684: real content - markdown-rendered body (bold/italic/links) and the
+    {# real content - markdown-rendered body (bold/italic/links) and the
        message's attachments rendered read-only, the same as the timeline. A
        message with neither shows a quiet placeholder instead of a blank card. #}
     {% if e.has_content() %}

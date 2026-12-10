@@ -1,4 +1,4 @@
-//! LC-72: scoped bearer API. Covers no-token 401, scope 403, expiry 401,
+//! scoped bearer API. Covers no-token 401, scope 403, expiry 401,
 //! immediate revoke 401, and the read/write message endpoints.
 
 use axum::body::{to_bytes, Body};
@@ -201,7 +201,7 @@ async fn write_scope_posts_and_read_scope_reads() {
 
 #[tokio::test]
 async fn api_message_over_length_cap_returns_400() {
-    // LC-153: the bearer-token POST enforces the same 16k-char cap as the web
+    // the bearer-token POST enforces the same 16k-char cap as the web
     // composer, so the API is not an unbounded-body amplification path.
     let t = app().await;
     mint(&t, "lc_big", "messages:write", None).await;

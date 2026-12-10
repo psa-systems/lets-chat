@@ -1,4 +1,4 @@
-//! LC-77 commit 5: per-attachment pipeline integration tests.
+//! commit 5: per-attachment pipeline integration tests.
 //!
 //! Exercises `email_ingress::poll::process_polled_message` end-to-end
 //! against an in-memory AppState with multipart/mixed inputs that carry

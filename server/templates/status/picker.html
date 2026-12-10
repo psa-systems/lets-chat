@@ -64,7 +64,7 @@
         name="clear_after"
         class="input mt-1"
       >
-        {# LC-1057: "Clear after" resets the whole status (Away / DND back to
+        {# "Clear after" resets the whole status (Away / DND back to
            Online, custom text cleared). A running timer is preselected as
            "Keep current" so saving again never wipes it. #}
         {% if current_expires_at.is_some() %}

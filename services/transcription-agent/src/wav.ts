@@ -1,4 +1,4 @@
-// LC-815: encode raw PCM into a WAV container.
+// encode raw PCM into a WAV container.
 //
 // The agent captures decoded 16-bit PCM audio frames from LiveKit and has to
 // hand lets-chat's STT a self-describing clip. WAV is the least-effort container

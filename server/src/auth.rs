@@ -30,7 +30,7 @@ pub fn new_last_seen_ledger() -> LastSeenLedger {
 
 pub const SESSION_COOKIE: &str = "session";
 
-/// LC-414: the name of the Bunyip-as-OP access-token cookie. Bunyip sets
+/// the name of the Bunyip-as-OP access-token cookie. Bunyip sets
 /// this on its shared eTLD+1 cookie domain (`COOKIE_DOMAIN=.example.com`)
 /// so siblings under the same apex see it on every request. When a
 /// browser signs into Bunyip as a different user, this cookie rotates
@@ -46,7 +46,7 @@ const BUNYIP_ACCESS_TOKEN_COOKIE: &str = "access_token";
 /// to `X-Real-IP`; when the deployment runs without a reverse proxy these
 /// will both be missing and the column stays NULL, which is fine.
 /// Extract the User-Agent and client IP for the session audit trail / login
-/// alert. LC-155: the IP is read from `X-Forwarded-For` / `X-Real-IP`, both
+/// alert. the IP is read from `X-Forwarded-For` / `X-Real-IP`, both
 /// trivially spoofable, so it is only trusted when `trust_proxy` is set (the
 /// operator runs behind a reverse proxy that sets them). Without that, the IP
 /// is `None` rather than a forgeable value, matching the rate limiter's
@@ -87,7 +87,7 @@ pub async fn proxy_headers_trusted(settings: &sqlx::SqlitePool) -> bool {
     )
 }
 
-/// LC-1018: narrows a `trust_proxy_headers` read to a bool, logging on `Err`
+/// narrows a `trust_proxy_headers` read to a bool, logging on `Err`
 /// before narrowing to `false` (do not trust client-supplied IP headers).
 fn resolve_proxy_headers_trusted(result: Result<Option<String>, sqlx::Error>) -> bool {
     match result {
@@ -130,7 +130,7 @@ pub async fn inject_user(
         None => None,
     };
 
-    // LC-414: identity-swap defence. If a Bunyip `access_token` cookie
+    // identity-swap defence. If a Bunyip `access_token` cookie
     // rides this request (shared eTLD+1 cookie domain) AND its `sub`
     // disagrees with the lets-chat session's stored `bunyip_sub`, the
     // browser has signed into Bunyip as a different user since the
@@ -151,7 +151,7 @@ pub async fn inject_user(
                     // alone in that case.
                     _ => false,
                 },
-                // The local row predates LC-22 and has no `bunyip_sub`
+                // The local row predates and has no `bunyip_sub`
                 // to compare against, or the lookup failed transiently.
                 // Don't act on this signal in either case.
                 _ => false,
@@ -164,7 +164,7 @@ pub async fn inject_user(
         if let Some(t) = token.as_deref() {
             tracing::info!(
                 target: "auth",
-                "LC-414: Bunyip identity changed under live lets-chat session; revoking",
+                "Bunyip identity changed under live lets-chat session; revoking",
             );
             if let Err(e) = db::auth::delete_session(&state.auth, t).await {
                 tracing::warn!(target: "auth", error = %e, "session revoke failed");
@@ -183,7 +183,7 @@ pub async fn inject_user(
     next.run(req).await
 }
 
-/// LC-414: extract the `sub` claim from a Bunyip-issued `at+jwt` without
+/// extract the `sub` claim from a Bunyip-issued `at+jwt` without
 /// verifying its signature. We do NOT trust this value for authorization:
 /// the lets-chat session cookie is the auth source, and an attacker who
 /// could mint a fake Bunyip cookie would not gain lets-chat access from
@@ -206,7 +206,7 @@ fn peek_jwt_sub(token: &str) -> Option<String> {
     v.get("sub").and_then(|s| s.as_str()).map(str::to_string)
 }
 
-/// LC-100: resolve the request's UI locale and run the rest of the request
+/// resolve the request's UI locale and run the rest of the request
 /// inside the `CURRENT_LOCALE` task-local so template `| t` filters localize.
 /// Must be layered INSIDE `inject_user` so the signed-in `User` (carrying the
 /// saved `locale` preference) is already in the request extensions.
@@ -214,16 +214,16 @@ pub async fn resolve_locale(req: axum::extract::Request, next: Next) -> Response
     use axum::http::header::{ACCEPT_LANGUAGE, SET_COOKIE};
     let user = req.extensions().get::<User>();
     let user_locale = user.and_then(|u| u.locale.clone());
-    // LC-191: keep the `lc-mode` cookie (which the no-flash bootstrap reads
+    // keep the `lc-mode` cookie (which the no-flash bootstrap reads
     // before paint) in sync with the saved `users.theme_mode`. This is what
     // carries the preference cross-device: a fresh device has no cookie, so the
-    // first authed response stamps it from the server pref. LC-541 adds the
+    // first authed response stamps it from the server pref. adds the
     // same treatment for `lc-palette` / `users.theme_palette`.
     let user_mode = user.and_then(|u| u.theme_mode.clone());
     let user_palette = user.and_then(|u| u.theme_palette.clone());
-    // LC-194: density rides the same cross-device mechanism as mode/palette.
+    // density rides the same cross-device mechanism as mode/palette.
     let user_density = user.and_then(|u| u.density.clone());
-    // LC-569: UI scale rides the same mechanism.
+    // UI scale rides the same mechanism.
     let user_scale = user.and_then(|u| u.theme_scale.clone());
     let existing_mode = read_cookie(req.headers(), "lc-mode");
     let existing_palette = read_cookie(req.headers(), "lc-palette");
@@ -329,7 +329,7 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
         if let Some(u) = parts.extensions.get::<User>().cloned() {
             Ok(AuthUser(u))
         } else {
-            // LC-1119: an htmx request (notably the LC-318 reconnect soft-refresh
+            // an htmx request (notably the reconnect soft-refresh
             // on a live page) must get `HX-Redirect` so the browser navigates to
             // /login as a full load. A transparent 303 is instead followed by
             // htmx's own fetch, and the logged-out page is swapped into the live
@@ -341,7 +341,7 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
     }
 }
 
-/// LC-22 cutover: `enforce_2fa_enrollment` was deleted. Bunyip owns 2FA;
+/// cutover: `enforce_2fa_enrollment` was deleted. Bunyip owns 2FA;
 /// every Bunyip-provisioned user has `totp_enabled = 0` and the old
 /// middleware would 303 them to a route that no longer exists. If an
 /// operator wants stricter 2FA, they configure it on the Bunyip user.
@@ -362,7 +362,7 @@ pub async fn enforce_maintenance_mode(
         || path == "/logout"
         || path.starts_with("/auth/bunyip/")
         || path == "/version"
-        // LC-581: health probes must answer during a maintenance window, or the
+        // health probes must answer during a maintenance window, or the
         // orchestrator/LB would read maintenance mode as an outage.
         || path == "/healthz"
         || path == "/readyz";
@@ -397,11 +397,11 @@ pub async fn enforce_maintenance_mode(
         .into_response()
 }
 
-/// LC-1018: narrows a `maintenance_mode` settings read to a bool, logging a
+/// narrows a `maintenance_mode` settings read to a bool, logging a
 /// `tracing::warn!` on `Err` before narrowing to `false` (maintenance off),
 /// which is already the restrictive value here, so an operator debugging "why
 /// didn't maintenance mode take effect" has a log line to find. Mirrors
-/// `ai_gate::resolve_flag_on`'s LC-919 pattern.
+/// `ai_gate::resolve_flag_on`'s pattern.
 fn resolve_maintenance_enabled(result: Result<Option<String>, sqlx::Error>) -> bool {
     match result {
         Ok(v) => v.as_deref() == Some("true"),
@@ -412,7 +412,7 @@ fn resolve_maintenance_enabled(result: Result<Option<String>, sqlx::Error>) -> b
     }
 }
 
-/// LC-1093: mirrors `resolve_maintenance_enabled`. A DB error reading the
+/// mirrors `resolve_maintenance_enabled`. A DB error reading the
 /// message must not read the same as "no message configured".
 fn resolve_maintenance_message(result: Result<Option<String>, sqlx::Error>) -> String {
     match result {
@@ -424,7 +424,7 @@ fn resolve_maintenance_message(result: Result<Option<String>, sqlx::Error>) -> S
     }
 }
 
-/// LC-766: first-entry handle gate. A newly provisioned user whose handle is
+/// first-entry handle gate. A newly provisioned user whose handle is
 /// still the derived value (`username_confirmed_at IS NULL`) is redirected to
 /// the handle prompt on every authenticated page until they confirm one.
 ///
@@ -483,7 +483,7 @@ impl<S: Send + Sync> FromRequestParts<S> for AdminUser {
     }
 }
 
-// ── LC-72: scoped API tokens ────────────────────────────────────────────
+// ── scoped API tokens ────────────────────────────────────────────
 
 /// Hex HMAC-SHA256 of a token plaintext, keyed by the server secret. Only
 /// this hash is ever stored or compared; the plaintext is never persisted
@@ -500,7 +500,7 @@ pub fn hash_api_token(secret: &[u8; 32], token: &str) -> String {
 /// alphanumerics. Shown to the user exactly once.
 pub fn generate_api_token() -> String {
     use rand::Rng;
-    // LC-155: use the OS CSPRNG explicitly. `thread_rng` is currently
+    // use the OS CSPRNG explicitly. `thread_rng` is currently
     // CSPRNG-backed too, but for a security token (also reused as the
     // incoming-webhook secret) the guarantee should be in the source, not
     // incidental to the default RNG.
@@ -543,7 +543,7 @@ impl ApiAuth {
         }
     }
 
-    /// LC-78: refuse (403) when the authenticated user is a bridge-role
+    /// refuse (403) when the authenticated user is a bridge-role
     /// bot. Apply at the top of every endpoint OUTSIDE
     /// `/api/v1/bridges/*` so a bridge bot's blast radius is exactly
     /// bridge-post + heartbeat. Belt-and-braces on top of scope gating:
@@ -621,7 +621,7 @@ impl FromRequestParts<AppState> for ApiAuth {
 mod tests {
     use super::*;
 
-    /// LC-1018: records every event's fields as a formatted string, so a test
+    /// records every event's fields as a formatted string, so a test
     /// can assert on a `tracing::warn!` call without pulling in a log-capture
     /// crate. Mirrors `server/tests/common::CapturingSubscriber`, kept local
     /// here since integration-test helpers aren't reachable from a unit test.

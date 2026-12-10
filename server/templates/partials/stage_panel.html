@@ -1,12 +1,12 @@
-{# LC-494: stage control plane. Speakers vs listeners + request-to-speak, with
+{# stage control plane. Speakers vs listeners + request-to-speak, with
    host controls (approve raised hands / remove speakers). Live-swapped by id on
    StageChanged; a connection not viewing this room drops the swap. Controls
    send WS frames (stage.js); the panel is hidden until the room has stage mode
    on AND someone is on the stage OR the viewer can start it. Audio is NOT here -
-   it lands in the LC-512 SFU follow-up; the note keeps that explicit. #}
+   it lands in the SFU follow-up; the note keeps that explicit. #}
 <div id="lc-stage-{{ room_id }}"{% if oob %} hx-swap-oob="outerHTML"{% endif %}
      data-lc-stage data-room-id="{{ room_id }}"
-     {# LC-512: media reconciliation state for stage_media.js (LiveKit). #}
+     {# media reconciliation state for stage_media.js (LiveKit). #}
      data-lc-stage-livekit="{% if livekit_available %}1{% else %}0{% endif %}"
      data-lc-stage-joined="{% if is_participant %}1{% else %}0{% endif %}"
      data-lc-stage-speaker="{% if is_speaker %}1{% else %}0{% endif %}"
@@ -19,7 +19,7 @@
       <button type="button" data-lc-stage-join class="btn btn-primary btn-sm">{{ "stage-join"|t }}</button>
       {% else %}
       {% if is_speaker %}
-      {# LC-597: transcription, speakers only. `data-lc-room` is what transcribe.js
+      {# transcription, speakers only. `data-lc-room` is what transcribe.js
          resolves the session room from, so no stage-specific JS is needed to start
          one. `data-lc-stage-transcribe` marks the session as stage-scoped so the
          capture can be stopped when this panel re-renders without the floor. #}
@@ -91,7 +91,7 @@
     {% endif %}
   </div>
 
-  {# LC-512: when LiveKit is configured the audio is live (stage_media.js
+  {# when LiveKit is configured the audio is live (stage_media.js
      connects on join); otherwise this is the control plane only. #}
   {% if !livekit_available %}
   <p class="mt-2 text-xs text-content-subtle">{{ "stage-audio-soon"|t }}</p>

@@ -1,7 +1,7 @@
-# Design: Turn call-transcript action items into YouTrack issues (LC-1135)
+# Design: Turn call-transcript action items into YouTrack issues
 
 Date: 2026-11-08
-Ticket: LC-1135
+Ticket:
 
 ## Intent and why
 
@@ -9,7 +9,7 @@ Vas's idea from the 2026-11-02 dev call: after a call, Let's Chat proposes
 YouTrack issues for the tasks and promises in its transcript so they are not
 lost between meetings. Today a reviewer copies action items out of the saved
 transcript by hand. We already extract "## Action items" from the transcript's
-LLM summary (LC-527) and turn them into an in-app checklist; this feature takes
+LLM summary and turn them into an in-app checklist; this feature takes
 the next step and files the accepted ones into the org's YouTrack, with a human
 in the loop.
 
@@ -56,7 +56,7 @@ in the loop.
    file.** Any member who can view the transcript can generate and review
    proposals (behind the feature flag). The "File to YouTrack" action
    additionally requires the staff role set (site admin, enclave Owner/Admin, or
-   room Moderator), reusing the LC-679 staff predicate. A disallowed direct
+   room Moderator), reusing the staff predicate. A disallowed direct
    request gets a 403, not just a hidden button.
 
 ## How it is built (decided)
@@ -76,31 +76,32 @@ operator-configured integrations:
 ### Feature flag (runtime kill switch)
 
 A settings KV flag `youtrack_issues_enabled`, default OFF (absent reads as off),
-read live like `llm_enabled` (`routes/ai_gate.rs` LC-679 pattern). Off means:
+read live like `llm_enabled` (`routes/ai_gate.rs` pattern). Off means:
 no panel is rendered, generation and filing routes return 403/400. This is the
 "flag" half of the gate. Exposed as a toggle in `/admin/feature-flags`.
 
 A pure predicate (in `perms`) decides the two capabilities:
+
 - `can_review_youtrack` = flag on AND viewer can read the transcript.
-- `can_file_youtrack` = flag on AND viewer is in the LC-679 staff set for the
+- `can_file_youtrack` = flag on AND viewer is in the staff set for the
   room (site admin, enclave Owner/Admin, or room Moderator).
 
 ### Data model
 
 New table `transcript_issue_proposals` (chat db, new migration):
 
-| column | notes |
-| --- | --- |
-| `id` | PK |
-| `transcript_id` | FK to the transcript/call session |
-| `summary` | proposed issue title (bounded length) |
-| `assignee_name` | plain-text proposed assignee, nullable |
-| `source_lines` | the transcript lines this came from (text) |
-| `status` | `proposed` \| `filed` \| `dismissed` |
-| `youtrack_issue_id` | set when filed (the created issue's readable key, e.g. `LC-1234`) |
-| `filed_by` | user id, set when filed |
-| `filed_at` | timestamp, set when filed |
-| `created_at` | timestamp |
+| column              | notes                                                      |
+| ------------------- | ---------------------------------------------------------- |
+| `id`                | PK                                                         |
+| `transcript_id`     | FK to the transcript/call session                          |
+| `summary`           | proposed issue title (bounded length)                      |
+| `assignee_name`     | plain-text proposed assignee, nullable                     |
+| `source_lines`      | the transcript lines this came from (text)                 |
+| `status`            | `proposed` \| `filed` \| `dismissed`                       |
+| `youtrack_issue_id` | set when filed (the created issue's readable key, e.g. ``) |
+| `filed_by`          | user id, set when filed                                    |
+| `filed_at`          | timestamp, set when filed                                  |
+| `created_at`        | timestamp                                                  |
 
 Bounds mirror `parse_action_items`: at most 50 proposals per transcript, summary
 and source-line lengths capped, so a runaway model response can't create an
@@ -109,6 +110,7 @@ unbounded list.
 ### Generation
 
 New route `POST /transcripts/{id}/propose-issues`:
+
 - Gated: `require_access` (room member) + `ai_gate::require_llm_in_room` (LLM
   flag/role) + the `youtrack_issues_enabled` flag.
 - Builds the transcript prompt with `build_transcript_prompt_text` (same roster +
@@ -140,6 +142,7 @@ panel modeled on the existing brief / follow-ups controls:
 ### Filing
 
 New route `POST /transcripts/{id}/file-issues`:
+
 - Gated: `require_access` + the flag + the `can_file_youtrack` staff check
   (403 otherwise).
 - Reads the accepted proposal ids + any per-row assignee override from the form.
@@ -174,14 +177,14 @@ New route `POST /transcripts/{id}/file-issues`:
 
 ## Constraints
 
-- Outbound HTTP only through `http_client` (LC-152 grep-ban); use
+- Outbound HTTP only through `http_client` ( grep-ban); use
   `outbound_trusted_post` for the admin-configured endpoint.
-- Migrations are append-only and immutable (LC-212): a new migration, never an
+- Migrations are append-only and immutable: a new migration, never an
   edit.
 - Secrets never rendered or logged (the admin secret-field pattern).
-- Settings reads follow the LC-919 pattern: match on the `get_setting` Result,
+- Settings reads follow the pattern: match on the `get_setting` Result,
   warn + safe fallback on `Err`, pure narrowing split into a unit-testable
-  helper (avoids the LC-782 tracing-subscriber flake).
+  helper (avoids the tracing-subscriber flake).
 - CHANGELOG: user-facing, add an `Added` entry on implementation.
 
 ## What is left to the builder

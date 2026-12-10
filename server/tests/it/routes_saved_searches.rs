@@ -1,4 +1,4 @@
-//! LC-312: saved searches endpoints. Save a query, see it in the empty-query
+//! saved searches endpoints. Save a query, see it in the empty-query
 //! popover, delete it. Auth-gated.
 
 use axum::body::Body;

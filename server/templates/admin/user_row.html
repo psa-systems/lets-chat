@@ -11,7 +11,7 @@
     </form>
   </td>
   <td class="text-xs">
-    {# LC-561: ban / mute / active state as unified status chips (.lc-pill). #}
+    {# ban / mute / active state as unified status chips (.lc-pill). #}
     {% if u.is_banned %}<span class="lc-pill lc-pill--danger">{{ "admin-userrow-banned"|t }}</span>{% else %}<span class="lc-pill lc-pill--neutral">{{ "admin-userrow-active"|t }}</span>{% endif %}
     {% if u.is_muted %} <span class="lc-pill lc-pill--warning">{{ "admin-userrow-muted"|t }}</span>{% if let Some(until) = u.muted_until %} <span class="text-content-muted">{{ "admin-userrow-muted-until"|t }} <time datetime="{{ until|iso }}" title="{{ until }}">{{ until }}</time> {{ "admin-userrow-muted-utc"|t }}</span>{% endif %}{% endif %}
   </td>
@@ -45,7 +45,7 @@
         <button type="submit" class="btn btn-sm btn-warning-outline">{{ "admin-userrow-mute"|t }}</button>
       </form>
       {% endif %}
-      {# LC-698: the deliberate relink path out of an SSO identity conflict.
+      {# the deliberate relink path out of an SSO identity conflict.
          Offered only while there is a subject to clear. #}
       {% if u.is_sso_linked %}
       <button hx-post="/admin/users/{{ u.id }}/unlink-sso" hx-target="#user-{{ u.id }}" hx-swap="outerHTML" hx-confirm="{{ "admin-userrow-unlink-sso-confirm"|t }}" class="btn btn-sm btn-ghost">{{ "admin-userrow-unlink-sso"|t }}</button>

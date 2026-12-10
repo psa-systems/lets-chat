@@ -1,4 +1,4 @@
-{# LC-321 / LC-454: per-room nickname form. Self-contained <section
+{# per-room nickname form. Self-contained <section
    id="room-nickname"> shared by room/info.html (Preferences tab) and the POST
    /room/{id}/nickname response (RoomNicknameFragment), so a set/clear swaps in
    place. References nick_room_id + nick_value from whichever parent
@@ -10,7 +10,7 @@
         hx-disabled-elt="find button[type=submit]"
         class="lc-set-form">
     <div class="lc-set-field lc-set-field--narrow">
-      {# LC-809: name the room so this control's scope is unambiguous next to the
+      {# name the room so this control's scope is unambiguous next to the
          global display name. #}
       <label class="lc-set-label" for="lc-room-nickname">{{ "room-nickname-heading"|t }} <span class="font-semibold">#{{ nick_room_name }}</span></label>
       <input id="lc-room-nickname"

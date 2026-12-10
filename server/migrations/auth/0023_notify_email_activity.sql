@@ -1,4 +1,4 @@
--- LC-77-REPLY (#201) stage 1: per-user opt-in for per-message mention + DM
+-- email-reply (#201) stage 1: per-user opt-in for per-message mention + DM
 -- email notifications. OFF by default - mention emails are noisy and an
 -- operator opts users in deliberately, same conservative default
 -- `notify_email_digest_enabled` (chat/0013_digest_columns) uses.

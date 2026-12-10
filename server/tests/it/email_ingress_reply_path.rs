@@ -1,4 +1,4 @@
-//! LC-77-REPLY commit 2c: smoke test for the wired poll-loop -> reply
+//! email-reply commit 2c: smoke test for the wired poll-loop -> reply
 //! actor path.
 //!
 //! Confirms that a raw RFC 822 reply addressed to

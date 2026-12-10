@@ -9,12 +9,12 @@
   id="composer"
   data-lc-cleanup-root
   data-room-id="{{ room.id }}"
-  {# LC-332: message-length cap (room::MAX_MESSAGE_CHARS) for the char counter. #}
+  {# message-length cap (room::MAX_MESSAGE_CHARS) for the char counter. #}
   data-lc-maxchars="{{ self.max_message_chars() }}"
   hx-post="/room/{{ room.id }}/messages"
   hx-swap="none"
   hx-on::config-request="
-    /* LC-230: optimistic local echo. Tag this send with a client-generated id
+    /* optimistic local echo. Tag this send with a client-generated id
        and render a pending placeholder into #messages immediately, so the
        message appears before the network round-trip. The id rides the form
        params; the server echoes it on the author's WS broadcast
@@ -32,7 +32,7 @@
     if (window.__lcOptimisticEcho) window.__lcOptimisticEcho(cid, echoBody);
   "
   hx-on::after-request="
-    /* LC-338: only react to THIS form's send. The textarea's draft-autosave
+    /* only react to THIS form's send. The textarea's draft-autosave
        PUT (hx-put .../draft) bubbles here too; without this guard its 204 ran
        the send-completion path below and `ta.value = ''` wiped in-progress
        text ~1s after the user stopped typing (the draft persists server-side,
@@ -42,12 +42,12 @@
     var err = this.querySelector('.composer-error');
     var bcast = document.getElementById('lc-broadcast-count');
     var qbar = document.getElementById('composer-quote-bar');
-    /* LC-230: this request's own params (client_id, body), so rapid-fire
+    /* this request's own params (client_id, body), so rapid-fire
        concurrent sends each resolve their own placeholder / clear check. */
     var reqParams = event.detail.requestConfig && event.detail.requestConfig.parameters
       ? event.detail.requestConfig.parameters : null;
     var echoCid = reqParams ? reqParams.client_id : null;
-    /* LC-216: debounce the failure banner. Rapid successive submits can
+    /* debounce the failure banner. Rapid successive submits can
        cause an in-flight htmx request to be cancelled by the next submit
        (or to land slowly), firing afterRequest with successful=false even
        though the message ultimately posts. Stash a setTimeout handle on
@@ -56,26 +56,26 @@
        timer to fire and the banner reveals on schedule. */
     if (window.__lcComposerErrTimer) { clearTimeout(window.__lcComposerErrTimer); window.__lcComposerErrTimer = null; }
     if (event.detail.successful) {
-      /* LC-230: a 2xx that will never broadcast (link-filter quarantine -
+      /* a 2xx that will never broadcast (link-filter quarantine -
          silent by design) says so via this header; remove the placeholder
          so it cannot sit as 'Sending...' forever. */
       if (echoCid && window.__lcEchoDrop && event.detail.xhr
           && event.detail.xhr.getResponseHeader('x-lc-echo-drop')) {
         window.__lcEchoDrop(echoCid);
       }
-      /* LC-230: clear the textarea only if it still holds exactly what this
+      /* clear the textarea only if it still holds exactly what this
          request sent. A fast typist - or the failed-row Retry, which stashes
          and restores the in-progress draft - may have new text in the box by
          the time the response lands; wiping it would lose that text. */
       var sentBody = reqParams ? reqParams.body : null;
-      /* LC-675: a slash command that failed its own validation answers 200 with
+      /* a slash command that failed its own validation answers 200 with
          an ephemeral error (into #lc-command-result) plus this header; keep the
          typed command so the user can fix a typo instead of retyping it. */
       var slashErr = event.detail.xhr && event.detail.xhr.getResponseHeader('x-lc-slash-error');
       if (!slashErr && (sentBody == null || ta.value === sentBody)) {
         ta.value = '';
         ta.style.height = 'auto';
-        /* LC-229: a sub-frame 204 response (LC-228) can land before the last
+        /* a sub-frame 204 response can land before the last
            keystroke's resize rAF fires; cancel it so the stale frame does not
            re-measure the just-cleared textarea and undercut the 'auto' height. */
         if (window.__lcResizeRaf) { cancelAnimationFrame(window.__lcResizeRaf); window.__lcResizeRaf = 0; }
@@ -83,25 +83,25 @@
       err.classList.add('hidden');
       window.__lcLastTyping = 0;
       if (window.__lcClearAttach) window.__lcClearAttach();
-      // LC-676 #4: dismiss a lingering slash-command hint/popover on send.
+      // #4: dismiss a lingering slash-command hint/popover on send.
       if (window.__lcClearSlash) window.__lcClearSlash();
       if (window.__lcRefreshSend) window.__lcRefreshSend();
       if (bcast) bcast.innerHTML = '';
       if (qbar) qbar.innerHTML = '';
-      /* LC-229: re-focus only on success (rapid-fire send case). On the
+      /* re-focus only on success (rapid-fire send case). On the
          failure-debounced path the user may have collapsed the mobile
          keyboard; a focus call here would snap it back open 2s after the
          submit. Tapping the textarea is the way back to typing. */
       ta.focus();
-      /* LC-382: WS-miss safety net. If the canonical WS render does not arrive
+      /* WS-miss safety net. If the canonical WS render does not arrive
          and remove this cid's placeholder within the grace window, reconcile it
          in place from the X-LC-Message-Id header (see __lcEchoReconcile in the
          script block) - no full-list reload, no scroll jump. */
       var sentMsgId = event.detail.xhr ? event.detail.xhr.getResponseHeader('x-lc-message-id') : null;
       if (echoCid && sentMsgId) setTimeout(function(){ window.__lcEchoReconcile && window.__lcEchoReconcile(echoCid, sentMsgId); }, 4000);
     } else {
-      /* LC-230: flip this request's optimistic placeholder (if any) to the
-         failed state - on the same 2s debounce as the LC-216 banner. A slow
+      /* flip this request's optimistic placeholder (if any) to the
+         failed state - on the same 2s debounce as the banner. A slow
          or flaky request can complete with successful=false yet still have
          posted; the canonical WS render removes the pending row inside the
          debounce window and the late flip becomes a no-op (__lcEchoFailed
@@ -116,13 +116,13 @@
       }, 2000);
     }
   "
-  {# LC-199: lc-pb-safe pushes the form's bottom padding down by the iOS
+  {# lc-pb-safe pushes the form's bottom padding down by the iOS
      home-indicator inset on mobile (no-op on desktop / non-cutout devices). #}
-  {# LC-218: data-lc-density-tight="composer" halves only the TOP padding
+  {# data-lc-density-tight="composer" halves only the TOP padding
      under compact density. The lc-pb-safe BOTTOM floor stays as-is so the
      iOS home-indicator inset is never eroded. #}
   data-lc-density-tight="composer"
-  {# LC-230: optimistic-echo UI strings ride as data attributes (HTML-attribute
+  {# optimistic-echo UI strings ride as data attributes (HTML-attribute
      context, where Askama escaping round-trips correctly through getAttribute)
      instead of being interpolated into JS string literals, where a locale
      containing an apostrophe would display the &#x27; entity literally. #}
@@ -130,19 +130,19 @@
   data-lc-echo-failed="{{ "room-composer-send-failed"|t }}"
   data-lc-echo-retry="{{ "room-composer-retry"|t }}"
   data-lc-echo-discard="{{ "room-composer-echo-discard"|t }}"
-  {# LC-559: the composer is an elevated, lifted card (rounded, bordered, faint
+  {# the composer is an elevated, lifted card (rounded, bordered, faint
      shadow, gapped off the timeline) instead of a flush top-border strip, so it
      reads as a distinct input zone. Surface-elevated sits one step lighter than
      the timeline in every theme; the quiet formatting toolbar and the sole
-     accent-filled Send square (LC-380) already match the redesign mock. #}
+     accent-filled Send square already match the redesign mock. #}
   class="mx-2 mb-2 rounded-xl border border-border bg-surface-elevated shadow-sm px-2 pt-2 lc-pb-safe"
 >
   <div id="lc-staged" aria-live="polite" aria-atomic="false" class="mb-1 text-xs text-content-muted"></div>
-  <!-- LC-98: offline-outbox status, toggled by /assets/outbox.js. -->
+  <!-- offline-outbox status, toggled by /assets/outbox.js. -->
   <div id="lc-composer-net" class="hidden mb-1 text-xs text-warning"></div>
   <div id="lc-broadcast-count" class="mb-1 text-xs text-content-muted px-1 min-h-[1rem]"></div>
   <div id="composer-quote-bar"></div>
-  {# LC-532: AI writing-assistant result panel (empty until an assist runs). #}
+  {# AI writing-assistant result panel (empty until an assist runs). #}
   <div id="composer-ai-panel" class="empty:hidden"></div>
   <div id="lc-upload-error" role="alert" class="mb-1 text-xs text-danger"></div>
   <!-- data-lc-skip-focus opts this slot out of the global afterSwap focus
@@ -150,20 +150,20 @@
        textarea while the listbox refreshes; aria-activedescendant points
        at the highlighted option. -->
   <div id="lc-mention-popover" data-lc-skip-focus class="relative"></div>
-  <!-- LC-76: slash-command autocomplete + ephemeral command result. -->
+  <!-- slash-command autocomplete + ephemeral command result. -->
   <div id="lc-slash-popover" data-lc-skip-focus class="relative"></div>
-  <!-- LC-296: emoji :shortcode: autocomplete. Same combobox pattern as the
+  <!-- emoji :shortcode: autocomplete. Same combobox pattern as the
        mention popover; focus stays in the textarea. -->
   <div id="lc-emoji-popover" data-lc-skip-focus class="relative"></div>
-  <!-- LC-323: #channel autocomplete. Same combobox pattern; inserts a #name
+  <!-- #channel autocomplete. Same combobox pattern; inserts a #name
        token that renders as a link to the room. -->
   <div id="lc-channel-popover" data-lc-skip-focus class="relative"></div>
   <div id="lc-command-result" aria-live="polite"></div>
-  {# LC-674: a one-line, dismissible discoverability tip - surfaces that "/" opens
+  {# a one-line, dismissible discoverability tip - surfaces that "/" opens
      commands (and @ mentions, : emoji) for users who never learned to type "/".
      Hidden once dismissed (persisted in localStorage); the inline script reveals
      it otherwise.
-     LC-678: visibility is driven by an inline `display:none`, NOT the `hidden`
+     visibility is driven by an inline `display:none`, NOT the `hidden`
      attribute. The row carries Tailwind's `flex` class, and `.flex`
      (author stylesheet) always beats `[hidden]{display:none}` (UA stylesheet)
      regardless of specificity - so `hidden` was inert and the × looked dead.
@@ -189,15 +189,15 @@
     <button type="submit" class="underline hover:no-underline">{{ "room-composer-retry"|t }}</button>
   </div>
   <input type="hidden" name="file_id">
-  {# LC-574: one-row composer. The message input spans the full width on top
+  {# one-row composer. The message input spans the full width on top
      (borderless - the elevated card frames it); a single control bar sits below
      with the formatting group and action icons on the left and the char counter,
      Preview toggle, ephemeral-timer select and the accent Send square on the
      right. The bar wraps on narrow widths so every control keeps a 44px touch
      target. Buttons only relocate here - every id / data-lc-* / hx-* / onclick is
      unchanged, so the composer JS below keeps all its node references. The
-     .lc-mdwrap -> .lc-mdback + .lc-mdinput overlay pair (LC-399) stays intact. #}
-  {# LC-399: live markdown highlight overlay. The textarea stays the single
+     .lc-mdwrap -> .lc-mdback + .lc-mdinput overlay pair stays intact. #}
+  {# live markdown highlight overlay. The textarea stays the single
      source of truth (autocompletes / draft autosave / optimistic echo / voice /
      caret-restore JS all read & write textarea[name=body]); a backdrop div
      behind it mirrors the text with markdown tokens styled. Metrics on
@@ -223,7 +223,7 @@
       hx-swap="none"
       hx-trigger="keyup[event.key !== 'Enter' || event.shiftKey] changed delay:1000ms"
       oninput="
-        /* LC-229: coalesce the auto-resize to at most one per painted frame.
+        /* coalesce the auto-resize to at most one per painted frame.
            The write -> read (scrollHeight) -> write still forces one layout
            when it runs (the 'auto' reset is required so the box can shrink),
            but cancel-and-reschedule collapses bursts of input events (paste,
@@ -253,25 +253,25 @@
       "
     >{{ initial_draft }}</textarea>
   </div>
-  {# LC-276: preview pane. Hidden until the Write/Preview toggle is on; the
+  {# preview pane. Hidden until the Write/Preview toggle is on; the
      server-rendered markdown HTML is swapped into it (same trust model as
      message bodies). Full-width under the input, occupying the same column. #}
   <div data-lc-preview-pane class="hidden lc-md leading-snug rounded-lg border border-border bg-surface-elevated px-3 py-2 max-h-40 overflow-y-auto mb-1"></div>
-  {# LC-171: the textarea's onkeydown submits on Enter, but when a composer
+  {# the textarea's onkeydown submits on Enter, but when a composer
      combobox (mention or slash) has a highlighted option open, Enter belongs to
      that combobox (insert the option), not the form. The guard in the onkeydown
      above defers when an aria-selected option exists in either popover, so Enter
      never both submits the partial text AND inserts. #}
-  {# LC-254: Markdown formatting toolbar, now the left of the single control bar.
+  {# Markdown formatting toolbar, now the left of the single control bar.
      Buttons wrap the textarea selection (or insert a placeholder) in Markdown;
-     data-lc-fmt drives the handler in the LC-254 IIFE below; Bold/Italic also
+     data-lc-fmt drives the handler in the IIFE below; Bold/Italic also
      bind Ctrl/Cmd+B / Ctrl/Cmd+I. #}
   <div class="lc-composer-bar">
     <button type="button" data-lc-fmt="bold" data-lc-ph="{{ "room-composer-format-bold-ph"|t }}" data-lc-tip="{{ "room-composer-format-bold"|t }}" data-lc-tip-pos="top" aria-label="{{ "room-composer-format-bold"|t }}"
       class="lc-fmt-btn font-bold">B</button>
     <button type="button" data-lc-fmt="italic" data-lc-ph="{{ "room-composer-format-italic-ph"|t }}" data-lc-tip="{{ "room-composer-format-italic"|t }}" data-lc-tip-pos="top" aria-label="{{ "room-composer-format-italic"|t }}"
       class="lc-fmt-btn italic">I</button>
-    {# LC-300: strikethrough (inline, GFM ~~). #}
+    {# strikethrough (inline, GFM ~~). #}
     <button type="button" data-lc-fmt="strike" data-lc-ph="{{ "room-composer-format-strike-ph"|t }}" data-lc-tip="{{ "room-composer-format-strike"|t }}" data-lc-tip-pos="top" aria-label="{{ "room-composer-format-strike"|t }}"
       class="lc-fmt-btn line-through">S</button>
     <span class="lc-composer-sep"></span>
@@ -284,23 +284,23 @@
         <path d="M8.603 14.768a2.5 2.5 0 01-3.536-3.536l1.225-1.224a.75.75 0 00-1.061-1.06l-1.224 1.224a4 4 0 005.656 5.656l3-3a4 4 0 00-.225-5.865.75.75 0 00-.977 1.138 2.5 2.5 0 01.142 3.667l-3 3z"/>
       </svg>
     </button>
-    {# LC-300: bulleted list (line-prefix `- `). #}
+    {# bulleted list (line-prefix `- `). #}
     <button type="button" data-lc-fmt="ul" data-lc-ph="{{ "room-composer-format-list-ph"|t }}" data-lc-tip="{{ "room-composer-format-list"|t }}" data-lc-tip-pos="top" aria-label="{{ "room-composer-format-list"|t }}"
       class="lc-fmt-btn">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
         <path d="M3 4.5a1 1 0 100 2 1 1 0 000-2zM6.25 5a.75.75 0 000 1.5h10a.75.75 0 000-1.5h-10zM6.25 9.25a.75.75 0 000 1.5h10a.75.75 0 000-1.5h-10zM6.25 13.5a.75.75 0 000 1.5h10a.75.75 0 000-1.5h-10zM4 10a1 1 0 11-2 0 1 1 0 012 0zM3 13.5a1 1 0 100 2 1 1 0 000-2z"/>
       </svg>
     </button>
-    {# LC-300: blockquote (line-prefix `> `). #}
+    {# blockquote (line-prefix `> `). #}
     <button type="button" data-lc-fmt="quote" data-lc-ph="{{ "room-composer-format-quote-ph"|t }}" data-lc-tip="{{ "room-composer-format-quote"|t }}" data-lc-tip-pos="top" aria-label="{{ "room-composer-format-quote"|t }}"
       class="lc-fmt-btn">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
         <path d="M2 4a.75.75 0 00-.75.75v9.5a.75.75 0 001.5 0v-9.5A.75.75 0 002 4zM5.75 4a.75.75 0 000 1.5h9.5a.75.75 0 000-1.5h-9.5zM5 9.25a.75.75 0 01.75-.75h9.5a.75.75 0 010 1.5h-9.5A.75.75 0 015 9.25zM5.75 13a.75.75 0 000 1.5h5.5a.75.75 0 000-1.5h-5.5z"/>
       </svg>
     </button>
-    {# LC-316: emoji picker button. Opens a browse-and-click grid (popular
+    {# emoji picker button. Opens a browse-and-click grid (popular
        unicode + custom emojis) into the relative slot; inserts at the cursor.
-       Searching the full unicode set is the `:` autocomplete's job (LC-296). #}
+       Searching the full unicode set is the `:` autocomplete's job. #}
     <span class="relative inline-flex">
       <button type="button" data-lc-emoji-open
         hx-get="/rooms/{{ room.id }}/emoji-picker" hx-target="#lc-emoji-picker-slot" hx-swap="innerHTML"
@@ -308,7 +308,7 @@
         class="lc-fmt-btn">&#128512;</button>
       <span id="lc-emoji-picker-slot" class="relative"></span>
     </span>
-    {# LC-674: a visible entry point to the slash-command panel, so commands are
+    {# a visible entry point to the slash-command panel, so commands are
        discoverable by clicking, not only by knowing to type "/". mousedown
        preventDefault keeps the textarea focused so its blur never closes the
        panel we are about to open. #}
@@ -322,7 +322,7 @@
     <button type="button" data-lc-tip="{{ "room-composer-attach-file"|t }}" data-lc-tip-pos="top" aria-label="{{ "room-composer-attach-file"|t }}"
       class="lc-composer-btn lc-composer-btn--attach"
       onclick="document.getElementById('lc-file').click()">
-      {# LC-553: this paperclip path draws down to y=21.4, past a 0 0 20 20 box,
+      {# this paperclip path draws down to y=21.4, past a 0 0 20 20 box,
          so the SVG (overflow:hidden) clipped its bottom hook. The viewBox is
          extended to 22 tall (meet, so no distortion) to show the whole glyph. #}
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true">
@@ -337,7 +337,7 @@
         <path d="M5.5 9.5a.75.75 0 00-1.5 0 6 6 0 005.25 5.954V17.5H7.75a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5H10.75v-2.046A6 6 0 0016 9.5a.75.75 0 00-1.5 0 4.5 4.5 0 01-9 0z"/>
       </svg>
     </button>
-    {# LC-496: record an async video clip (camera or screen) with auto-transcription. #}
+    {# record an async video clip (camera or screen) with auto-transcription. #}
     <button type="button" id="lc-clip" data-lc-tip="{{ "room-composer-record-clip"|t }}" data-lc-tip-pos="top"
       class="lc-composer-btn"
       aria-label="{{ "room-composer-record-clip"|t }}">
@@ -358,14 +358,14 @@
         <path d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h8a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h4a1 1 0 110 2H4a1 1 0 01-1-1z"/>
       </svg>
     </button>
-    {# LC-532: AI writing assistant. CSS-gated on an LLM being configured
+    {# AI writing assistant. CSS-gated on an LLM being configured
        ([data-lc-llm] page root); posts the current draft and shows rewrite
        suggestions in #composer-ai-panel. The default action is "rephrase";
        the panel offers the other modes. #}
-    {# LC-655: the sparkle opens a labeled mode menu, so the user picks what the
+    {# the sparkle opens a labeled mode menu, so the user picks what the
        assistant will do (Improve / Fix grammar / Shorten / Friendlier / More
        formal) BEFORE it runs, instead of one opaque "rephrase". Each item posts
-       compose-assist with its mode and shows the LC-654 writing skeleton in
+       compose-assist with its mode and shows the writing skeleton in
        #composer-ai-panel. Gated on an LLM via .lc-composer-ai. #}
     <details class="lc-ai-menu lc-composer-ai relative" data-lc-ai-menu>
       <summary class="lc-composer-btn list-none" role="button" aria-haspopup="menu"
@@ -382,13 +382,13 @@
         <button type="button" role="menuitem" onclick="this.closest('details').open=false" hx-post="/room/{{ room.id }}/compose-assist" hx-vals='{"action":"concise"}' hx-include="closest form" hx-target="#composer-ai-panel" hx-swap="innerHTML" hx-disabled-elt="this" data-lc-ai-pending data-lc-ai-skeleton="writing" data-lc-ai-read-label="{{ "ai-thinking"|t }}" data-lc-ai-pending-label="{{ "ai-writing"|t }}" data-lc-ai-slow-label="{{ "ai-working-slow"|t }}" class="lc-ai-menu-item">{{ "compose-assist-action-concise"|t }}</button>
         <button type="button" role="menuitem" onclick="this.closest('details').open=false" hx-post="/room/{{ room.id }}/compose-assist" hx-vals='{"action":"friendly"}' hx-include="closest form" hx-target="#composer-ai-panel" hx-swap="innerHTML" hx-disabled-elt="this" data-lc-ai-pending data-lc-ai-skeleton="writing" data-lc-ai-read-label="{{ "ai-thinking"|t }}" data-lc-ai-pending-label="{{ "ai-writing"|t }}" data-lc-ai-slow-label="{{ "ai-working-slow"|t }}" class="lc-ai-menu-item">{{ "compose-assist-action-friendly"|t }}</button>
         <button type="button" role="menuitem" onclick="this.closest('details').open=false" hx-post="/room/{{ room.id }}/compose-assist" hx-vals='{"action":"formal"}' hx-include="closest form" hx-target="#composer-ai-panel" hx-swap="innerHTML" hx-disabled-elt="this" data-lc-ai-pending data-lc-ai-skeleton="writing" data-lc-ai-read-label="{{ "ai-thinking"|t }}" data-lc-ai-pending-label="{{ "ai-writing"|t }}" data-lc-ai-slow-label="{{ "ai-working-slow"|t }}" class="lc-ai-menu-item">{{ "compose-assist-action-formal"|t }}</button>
-        {# LC-669: a read-only tone/clarity nudge - separated from the rewrite
+        {# a read-only tone/clarity nudge - separated from the rewrite
            modes because it reviews rather than rewrites. On-demand only. #}
         <div class="lc-ai-menu-sep" role="separator"></div>
         <button type="button" role="menuitem" onclick="this.closest('details').open=false" hx-post="/room/{{ room.id }}/compose-assist" hx-vals='{"action":"tone"}' hx-include="closest form" hx-target="#composer-ai-panel" hx-swap="innerHTML" hx-disabled-elt="this" data-lc-ai-pending data-lc-ai-skeleton="writing" data-lc-ai-read-label="{{ "ai-thinking"|t }}" data-lc-ai-pending-label="{{ "compose-tone-checking"|t }}" data-lc-ai-slow-label="{{ "ai-working-slow"|t }}" class="lc-ai-menu-item">{{ "compose-assist-action-tone"|t }}</button>
       </div>
     </details>
-    {# LC-491: create an RSVP event (a poll with a start time + Going/Maybe/No). #}
+    {# create an RSVP event (a poll with a start time + Going/Maybe/No). #}
     <button
       type="button"
       data-lc-tip="{{ "room-composer-create-event"|t }}" data-lc-tip-pos="top"
@@ -401,7 +401,7 @@
         <path fill-rule="evenodd" d="M5.75 2a.75.75 0 01.75.75V4h7V2.75a.75.75 0 011.5 0V4h.25A2.75 2.75 0 0118 6.75v8.5A2.75 2.75 0 0115.25 18H4.75A2.75 2.75 0 012 15.25v-8.5A2.75 2.75 0 014.75 4H5V2.75A.75.75 0 015.75 2zM3.5 8.5v6.75c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25V8.5h-13z" clip-rule="evenodd"/>
       </svg>
     </button>
-    {# LC-488: GIF picker (shown only when Giphy is configured). LC-511: when
+    {# GIF picker (shown only when Giphy is configured). when
        unconfigured, site admins still see it - disabled, with a tooltip telling
        them which env to set (discoverability); regular members see nothing. #}
     {% if gif_available %}
@@ -442,20 +442,20 @@
         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM10.75 6a.75.75 0 00-1.5 0v4c0 .2.08.39.22.53l2.5 2.5a.75.75 0 101.06-1.06L10.75 9.69V6z" clip-rule="evenodd"/>
       </svg>
     </button>
-    {# LC-574: right cluster - counter, Preview toggle, ephemeral timer, Send.
+    {# right cluster - counter, Preview toggle, ephemeral timer, Send.
        ml-auto (in .lc-composer-bar-right) pushes it to the trailing edge and
        keeps it together as the bar wraps, so Send always anchors the last line. #}
     <span class="lc-composer-bar-right">
-      {# LC-332: live character counter. Hidden until within WARN_WINDOW of the
+      {# live character counter. Hidden until within WARN_WINDOW of the
          cap; warning color inside the window, danger + disabled Send when over. #}
       <span id="lc-char-count" class="text-xs tabular-nums hidden" aria-live="polite"
         data-lc-remaining-tpl="{{ "room-composer-chars-remaining"|t }}"
         data-lc-over-tpl="{{ "room-composer-chars-over"|t }}"></span>
-      {# LC-276: Write/Preview toggle. Renders the draft through the SAME server
+      {# Write/Preview toggle. Renders the draft through the SAME server
          markdown pipeline that posting uses, so the preview matches the result. #}
       <button type="button" data-lc-preview-toggle data-lc-edit-label="{{ "room-composer-edit"|t }}"
         class="lc-fmt-btn text-xs">{{ "room-composer-preview"|t }}</button>
-      {# LC-547 / LC-553: ephemeral / self-destruct timer. Reworked from a raw
+      {# ephemeral / self-destruct timer. Reworked from a raw
          <select> into a clock-icon popover consistent with the app's other menus.
          The radios still post `ttl` on the axum::Form (empty = permanent, the
          default); a non-empty choice stamps expires_at and the 60s sweep hard-
@@ -466,7 +466,7 @@
         <summary class="lc-ttl-summary" aria-haspopup="menu"
           data-lc-tip="{{ "room-composer-ttl-label"|t }}" data-lc-tip-pos="top"
           aria-label="{{ "room-composer-ttl-label"|t }}">
-          {# LC-553: a STOPWATCH, not a clock - the plain clock is the schedule-send
+          {# a STOPWATCH, not a clock - the plain clock is the schedule-send
              control in the toolbar, so the self-destruct timer needs a distinct
              glyph that reads as "counting down / expiring". #}
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -485,7 +485,7 @@
       </details>
       <script data-lc-guard="teardown">
       (function(){
-        // LC-553: reflect the armed self-destruct timer in the summary (accent
+        // reflect the armed self-destruct timer in the summary (accent
         // clock + short duration) and close the popover on pick. Per-element
         // wired flag: the composer OOB-swaps on room change, so re-running must
         // not stack listeners; a document click-away closes an open menu.
@@ -504,7 +504,7 @@
           if (d.open && !d.contains(e.target)) d.open = false;
         }
         document.addEventListener('click', onDocClick);
-        // LC-835 teardown: the details-bound listener dies with the element,
+        // teardown: the details-bound listener dies with the element,
         // the document one does not. Drop it when the composer is cleaned up,
         // mirroring the other composer blocks. Cleanup-root is #composer.
         var root = document.currentScript.closest('[data-lc-cleanup-root]')
@@ -536,11 +536,11 @@
   var ta = document.querySelector('#composer textarea[name=body]');
   var slot = document.getElementById('lc-mention-popover');
   var bcastSlot = document.getElementById('lc-broadcast-count');
-  // LC-229: capture the send button once. Pre-LC-229 the inline oninput did a
+  // capture the send button once. Pre- the inline oninput did a
   // document.getElementById('composer-send') on every keystroke; the result is
   // the same node every time, so close over it here instead.
   var sendBtn = document.getElementById('composer-send');
-  // LC-229: single shared writer for the send button's disabled state,
+  // single shared writer for the send button's disabled state,
   // exposed on window (same pattern as __lcClearAttach) so the after-request
   // handler, the upload/voice IIFEs, and __lcInsertSlash all compute the one
   // canonical predicate: enabled when there is text OR an attachment.
@@ -548,10 +548,10 @@
   // depends on the popover slot existing.
   if (ta && sendBtn) {
     window.__lcRefreshSend = function () {
-      // LC-332: keep Send disabled while the body is over the length cap, on
+      // keep Send disabled while the body is over the length cap, on
       // top of the existing "text or attachment present" predicate. The counter
       // IIFE owns window.__lcOverLimit.
-      // LC-499: also hold Send disabled while a voice upload is in flight, so
+      // also hold Send disabled while a voice upload is in flight, so
       // the user cannot submit text before the attachment's file_id lands.
       sendBtn.disabled = window.__lcOverLimit === true
         || window.__lcUploadBusy === true
@@ -616,7 +616,7 @@
     ta.setAttribute('aria-expanded', 'false');
     ta.removeAttribute('aria-activedescendant');
   }
-  // LC-227: 200ms debounce. Pre-LC-227 fired one htmx.ajax per keystroke; on
+  // 200ms debounce. Pre- fired one htmx.ajax per keystroke; on
   // a 100ms-latency network, typing `@alice` stacked 6 in-flight requests
   // and the popover flickered as each landed. Stash the timer handle so the
   // teardown() at form swap can cancel a stray fire on a detached slot.
@@ -701,13 +701,13 @@
   function teardown() {
     document.body.removeEventListener('htmx:afterSwap', onAfterSwap);
     if (bcastTimer) { clearTimeout(bcastTimer); bcastTimer = null; }
-    // LC-227: cancel a pending mention-popover refresh so it cannot fire
+    // cancel a pending mention-popover refresh so it cannot fire
     // an htmx.ajax targeting a detached #lc-mention-popover slot.
     if (mentionTimer) { clearTimeout(mentionTimer); mentionTimer = null; }
-    // LC-216: cancel a pending failure-banner reveal so it cannot fire on a
+    // cancel a pending failure-banner reveal so it cannot fire on a
     // detached .composer-error after the form is swapped out.
     if (window.__lcComposerErrTimer) { clearTimeout(window.__lcComposerErrTimer); window.__lcComposerErrTimer = null; }
-    // LC-229: cancel a pending auto-resize rAF so it cannot run against a
+    // cancel a pending auto-resize rAF so it cannot run against a
     // detached textarea after the form is swapped out.
     if (window.__lcResizeRaf) { cancelAnimationFrame(window.__lcResizeRaf); window.__lcResizeRaf = 0; }
   }
@@ -717,7 +717,7 @@
 })();
 </script>
 <script data-lc-guard="none">
-// LC-332: live character counter. Reveals within WARN_WINDOW chars of the cap,
+// live character counter. Reveals within WARN_WINDOW chars of the cap,
 // warns inside the window, and flags + disables Send when the body is over the
 // cap. Length is counted by Unicode code point (Array.from(...).length) so it
 // matches the server's body.chars().count() for emoji/astral input - value.length
@@ -776,7 +776,7 @@
 })();
 </script>
 <script data-lc-guard="teardown">
-// LC-296: emoji :shortcode: autocomplete. Third autocomplete on the composer,
+// emoji :shortcode: autocomplete. Third autocomplete on the composer,
 // mirroring the @mention block above (same combobox/listbox ARIA model, 200ms
 // debounce, keyboard nav, and form-swap teardown). Inserts data-insert from the
 // chosen option: a `:shortcode:` for a custom emoji (rendered to an <img> by the
@@ -878,7 +878,7 @@
 })();
 </script>
 <script data-lc-guard="teardown">
-// LC-323: #channel autocomplete. Mirror of the emoji block above. A `#` after
+// #channel autocomplete. Mirror of the emoji block above. A `#` after
 // start-of-line or whitespace opens a listbox of accessible same-enclave rooms;
 // choosing one inserts a `#name` token (render_body rewrites it to a /room/{id}
 // link). Charset matches the linkable-room-name rule.
@@ -1011,7 +1011,7 @@
   var ta = document.querySelector('#composer textarea[name=body]');
   var currentObjectUrl = null;
 
-  // LC-500: client-side mirror of the server allowlist
+  // client-side mirror of the server allowlist
   // (uploads::allowed_ext_for_mime) + the configured size cap, so oversize /
   // unsupported files are rejected with a clear inline message before the
   // upload round-trip instead of failing on send.
@@ -1043,7 +1043,7 @@
     staged.textContent = '';
     errSlot.textContent = '';
     input.value = '';
-    // LC-229: removing the attachment can flip the send button back to
+    // removing the attachment can flip the send button back to
     // disabled (when the textarea is also empty); go through the shared
     // predicate instead of leaving the button stale.
     if (window.__lcRefreshSend) window.__lcRefreshSend();
@@ -1167,7 +1167,7 @@
   // Drag/drop anywhere on the page while a composer is mounted. We use a
   // counter rather than relying on `dragleave` for cleanup because dragleave
   // fires for child elements as the cursor moves over them.
-  // LC-835: the listeners below are registered once on document, so they must
+  // the listeners below are registered once on document, so they must
   // not pin this render's overlay or uploader - after a #main swap both are
   // detached. Republish the uploader every render, resolve the overlay by id at
   // event time.
@@ -1232,7 +1232,7 @@
   var tickTimer = null;
   var capTimer = null;
   var recording = false;
-  // LC-499: live audio-level meter (confirms the mic is capturing) + retry.
+  // live audio-level meter (confirms the mic is capturing) + retry.
   var levelCtx = null;       // AudioContext driving the recording level meter
   var levelRaf = 0;          // requestAnimationFrame handle for the meter
   var levelBars = [];        // the <i> bar elements currently animated
@@ -1271,7 +1271,7 @@
     stopLevel();
   }
 
-  // LC-499: drive the recording level meter from the live mic stream. A
+  // drive the recording level meter from the live mic stream. A
   // dedicated AudioContext + AnalyserNode reads the time-domain signal each
   // frame and scales the bars by RMS, so the user sees the mic responding.
   function setupLevel(stream){
@@ -1312,7 +1312,7 @@
     if (levelCtx) { try { levelCtx.close(); } catch (e) {} levelCtx = null; }
   }
 
-  // LC-499: styled, role=alert error with optional how-to-fix help and a retry
+  // styled, role=alert error with optional how-to-fix help and a retry
   // action (used by the upload-failed path to re-send the recorded blob).
   function showError(msg, help, retryFn){
     staged.textContent = '';
@@ -1390,7 +1390,7 @@
     levelBars = lvl ? Array.prototype.slice.call(lvl.querySelectorAll('i')) : [];
   }
 
-  // LC-499: the recorded-and-attached preview - a real inline player (the same
+  // the recorded-and-attached preview - a real inline player (the same
   // component the timeline uses) plus Re-record + Remove actions, so the user
   // can listen before deciding to send.
   function renderPreview(fileId, wf){
@@ -1499,7 +1499,7 @@
     uploadBlob(blob, type, wf);
   }
 
-  // LC-499: upload (or re-upload, on retry) a recorded blob. Holds Send
+  // upload (or re-upload, on retry) a recorded blob. Holds Send
   // disabled while in flight (via __lcUploadBusy) and shows a progress state;
   // on success swaps in the playback preview; on failure shows a styled error
   // with a Retry that re-runs this same call with the retained blob.
@@ -1563,7 +1563,7 @@
 })();
 </script>
 <script data-lc-guard="teardown">
-// LC-496: async video-clip recorder (Loom-style). Records a camera or screen
+// async video-clip recorder (Loom-style). Records a camera or screen
 // stream with MediaRecorder and uploads the container through the same
 // /api/upload endpoint (kind=clip). The returned file_id is stashed in the
 // shared hidden #composer input[name=file_id], so the normal form submit
@@ -1829,7 +1829,7 @@
 })();
 </script>
 <script data-lc-guard="teardown">
-// LC-76: slash-command autocomplete. Fires while the composer holds only a
+// slash-command autocomplete. Fires while the composer holds only a
 // command name (a leading `/word` with no space yet); clears once the user
 // types args or anything non-command. Click-to-insert via __lcInsertSlash.
 (function(){
@@ -1837,7 +1837,7 @@
   var slot = document.getElementById('lc-slash-popover');
   if (!ta || !slot) return;
   var SLASH = /^\/([a-z0-9_-]*)$/i;
-  // LC-509: a command followed by whitespace means the user is typing
+  // a command followed by whitespace means the user is typing
   // arguments; show that command's non-interactive usage hint instead of the
   // list, so they know what to type next.
   var SLASH_ARGS = /^\/([a-z0-9_-]+)\s/i;
@@ -1849,7 +1849,7 @@
   // single `/command`, so the two keydown handlers never both act.
   var open = false;
 
-  // LC-168: keyboard navigation to match the mention combobox. Options carry
+  // keyboard navigation to match the mention combobox. Options carry
   // role="option" + a stable id; aria-selected lives on the <li>, and the
   // textarea's aria-activedescendant tracks the highlighted option.
   function items() { return slot.querySelectorAll('li[role="option"]'); }
@@ -1868,7 +1868,7 @@
     ta.setAttribute('aria-expanded', 'false');
     ta.removeAttribute('aria-activedescendant');
   }
-  // LC-676 #4: expose the clear so the send-success handler can dismiss a
+  // #4: expose the clear so the send-success handler can dismiss a
   // lingering slash hint. On a successful send the textarea is re-focused, so
   // its blur never fires and the popover would otherwise hang until an
   // outside click.
@@ -1885,7 +1885,7 @@
   function refresh(){
     var v = ta.value;
     var m = v.match(SLASH);
-    {# LC-686: pass the room so the AI slash gate (/ask) is scoped to flag + config
+    {# pass the room so the AI slash gate (/ask) is scoped to flag + config
        + this room's privilege, matching the per-message AI menu items. #}
     if (m) { scheduleAjax('/api/slash-commands?room_id={{ room.id }}&q=' + encodeURIComponent(m[1])); return; }
     var ma = v.match(SLASH_ARGS);
@@ -1927,7 +1927,7 @@
     }
   }
   document.body.addEventListener('htmx:afterSwap', onAfterSwap);
-  // LC-509: a successful send clears the textarea programmatically (no 'input'
+  // a successful send clears the textarea programmatically (no 'input'
   // event fires), so re-evaluate on the form's afterRequest to drop a stale
   // hint/list once the box is empty.
   var slashForm = ta.closest('form');
@@ -1945,15 +1945,15 @@
     ta.value = '/' + name + ' ';
     clearPopover();
     ta.focus();
-    // LC-509: drop the caret after the trailing space so arguments can be
+    // drop the caret after the trailing space so arguments can be
     // typed immediately, then surface that command's argument-hint bar.
     try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
-    // LC-229: shared predicate (pre-LC-229 this site checked only
+    // shared predicate (pre- this site checked only
     // ta.value.trim() and ignored an attached file_id).
     if (window.__lcRefreshSend) window.__lcRefreshSend();
     refresh();
   };
-  // LC-674: open the slash panel from a click (the composer toolbar "/" button),
+  // open the slash panel from a click (the composer toolbar "/" button),
   // so commands are discoverable without knowing to type "/". Only meaningful on
   // an empty composer (the panel is for composing a command from scratch); with
   // other text present it just focuses. Callers preventDefault on mousedown so
@@ -1969,7 +1969,7 @@
 })();
 </script>
 <script data-lc-guard="none">
-// LC-230: optimistic local echo. The form's hx-on::config-request calls
+// optimistic local echo. The form's hx-on::config-request calls
 // __lcOptimisticEcho(cid, body) to append a pending placeholder to #messages
 // before the POST round-trip completes. Dedupe: the server echoes the cid on
 // the author's WS broadcast as data-lc-client-id on the OOB wrapper, and
@@ -2054,10 +2054,10 @@
     list.scrollTop = list.scrollHeight;
   };
 
-  // LC-230: a 2xx response that will never broadcast (link-filter quarantine,
+  // a 2xx response that will never broadcast (link-filter quarantine,
   // signaled by the X-LC-Echo-Drop header) removes the placeholder outright.
   // Silent removal is deliberate: quarantine does not reveal the filter to
-  // the poster, and pre-LC-230 the message simply never appeared.
+  // the poster, and pre- the message simply never appeared.
   window.__lcEchoDrop = function(cid){
     var row = findPending(cid);
     if (row) row.remove();
@@ -2117,7 +2117,7 @@
     state.appendChild(discard);
   };
 
-  // LC-382: WS-miss safety net. The canonical render normally arrives over the
+  // WS-miss safety net. The canonical render normally arrives over the
   // WS within a few hundred ms and live.js (htmx:oobBeforeSwap) removes this
   // cid's placeholder. If that single broadcast is missed - a flaky socket, a
   // reconnect gap between the POST landing and the socket re-subscribing, a
@@ -2142,9 +2142,9 @@
 })();
 </script>
 <script data-lc-guard="none">
-// LC-238: caret-position restore for the per-conversation draft. The draft
+// caret-position restore for the per-conversation draft. The draft
 // BODY is restored server-side (the textarea is rendered with `initial_draft`
-// from message_drafts, LC-64); this adds the one piece LC-237 asks for that
+// from message_drafts,); this adds the one piece asks for that
 // the server cannot cheaply persist - the caret/selection offset - keyed by
 // conversation id in localStorage so it survives reloads and PWA restarts.
 // Device-local by design: the text is the cross-device state, the caret is an
@@ -2216,7 +2216,7 @@
 })();
 </script>
 <script data-lc-guard="none">
-// LC-248: Arrow-Up in an EMPTY composer edits your most recent message.
+// Arrow-Up in an EMPTY composer edits your most recent message.
 // The per-message hover "Edit" button (button[hx-get$="/edit"]) only renders
 // for the viewer's own editable messages, so the LAST such button in #messages
 // is the most recent own message; clicking it drives the existing edit route,
@@ -2247,11 +2247,11 @@
 })();
 </script>
 <script data-lc-guard="none">
-// LC-254: Markdown formatting toolbar. Each [data-lc-fmt] button wraps the
+// Markdown formatting toolbar. Each [data-lc-fmt] button wraps the
 // current textarea selection (or inserts a localized placeholder when nothing
 // is selected) in Markdown; the body is rendered server-side, so this is a pure
 // client string transform. After every mutation we dispatch a synthetic 'input'
-// so the auto-resize (LC-229), draft autosave (LC-64), and send-enable
+// so the auto-resize, draft autosave, and send-enable
 // (__lcRefreshSend) all run - identical to the mention/slash insert path.
 // Ctrl/Cmd+B and Ctrl/Cmd+I mirror the Bold/Italic buttons. Cleanup-root is
 // #composer (form).
@@ -2274,7 +2274,7 @@
     ta.dispatchEvent(new Event('input'));
   }
 
-  // LC-300: line-oriented prefix (bulleted list `- `, blockquote `> `). Expands
+  // line-oriented prefix (bulleted list `- `, blockquote `> `). Expands
   // the selection to whole lines and prefixes each; with no selection it
   // prefixes the current line, or inserts the placeholder on an empty line.
   function linePrefix(prefix, placeholder){
@@ -2351,7 +2351,7 @@
 })();
 </script>
 <script data-lc-guard="none">
-// LC-276: Write/Preview toggle. Renders the current draft through the server's
+// Write/Preview toggle. Renders the current draft through the server's
 // markdown pipeline (POST /room/{id}/preview) so the preview is byte-identical
 // to what posting produces, then shows it in place of the textarea. Toggling
 // back does not re-fetch. A successful send resets to Write so a stale preview
@@ -2412,7 +2412,7 @@
 })();
 </script>
 <script data-lc-guard="none">
-// LC-399: live markdown highlight overlay. Mirrors the textarea text into the
+// live markdown highlight overlay. Mirrors the textarea text into the
 // .lc-mdback backdrop with markdown tokens styled, so formatting renders as the
 // user types. The highlighter ONLY wraps characters in spans (never adds,
 // removes, or substitutes any) and styles with colour / weight / decoration /
@@ -2518,12 +2518,12 @@
   // post-restore value); harmless extra renders on the draft PUT / autocomplete
   // ajax that also bubble here.
   form.addEventListener('htmx:afterRequest', schedule);
-  render(); // initial: restored draft (LC-64) or empty
+  render(); // initial: restored draft or empty
 
   function teardown(evt){
-    // LC-653: `htmx:beforeCleanupElement` BUBBLES, so this also fires when an
+    // `htmx:beforeCleanupElement` BUBBLES, so this also fires when an
     // unrelated form descendant is cleaned up - notably the #composer-ai-panel
-    // swap on a compose-assist / suggested-reply run, which replaces the LC-650
+    // swap on a compose-assist / suggested-reply run, which replaces the
     // pending block. Tearing down then removes the highlight overlay's own input
     // listener mid-session and freezes the backdrop: applied/typed text stops
     // rendering (invisible behind the transparent textarea) and edits look
