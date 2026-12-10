@@ -1,29 +1,31 @@
 ---
 
-# Tiered gate ( CI, modeled on mokosh-server / storefront). develop is
-# the integration branch and main is the release branch. A PR into develop
-# gets the FAST gate; the full compile-and-test suite is deferred to the PR
-# that promotes develop -> main, so feature merges stay quick and the heavy
-# work runs once per release batch rather than once per feature PR.
+# Tiered gate (modeled on mokosh-server / storefront). develop is the
+# integration branch and main is the release branch. PSTD-1.3.10 bars any
+# compile on a develop-base PR, so a feature merge into develop runs only the
+# no-compile gates; the full compile-and-test suite runs once per release batch
+# on the PR that promotes develop -> main.
 #
 # Jobs (contexts read `Check / ...` so the `Check / * (pull_request)` branch
-# protection wildcard covers every one of them):
-#   - classify:        every PR. Shared classify-diff action -> `result`.
-#   - guards:          every trigger. Nu/grep guards + the browser JS tests.
-#                      MEDIUM: no cargo, runs in parallel with the compile.
-#   - check:           every code PR. fmt + clippy + standalone test suite. HEAVY.
-#   - check-full:      PRs into main only. Adds the saas feature set: clippy
-#                      (saas), saas build, and the saas test suite. HEAVY.
-#   - dependency-scan: every PR. cargo-audit against Cargo.lock. MEDIUM.
+# protection wildcard covers every one of them; a job that does not apply to a
+# PR is skipped by an `if:`, not removed, so the same contexts appear on every
+# PR and a skip still satisfies the required check, PSTD-1.3.15):
+#   - classify:        every non-spec PR. Shared classify-diff action -> `result`.
+#   - guards:          every trigger except a spec-head PR. Nu/grep guards + browser JS tests. MEDIUM, no cargo.
+#   - check-full:      PRs into main only (and only a code diff). fmt + both clippy feature sets + saas build + both test suites. HEAVY.
+#   - specification:   PRs into main only. Shared check-specification action. MEDIUM.
+#   - dependency-scan: every non-spec PR. cargo-audit against Cargo.lock. MEDIUM.
 #   - secrets:         every trigger. Shared secret scanners. MEDIUM.
+#   - spelling:        every trigger. Shared check-spelling (cspell). MEDIUM.
+#   - dprint:          every trigger. `just check-dprint` over YAML + Markdown. MEDIUM.
 #
-# So a develop PR runs: classify + guards + check + dependency-scan + secrets
-# (standalone clippy + the standalone test suite). The develop -> main release
-# PR adds check-full, which covers the saas feature set. The compile job needs
-# the HEAVY label (the
+# So a develop PR runs: classify + guards + dependency-scan + secrets + spelling
+# + dprint - no cargo at all. The develop -> main release PR adds check-full and
+# specification. A specification-head PR runs only specification + spelling +
+# dprint + secrets (PSTD-1.1.9). check-full needs the HEAVY label (the
 # opensuse-dev image's cc/linker; the base image dies with `linker cc not
-# found`,). The desktop crate is gated by desktop-check.yml, not here
-#; its wrapper cannot bind-mount on this runner.
+# found`). The desktop crate is gated by desktop-check.yml, not here; its
+# wrapper cannot bind-mount on this runner.
 name: Check
 
 on:
@@ -46,6 +48,9 @@ concurrency:
 jobs:
   classify:
     name: classify diff
+    # PSTD-1.1.9: a specification-head PR runs only check-specification, spelling,
+    # dprint and secrets, so this (and every other non-those job) skips it.
+    if: ${{ github.event_name == 'pull_request' && github.head_ref != 'specification' }}
     # MEDIUM: classify-diff runs `nu` against the diff, no compile.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     outputs:
@@ -64,6 +69,10 @@ jobs:
   # the HEAVY compile job rather than queueing behind it.
   guards:
     name: guards + migrations + conventions
+    # PSTD-1.1.9: skipped on a specification-head PR (which runs only
+    # check-specification, spelling, dprint, secrets); runs on every other
+    # trigger, including a push.
+    if: ${{ github.head_ref != 'specification' }}
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     timeout-minutes: 15
 
@@ -257,67 +266,19 @@ jobs:
         # ships in the opensuse runner image, like nu.
         run: node --test 'server/assets/**/*.test.js'
 
-  # Fast tier, every code PR: fmt + clippy + the standalone test suite, so a
-  # develop merge is gated on real test breakage, not just lint. The saas
-  # feature set (its clippy, build and tests) is deferred to check-full on the
-  # develop -> main release PR, so a develop merge stays quick. Skipped on a
-  # non-code (docs-only) diff, which still reports as a neutral status so the
-  # required wildcard is satisfied.
-  check:
-    needs: classify
-    if: ${{ github.event_name == 'pull_request' && needs.classify.outputs.result == 'code' }}
-    name: fmt + clippy + tests
-    # HEAVY: compiles and tests the server natively (needs the dev image's cc).
-    runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
-    # Backstop, not a target: fmt + clippy + the standalone suite on a cold
-    # cache. The warm median sits well under 10 minutes.
-    timeout-minutes: 45
-
-    steps:
-      - name: Clone the repository
-        # fetch-depth: 1 - this job compiles nothing that needs history (the
-        # migration-immutability guard lives in `guards`, which fetches full).
-        uses: https://code.forgejo.org/actions/checkout@v5
-        with:
-          fetch-depth: 1
-          submodules: true
-
-      - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
-
-      - name: Cache Rust build
-        uses: https://github.com/Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-
-      - name: Build parallelism from the runner
-        # Exports CARGO_BUILD_JOBS; warns and falls back low when the runner did not set it.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
-
-      - name: Check formatting
-        run: cargo fmt --check
-
-      - name: Clippy (server, standalone)
-        run: cargo clippy -p lets-chat-server --all-targets -- -D warnings
-
-      - name: Tests (server, standalone)
-        # The full standalone server suite (the in-crate unit tests plus the
-        # integration binaries under server/tests/), so a develop PR is gated on
-        # a real breakage, not just a lint error. `cargo test` compiles and runs
-        # every target; --test-threads 4 caps the SQLite-pool storm (see
-        # check-full's Tests step for the full rationale).
-        run: cargo test -p lets-chat-server -- --test-threads 4
-
-      - name: Report job metrics
-        if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
-
-  # Full tier, PRs into main only (the develop -> main release promotion):
-  # fmt + both clippy feature sets + the saas build + the standalone and saas
-  # test suites. Branch protection on main requires this pull_request status,
-  # so a failing full suite holds the release until it is green.
+  # The only compile/test tier, and PRs into main only (the develop -> main
+  # release promotion): fmt + both clippy feature sets + the saas build + the
+  # standalone and saas test suites. PSTD-1.3.10 bars any compile on a
+  # develop-base PR, so a feature merge into develop runs no cargo at all; the
+  # full suite runs once per release batch here. Gated on classify so a
+  # docs-only promotion skips the compile (PSTD-1.3.2), skipped on a
+  # specification-head PR (PSTD-1.1.9), and a skipped job still satisfies the
+  # required `Check / * (pull_request)` wildcard (PSTD-1.3.15). Branch
+  # protection on main requires this status, so a failing full suite holds the
+  # release until it is green.
   check-full:
-    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    needs: classify
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref != 'specification' && needs.classify.outputs.result == 'code' }}
     name: fmt + clippy + build + tests
     # HEAVY: native compile + test of the full server, both feature sets.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
@@ -396,7 +357,8 @@ jobs:
   # crates are informational and do not fail the scan.
   dependency-scan:
     name: Dependency scan
-    if: ${{ github.event_name == 'pull_request' }}
+    # Every PR except a specification-head one (PSTD-1.1.9).
+    if: ${{ github.event_name == 'pull_request' && github.head_ref != 'specification' }}
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     timeout-minutes: 20
 
@@ -474,3 +436,21 @@ jobs:
 
       - name: Check dprint
         run: just check-dprint
+
+  specification:
+    name: specification scope
+    # PSTD-1.1.8 / SPEC-11.2.5: every pull request into main runs the shared
+    # check-specification action, including a specification-head PR (PSTD-1.1.9),
+    # and is never skipped on a main-base PR. Skipped on a develop-base PR (a
+    # skipped job still satisfies the required wildcard, PSTD-1.3.15). The shared
+    # action owns the check (PSTD-1.3.1); this repo carries no copy of its logic.
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Check specification scope
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@main
