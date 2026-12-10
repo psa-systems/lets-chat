@@ -42,7 +42,7 @@ already in production rather than alongside them.
    current model.
 5. [](https://yt.a8n.run/issue/) - a joined voice channel or huddle
    survives navigation. The dock-lifting machinery already exists from
-; phase 4 is what makes it reachable.
+   ; phase 4 is what makes it reachable.
 
 A note worth keeping, because it already cost a wrong issue: before phase 4
 shipped, several comments in the tree described an `hx-boost` model this

@@ -6,15 +6,15 @@ Shared front-end patterns every new surface should inherit instead of re-derivin
 
 Use the semantic typography classes from `server/assets/main.css` instead of hand-rolling `text-2xl font-semibold` combinations. Each class fixes font-size + weight + line-height (+ tracking) so headings and labels stay consistent across surfaces. Color is left to the caller (`text-content` / `text-content-muted`), except `lc-caption` and `lc-section-label`, which already imply a muted tone.
 
-| Class | Use for | Size / weight |
-|---|---|---|
-| `lc-display` | hero / empty-state heading | 1.5rem / 600, tight |
-| `lc-h1` | page or panel heading | 1.125rem / 700 |
-| `lc-h2` | section heading | 1rem / 600 |
-| `lc-h3` | card / row title | 0.875rem / 600 |
-| `lc-body` | default body text | 0.875rem / 400 |
-| `lc-small` | secondary / help text | 0.75rem / 400 |
-| `lc-caption` | timestamps, captions (muted) | 0.75rem / 400 |
+| Class              | Use for                                  | Size / weight              |
+| ------------------ | ---------------------------------------- | -------------------------- |
+| `lc-display`       | hero / empty-state heading               | 1.5rem / 600, tight        |
+| `lc-h1`            | page or panel heading                    | 1.125rem / 700             |
+| `lc-h2`            | section heading                          | 1rem / 600                 |
+| `lc-h3`            | card / row title                         | 0.875rem / 600             |
+| `lc-body`          | default body text                        | 0.875rem / 400             |
+| `lc-small`         | secondary / help text                    | 0.75rem / 400              |
+| `lc-caption`       | timestamps, captions (muted)             | 0.75rem / 400              |
 | `lc-section-label` | uppercase group label (sidebar sections) | 0.6875rem / 600, uppercase |
 
 The message body (`.lc-md`) keeps its own size, which the per-device text-size control scales; do not apply the chrome scale there.
@@ -106,7 +106,7 @@ A new page that shows mutable data should update over the WebSocket without a ma
 
 Why id-keyed OOB regions instead of swapping the whole `#sidebar` or re-rendering the page: htmx silently drops an OOB swap whose id is absent from the current DOM, so the fragment lands **only** on connections actually viewing that region and is a no-op everywhere else. Scope ids that vary by entity (enclave room nav -> `#sidebar-nav-{enclave_id}`) so one enclave's update can't swap into another's.
 
-That drop-if-absent property covers the *rendering*, not the decisions taken before it, so it does not by itself make the server page-agnostic. Two paths already read the connection's page: `render_sidebar` needs `current_enclave` to pick the sidebar's shape, because `#sidebar` exists on every page and a wrong-shape render is a successful swap, not a dropped one; and `render_new_message_or_bump` treats a subscribed room as open in the foreground, so it advances the read watermark, clears mentions and broadcasts a `DmRead` receipt. A stale subscription is therefore not inert. is what keeps that state honest: the client sends a `page_context` frame (room and enclave, `null` included) on connect and on every navigation, and `ws.rs::apply_page_context` rebuilds the connection's page-scoped state to exactly what a socket freshly opened on that page would hold. A page whose live topic is enclave-scoped needs no extra work - the frame is derived from the same `data-lc-live-room` / `data-lc-live-topic` attributes step 3 already asks for. The same frame is where the connection re-reads its user record (, `ws.rs::refresh_account`): one read per page move, so a role or preference change reaches a live socket on the user's next move, as it did when every move opened a fresh socket. Both loops read a per-frame / per-event snapshot of that record; never cache a field of it across frames.
+That drop-if-absent property covers the _rendering_, not the decisions taken before it, so it does not by itself make the server page-agnostic. Two paths already read the connection's page: `render_sidebar` needs `current_enclave` to pick the sidebar's shape, because `#sidebar` exists on every page and a wrong-shape render is a successful swap, not a dropped one; and `render_new_message_or_bump` treats a subscribed room as open in the foreground, so it advances the read watermark, clears mentions and broadcasts a `DmRead` receipt. A stale subscription is therefore not inert. is what keeps that state honest: the client sends a `page_context` frame (room and enclave, `null` included) on connect and on every navigation, and `ws.rs::apply_page_context` rebuilds the connection's page-scoped state to exactly what a socket freshly opened on that page would hold. A page whose live topic is enclave-scoped needs no extra work - the frame is derived from the same `data-lc-live-room` / `data-lc-live-topic` attributes step 3 already asks for. The same frame is where the connection re-reads its user record (, `ws.rs::refresh_account`): one read per page move, so a role or preference change reaches a live socket on the user's next move, as it did when every move opened a fresh socket. Both loops read a per-frame / per-event snapshot of that record; never cache a field of it across frames.
 
 The sidebar is the one part of the shell a `#main` swap leaves behind, and keeps it current from the same frame. `apply_page_context` reports whether the frame MOVED the connection (a previous frame existed and named a different room or enclave; the connect frame and's same-url re-assert are not moves, so a full page load gets no redundant swap of the sidebar it just rendered), the receive loop sends `ChatEvent::PageChanged` to that one connection via `Hub::send_to_conn` (never `broadcast_to_user`: the user's other tabs did not move), and the send task answers it with the same whole-sidebar `render_sidebar` OOB path mark-all-read uses. That path now takes the page's room as well as its enclave and marks the active row through `routes::mark_sidebar_active`, the single helper the room and DM page handlers also call, so a navigation without a page load highlights exactly the row a full render would. The row the page GET just marked read is cleared in the same render; its `DmRead` alone would not reach the navigating tab, which was not yet subscribed to the destination when the GET ran.
 
@@ -120,15 +120,15 @@ Exceptions / gotchas:
 
 Every in-app navigation is boosted: htmx swaps `<main id="main">` (`layout.html:24`) instead of loading a new document, so an inline `<script>` inside the swapped region re-runs on every navigation instead of running exactly once. A script that registers on a host the swap does not replace stacks a second registration each time, and the failure is silent: the handler fires twice, the interval ticks twice as fast, nothing throws. An unaudited script is indistinguishable from a safe one, which is why the declaration below is mandatory rather than inferred from what the code looks like.
 
-A **surviving host** is anything the swap leaves in place: `document`, `document.body`, `document.documentElement`, `window`, a repeating `setInterval`, any observer (`MutationObserver`, `IntersectionObserver`, `ResizeObserver`, `PerformanceObserver`), `customElements.define`, `htmx.onLoad`. A one-shot `setTimeout` is not one: it fires once and cannot stack. Binding a node *inside* the swapped region is not one either, and must stay unguarded: the swap replaces that node, so re-running is how the new node gets its handler.
+A **surviving host** is anything the swap leaves in place: `document`, `document.body`, `document.documentElement`, `window`, a repeating `setInterval`, any observer (`MutationObserver`, `IntersectionObserver`, `ResizeObserver`, `PerformanceObserver`), `customElements.define`, `htmx.onLoad`. A one-shot `setTimeout` is not one: it fires once and cannot stack. Binding a node _inside_ the swapped region is not one either, and must stay unguarded: the swap replaces that node, so re-running is how the new node gets its handler.
 
 Every inline `<script>` in a template that can render more than once into a live document declares how it stays safe:
 
-| `data-lc-guard` | Promise | Checked by |
-|---|---|---|
-| `none` | Registers nothing on a surviving host; it only touches nodes inside the swapped region. | Zero surviving-host registrations in the body. Mislabel a script that touches `document` and the build fails. |
-| `flag` | A `window.__lc<Name>` test-and-set makes the surviving-host registration happen at most once. | A matching `if (window.__lcX)` / `window.__lcX = true` pair, and at least one registration to justify it. |
-| `teardown` | Each surviving-host registration is paired with an explicit removal, usually on `htmx:beforeCleanupElement` at the nearest `[data-lc-cleanup-root]`. | A `removeEventListener` / `clearInterval` / `.disconnect()` in the body, and at least one registration to justify it. |
+| `data-lc-guard` | Promise                                                                                                                                              | Checked by                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `none`          | Registers nothing on a surviving host; it only touches nodes inside the swapped region.                                                              | Zero surviving-host registrations in the body. Mislabel a script that touches `document` and the build fails.         |
+| `flag`          | A `window.__lc<Name>` test-and-set makes the surviving-host registration happen at most once.                                                        | A matching `if (window.__lcX)` / `window.__lcX = true` pair, and at least one registration to justify it.             |
+| `teardown`      | Each surviving-host registration is paired with an explicit removal, usually on `htmx:beforeCleanupElement` at the nearest `[data-lc-cleanup-root]`. | A `removeEventListener` / `clearInterval` / `.disconnect()` in the body, and at least one registration to justify it. |
 
 The three exist because one idiom does not cover the tree. A whole-body window flag on a script that binds nodes inside `#main` would leave the post-swap nodes unbound, which is the same silent failure pointing the other way. Pick by what the script registers, not by which idiom is shortest:
 
@@ -180,17 +180,17 @@ replace `#main` with a response lacking `<main id="main">`.
 
 Three confirmation styles exist in the codebase. Pick by blast radius, not by convenience.
 
-| Style | Use for | Mechanism |
-|-------|---------|-----------|
-| `hx-confirm` attribute | Reversible or low-stakes htmx-driven mutations: delete a message, cancel a scheduled message, revoke a moderator role, delete a sidebar category. | Native browser `confirm()` fired by htmx **before it issues the request**. Only works on elements that issue an htmx request (`hx-post`/`hx-delete`/...). |
-| `onsubmit="return confirm(...)"` / `onclick="return confirm(...)"` | The same low-stakes confirmation on a **plain `<form>` POST** that is not htmx-driven (e.g. block user, transfer enclave ownership). | Native `confirm()` wired directly to the DOM event. |
-| Typed / re-auth verification | Irreversible, high-blast-radius actions: delete account, delete an entire enclave, stage a backup restore. | A real form gate the user must satisfy (password re-entry, or typing a confirmation phrase) handled server-side. A single `confirm()` OK click is **not** sufficient here. |
+| Style                                                              | Use for                                                                                                                                           | Mechanism                                                                                                                                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hx-confirm` attribute                                             | Reversible or low-stakes htmx-driven mutations: delete a message, cancel a scheduled message, revoke a moderator role, delete a sidebar category. | Native browser `confirm()` fired by htmx **before it issues the request**. Only works on elements that issue an htmx request (`hx-post`/`hx-delete`/...).                  |
+| `onsubmit="return confirm(...)"` / `onclick="return confirm(...)"` | The same low-stakes confirmation on a **plain `<form>` POST** that is not htmx-driven (e.g. block user, transfer enclave ownership).              | Native `confirm()` wired directly to the DOM event.                                                                                                                        |
+| Typed / re-auth verification                                       | Irreversible, high-blast-radius actions: delete account, delete an entire enclave, stage a backup restore.                                        | A real form gate the user must satisfy (password re-entry, or typing a confirmation phrase) handled server-side. A single `confirm()` OK click is **not** sufficient here. |
 
 Decision rules:
 
 - **Default to `hx-confirm`** for htmx-driven destructive actions. It is the least code and is already the majority pattern.
 - **`hx-confirm` only guards htmx requests.** It does nothing for a plain `<form>` submit. Do not add `hx-confirm` to a non-htmx form expecting it to fire; use `onsubmit="return confirm(...)"` instead, or convert the action to htmx first. Converting a plain form to htmx is behavior-changing (response handling, redirect vs. fragment) and must be audited per site, not done blindly.
-- **`onsubmit="return confirm(...)"` is not a guard on an htmx form.** htmx issues the request from the `submit` event without checking `defaultPrevented`, so cancelling the dialog cancels nothing and the mutation still runs. When a form gains `hx-post`, its `onsubmit` confirm must become `hx-confirm`. An `onclick="return confirm(...)"` on the submit button *is* safe on an htmx form: cancelling the click means the `submit` event htmx listens for never fires (this is how the custom-emoji delete still guards itself on `enclave/settings.html`).
+- **`onsubmit="return confirm(...)"` is not a guard on an htmx form.** htmx issues the request from the `submit` event without checking `defaultPrevented`, so cancelling the dialog cancels nothing and the mutation still runs. When a form gains `hx-post`, its `onsubmit` confirm must become `hx-confirm`. An `onclick="return confirm(...)"` on the submit button _is_ safe on an htmx form: cancelling the click means the `submit` event htmx listens for never fires (this is how the custom-emoji delete still guards itself on `enclave/settings.html`).
 - **Irreversible + wide blast radius gets a stronger gate than a single OK click.** Prefer server-side re-auth (password) or a typed confirmation phrase. The native dialog is dismissible by reflex; data you cannot get back deserves friction the server enforces.
 
 When adding a new destructive action, copy the closest existing example of the matching tier rather than inventing a fourth style.
@@ -334,11 +334,11 @@ For an empty state that carries a call to action, bind two more values and inclu
 
 A content column takes its width from one of three helpers in `tailwind.css`, chosen by role, never from a per-page `max-w-*`:
 
-| Helper | Width | Use for |
-|---|---|---|
-| `lc-page-narrow` | `max-w-lg` | login, error, maintenance, short standalone forms |
-| `lc-page-medium` | `max-w-3xl` | settings-card and content pages |
-| `lc-page-wide` | `max-w-5xl` | admin table pages |
+| Helper           | Width       | Use for                                           |
+| ---------------- | ----------- | ------------------------------------------------- |
+| `lc-page-narrow` | `max-w-lg`  | login, error, maintenance, short standalone forms |
+| `lc-page-medium` | `max-w-3xl` | settings-card and content pages                   |
+| `lc-page-wide`   | `max-w-5xl` | admin table pages                                 |
 
 All three centre the column and go full-width on mobile. `lc-page-pad` (`px-4 py-6 sm:px-6`) and `lc-page-stack` (`flex flex-col gap-6`) go with them on the pages that used to hand-write those. Picking the width per page is what left two single-column settings pages in the same sibling group at `max-w-3xl` and `max-w-2xl`. `landing.html` is the one exclusion: it is a marketing page with a deliberately wider grid, and the gate skips it by name.
 
@@ -426,26 +426,26 @@ Styled tooltips come from one shared helper: `server/assets/tooltip.js` (loaded 
 
 `ci-build/check-ui-conventions.nu` (`just check-ui-conventions`, and a step of the Check workflow) holds closed the classes that reopen the moment someone adds a file. Each is one pattern with its own allowlist, and each failure message names the convention and the issue that established it.
 
-| Rule | Scope | Allowed exceptions |
-|---|---|---|
-| No palette literals in templates | `server/templates/**/*.html` | a line (or the line above it) carrying an `lc-allow-palette` comment naming why, for the deliberately-dark call stage |
-| No palette literals in Rust markup | `server/src/**/*.rs`, the sources that build markup by hand (autolinker, mention chips, deleted-message and scheduled-status fragments); Tailwind scans them too | the same `lc-allow-palette` marker on the line or the line above |
-| No fake link buttons | a `<button>` opening tag whose class carries `hover:underline`, in templates and in `server/assets/**/*.js` outside `vendor/` | none |
-| No open-coded danger outline | the literal `.btn-danger-outline` expansion, in the same file set | none |
-| No open-coded primary fill | an unprefixed `bg-accent` + `text-accent-content` pair in a `<button>` / `<a>` / `<label>` opening tag that carries no `btn-primary` | a `hover:` / `focus:` / `aria-pressed:` accent, which paints a state rather than the resting fill |
-| No untokenized borders | a `border` / `border-t` / `divide-y` class attribute with no `border-`/`divide-` color | none; a numbered palette color counts as named here and is the palette rule's to reject |
-| No superseded component classes | the class names deleted, over the templates and both stylesheets | none |
-| Page width from a helper | `mx-auto` next to a `max-w-*` in a template | `landing.html`, a marketing page with a wider grid |
-| No hand-rolled callouts | an all-sides `border` with a matching `bg-*-surface` + `border-*-border` pair and no `alert` | a pill (`rounded-full`) and an edge rule (`border-b` alone), which are different components |
-| No clipping table wrappers | `card overflow-hidden` under `server/templates/admin/` | none |
-| No raw h1 sizes | `<h1 ... text-lg/xl/2xl/...>` in templates | `landing.html`, a marketing hero outside the app scale |
-| h1 on the scale | an `<h1>` whose `class` carries neither `lc-h1` nor `lc-display` | `landing.html`, as above |
-| One h1 per template | a second `<h1>` in the same template file | none |
-| Timestamps are time elements | `{{ ..._at }}` on a line with no `<time>` | none; `email/` is already out of scope |
-| Offline page brand name | `lets-chat` in `server/assets/offline.html` and `server/assets/sw.js` | a comment line, which may keep the repo name |
-| Offline page follows the mode | a light-only `color-scheme` in `server/assets/offline.html` | none |
-| No raw NUL bytes | a literal U+0000 in every tracked text file | vendored assets (`server/assets/vendor/`); binary assets carry no text extension and are never read |
-| One ellipsis glyph, no em dash | U+2026 in the locale catalogs; U+2014 in every tracked text file | vendored assets (`server/assets/vendor/`) |
+| Rule                               | Scope                                                                                                                                                            | Allowed exceptions                                                                                                    |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| No palette literals in templates   | `server/templates/**/*.html`                                                                                                                                     | a line (or the line above it) carrying an `lc-allow-palette` comment naming why, for the deliberately-dark call stage |
+| No palette literals in Rust markup | `server/src/**/*.rs`, the sources that build markup by hand (autolinker, mention chips, deleted-message and scheduled-status fragments); Tailwind scans them too | the same `lc-allow-palette` marker on the line or the line above                                                      |
+| No fake link buttons               | a `<button>` opening tag whose class carries `hover:underline`, in templates and in `server/assets/**/*.js` outside `vendor/`                                    | none                                                                                                                  |
+| No open-coded danger outline       | the literal `.btn-danger-outline` expansion, in the same file set                                                                                                | none                                                                                                                  |
+| No open-coded primary fill         | an unprefixed `bg-accent` + `text-accent-content` pair in a `<button>` / `<a>` / `<label>` opening tag that carries no `btn-primary`                             | a `hover:` / `focus:` / `aria-pressed:` accent, which paints a state rather than the resting fill                     |
+| No untokenized borders             | a `border` / `border-t` / `divide-y` class attribute with no `border-`/`divide-` color                                                                           | none; a numbered palette color counts as named here and is the palette rule's to reject                               |
+| No superseded component classes    | the class names deleted, over the templates and both stylesheets                                                                                                 | none                                                                                                                  |
+| Page width from a helper           | `mx-auto` next to a `max-w-*` in a template                                                                                                                      | `landing.html`, a marketing page with a wider grid                                                                    |
+| No hand-rolled callouts            | an all-sides `border` with a matching `bg-*-surface` + `border-*-border` pair and no `alert`                                                                     | a pill (`rounded-full`) and an edge rule (`border-b` alone), which are different components                           |
+| No clipping table wrappers         | `card overflow-hidden` under `server/templates/admin/`                                                                                                           | none                                                                                                                  |
+| No raw h1 sizes                    | `<h1 ... text-lg/xl/2xl/...>` in templates                                                                                                                       | `landing.html`, a marketing hero outside the app scale                                                                |
+| h1 on the scale                    | an `<h1>` whose `class` carries neither `lc-h1` nor `lc-display`                                                                                                 | `landing.html`, as above                                                                                              |
+| One h1 per template                | a second `<h1>` in the same template file                                                                                                                        | none                                                                                                                  |
+| Timestamps are time elements       | `{{ ..._at }}` on a line with no `<time>`                                                                                                                        | none; `email/` is already out of scope                                                                                |
+| Offline page brand name            | `lets-chat` in `server/assets/offline.html` and `server/assets/sw.js`                                                                                            | a comment line, which may keep the repo name                                                                          |
+| Offline page follows the mode      | a light-only `color-scheme` in `server/assets/offline.html`                                                                                                      | none                                                                                                                  |
+| No raw NUL bytes                   | a literal U+0000 in every tracked text file                                                                                                                      | vendored assets (`server/assets/vendor/`); binary assets carry no text extension and are never read                   |
+| One ellipsis glyph, no em dash     | U+2026 in the locale catalogs; U+2014 in every tracked text file                                                                                                 | vendored assets (`server/assets/vendor/`)                                                                             |
 
 Email templates are excluded from every template rule: they render in a mail client with no stylesheet, so a Tailwind class there is inert. The U+2026 half lives in `ci-build/check-locale-ellipsis.nu` and the `server/assets/**/*.js` palette rule in `ci-build/check-asset-color-tokens.nu`; both run in the same job. The boosted-navigation rules (per-anchor boost, declared nav anchors, `#main` as the history element) live in `ci-build/check-nav-boost.nu`, same job.
 

@@ -35,13 +35,13 @@ Cutting a tag is the only thing that creates the `latest-{os}-x86_64` artifacts:
 
 ## The decision: hybrid (CHANGELOG.md, curated at release time)
 
- weighed three options against the release reality above:
+weighed three options against the release reality above:
 
-- **(a) Per-PR CHANGELOG.md.** Rejected as the *sole* mechanism. With ~1000 commits in the first weeks, no CI gate, and high velocity, a "every PR updates CHANGELOG.md" rule is the discipline that won't hold; a stale changelog is worse than none.
-- **(b) No CHANGELOG.md; PR descriptions + git log are the changelog.** This is effectively the status quo (the auto-generated release body *is* `git log --oneline`). Its weakness: an operator landing on the repo sees no changelog, and a raw commit-subject firehose does not surface "default-on change, set this env var" or "security fix, upgrade promptly" with the action text.
+- **(a) Per-PR CHANGELOG.md.** Rejected as the _sole_ mechanism. With ~1000 commits in the first weeks, no CI gate, and high velocity, a "every PR updates CHANGELOG.md" rule is the discipline that won't hold; a stale changelog is worse than none.
+- **(b) No CHANGELOG.md; PR descriptions + git log are the changelog.** This is effectively the status quo (the auto-generated release body _is_ `git log --oneline`). Its weakness: an operator landing on the repo sees no changelog, and a raw commit-subject firehose does not surface "default-on change, set this env var" or "security fix, upgrade promptly" with the action text.
 - **(hybrid) CHANGELOG.md curated at release time, written manually by the release-cutter.** Chosen.
 
-Why the hybrid works *here* specifically (the "won't hold" risk, answered):
+Why the hybrid works _here_ specifically (the "won't hold" risk, answered):
 
 - There **is** a release trigger to anchor to (`just create-release`); the release PR body already has a tempfile seam "so the changelog can grow later." The infrastructure was built to carry curated release content.
 - **Per-PR friction is zero.** PRs do not touch `CHANGELOG.md`. Only the release-cutter does, once per release.

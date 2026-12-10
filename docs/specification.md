@@ -164,12 +164,12 @@ definitions are in `server/src/routes/mod.rs` and the per-area route modules.
 
 ### 4.1 Operational
 
-| Method | Path | Notes |
-|--------|------|-------|
-| GET | `/healthz` | Liveness, `{"status":"ok"}`; exempt from maintenance mode |
-| GET | `/readyz` | Pings the three databases; 200 `ready` or 503 `unready`, with `auth_db`, `chat_db`, `settings_db`, `sso` booleans |
-| GET | `/version` | `version`, `git_version`, `git_hash`, `build_date` |
-| GET | `/ws` | WebSocket upgrade (session required) |
+| Method | Path       | Notes                                                                                                             |
+| ------ | ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| GET    | `/healthz` | Liveness, `{"status":"ok"}`; exempt from maintenance mode                                                         |
+| GET    | `/readyz`  | Pings the three databases; 200 `ready` or 503 `unready`, with `auth_db`, `chat_db`, `settings_db`, `sso` booleans |
+| GET    | `/version` | `version`, `git_version`, `git_hash`, `build_date`                                                                |
+| GET    | `/ws`      | WebSocket upgrade (session required)                                                                              |
 
 ### 4.2 Browser application (session cookie)
 
@@ -188,13 +188,13 @@ messages, transcripts (`/transcripts`, `/call/...`), uploads (`/api/upload`, `/a
 A missing, expired or revoked token returns 401; a token lacking the needed scope returns 403. Scopes narrow the owner's
 own access and never widen it.
 
-| Method | Path | Scope |
-|--------|------|-------|
-| GET | `/api/v1/me` | any valid token |
-| GET | `/api/v1/rooms` | `rooms:read` |
-| GET, POST | `/api/v1/rooms/{room_id}/messages` | `messages:read`, `messages:write` |
-| POST | `/api/v1/bridges/{bridge_id}/messages` | `bridge:post` |
-| POST | `/api/v1/bridges/{bridge_id}/heartbeat` | `bridge:heartbeat` |
+| Method    | Path                                    | Scope                             |
+| --------- | --------------------------------------- | --------------------------------- |
+| GET       | `/api/v1/me`                            | any valid token                   |
+| GET       | `/api/v1/rooms`                         | `rooms:read`                      |
+| GET, POST | `/api/v1/rooms/{room_id}/messages`      | `messages:read`, `messages:write` |
+| POST      | `/api/v1/bridges/{bridge_id}/messages`  | `bridge:post`                     |
+| POST      | `/api/v1/bridges/{bridge_id}/heartbeat` | `bridge:heartbeat`                |
 
 ### 4.4 Public token routes
 
@@ -247,34 +247,34 @@ Key entities (by migration topic):
 Environment variables read by the server. Booleans accept `1`, `true`, `yes` (some also `on`). Optional services are
 inactive when their variables are unset.
 
-| Variable | Purpose |
-|----------|---------|
-| `BIND_ADDR` | Listen address (default `0.0.0.0:8080`; an unparseable value aborts) |
-| `LETS_CHAT_DATA_DIR` | Directory holding the SQLite files (default `/data`); the `--data-dir <path>` command-line argument takes precedence |
-| `LETS_CHAT_BASE_URL` | Public base URL used in links and emails (default `http://localhost:8080`) |
-| `LETS_CHAT_ENVIRONMENT`, `PROD` | Environment label |
-| `LETS_CHAT_BUNYIP_SSO_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URI` | Required SSO settings (standalone) |
-| `LETS_CHAT_BUNYIP_SSO_INSECURE_TLS` | Relaxes TLS verification for the SSO provider (development) |
-| `LETS_CHAT_DEV_NO_SSO` | Disables SSO sign-in; nobody can sign in |
-| `LETS_CHAT_SECRET_KEY` | Key for sealing two-factor secrets and stored API keys; unset disables two-factor authentication |
-| `SETUP_DEFAULT_ADMIN` | Development bootstrap of a default admin |
-| `LOGIN_APPROVAL_ENABLED` | Enable the suspicious-login approval gate |
-| `IP2LOCATION_DB_PATH` | IP2Location database for login-location alerts |
-| `LETS_CHAT_SMTP_HOST`, `_PORT`, `_TLS` (`tls`, `starttls`, `none`), `_FROM`, `_USERNAME`, `_PASSWORD` | Outbound mail relay (host, port, TLS mode and from address required together) |
-| `LETS_CHAT_PUSH_CONTACT` | VAPID contact (default `mailto:admin@localhost`) |
-| `LETS_CHAT_ICE_SERVERS` | JSON ICE server list for WebRTC (default one public STUN server) |
-| `LETS_CHAT_LIVEKIT_URL`, `_API_KEY`, `_API_SECRET` | LiveKit SFU |
-| `LETS_CHAT_TRANSCRIBE_AGENT_NAME`, `_TOKEN` | Transcription agent dispatch name and shared bearer |
-| `LETS_CHAT_STT_PROVIDER`, `_URL`, `_API_KEY`, `_MODEL`, `_LANGUAGE`, `_PROMPT`, `_TIMEOUT_SECS`, `_WORKERS`, `_VAD_FILTER`, `_MAX_NO_SPEECH`, `_MIN_LOGPROB`, `_RATE_GLOBAL`, `_RATE_ROOM`, `_SCOPE` | Speech-to-text |
-| `LETS_CHAT_LLM_URL`, `_API_KEY`, `_MODEL` | Summaries and other LLM features |
-| `LETS_CHAT_EMBEDDINGS_URL`, `_API_KEY`, `_MODEL` | Embeddings |
-| `LETS_CHAT_VISION_URL`, `_API_KEY`, `_MODEL` | Image description |
-| `LETS_CHAT_AI_MODERATION` | AI moderation triage |
-| `LETS_CHAT_GIPHY_API_KEY`, `LETS_CHAT_GIPHY_RATING` | Giphy search |
-| `LETS_CHAT_WEEKLY_RECAP` | Enable weekly recap emails |
-| `LETS_CHAT_RETENTION_SWEEP_ENABLED` | Enable the retention sweeper |
-| `LETS_CHAT_BRIDGE_AVATAR_PROXY_ENABLED` | Enable the bridge avatar proxy |
-| `RUST_LOG` | Log filter (default `lets_chat=info`) |
+| Variable                                                                                                                                                                                             | Purpose                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `BIND_ADDR`                                                                                                                                                                                          | Listen address (default `0.0.0.0:8080`; an unparseable value aborts)                                                 |
+| `LETS_CHAT_DATA_DIR`                                                                                                                                                                                 | Directory holding the SQLite files (default `/data`); the `--data-dir <path>` command-line argument takes precedence |
+| `LETS_CHAT_BASE_URL`                                                                                                                                                                                 | Public base URL used in links and emails (default `http://localhost:8080`)                                           |
+| `LETS_CHAT_ENVIRONMENT`, `PROD`                                                                                                                                                                      | Environment label                                                                                                    |
+| `LETS_CHAT_BUNYIP_SSO_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URI`                                                                                                                       | Required SSO settings (standalone)                                                                                   |
+| `LETS_CHAT_BUNYIP_SSO_INSECURE_TLS`                                                                                                                                                                  | Relaxes TLS verification for the SSO provider (development)                                                          |
+| `LETS_CHAT_DEV_NO_SSO`                                                                                                                                                                               | Disables SSO sign-in; nobody can sign in                                                                             |
+| `LETS_CHAT_SECRET_KEY`                                                                                                                                                                               | Key for sealing two-factor secrets and stored API keys; unset disables two-factor authentication                     |
+| `SETUP_DEFAULT_ADMIN`                                                                                                                                                                                | Development bootstrap of a default admin                                                                             |
+| `LOGIN_APPROVAL_ENABLED`                                                                                                                                                                             | Enable the suspicious-login approval gate                                                                            |
+| `IP2LOCATION_DB_PATH`                                                                                                                                                                                | IP2Location database for login-location alerts                                                                       |
+| `LETS_CHAT_SMTP_HOST`, `_PORT`, `_TLS` (`tls`, `starttls`, `none`), `_FROM`, `_USERNAME`, `_PASSWORD`                                                                                                | Outbound mail relay (host, port, TLS mode and from address required together)                                        |
+| `LETS_CHAT_PUSH_CONTACT`                                                                                                                                                                             | VAPID contact (default `mailto:admin@localhost`)                                                                     |
+| `LETS_CHAT_ICE_SERVERS`                                                                                                                                                                              | JSON ICE server list for WebRTC (default one public STUN server)                                                     |
+| `LETS_CHAT_LIVEKIT_URL`, `_API_KEY`, `_API_SECRET`                                                                                                                                                   | LiveKit SFU                                                                                                          |
+| `LETS_CHAT_TRANSCRIBE_AGENT_NAME`, `_TOKEN`                                                                                                                                                          | Transcription agent dispatch name and shared bearer                                                                  |
+| `LETS_CHAT_STT_PROVIDER`, `_URL`, `_API_KEY`, `_MODEL`, `_LANGUAGE`, `_PROMPT`, `_TIMEOUT_SECS`, `_WORKERS`, `_VAD_FILTER`, `_MAX_NO_SPEECH`, `_MIN_LOGPROB`, `_RATE_GLOBAL`, `_RATE_ROOM`, `_SCOPE` | Speech-to-text                                                                                                       |
+| `LETS_CHAT_LLM_URL`, `_API_KEY`, `_MODEL`                                                                                                                                                            | Summaries and other LLM features                                                                                     |
+| `LETS_CHAT_EMBEDDINGS_URL`, `_API_KEY`, `_MODEL`                                                                                                                                                     | Embeddings                                                                                                           |
+| `LETS_CHAT_VISION_URL`, `_API_KEY`, `_MODEL`                                                                                                                                                         | Image description                                                                                                    |
+| `LETS_CHAT_AI_MODERATION`                                                                                                                                                                            | AI moderation triage                                                                                                 |
+| `LETS_CHAT_GIPHY_API_KEY`, `LETS_CHAT_GIPHY_RATING`                                                                                                                                                  | Giphy search                                                                                                         |
+| `LETS_CHAT_WEEKLY_RECAP`                                                                                                                                                                             | Enable weekly recap emails                                                                                           |
+| `LETS_CHAT_RETENTION_SWEEP_ENABLED`                                                                                                                                                                  | Enable the retention sweeper                                                                                         |
+| `LETS_CHAT_BRIDGE_AVATAR_PROXY_ENABLED`                                                                                                                                                              | Enable the bridge avatar proxy                                                                                       |
+| `RUST_LOG`                                                                                                                                                                                           | Log filter (default `lets_chat=info`)                                                                                |
 
 The command line accepts `--version` or `-V`, which prints the build banner and exits. IMAP inbox settings, Giphy key,
 maintenance mode and similar settings are stored in the `settings` database and edited under `/admin`.
