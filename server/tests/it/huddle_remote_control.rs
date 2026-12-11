@@ -687,7 +687,7 @@ async fn dm_revoke_closes_session_even_after_pair_becomes_ineligible() {
     );
 }
 
-// LC-935: the huddle path mirrors LC-953. Pairwise eligibility gates only
+// the huddle path mirrors the 1:1 path. Pairwise eligibility gates only
 // request/grant; deny and revoke must still relay and close out after the pair
 // becomes ineligible mid-session.
 #[tokio::test]
