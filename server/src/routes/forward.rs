@@ -52,23 +52,18 @@ pub async fn get_forward_picker(
         .collect();
 
     let mut dms: Vec<ForwardDest> = Vec::new();
-    for (room, peer_id) in db::chat::list_user_dm_rooms(&state.chat, &user.id).await? {
+    for (room, rec) in super::dm_peer_rows(&state, &user.id).await? {
         if room.id == src.room_id {
             continue;
         }
-        if db::auth::is_blocked_either_way(&state.auth, &user.id, &peer_id).await? {
-            continue;
-        }
-        if let Some(rec) = db::auth::find_user_by_id(&state.auth, &peer_id).await? {
-            let label = label_for(&rec);
-            let name = format!("{} {}", label.to_lowercase(), rec.username.to_lowercase());
-            dms.push(ForwardDest {
-                room_id: room.id,
-                glyph: "@".into(),
-                label,
-                name,
-            });
-        }
+        let label = label_for(&rec);
+        let name = format!("{} {}", label.to_lowercase(), rec.username.to_lowercase());
+        dms.push(ForwardDest {
+            room_id: room.id,
+            glyph: "@".into(),
+            label,
+            name,
+        });
     }
 
     html(&ForwardPicker {

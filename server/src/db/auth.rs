@@ -1753,6 +1753,41 @@ pub async fn list_blocked_ids_either_way(
         .collect())
 }
 
+/// Batched form of [`is_blocked_either_way`]: the subset of `candidate_ids`
+/// blocked in either direction with `viewer_id`, in one query.
+pub async fn blocked_peer_ids(
+    pool: &SqlitePool,
+    viewer_id: &str,
+    candidate_ids: &[&str],
+) -> Result<HashSet<String>, sqlx::Error> {
+    if candidate_ids.is_empty() {
+        return Ok(HashSet::new());
+    }
+    let placeholders = std::iter::repeat_n("?", candidate_ids.len())
+        .collect::<Vec<_>>()
+        .join(",");
+    let sql = format!(
+        "SELECT blocked_id AS other_id FROM user_blocks \
+         WHERE blocker_id = ? AND blocked_id IN ({placeholders}) \
+         UNION \
+         SELECT blocker_id AS other_id FROM user_blocks \
+         WHERE blocked_id = ? AND blocker_id IN ({placeholders})"
+    );
+    let mut q = sqlx::query(&sql).bind(viewer_id);
+    for id in candidate_ids {
+        q = q.bind(id);
+    }
+    q = q.bind(viewer_id);
+    for id in candidate_ids {
+        q = q.bind(id);
+    }
+    let rows = q.fetch_all(pool).await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| r.get::<String, _>("other_id"))
+        .collect())
+}
+
 /// the row that owns `email` (case-insensitive), with the flags the SSO
 /// resolver needs to classify it. `users.email` is uniquely indexed, so at most
 /// one row can match.
