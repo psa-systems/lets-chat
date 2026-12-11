@@ -1,7 +1,7 @@
-//! LC-1016: `require_post_access` (used by the poll/event compose routes)
+//! `require_post_access` (used by the poll/event compose routes)
 //! must enforce the same send gates as the text-message post path. Before
 //! this fix it only checked banned/muted + room access, so an enclave-banned
-//! member (LC-339) or a member subject to slowmode (LC-534) could still post
+//! member or a member subject to slowmode could still post
 //! a poll where a text message from the same user in the same room would be
 //! rejected.
 

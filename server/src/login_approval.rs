@@ -1,13 +1,13 @@
-//! LC-587: suspicious-login notify-and-approve gate.
+//! suspicious-login notify-and-approve gate.
 //!
-//! The Lets-Chat analog of mokosh PMS-658, adapted to the pure-RP Bunyip SSO
+//! The Lets-Chat analog of mokosh, adapted to the pure-RP Bunyip SSO
 //! callback (there is no local password re-POST to hang a second factor off).
 //! When the opt-in `LOGIN_APPROVAL_ENABLED` flag is set, a login that has
 //! already authenticated at the callback but looks suspicious - a new country
-//! (reusing the LC-580 geoip signal) and/or a new device - does NOT mint a
+//! (reusing the geoip signal) and/or a new device - does NOT mint a
 //! session. Instead a single-use 6-digit code is emailed and an interstitial
 //! page asks the user to approve the sign-in by entering it. This notifies
-//! rather than locks (an account lock frustrates users; PMS-658 decision).
+//! rather than locks (an account lock frustrates users; decision).
 //!
 //! Fail-open everywhere: if the code cannot be issued or delivered (no verified
 //! email, no mailer, DB error) the login proceeds rather than locking the user
@@ -20,7 +20,7 @@
 //! new-device signal, but only once the user already has >= 1 known device (the
 //! first device is baseline). A login that presents no `device_id` contributes
 //! no device signal, so the gate degrades to country-only (fail-open). This is
-//! weaker than PMS-658's SPA-supplied persistent id; the country signal is the
+//! weaker than's SPA-supplied persistent id; the country signal is the
 //! primary one for Lets-Chat.
 
 use askama::Template;
@@ -108,7 +108,7 @@ pub async fn guard(
     let device_hash = device_id.map(hash_device);
 
     // New-country signal: a change against the recorded last login country
-    // (reuses the exact LC-580 decision so the two features stay consistent).
+    // (reuses the exact decision so the two features stay consistent).
     let new_country = match &country {
         Some(c) => {
             let last = db::auth::get_last_login_country(&state.auth, user_id)
@@ -283,7 +283,7 @@ pub async fn verify(pool: &SqlitePool, token: &str, code: &str) -> VerifyOutcome
     };
     if sha256_hex(code) == approval.code_hash {
         // Single-use: the conditional consume is the atomic winner-take-all
-        // gate (LC-601). Mint a session only when THIS call consumed the row;
+        // gate. Mint a session only when THIS call consumed the row;
         // if a concurrent request already consumed it we lost the race and must
         // not mint a second session.
         return match db::auth::consume_login_approval(pool, token).await {
@@ -333,7 +333,7 @@ pub async fn apply_baseline(
 }
 
 /// Resolve a client IP string to a country, applying the same public-IP filter
-/// and geoip kill-switch as LC-580. `None` when geoip is disabled or the IP is
+/// and geoip kill-switch as. `None` when geoip is disabled or the IP is
 /// missing / private / unresolvable.
 fn resolve_country(state: &AppState, ip: Option<&str>) -> Option<crate::geoip::ResolvedCountry> {
     let geoip = state.geoip.as_ref()?;

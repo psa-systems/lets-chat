@@ -1,4 +1,4 @@
-//! LC-859: append-only observability log for the voice/huddle call lifecycle.
+//! append-only observability log for the voice/huddle call lifecycle.
 //!
 //! Modeled on [`crate::db::remote_control_audit`]: `log_event` appends one row
 //! from the WS voice handlers (connect / reconnect / left / dropped / mute /
@@ -42,7 +42,7 @@ pub async fn log_event(
     user_label: &str,
     kind: &str,
     detail: Option<&str>,
-    // LC-1113: the room's currently-open call (voice_calls), so the admin view
+    // the room's currently-open call (voice_calls), so the admin view
     // can group this event into its call. None before a call is open or for a
     // stray event after it closed; such rows still show in the flat log.
     call_id: Option<i64>,
@@ -94,7 +94,7 @@ pub async fn list_recent(pool: &SqlitePool, limit: i64) -> sqlx::Result<Vec<Voic
 
 /// True when `user_id` logged a departure (left / dropped) from `room_id` within
 /// the last `within_secs` seconds. A join that follows one is a reconnect - the
-/// exact LC-764 "peer dropped then came back" case an admin needs to see named,
+/// exact "peer dropped then came back" case an admin needs to see named,
 /// derived from the log itself rather than tracked in memory.
 pub async fn had_recent_departure(
     pool: &SqlitePool,

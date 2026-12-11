@@ -1,4 +1,4 @@
-//! LC-714: AI help desk support tickets. A ticket is filed by `/human`
+//! AI help desk support tickets. A ticket is filed by `/human`
 //! (`routes::help_docs`) when a user asks for a person and no admin is available;
 //! site admins triage the open queue at `/admin/support`. The broadcast helper
 //! is compiled in BOTH build modes (like `routes::report`); the queue-render
@@ -28,12 +28,15 @@ fn label_for(rec: &crate::models::user::UserRecord) -> String {
     }
 }
 
-/// Broadcast the ticket-set-changed signal to the `admin` topic. The WS send
-/// task re-queries and renders the OOB fragment per admin.
+/// Broadcast the ticket-set-changed signal to the `admin` topic. The first
+/// admin's WS send task renders the OOB fragment; the others reuse it.
 pub(crate) fn broadcast_support_changed(state: &AppState) {
-    state
-        .hub
-        .broadcast_to_topic("admin", &ChatEvent::AdminSupportChanged);
+    state.hub.broadcast_to_topic(
+        "admin",
+        &ChatEvent::AdminSupportChanged {
+            render: Default::default(),
+        },
+    );
 }
 
 /// Build the enriched open-ticket rows for the queue: the requester display
@@ -65,7 +68,7 @@ pub(crate) async fn build_support_views(state: &AppState) -> Result<Vec<SupportV
     Ok(views)
 }
 
-/// LC-716: create the dedicated support channel for a ticket being claimed and
+/// create the dedicated support channel for a ticket being claimed and
 /// return `(room_id, room_name)`. The channel is a private room in the General
 /// enclave (both parties are General members) joining the claiming `admin` and
 /// the assistant bot, plus the requester when their account still exists; it
@@ -74,12 +77,12 @@ pub(crate) async fn build_support_views(state: &AppState) -> Result<Vec<SupportV
 /// room appears live (the bot needs none). It is NOT broadcast to the enclave,
 /// so the private support channel stays visible only to its members.
 ///
-/// LC-910: this runs BEFORE the ticket is flipped to `claimed`, so the caller
+/// this runs BEFORE the ticket is flipped to `claimed`, so the caller
 /// can leave the ticket untouched if this fails. The requester may no longer
 /// exist (their account was deleted while the ticket sat in the queue); that
 /// is tolerated rather than failed, since deleting an account has already left
-/// the ticket orphaned by design (LC-908) and treating a missing requester as
-/// a claim failure would strand the row exactly as described in LC-910.
+/// the ticket orphaned by design and treating a missing requester as
+/// a claim failure would strand the row exactly as described in.
 #[cfg(feature = "standalone")]
 pub(crate) async fn claim_ticket(
     state: &AppState,
@@ -102,7 +105,7 @@ pub(crate) async fn claim_ticket(
             .collect()
     };
     // Suffixed with a slice of the (unique) invite code, not just the ticket id:
-    // two admins can now race to claim the same open ticket (LC-910 builds the
+    // two admins can now race to claim the same open ticket ( builds the
     // channel before flipping status), and a bare ticket-id name would collide
     // on the per-enclave unique index the moment both attempts try to create
     // "Support: <requester> (#<id>)" at once.

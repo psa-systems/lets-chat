@@ -5,13 +5,13 @@ use crate::models::{Reaction, Room, SearchResult};
 /// Two messages from the same author within this window are visually grouped:
 /// the second is rendered as a "follow-up" (no username/timestamp header).
 ///
-/// LC-387 widened this to 15 min; LC-435 narrows it to 5 min. 15 min bundled
+/// widened this to 15 min; narrows it to 5 min. 15 min bundled
 /// messages sent far apart under one header, so a single visual group stretched
 /// across a real time gap and the spacing read as random. At 5 min a rapid
 /// burst still groups tightly, but a same-author message sent minutes/hours
 /// later breaks into a fresh block with its own header + avatar + timestamp -
 /// giving time-separated messages a clear anchor. The follow-up still surfaces
-/// its own HH:MM on row hover (LC-377), and a UTC day change still forces a
+/// its own HH:MM on row hover, and a UTC day change still forces a
 /// fresh header (the same-day check below). Shared by the room + DM render.
 pub const MESSAGE_GROUPING_WINDOW_SECONDS: i64 = 300;
 
@@ -20,7 +20,7 @@ pub const MESSAGE_GROUPING_WINDOW_SECONDS: i64 = 300;
 ///
 /// Times are SQLite "YYYY-MM-DD HH:MM:SS" UTC strings. Returns `false` when
 /// `prior` is `None` (first message in the thread). A grouped run breaks on a
-/// different author, a gap over the window, OR a UTC day change (LC-387) - the
+/// different author, a gap over the window, OR a UTC day change - the
 /// last so a near-midnight follow-up never renders headerless under the day
 /// divider the client inserts.
 pub fn is_follow_up_of(prior: Option<(&str, &str)>, curr: (&str, &str)) -> bool {
@@ -37,7 +37,7 @@ pub fn is_follow_up_of(prior: Option<(&str, &str)>, curr: (&str, &str)) -> bool 
     let Ok(curr_dt) = chrono::NaiveDateTime::parse_from_str(curr.1, fmt) else {
         return false;
     };
-    // LC-387: a day change always starts a fresh header, even within the window.
+    // a day change always starts a fresh header, even within the window.
     if prev_dt.date() != curr_dt.date() {
         return false;
     }
@@ -67,13 +67,13 @@ pub struct RawMessage {
     /// `user_id` still records who triggered the event; this only changes
     /// how the message renders.
     pub is_system: bool,
-    /// LC-74: `Some(N)` for messages posted by incoming webhook `N`. Such
+    /// `Some(N)` for messages posted by incoming webhook `N`. Such
     /// rows carry `user_id = ''` and render with the webhook's name/avatar.
     pub webhook_id: Option<i64>,
-    /// LC-77: `Some(N)` for messages posted by email-ingress inbox `N`.
+    /// `Some(N)` for messages posted by email-ingress inbox `N`.
     /// Parallel to `webhook_id`; same `user_id = ''` synthetic-actor shape.
     pub email_inbox_id: Option<i64>,
-    /// LC-78: `Some(N)` for messages posted by protocol-bridge `N`. Unlike
+    /// `Some(N)` for messages posted by protocol-bridge `N`. Unlike
     /// `webhook_id` and `email_inbox_id`, the actor identity is NOT
     /// resolved by joining to the bridge row at render time (the foreign
     /// actor set is open-ended). Instead, `bridge_foreign_name` and
@@ -81,15 +81,15 @@ pub struct RawMessage {
     /// the outgoing-webhook loop-break filter can identify "messages I
     /// myself produced." `None` for all non-bridge messages.
     pub bridge_id: Option<i64>,
-    /// LC-78: snapshotted foreign display name for a bridge-posted message
+    /// snapshotted foreign display name for a bridge-posted message
     /// (e.g. Matrix `alice:server.org`). `Some` iff `bridge_id` is `Some`.
     /// Snapshotted (not joined) so the render survives bridge-row removal
     /// under stop-new lifecycle.
     pub bridge_foreign_name: Option<String>,
-    /// LC-78: snapshotted protocol kind for a bridge-posted message
+    /// snapshotted protocol kind for a bridge-posted message
     /// (`matrix` / `irc` / `xmpp`). `Some` iff `bridge_id` is `Some`.
     pub bridge_kind: Option<String>,
-    /// LC-78-AVATAR-PROXY: the cache key (sha256 of the canonical foreign
+    /// bridge-avatar-proxy: the cache key (sha256 of the canonical foreign
     /// avatar URL) snapshotted onto the row at POST time. `Some` when the
     /// daemon submitted `foreign_avatar` AND the proxy was enabled at
     /// submit time; otherwise `None` (render falls back to initials).
@@ -129,9 +129,9 @@ fn map_room(row: &sqlx::sqlite::SqliteRow) -> Room {
 
 /// List channels visible to a user (DMs are never included).
 ///
-/// LC-606: this used to be `room_type = 'public' OR member`, with no enclave
+/// this used to be `room_type = 'public' OR member`, with no enclave
 /// condition, so it returned channels from enclaves the caller is not in - the
-/// same drift LC-604 fixed for the unread queries. It feeds the forward-message
+/// same drift fixed for the unread queries. It feeds the forward-message
 /// destination picker and the rooms API, so those listed rooms the caller would
 /// be refused on open. Visibility now comes from [`accessible_rooms_sql`], the
 /// shared predicate that mirrors [`is_room_accessible`].
@@ -231,7 +231,7 @@ pub async fn dm_peers_for_rooms(
         .collect())
 }
 
-/// LC-679: the enclave a room belongs to, or `None` for a DM / enclave-less
+/// the enclave a room belongs to, or `None` for a DM / enclave-less
 /// room. Used by the AI feature gate to resolve enclave Owner/Admin scope.
 pub async fn room_enclave_id(
     pool: &sqlx::SqlitePool,
@@ -261,7 +261,7 @@ pub async fn list_messages(
     Ok(rows.into_iter().map(row_to_raw).collect())
 }
 
-/// LC-78: cursor-paginated read of top-level messages in a room. Forked
+/// cursor-paginated read of top-level messages in a room. Forked
 /// from `list_messages` (which the web/HTMX room render still uses,
 /// unbounded + ascending) so the API can return bounded pages without
 /// touching the page-render's shape.
@@ -328,7 +328,7 @@ fn row_to_raw(row: sqlx::sqlite::SqliteRow) -> RawMessage {
     }
 }
 
-/// LC-102: the most recent top-level messages in a room, newest first, capped
+/// the most recent top-level messages in a room, newest first, capped
 /// at `limit`. Same visibility filter as `list_messages` (no deleted /
 /// quarantined / thread replies). Used to build the room's RSS/Atom feed.
 pub async fn list_recent_messages(
@@ -350,14 +350,14 @@ pub async fn list_recent_messages(
     Ok(rows.into_iter().map(row_to_raw).collect())
 }
 
-/// LC-797: replies the thread panel renders per page. Matches the panel's
+/// replies the thread panel renders per page. Matches the panel's
 /// visible height plus a scroll buffer; older pages arrive via the sentinel.
 pub const THREAD_REPLY_PAGE_LIMIT: i64 = 50;
 
 /// Replies in a thread, ordered chronologically. Excludes soft-deleted rows.
 /// Caller must verify access to the parent's room before calling.
 ///
-/// LC-797: UNBOUNDED, and no longer on any render path. The only callers left
+/// UNBOUNDED, and no longer on any render path. The only callers left
 /// are the two LLM digest paths (`routes::summary::summarize_thread` and
 /// `routes::thread_title`), which must read the whole thread to summarize it.
 /// Renders go through `list_thread_replies_page`.
@@ -378,7 +378,7 @@ pub async fn list_thread_replies(
     Ok(rows.into_iter().map(row_to_raw).collect())
 }
 
-/// LC-797: cursor-paginated read of a thread's replies, the thread-panel
+/// cursor-paginated read of a thread's replies, the thread-panel
 /// counterpart of `list_messages_paginated`. Same visibility filter as
 /// `list_thread_replies`.
 ///
@@ -421,7 +421,7 @@ pub async fn list_thread_replies_paginated(
     Ok(rows.into_iter().map(row_to_raw).collect())
 }
 
-/// LC-797: one render page of a thread's replies, returned oldest-first
+/// one render page of a thread's replies, returned oldest-first
 /// alongside whether still-older replies exist behind the page.
 ///
 /// Reads `limit + 1` rows and reports the overflow as `has_older`, so the panel
@@ -439,7 +439,7 @@ pub async fn list_thread_replies_page(
     Ok((rows, has_older))
 }
 
-/// LC-806: the `(user_id, created_at)` of the visible reply immediately older
+/// the `(user_id, created_at)` of the visible reply immediately older
 /// than `before_id` in a thread, i.e. the predecessor a live-appended reply
 /// groups against (`is_follow_up_of`). `None` when it is the thread's first
 /// reply. Same visibility filter as the page reads.
@@ -460,7 +460,7 @@ pub async fn thread_reply_prior(
     Ok(row.map(|r| (r.get("user_id"), r.get("created_at"))))
 }
 
-/// LC-806: one visible reply of a thread by id, as the same `RawMessage` the
+/// one visible reply of a thread by id, as the same `RawMessage` the
 /// page reads produce, so the load-older fragment can re-render the on-screen
 /// boundary row against its new predecessor. `None` when `id` is not a visible
 /// reply of `parent_id`.
@@ -502,7 +502,7 @@ pub async fn count_replies_for_room(
         .collect())
 }
 
-/// LC-668: the AI-generated title for a thread (stored on its root message), or
+/// the AI-generated title for a thread (stored on its root message), or
 /// None if it has not been generated yet.
 pub async fn get_thread_title(
     pool: &sqlx::SqlitePool,
@@ -516,7 +516,7 @@ pub async fn get_thread_title(
     Ok(v.flatten())
 }
 
-/// LC-668: store a generated thread title on the root message.
+/// store a generated thread title on the root message.
 pub async fn set_thread_title(
     pool: &sqlx::SqlitePool,
     message_id: i64,
@@ -628,7 +628,7 @@ pub async fn get_message(
 /// rather than reusing a body the caller fetched earlier, so the archived
 /// previous_body matches what the UPDATE actually overwrites even if a
 /// concurrent edit commits in between.
-/// LC-676: replace a message body in place WITHOUT recording an edit or setting
+/// replace a message body in place WITHOUT recording an edit or setting
 /// `edited_at`. Used to swap the assistant's "thinking..." placeholder for its
 /// answer, so the answer does not render as "(edited)". The FTS `UPDATE OF body`
 /// trigger still keeps search in sync.
@@ -730,7 +730,7 @@ pub async fn insert_system_message(
 
 /// Like [`insert_message`] but additionally records a `quote_id` reference
 /// to the message being quoted. Pass `None` for a plain top-level message.
-/// LC-74: insert a message authored by an incoming webhook. Stores an empty
+/// insert a message authored by an incoming webhook. Stores an empty
 /// user_id plus the webhook id; rendering resolves the name/avatar from the
 /// webhook row.
 pub async fn insert_webhook_message(
@@ -750,7 +750,7 @@ pub async fn insert_webhook_message(
     Ok(result.last_insert_rowid())
 }
 
-/// LC-77: insert a message authored by an email-ingress inbox. Mirrors
+/// insert a message authored by an email-ingress inbox. Mirrors
 /// `insert_webhook_message`: empty user_id, the inbox id stored in
 /// `email_inbox_id` (NULL `webhook_id`); rendering resolves name/avatar
 /// from the `email_inboxes` row.
@@ -771,13 +771,13 @@ pub async fn insert_email_inbox_message(
     Ok(result.last_insert_rowid())
 }
 
-/// LC-78: insert a message authored by a protocol bridge. Unlike
+/// insert a message authored by a protocol bridge. Unlike
 /// `insert_webhook_message` / `insert_email_inbox_message`, the foreign
 /// actor identity (display name + protocol kind) is SNAPSHOTTED onto
 /// the row at post time, because the set of foreign actors is open-ended
 /// and there is no per-channel row to join back to at render time. The
 /// bridge daemon's role / room access has already been verified by the
-/// caller. `foreign_avatar` is reserved nullable for the LC-78-AVATAR-PROXY
+/// caller. `foreign_avatar` is reserved nullable for the bridge-avatar-proxy
 /// follow-up; v1 always passes `None` (the endpoint 400s any non-null
 /// foreign avatar URL).
 pub async fn insert_bridge_message(
@@ -822,7 +822,7 @@ pub async fn insert_message_quoted(
     Ok(result.last_insert_rowid())
 }
 
-/// LC-547: stamp a message's self-destruct time. `expires_at` is a
+/// stamp a message's self-destruct time. `expires_at` is a
 /// `"%Y-%m-%d %H:%M:%S"` UTC string (see [`crate::models::message::ephemeral_expires_at`]);
 /// the unconditional ephemeral sweep hard-deletes the row once that time is in
 /// the past. Called by `post_message` only when the sender attached a TTL, so a
@@ -909,7 +909,7 @@ pub async fn update_room(
     Ok(())
 }
 
-/// LC-86: set the long-form description (markdown source). Pass
+/// set the long-form description (markdown source). Pass
 /// `None` (or an empty string filtered out by the caller) to clear.
 pub async fn set_room_description(
     pool: &sqlx::SqlitePool,
@@ -924,7 +924,7 @@ pub async fn set_room_description(
     Ok(res.rows_affected())
 }
 
-/// LC-86: write the wiki body and stamp last-edit metadata. `None` body
+/// write the wiki body and stamp last-edit metadata. `None` body
 /// clears the wiki (sets wiki_body / wiki_updated_at / wiki_updated_by
 /// all NULL). Returns the number of rows updated.
 pub async fn set_room_wiki(
@@ -955,7 +955,7 @@ pub async fn set_room_wiki(
     Ok(res.rows_affected())
 }
 
-/// LC-85: set the per-room "who can post" policy. Caller is expected to
+/// set the per-room "who can post" policy. Caller is expected to
 /// pre-validate the policy string against
 /// `("all", "moderators_only", "admins_only")`; the CHECK constraint
 /// in the schema is the second line of defence. Returns the number of
@@ -973,7 +973,7 @@ pub async fn set_room_posting_policy(
     Ok(res.rows_affected())
 }
 
-/// LC-534: the room's slowmode interval in seconds (0 = off).
+/// the room's slowmode interval in seconds (0 = off).
 pub async fn get_room_slowmode(pool: &sqlx::SqlitePool, room_id: i64) -> Result<u32, sqlx::Error> {
     let v: Option<i64> = sqlx::query_scalar("SELECT slowmode_seconds FROM rooms WHERE id = ?")
         .bind(room_id)
@@ -982,7 +982,7 @@ pub async fn get_room_slowmode(pool: &sqlx::SqlitePool, room_id: i64) -> Result<
     Ok(v.unwrap_or(0).max(0) as u32)
 }
 
-/// LC-534: set the room's slowmode interval in seconds. Returns rows updated.
+/// set the room's slowmode interval in seconds. Returns rows updated.
 pub async fn set_room_slowmode(
     pool: &sqlx::SqlitePool,
     room_id: i64,
@@ -996,10 +996,10 @@ pub async fn set_room_slowmode(
     Ok(res.rows_affected())
 }
 
-/// LC-476: the room's `@here`/`@channel` broadcast policy. Read on demand
+/// the room's `@here`/`@channel` broadcast policy. Read on demand
 /// (not carried on the `Room` struct) - mirrors `get_room_retention_days`.
 /// A missing row yields `'all'` (the permissive default).
-/// LC-492/LC-941: whether this room's AI surfaces (`/ask` and every other
+/// whether this room's AI surfaces (`/ask` and every other
 /// per-room AI feature) are enabled. A DM has no manage page and no explicit
 /// toggle value, so it always reads as enabled regardless of the stored
 /// column - only a room whose manager has explicitly flipped the toggle off
@@ -1020,7 +1020,7 @@ pub async fn get_room_assistant_enabled(
     })
 }
 
-/// LC-492: toggle the assistant for a room. Returns rows affected (0 = no such
+/// toggle the assistant for a room. Returns rows affected (0 = no such
 /// room).
 pub async fn set_room_assistant_enabled(
     pool: &sqlx::SqlitePool,
@@ -1035,7 +1035,7 @@ pub async fn set_room_assistant_enabled(
     Ok(res.rows_affected())
 }
 
-/// LC-665: whether the scheduled AI activity digest is enabled for a room.
+/// whether the scheduled AI activity digest is enabled for a room.
 pub async fn get_room_digest_enabled(
     pool: &sqlx::SqlitePool,
     room_id: i64,
@@ -1047,7 +1047,7 @@ pub async fn get_room_digest_enabled(
     Ok(v.unwrap_or(0) != 0)
 }
 
-/// LC-665: toggle the scheduled digest for a room. Returns rows affected.
+/// toggle the scheduled digest for a room. Returns rows affected.
 pub async fn set_room_digest_enabled(
     pool: &sqlx::SqlitePool,
     room_id: i64,
@@ -1061,7 +1061,7 @@ pub async fn set_room_digest_enabled(
     Ok(res.rows_affected())
 }
 
-/// LC-665: the last time a digest ran for a room (ISO-8601 UTC), or None if it
+/// the last time a digest ran for a room (ISO-8601 UTC), or None if it
 /// never has. Read before bumping to window the messages "since last digest".
 pub async fn get_room_digest_last_at(
     pool: &sqlx::SqlitePool,
@@ -1075,7 +1075,7 @@ pub async fn get_room_digest_last_at(
     Ok(v.flatten())
 }
 
-/// LC-665: rooms whose digest is enabled and due - never run, or last run more
+/// rooms whose digest is enabled and due - never run, or last run more
 /// than `interval_hours` ago. The cutoff is computed in SQL against `now`.
 pub async fn rooms_due_for_digest(
     pool: &sqlx::SqlitePool,
@@ -1091,7 +1091,7 @@ pub async fn rooms_due_for_digest(
     .await
 }
 
-/// LC-665: mark a room's digest as just run (dedupe marker). Bumped on every
+/// mark a room's digest as just run (dedupe marker). Bumped on every
 /// evaluation, whether or not a digest was actually posted, so a quiet room is
 /// not re-evaluated until the next interval.
 pub async fn set_room_digest_last_at(
@@ -1105,7 +1105,7 @@ pub async fn set_room_digest_last_at(
     Ok(())
 }
 
-/// LC-494: whether "stage" mode (large-audience audio) is enabled for a room.
+/// whether "stage" mode (large-audience audio) is enabled for a room.
 pub async fn get_room_stage_enabled(
     pool: &sqlx::SqlitePool,
     room_id: i64,
@@ -1117,7 +1117,7 @@ pub async fn get_room_stage_enabled(
     Ok(v.unwrap_or(0) != 0)
 }
 
-/// LC-494: toggle stage mode for a room. Returns rows affected (0 = no such
+/// toggle stage mode for a room. Returns rows affected (0 = no such
 /// room).
 pub async fn set_room_stage_enabled(
     pool: &sqlx::SqlitePool,
@@ -1132,7 +1132,7 @@ pub async fn set_room_stage_enabled(
     Ok(res.rows_affected())
 }
 
-/// LC-855: whether this room has opted OUT of remote control. Layered under the
+/// whether this room has opted OUT of remote control. Layered under the
 /// workspace `settings.remote_control_enabled` master switch: control is offered
 /// only when the workspace switch is on AND this is false.
 pub async fn get_room_remote_control_disabled(
@@ -1147,7 +1147,7 @@ pub async fn get_room_remote_control_disabled(
     Ok(v.unwrap_or(0) != 0)
 }
 
-/// LC-855: set the per-room remote-control opt-out. Returns rows affected
+/// set the per-room remote-control opt-out. Returns rows affected
 /// (0 = no such room).
 pub async fn set_room_remote_control_disabled(
     pool: &sqlx::SqlitePool,
@@ -1162,7 +1162,7 @@ pub async fn set_room_remote_control_disabled(
     Ok(res.rows_affected())
 }
 
-/// LC-492: lightweight room-scoped FTS retrieval for the AI assistant. Returns
+/// lightweight room-scoped FTS retrieval for the AI assistant. Returns
 /// up to `limit` `(author_user_id, body)` pairs from the room ranked by FTS
 /// relevance to `fts_query` (already sanitized via `sanitize_fts_query`).
 /// Deleted / quarantined / system messages are excluded. Unlike
@@ -1206,7 +1206,7 @@ pub async fn get_room_broadcast_policy(
     Ok(v.unwrap_or_else(|| "all".to_string()))
 }
 
-/// LC-476: set the room's broadcast policy. Returns rows affected (0 = no such
+/// set the room's broadcast policy. Returns rows affected (0 = no such
 /// room). Mirrors `set_room_posting_policy`.
 pub async fn set_room_broadcast_policy(
     pool: &sqlx::SqlitePool,
@@ -1388,7 +1388,7 @@ pub async fn count_room_members(pool: &sqlx::SqlitePool, room_id: i64) -> Result
     Ok(row.get("c"))
 }
 
-/// LC-489: user_ids of room members (excluding `viewer_id`) whose read
+/// user_ids of room members (excluding `viewer_id`) whose read
 /// watermark has reached the room's latest non-deleted message - i.e. who have
 /// "seen" everything. Returns ids only; the caller resolves consent
 /// (`read_receipts_enabled`) and display labels from auth.db. Empty when the
@@ -1427,7 +1427,7 @@ pub async fn list_room_member_ids(
     Ok(rows.into_iter().map(|r| r.get("user_id")).collect())
 }
 
-/// LC-637: the user_ids of every member of the enclave that owns `room_id`.
+/// the user_ids of every member of the enclave that owns `room_id`.
 /// A public room is reachable only by members of its enclave (see
 /// `is_room_accessible`), so its live events fan out to exactly this set - not
 /// every connected socket, which both leaked message bodies to non-members and
@@ -1477,7 +1477,7 @@ pub async fn regenerate_invite_code(
     Ok(())
 }
 
-/// Find an existing DM room between two users. `dm_pairs` (LC-909) guarantees
+/// Find an existing DM room between two users. `dm_pairs` guarantees
 /// at most one `dm` room per pair going forward, but a pre-migration
 /// duplicate can still exist; `ORDER BY r.id LIMIT 1` makes the pick
 /// deterministic (the oldest room, matching the migration's backfill) rather
@@ -1504,7 +1504,7 @@ pub async fn find_dm_room(
 }
 
 /// Create a DM room between two users, or return the winner's room if a
-/// concurrent caller created it first (LC-909). All inserts (`rooms`, both
+/// concurrent caller created it first. All inserts (`rooms`, both
 /// `room_members` rows, and the `dm_pairs` uniqueness row, ids sorted
 /// canonically) run in one transaction; a racing second creator fails the
 /// `dm_pairs` UNIQUE constraint, and this rolls its own insert back and
@@ -1567,7 +1567,7 @@ pub async fn create_dm_room(
 
 /// Find-or-create a DM room between two users: the one find-then-create shape
 /// shared by `routes::dm`, `routes::help_docs::support_dm_room` /
-/// `dm_from_bot`, and `weekly_recap` (LC-909), so the race-safety in
+/// `dm_from_bot`, and `weekly_recap`, so the race-safety in
 /// [`create_dm_room`] backs every call site instead of each reimplementing
 /// the pair. `name` is only used if a new room is created. The returned
 /// `bool` is `true` when `find_dm_room` found nothing and this call went on
@@ -1649,7 +1649,7 @@ pub async fn upsert_dm_read(
     Ok(updated_at)
 }
 
-/// LC-286: set the read watermark to an EXACT value, even a lower one. Unlike
+/// set the read watermark to an EXACT value, even a lower one. Unlike
 /// `upsert_dm_read` (which keeps `MAX` so the read paths only advance), this
 /// overwrites unconditionally so "mark unread" can move the watermark backward.
 pub async fn rewind_dm_read(
@@ -1730,7 +1730,7 @@ pub async fn list_dm_unread_counts(
         .collect())
 }
 
-/// LC-604: the single source of truth for "which rooms may this viewer read",
+/// the single source of truth for "which rooms may this viewer read",
 /// as a SQL fragment, so list queries cannot drift from [`is_room_accessible`]
 /// the way `list_unread` and `list_room_unread_counts` did. Both had encoded
 /// `room_type = 'public' OR member`, which reads "public" as public to the whole
@@ -1775,7 +1775,7 @@ pub fn accessible_rooms_binds(is_admin: bool) -> usize {
     }
 }
 
-/// LC-903: SQL fragment excluding rows authored by anyone in `blocked` -
+/// SQL fragment excluding rows authored by anyone in `blocked` -
 /// mirrors `is_blocked_either_way` for list/aggregate queries. `user_blocks`
 /// lives in auth.db while these queries run against chat.db, so the fragment
 /// cannot join it directly: the caller fetches the blocked-id set once via
@@ -1802,7 +1802,7 @@ pub fn not_blocked_author_sql(
 /// dm_read_state table is room-keyed, so we reuse it for non-DM rooms as well.
 ///
 /// Visibility comes from [`accessible_rooms_sql`], so this matches what
-/// `require_room_access` will actually allow (LC-604).
+/// `require_room_access` will actually allow.
 pub async fn list_room_unread_counts(
     pool: &sqlx::SqlitePool,
     user_id: &str,
@@ -1874,6 +1874,47 @@ pub async fn get_unread_count(
     Ok(row.get("unread"))
 }
 
+/// Batched form of [`get_unread_count`] for many viewers of one room: each
+/// member's unread top-level messages grouped by author, so the caller applies
+/// each viewer's own blocked set without one query per viewer.
+pub async fn unread_by_author_for_members(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    member_ids: &[String],
+) -> Result<std::collections::HashMap<String, Vec<(String, i64)>>, sqlx::Error> {
+    let mut out: std::collections::HashMap<String, Vec<(String, i64)>> =
+        std::collections::HashMap::new();
+    // Chunked to stay well under SQLite's bound-parameter limit.
+    for chunk in member_ids.chunks(500) {
+        let values = std::iter::repeat_n("(?)", chunk.len())
+            .collect::<Vec<_>>()
+            .join(",");
+        let sql = format!(
+            "WITH mem(user_id) AS (VALUES {values}) \
+             SELECT mem.user_id AS viewer, m.user_id AS author, COUNT(m.id) AS unread \
+             FROM mem \
+             LEFT JOIN dm_read_state s ON s.room_id = ? AND s.user_id = mem.user_id \
+             JOIN messages m ON m.room_id = ? \
+               AND m.user_id != mem.user_id \
+               AND m.deleted_at IS NULL AND m.quarantined = 0 \
+               AND m.parent_id IS NULL \
+               AND m.id > COALESCE(s.last_read_message_id, 0) \
+             GROUP BY mem.user_id, m.user_id"
+        );
+        let mut q = sqlx::query(&sql);
+        for id in chunk {
+            q = q.bind(id);
+        }
+        let rows = q.bind(room_id).bind(room_id).fetch_all(pool).await?;
+        for r in rows {
+            out.entry(r.get::<String, _>("viewer"))
+                .or_default()
+                .push((r.get::<String, _>("author"), r.get::<i64, _>("unread")));
+        }
+    }
+    Ok(out)
+}
+
 /// Find the highest own-authored message id in a DM that the peer has read,
 /// along with the peer's read timestamp. Used to render the "Seen" caption
 /// under the most recent own message that the peer has acknowledged. Returns
@@ -1918,7 +1959,7 @@ pub async fn set_last_read(
     upsert_dm_read(pool, user_id, room_id, message_id).await
 }
 
-/// LC-250: the highest message id in a room, or `None` for an empty room.
+/// the highest message id in a room, or `None` for an empty room.
 /// Used by "mark all as read" to advance the viewer's read watermark to the
 /// latest message in each conversation that has unread.
 pub async fn latest_message_id(
@@ -1958,7 +1999,7 @@ pub async fn get_dm_peer(
 /// Toggle a reaction: insert if not present, delete if already present.
 /// Returns `true` if the reaction is present after the call, `false` if removed.
 ///
-/// LC-553: this used to be `SELECT` then a separate `INSERT`/`DELETE` with no
+/// this used to be `SELECT` then a separate `INSERT`/`DELETE` with no
 /// transaction, so two concurrent toggles from the same user (a double-tap)
 /// could both observe "absent" and both `INSERT`; the second violated the
 /// `(message_id, user_id, emoji)` primary key and surfaced as a 500, leaving the
@@ -2081,11 +2122,11 @@ pub async fn list_room_reactions(
         .collect())
 }
 
-/// LC-477: the caller's most-used Unicode reaction emoji, most-frequent first.
+/// the caller's most-used Unicode reaction emoji, most-frequent first.
 /// Powers the one-tap quick-react bar so a user's actual habits (cross-device,
 /// frequency-ranked) seed the bar instead of only device-local MRU. Custom
 /// `:shortcode:` reactions are excluded - they are enclave-scoped and the
-/// quick-react bar/recents path deliberately skips them (LC-288/LC-302). Ties
+/// quick-react bar/recents path deliberately skips them. Ties
 /// break toward the more recently used glyph. `limit` caps the row count.
 pub async fn top_reaction_emojis(
     pool: &sqlx::SqlitePool,
@@ -2140,7 +2181,7 @@ pub fn sanitize_fts_query(raw: &str) -> Option<String> {
     }
 }
 
-/// LC-676: FTS query for the /ask RAG retrieval. Unlike [`sanitize_fts_query`]
+/// FTS query for the /ask RAG retrieval. Unlike [`sanitize_fts_query`]
 /// (which joins terms with a space = FTS5 implicit AND, right for a deliberate
 /// search box), a natural-language question - "who is david?" - should retrieve
 /// messages matching ANY meaningful term. ANDing every word means the question
@@ -2206,7 +2247,7 @@ pub fn fts_query_any(raw: &str) -> Option<String> {
 ///   this combination is not produced by the route handler.
 ///
 /// `room_id_filter` further narrows the result to a single room when set.
-/// LC-280: optional refinements parsed from search operators (`from:`,
+/// optional refinements parsed from search operators (`from:`,
 /// `before:`, `after:`). All `None` = a plain search (the `search_messages`
 /// shim passes this). `before`/`after` are `YYYY-MM-DD` strings compared
 /// lexicographically against `created_at` ("YYYY-MM-DD HH:MM:SS"), which is
@@ -2219,11 +2260,11 @@ pub struct SearchFilters {
     pub before: Option<String>,
     /// Only messages on/after this date (`created_at >= after`).
     pub after: Option<String>,
-    /// LC-530: only messages with at least one file attachment (`has:file`).
+    /// only messages with at least one file attachment (`has:file`).
     pub has_file: bool,
-    /// LC-530: only messages whose body contains an http(s) URL (`has:link`).
+    /// only messages whose body contains an http(s) URL (`has:link`).
     pub has_link: bool,
-    /// LC-530: only messages that are a thread reply (`in:thread`).
+    /// only messages that are a thread reply (`in:thread`).
     pub in_thread: bool,
 }
 
@@ -2267,7 +2308,7 @@ pub async fn search_messages_filtered(
         None => "",
     };
 
-    // LC-280: operator refinements. Clauses are appended AFTER scope_clause and
+    // operator refinements. Clauses are appended AFTER scope_clause and
     // their binds AFTER the scope binds, in author/before/after order, to keep
     // the existing positional bind order intact.
     let author_clause = if filters.author_id.is_some() {
@@ -2285,7 +2326,7 @@ pub async fn search_messages_filtered(
     } else {
         ""
     };
-    // LC-530: bind-free boolean refinements (has:file / has:link / in:thread).
+    // bind-free boolean refinements (has:file / has:link / in:thread).
     // No `?`, so they do not affect the positional bind order below.
     let has_file_clause = if filters.has_file {
         "AND EXISTS (SELECT 1 FROM file_uploads fu WHERE fu.message_id = m.id)"
@@ -2383,7 +2424,7 @@ pub async fn search_messages_filtered(
                 .bind(caller_user_id);
         }
     }
-    // LC-280: operator binds, last and in clause order (author, before, after).
+    // operator binds, last and in clause order (author, before, after).
     if let Some(author_id) = &filters.author_id {
         q = q.bind(author_id);
     }
@@ -2410,7 +2451,7 @@ pub async fn search_messages_filtered(
         .collect())
 }
 
-/// LC-549: fetch `SearchResult` rows for a specific set of message ids within one
+/// fetch `SearchResult` rows for a specific set of message ids within one
 /// room, returned in the given id order. Used by semantic search after cosine
 /// ranking has chosen the ids. Room access is enforced by the caller (the
 /// semantic path already gates on `is_room_accessible`); deleted / quarantined

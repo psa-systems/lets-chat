@@ -1,8 +1,8 @@
-# LC-100: Spanish message catalog. Must define the same message ids as
+# Spanish message catalog. Must define the same message ids as
 # en/main.ftl (CI checks coverage).
 
 ## Forms
-# LC-750 (F25): the sr-only half of the required-field marker
+# (F25): the sr-only half of the required-field marker
 # (partials/required_mark.html renders it as "(required)" beside the `*`).
 form-required = obligatorio
 
@@ -40,13 +40,13 @@ palette-amethyst = Amethyst
 settings-density = Densidad
 density-comfortable = Cómoda
 density-compact = Compacta
-# LC-327: tamaño del texto de los mensajes (escala de lectura, local al dispositivo)
+# tamaño del texto de los mensajes (escala de lectura, local al dispositivo)
 settings-scale = Escala
 scale-compact = Compacta
 scale-default = Predeterminada
 scale-large = Grande
 scale-xl = Muy grande
-# LC-575: preferencia de destino "Abrir en"
+# preferencia de destino "Abrir en"
 settings-home-landing = Abrir en
 settings-home-landing-help = Dónde llegas después de iniciar sesión.
 home-landing-last-room = Última sala

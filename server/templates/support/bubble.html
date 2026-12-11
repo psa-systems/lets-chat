@@ -1,4 +1,4 @@
-{# LC-718: support chat bubble (epic LC-717, Phase 1). Loaded once per page via
+{# support chat bubble (epic, Phase 1). Loaded once per page via
    the hx-get slot in layout.html; the route returns empty markup when the
    assistant is disabled for the viewer, so this only renders when usable. Open
    /close state persists in localStorage via window.__lcToggleSupport
@@ -6,7 +6,7 @@
    SupportThreadChanged WS push (no polling); the composer maps a plain message to
    /support and the "Talk to a human" button to /human. #}
 <div class="lc-support-root" data-lc-support-root>
-  {# LC-720: first-run onboarding nudge. Shown only while html[data-lc-support-hint]
+  {# first-run onboarding nudge. Shown only while html[data-lc-support-hint]
      is set (base.html, from localStorage); dismissed once via the X or on first
      open, and never nags again. #}
   <div class="lc-support-nudge" data-lc-support-nudge role="note">
@@ -24,7 +24,7 @@
   </button>
   <section class="lc-support-panel" data-lc-support-panel
            aria-label="{{ "support-bubble-title"|t }}">
-    {# LC-732: branded header - a small assistant avatar next to the title, and a
+    {# branded header - a small assistant avatar next to the title, and a
        comfortable close target. #}
     <header class="lc-support-panel-head">
       <span class="lc-support-panel-avatar" aria-hidden="true">
@@ -45,14 +45,14 @@
         </svg>
       </button>
     </header>
-    {# LC-719/723: fetch on open (the `lcopen` event fired by __lcToggleSupport),
+    {# fetch on open (the `lcopen` event fired by __lcToggleSupport),
        plus once on load when the panel is already open from a prior session (the
        `load` filter), so a bubble that starts open is not left blank. Live updates
        arrive via the SupportThreadChanged WS push (OOB into this id), so there is
        no polling. A closed bubble makes no requests and does not create the
        backing DM until the user opens it.
 
-       LC-795: the jump-to-bottom is guarded on `event.target === this`. htmx
+       the jump-to-bottom is guarded on `event.target === this`. htmx
        events bubble, so an unguarded handler also fires for the load-older
        sentinel's swap inside this container and would yank the reader back to
        the newest message the moment they reached older history. #}
@@ -60,7 +60,7 @@
          hx-get="/support/panel/thread" hx-swap="innerHTML"
          hx-trigger="lcopen, load[document.documentElement.getAttribute('data-lc-support-open')==='1']"
          hx-on::after-settle="if (event.target === this) this.scrollTop = this.scrollHeight"></div>
-    {# LC-732: composer footer. "Talk to a human" is a quiet, secondary escalation
+    {# composer footer. "Talk to a human" is a quiet, secondary escalation
        link above the input (its own hx-post, so Enter in the input always Sends -
        the input form has a single submit, the embedded send icon-button). Send is
        the clear primary action, an icon-button attached inside the input like a

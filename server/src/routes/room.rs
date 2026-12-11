@@ -17,7 +17,7 @@ use crate::views::room::{
 use crate::views::{html, Html};
 use crate::ws::events::ChatEvent;
 
-/// LC-153: upper bound on a message body, counted in characters so multibyte
+/// upper bound on a message body, counted in characters so multibyte
 /// (CJK, emoji) text is not unfairly penalized. Generous for chat use while
 /// stopping ~2 MiB bodies from being stored and broadcast to every subscriber
 /// (the send path otherwise only checked for emptiness). Applies to new
@@ -36,7 +36,7 @@ pub(crate) fn check_message_length(body: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-/// LC-276: composer Write/Preview toggle.
+/// composer Write/Preview toggle.
 #[derive(Deserialize)]
 pub struct PreviewForm {
     #[serde(default)]
@@ -50,7 +50,7 @@ pub struct PreviewForm {
 /// gated (403 on a room the caller cannot see). Mentions are NOT resolved (the
 /// message is not posted, so no mention rows exist) - `@user` renders as plain
 /// text; this is a formatting preview, not a mention-resolution preview. The
-/// body is capped to `MAX_MESSAGE_CHARS` before rendering to honor LC-153 (the
+/// body is capped to `MAX_MESSAGE_CHARS` before rendering to honor (the
 /// markdown render runs synchronously on the request thread).
 pub async fn post_preview(
     State(state): State<AppState>,
@@ -72,7 +72,7 @@ pub async fn post_preview(
 
 /// `POST /room/{room_id}/leave`
 ///
-/// LC-568: self-serve leave, driven by the Details panel's danger action.
+/// self-serve leave, driven by the Details panel's danger action.
 /// Only meaningful for `private` rooms: `public`-room access is derived from
 /// enclave membership (see `db::chat::search_messages_filtered`'s
 /// `scope_clause`), not `room_members`, so removing the row would not
@@ -105,7 +105,7 @@ pub async fn post_leave_room(
 
 /// `GET /messages/{message_id}/raw`
 ///
-/// LC-282: the raw markdown source of a message, as `text/plain`, for the
+/// the raw markdown source of a message, as `text/plain`, for the
 /// "Copy text" hover action. Fetched on click (not inlined per row) to keep
 /// page weight flat. 404 for a missing/soft-deleted message; access-gated to
 /// the message's room. Returns only what the caller can already see.
@@ -139,7 +139,7 @@ pub struct MessageForm {
     /// the field (so empty deserializes as `None`).
     #[serde(default, deserialize_with = "empty_string_as_none")]
     pub quote_id: Option<i64>,
-    /// LC-230: opaque client-generated id (UUID) for optimistic local echo.
+    /// opaque client-generated id (UUID) for optimistic local echo.
     /// Echoed back on the author's WS broadcast as `data-lc-client-id` so the
     /// sending tab can dedupe its optimistic placeholder against the
     /// canonical render. Never persisted. Sanitized in `post_message`: only
@@ -148,7 +148,7 @@ pub struct MessageForm {
     /// send).
     #[serde(default)]
     pub client_id: Option<String>,
-    /// LC-547: optional self-destruct TTL token from the composer's timer
+    /// optional self-destruct TTL token from the composer's timer
     /// select (`"5m"` / `"1h"` / `"1d"` / `"7d"`, or `""` for permanent). The
     /// composer always submits the field; `post_message` maps it through
     /// `models::message::ephemeral_expires_at`, which rejects anything outside
@@ -223,11 +223,11 @@ async fn get_voice_room(
             custom_status,
         });
     }
-    // LC-1056: per viewer, so an "Admins only" rollout hides the control from
+    // per viewer, so an "Admins only" rollout hides the control from
     // everyone else.
     let remote_control_enabled =
         super::feature_flags::allows(state, &super::feature_flags::REMOTE_CONTROL, user).await;
-    // LC-1078: the room-manage right, computed directly (same as the room page,
+    // the room-manage right, computed directly (same as the room page,
     // room.rs). load_chrome's can_manage_sidebar_categories is false on a
     // boosted nav, which hid the Manage control on the normal path into a voice
     // room; this flag is boosted-nav-safe.
@@ -237,13 +237,13 @@ async fn get_voice_room(
             .map(|m| m.role);
         crate::perms::room_can_manage_overrides(enclave_role, &user.role)
     };
-    // LC-1233: the raise-hand lower controls gate on room moderation, the same
+    // the raise-hand lower controls gate on room moderation, the same
     // check the WS lower-hand handlers enforce (fail closed on a DB error).
     let can_moderate_call =
         db::room_rbac::is_room_moderator(&state.chat, room.id, &user.id, &user.role)
             .await
             .unwrap_or(false);
-    // LC-1118: the in-call live diagnostics drawer - site admin only, and only
+    // the in-call live diagnostics drawer - site admin only, and only
     // while the CALL_DIAGNOSTICS flag is on. Seed it with the current open
     // call's events; live rows append from the `call_diag:{room}` WS feed,
     // which the hub gates on the same two conditions.
@@ -259,7 +259,7 @@ async fn get_voice_room(
     } else {
         Vec::new()
     };
-    // LC-1219: STUN list + an ephemeral TURN credential for this user, if TURN
+    // STUN list + an ephemeral TURN credential for this user, if TURN
     // is configured. Bound here so the &str field can borrow it.
     let ice_servers = state.ice_servers_for(&user.id);
     let page = crate::views::voice::VoicePage {
@@ -282,7 +282,7 @@ async fn get_voice_room(
         remote_control_enabled,
         show_call_diag,
         call_diag_events: &call_diag_events,
-        // LC-1123: in-call chat is live-only - the panel starts empty and fills
+        // in-call chat is live-only - the panel starts empty and fills
         // from the NewMessage WS pipeline as messages arrive during the call.
         messages: &[],
     };
@@ -333,11 +333,11 @@ pub async fn get_room(
     // and message bodies share the same map, so a single lookup serves both.
     let custom_emojis =
         db::custom_emojis::refs_for_room_and_user(&state.chat, room_id, &user.id).await?;
-    // LC-323: same-enclave #channel link targets, resolved once for the page.
+    // same-enclave #channel link targets, resolved once for the page.
     let channel_refs = super::channel_refs_for_room(&state, room_id, &user).await?;
 
     // Reactions for every message in the room, in a single query. Group them
-    // by message_id so we can attach to each MessageView below. LC-266: resolve
+    // by message_id so we can attach to each MessageView below. resolve
     // every reactor's display name for the whole page in ONE auth query, then
     // build each pill's "who reacted" title from that map.
     let room_reactions = db::chat::list_room_reactions(&state.chat, room_id, &user.id).await?;
@@ -367,7 +367,7 @@ pub async fn get_room(
     let message_ids: Vec<i64> = raw_messages.iter().map(|m| m.id).collect();
     let mut attachments_by_message =
         db::uploads::attachments_for_messages(&state.chat, &message_ids).await?;
-    // LC-66: which message ids are polls, so the loop only builds poll views
+    // which message ids are polls, so the loop only builds poll views
     // for actual polls (one query instead of a per-message probe).
     let poll_ids = db::polls::poll_message_ids(&state.chat, &message_ids).await?;
     let followup_ids = db::followups::followup_message_ids(&state.chat, &message_ids).await?;
@@ -383,7 +383,7 @@ pub async fn get_room(
     // Same shape for the viewer's bookmarks in this room - per-viewer state.
     let bookmarked_ids =
         db::bookmarks::bookmarked_message_ids_in_room(&state.chat, &user.id, room_id).await?;
-    // LC-490: ids in this room that require acknowledgement (usually empty), so
+    // ids in this room that require acknowledgement (usually empty), so
     // the per-message ack rollup runs only for flagged messages.
     let ack_required_ids = db::acks::required_ids_for_room(&state.chat, room_id).await?;
 
@@ -399,7 +399,7 @@ pub async fn get_room(
     let viewer_is_room_mod =
         db::room_rbac::is_room_moderator(&state.chat, room_id, &user.id, &user.role).await?;
 
-    // LC-342: shame-tag prototype - is it on for this enclave, and which of
+    // shame-tag prototype - is it on for this enclave, and which of
     // these messages are default-hidden (community votes past threshold, or a
     // moderator override)? Both in one batch so the timeline stays O(1) queries.
     let shame_enabled = db::enclave::shame_tags_enabled_for_room(&state.chat, room_id).await?;
@@ -411,11 +411,11 @@ pub async fn get_room(
 
     let mut messages: Vec<MessageView> = Vec::with_capacity(raw_messages.len());
     let mut prev: Option<(String, String)> = None;
-    // LC-462: id of the previous rendered (visible) timeline message, so a
+    // id of the previous rendered (visible) timeline message, so a
     // quote-reply whose parent is the row immediately above can suppress its
     // redundant inline "Replying to" stub (the adjacency already shows it).
     let mut prev_msg_id: Option<i64> = None;
-    // LC-244: track the previous rendered message's UTC day so a day change
+    // track the previous rendered message's UTC day so a day change
     // (or the first message) places a date separator above the row.
     let mut prev_day: Option<String> = None;
     let mut unread_divider_placed = false;
@@ -449,12 +449,12 @@ pub async fn get_room(
             (&m.user_id, &m.created_at),
         );
         prev = Some((m.user_id.clone(), m.created_at.clone()));
-        // LC-462: Slack-style suppression - if this message quote-replies the row
+        // Slack-style suppression - if this message quote-replies the row
         // directly above it, drop the redundant inline reference. `quote_id` is
         // Copy (Option<i64>), so comparing here does not disturb the later move.
         let suppress_quote_preview = m.quote_id.is_some() && m.quote_id == prev_msg_id;
         prev_msg_id = Some(m.id);
-        // LC-244: day separator above the first message and on each UTC day
+        // day separator above the first message and on each UTC day
         // change. `created_at` is "YYYY-MM-DD HH:MM:SS"; the date is its first
         // 10 chars.
         let cur_day = m.created_at.get(..10).unwrap_or("").to_string();
@@ -541,7 +541,7 @@ pub async fn get_room(
         });
     }
 
-    // LC-680: collapse runs of consecutive call/system events into one quiet,
+    // collapse runs of consecutive call/system events into one quiet,
     // expandable block so they stop drowning the human conversation.
     crate::views::room::group_system_events(&mut messages);
 
@@ -564,7 +564,7 @@ pub async fn get_room(
     // Resolve the room's enclave so the switcher highlights the right icon
     // and the sidebar shows that enclave's rooms instead of DMs.
     let current_enclave = super::enclave_for_room(&state, room_id).await?;
-    // LC-143: remember this as the enclave's last-opened room so clicking the
+    // remember this as the enclave's last-opened room so clicking the
     // enclave reopens it. Best-effort; a failed write must not break the view.
     if let Some(eid) = current_enclave {
         if let Err(e) = db::enclave::set_last_room(&state.chat, &user.id, eid, room_id).await {
@@ -581,7 +581,7 @@ pub async fn get_room(
         can_manage_sidebar_categories,
         sidebar_current_enclave,
     ) = super::load_chrome(&state, &user, current_enclave).await?;
-    // LC-836: shared with the OOB sidebar refresh, so a navigation without a
+    // shared with the OOB sidebar refresh, so a navigation without a
     // page load highlights exactly the row a full render would.
     super::mark_sidebar_active(
         &mut sidebar_categories,
@@ -597,7 +597,7 @@ pub async fn get_room(
         .unwrap_or(db::notifications::MuteMode::None)
         .as_str();
 
-    // LC-84: header link "Moderators" only rendered for callers who can
+    // header link "Moderators" only rendered for callers who can
     // grant/revoke per-room role overrides. Same authority as
     // `routes::room_rbac::require_can_manage`: site admin, or enclave
     // owner/admin for the room's enclave.
@@ -611,14 +611,14 @@ pub async fn get_room(
         };
         crate::perms::room_can_manage_overrides(enclave_role, &user.role)
     };
-    // LC-1233: the huddle raise-hand lower controls gate on room moderation, the
+    // the huddle raise-hand lower controls gate on room moderation, the
     // same check the WS lower-hand handlers enforce (fail closed on a DB error).
     let can_moderate_call =
         db::room_rbac::is_room_moderator(&state.chat, room_id, &user.id, &user.role)
             .await
             .unwrap_or(false);
 
-    // LC-85: whether to render the composer vs a read-only notice. LC-480: the
+    // whether to render the composer vs a read-only notice. the
     // raw policy is handed to the template, which picks the localized banner +
     // read-only notice text (the strings used to be hardcoded English here).
     let can_post = can_post_with_policy(&state, &user, room_id, &room.posting_allowed_for).await?;
@@ -632,11 +632,11 @@ pub async fn get_room(
             .await?
             .render()?;
 
-    // LC-568: Details panel "Members" / "Pinned" rows. Cheap direct queries
+    // Details panel "Members" / "Pinned" rows. Cheap direct queries
     // rather than reusing pinned_strip_html (that fragment always renders a
     // wrapper div, even with zero pins, so it's not an emptiness signal).
-    // LC-553: effective members seed the header avatar stack; the count drives
-    // its "+N" overflow. LC-683: resolved via the shared `effective_member_ids`
+    // effective members seed the header avatar stack; the count drives
+    // its "+N" overflow. resolved via the shared `effective_member_ids`
     // helper so the header count and the members panel roster never diverge.
     let member_ids: Vec<String> =
         super::effective_member_ids(&state, room_id, &room.room_type, current_enclave).await?;
@@ -644,7 +644,7 @@ pub async fn get_room(
     let header_members: Vec<String> = member_ids.iter().take(5).cloned().collect();
     let has_pinned = db::pinned::count_for_room(&state.chat, room_id).await? > 0;
 
-    // LC-64: server-persisted draft restore + 60-day lazy cleanup.
+    // server-persisted draft restore + 60-day lazy cleanup.
     // The helper deletes the row in the same call if it is stale, so
     // the user sees an empty composer (and the row is gone) without a
     // background sweep.
@@ -652,7 +652,7 @@ pub async fn get_room(
         .await?
         .unwrap_or_default();
 
-    // LC-489: pre-render the "Seen by" bar for this viewer (empty when the room
+    // pre-render the "Seen by" bar for this viewer (empty when the room
     // is not eligible). Computed after the mark-read above so the viewer is not
     // shown as needing to catch up to their own just-read state.
     let room_seen_bar_html = {
@@ -666,13 +666,13 @@ pub async fn get_room(
         })?
     };
 
-    // LC-493: huddle support for group (non-DM) rooms. Seed the bar with anyone
+    // huddle support for group (non-DM) rooms. Seed the bar with anyone
     // already on the line so a fresh load shows an in-progress huddle.
     let huddle_enabled = room.room_type != "dm";
     let mut huddle_participants = Vec::new();
     if huddle_enabled {
         for uid in state.hub.voice_room_users(room_id) {
-            // LC-792: never list the viewer themselves in the pre-join lobby. If
+            // never list the viewer themselves in the pre-join lobby. If
             // they were really on the line they would be joined (voice.js shows
             // the in-call grid, not this lobby), so seeing yourself here is always
             // wrong - and after a reload the old mesh connection can still linger
@@ -709,7 +709,7 @@ pub async fn get_room(
         }
     }
 
-    // LC-494: stage mode (control plane). Pre-render the per-viewer roster panel
+    // stage mode (control plane). Pre-render the per-viewer roster panel
     // for stage-enabled group rooms.
     let stage_enabled =
         room.room_type != "dm" && db::chat::get_room_stage_enabled(&state.chat, room_id).await?;
@@ -719,27 +719,27 @@ pub async fn get_room(
         String::new()
     };
 
-    // LC-576: the header's favorite star needs this room's own starred state.
+    // the header's favorite star needs this room's own starred state.
     // The sidebar rows get it as a per-section literal (the starred section
     // hardcodes true), so there was no per-room flag to read; derive it from the
     // starred list already loaded for the sidebar rather than re-querying.
     let is_starred = sidebar_starred_rooms.iter().any(|r| r.id == room.id);
 
-    // LC-679: AI availability is now the runtime, role-scoped gate (flag ON &&
+    // AI availability is now the runtime, role-scoped gate (flag ON &&
     // configured && viewer privileged for this room), not just config presence.
     // Compute the viewer's audience membership and the flag once, then feed both
     // the LLM and embeddings UI booleans so a viewer outside the audience sees no
     // AI affordances.
     let ai_flag_on = super::ai_gate::flag_on(&state).await;
     let ai_allowed = super::ai_gate::allowed_in_room(&state, room_id, &user).await?;
-    // LC-1056: the huddle control renders only for viewers in the rollout.
+    // the huddle control renders only for viewers in the rollout.
     let remote_control_enabled =
         super::feature_flags::allows(&state, &super::feature_flags::REMOTE_CONTROL, &user).await;
 
-    // LC-1065: one GIF-availability read feeds both the picker gate and the
+    // one GIF-availability read feeds both the picker gate and the
     // admin-only "not configured" teaser.
     let gif_available = crate::gif::available(&state).await;
-    // LC-1219: STUN list + an ephemeral TURN credential for this user, if TURN
+    // STUN list + an ephemeral TURN credential for this user, if TURN
     // is configured. Bound here so the &str field can borrow it.
     let ice_servers = state.ice_servers_for(&user.id);
     let page = RoomPage {
@@ -766,7 +766,7 @@ pub async fn get_room(
         llm_available: ai_flag_on && state.llm_available() && ai_allowed,
         embeddings_available: ai_flag_on && state.embeddings_available() && ai_allowed,
         vision_available: crate::vision::available(),
-        // LC-679: the teaser stays a config-presence nudge ("set LETS_CHAT_LLM_URL"),
+        // the teaser stays a config-presence nudge ("set LETS_CHAT_LLM_URL"),
         // not a flag hint - the runtime flag lives in /admin/feature-flags instead.
         llm_teaser: !state.llm_available() && user.role == "admin",
         max_upload_bytes: db::settings::max_upload_bytes(&state.settings).await,
@@ -791,14 +791,14 @@ pub async fn get_room(
     Ok(response)
 }
 
-/// LC-902: the send gates shared by the web composer (`post_message` below)
+/// the send gates shared by the web composer (`post_message` below)
 /// and the bearer-token API (`crate::routes::api::post_message`), so a token
 /// cannot let its owner post anything the UI would refuse. Callers are
 /// responsible for the banned/muted check and room-access check themselves
 /// (both already had their own copies before this extraction); this covers
-/// everything after that: the LC-94 global rate limit, the LC-217
-/// per-enclave burst override, the LC-339 enclave ban, the LC-85 posting
-/// policy, LC-534 slowmode, the LC-551 new-member cooldown, and the DM block
+/// everything after that: the global rate limit, the
+/// per-enclave burst override, the enclave ban, the posting
+/// policy, slowmode, the new-member cooldown, and the DM block
 /// check. The link filter stays out (see `crate::routes::api::post_message`
 /// for why) - callers apply it themselves around the insert.
 ///
@@ -814,7 +814,7 @@ pub(crate) async fn check_send_gates(
 ) -> Result<(Option<i64>, Option<i64>), AppError> {
     let room_id = room.id;
 
-    // LC-94: per-user message rate limit. Cap is read from the settings KV
+    // per-user message rate limit. Cap is read from the settings KV
     // (`rate_limit_messages`); '0' (or missing) = the feature is off, which
     // is the safe default.
     let msg_cap = crate::rate_limit::read_u32_setting(&state.settings, "rate_limit_messages").await;
@@ -829,7 +829,7 @@ pub(crate) async fn check_send_gates(
         ));
     }
 
-    // LC-217: per-enclave message rate-limit override. Layered AFTER the
+    // per-enclave message rate-limit override. Layered AFTER the
     // global check so a non-zero per-enclave burst tightens the cap for
     // posts inside this enclave without relaxing the global. Separate
     // counter key (`enc:{eid}` prefix) so in-enclave activity is tracked
@@ -854,7 +854,7 @@ pub(crate) async fn check_send_gates(
         }
     }
 
-    // LC-339: a user banned from this enclave (e.g. by Coyote Mode) cannot
+    // a user banned from this enclave (e.g. by Coyote Mode) cannot
     // post in its rooms, even ones still public to non-members. Membership
     // removal already cuts private-room access; this also covers public rooms.
     if let Some(eid) = enclave_id_opt {
@@ -863,15 +863,15 @@ pub(crate) async fn check_send_gates(
         }
     }
 
-    // LC-85: read-only / moderators-only rooms gate sends on the caller's
-    // effective role (LC-84). The compose box client-side already disables
+    // read-only / moderators-only rooms gate sends on the caller's
+    // effective role. The compose box client-side already disables
     // for callers below the bar; this server check catches forged POSTs
     // (and, now, API callers).
     if !can_post_with_policy(state, user, room_id, &room.posting_allowed_for).await? {
         return Err(AppError::Forbidden);
     }
 
-    // LC-534: per-channel slowmode. A minimum interval between a member's posts,
+    // per-channel slowmode. A minimum interval between a member's posts,
     // set by a room manager. Checked after the posting-policy gate (a user who
     // cannot post at all is not slowmoded) and only when enabled, so non-slowmode
     // rooms pay nothing. Moderators are exempt.
@@ -892,7 +892,7 @@ pub(crate) async fn check_send_gates(
         }
     }
 
-    // LC-551: graduated trust. A "new" (ungraduated) enclave member who is not
+    // graduated trust. A "new" (ungraduated) enclave member who is not
     // owner/admin is held to a minimum interval between posts until they earn
     // trust (graduation happens after a successful send). Blunts drive-by
     // spam from a freshly-joined account without throttling established
@@ -947,7 +947,7 @@ pub async fn post_message(
     }
     check_message_length(body)?;
 
-    // Banned/muted users cannot post anywhere. LC-535: a timed mute stops
+    // Banned/muted users cannot post anywhere. a timed mute stops
     // blocking once its expiry passes, decided by `mute_in_effect`.
     if user.is_banned {
         return Err(AppError::Forbidden);
@@ -968,7 +968,7 @@ pub async fn post_message(
         return Err(AppError::Forbidden);
     }
 
-    // LC-902: rate limit, per-enclave burst, enclave ban, posting policy,
+    // rate limit, per-enclave burst, enclave ban, posting policy,
     // slowmode, new-member cooldown, DM block - the gates shared with the
     // API POST path (see `check_send_gates`).
     let (enclave_id_opt, new_member_enclave) = check_send_gates(&state, &user, &room).await?;
@@ -982,7 +982,7 @@ pub async fn post_message(
         if row.uploader_id != user.id || row.message_id.is_some() {
             return Err(AppError::Forbidden);
         }
-        // LC-93: per-enclave quota. The user's own quota was already
+        // per-enclave quota. The user's own quota was already
         // enforced at upload time; this catches the case where the
         // upload fit under the user's cap but attaching it to a room
         // in this enclave would push the enclave over its cap. DMs
@@ -1005,7 +1005,7 @@ pub async fn post_message(
         }
     }
 
-    // LC-94: link filter. Walk the body's URLs and check each host
+    // link filter. Walk the body's URLs and check each host
     // against the admin's deny-list rules. The `find_match` helper
     // returns the first hit; `block` rejects the send up-front,
     // `quarantine` defers post-insert handling until we have a
@@ -1035,7 +1035,7 @@ pub async fn post_message(
     // reply (we don't quote inside threads), and not be the message currently
     // being inserted (impossible by ordering, but explicitly rejected for
     // future-proofing against any retry/idempotency-key flow).
-    // LC-76: slash commands. Runs after every access / posting gate above,
+    // slash commands. Runs after every access / posting gate above,
     // so a command can never bypass room RBAC. An unknown `/foo` returns
     // None and falls through to posting the literal text.
     if body.starts_with('/') {
@@ -1066,7 +1066,7 @@ pub async fn post_message(
     if let Some(file_id) = form.file_id {
         db::uploads::link_upload_to_message(&state.chat, file_id, new_id).await?;
     }
-    // LC-547: ephemeral / self-destruct. When the composer attached a timer,
+    // ephemeral / self-destruct. When the composer attached a timer,
     // stamp the message's expiry now; the unconditional ephemeral sweep
     // hard-deletes it once the time passes. An empty or unrecognized token
     // yields None here, leaving the message permanent.
@@ -1079,7 +1079,7 @@ pub async fn post_message(
     }
     super::touch_user_and_maybe_broadcast(&state, &user.id).await;
 
-    // LC-94: handle the link-filter decision now that we have a
+    // handle the link-filter decision now that we have a
     // message id. `quarantine` flips the row's quarantined bit and
     // records the catch in `link_filter_quarantine`, then returns
     // the empty composer fragment without broadcasting - the message
@@ -1106,14 +1106,14 @@ pub async fn post_message(
                     Some(host),
                 )
                 .await?;
-                // LC-228: quarantine holds the message silently. Form is
+                // quarantine holds the message silently. Form is
                 // `hx-swap="none"` so any returned body is discarded;
                 // return NO_CONTENT to skip the ~5 KB ComposerFragment
-                // render. (Pre-LC-228 returned a rendered fragment for
+                // render. (Pre- returned a rendered fragment for
                 // nothing; same byte-on-wire + CPU cost as the success
                 // path.)
                 //
-                // LC-230: this is the one 2xx path that never broadcasts a
+                // this is the one 2xx path that never broadcasts a
                 // NewMessage, so the author's optimistic placeholder would
                 // sit as "Sending..." forever. The X-LC-Echo-Drop header
                 // tells the composer to remove the placeholder. Removal
@@ -1142,14 +1142,14 @@ pub async fn post_message(
         }
     }
 
-    // LC-230: sanitize the optimistic-echo client id (drop, never reject).
+    // sanitize the optimistic-echo client id (drop, never reject).
     let client_id = form.client_id.as_deref().map(str::trim).filter(|s| {
         !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
     });
 
     finalize_message_send(&state, &room, &user, new_id, body, client_id).await?;
 
-    // LC-483: server-side voice-message transcription. Runs off the request
+    // server-side voice-message transcription. Runs off the request
     // path (transcription is a network round-trip to the STT endpoint) and
     // only when STT is configured and the message carried an attachment. The
     // helper itself re-checks the attachment is actually a voice message, so a
@@ -1167,7 +1167,7 @@ pub async fn post_message(
         }
     }
 
-    // LC-549: background text embedding for semantic / related search. Off the
+    // background text embedding for semantic / related search. Off the
     // request path (a network round-trip to the embeddings endpoint) and only
     // when configured and the message has a text body. Best-effort: a failure
     // just means this message won't surface in semantic results, so it never
@@ -1182,13 +1182,13 @@ pub async fn post_message(
         });
     }
 
-    // LC-670: background AI moderation triage. Off the request path and gated on
+    // background AI moderation triage. Off the request path and gated on
     // the operator opt-in (LETS_CHAT_AI_MODERATION) + an LLM. Flags a message to
     // the admin report queue for HUMAN review; never auto-deletes. The spawn +
     // enablement gate live in `triage::maybe_triage_message`.
     super::triage::maybe_triage_message(&state, new_id, room_id, body);
 
-    // LC-551: graduate the poster to "trusted" once they have posted enough in
+    // graduate the poster to "trusted" once they have posted enough in
     // this enclave, then re-render the settings member list so the trust pill
     // updates live. Only runs for a member who was "new" at the top of this send,
     // so established members and DMs pay nothing.
@@ -1204,12 +1204,12 @@ pub async fn post_message(
         }
     }
 
-    // LC-339/LC-341: Coyote Mode bot-burst detection. For enclave rooms, run
+    // Coyote Mode bot-burst detection. For enclave rooms, run
     // the (fully gated) check off the request path so the send returns
     // promptly. All gating + the ban + 24h soft-purge live in
     // `maybe_coyote_ban`, awaited only inside this spawned task; it is
     // extracted (not inlined) so tests can assert the trigger deterministically
-    // without racing the spawn (LC-341).
+    // without racing the spawn.
     if let Some(eid) = enclave_id_opt {
         let st = state.clone();
         let u = user.clone();
@@ -1220,7 +1220,7 @@ pub async fn post_message(
         });
     }
 
-    // LC-495: run this room's workflow automations for the new message off the
+    // run this room's workflow automations for the new message off the
     // request path. A matched rule posts as the `automation` bot. There is no
     // re-trigger risk: the engine is invoked only here (and the reaction
     // handler), never inside `finalize_message_send`, and it ignores bot
@@ -1235,7 +1235,7 @@ pub async fn post_message(
         });
     }
 
-    // LC-228: form is `hx-swap="none"` (composer.html:11), so any returned
+    // form is `hx-swap="none"` (composer.html:11), so any returned
     // body is discarded by htmx. Skip the ~5 KB ComposerFragment render +
     // serialization and return 204. The user-visible effects already
     // happened: finalize_message_send fanned the rendered message out to
@@ -1243,7 +1243,7 @@ pub async fn post_message(
     // textarea + disables the send button based on `event.detail.successful`
     // (true for any 2xx including 204).
     //
-    // LC-382: carry the new message id in a header so the composer's WS-miss
+    // carry the new message id in a header so the composer's WS-miss
     // watchdog can, if the WS NewMessage broadcast is missed, fetch this exact
     // message (GET /messages/{id}) and swap it into its stuck optimistic
     // placeholder *in place* - no full-list reload, no scroll jump.
@@ -1256,12 +1256,12 @@ pub async fn post_message(
     Ok(response)
 }
 
-/// LC-483: upper bound on a stored voice transcript. A voice message is a short
+/// upper bound on a stored voice transcript. A voice message is a short
 /// clip, so a multi-KB result is almost certainly a runaway/garbage response;
 /// cap the INPUT we persist (and later render) rather than trusting the engine.
 pub(crate) const MAX_VOICE_TRANSCRIPT_CHARS: usize = 8_000;
 
-/// LC-483: transcribe one freshly-sent voice message and broadcast a re-render.
+/// transcribe one freshly-sent voice message and broadcast a re-render.
 /// Called off the request path (the caller spawns it) and only when STT is
 /// configured. Re-checks that `upload_id` is actually a voice message (audio
 /// mime + a waveform) so a plain attachment is a couple of cheap reads and a
@@ -1282,7 +1282,7 @@ pub async fn maybe_transcribe_voice_message(
         return Ok(());
     };
     // Transcribable == a voice message (audio attachment carrying a waveform)
-    // OR an LC-496 video clip (a video attachment). Anything else (image, pdf,
+    // OR an video clip (a video attachment). Anything else (image, pdf,
     // plain audio file without a waveform) is skipped. For clips the recorded
     // container is forwarded to the STT endpoint as-is; OpenAI-compatible
     // engines demux the audio track themselves.
@@ -1294,8 +1294,8 @@ pub async fn maybe_transcribe_voice_message(
     if row.transcript.is_some() {
         return Ok(());
     }
-    // LC-1056: the transcription rollout, keyed on the uploader. Skipped like
-    // the LC-592 scope below: no status, so no Retry control.
+    // the transcription rollout, keyed on the uploader. Skipped like
+    // the scope below: no status, so no Retry control.
     if !super::feature_flags::allows_user_id(
         state,
         &super::feature_flags::TRANSCRIPTION,
@@ -1305,7 +1305,7 @@ pub async fn maybe_transcribe_voice_message(
     {
         return Ok(());
     }
-    // LC-592: operator gating. Excluding a whole category is a policy decision,
+    // operator gating. Excluding a whole category is a policy decision,
     // not a failure, so a skipped attachment is left untouched - no status, and
     // therefore no Retry control offering to do the thing the operator switched
     // off. Call captions are unaffected; this gates stored attachments only.
@@ -1313,16 +1313,16 @@ pub async fn maybe_transcribe_voice_message(
     if (is_voice && !scope.allows_voice()) || (is_clip && !scope.allows_clips()) {
         return Ok(());
     }
-    // LC-592: spend a submission against the global + per-room caps. Over-cap
+    // spend a submission against the global + per-room caps. Over-cap
     // work is marked failed rather than left `pending`: there is no queue to
     // drain it later, so `pending` would spin forever, whereas `failed` gives
-    // the author the LC-590 Retry control once the window has rolled over.
+    // the author the Retry control once the window has rolled over.
     if !crate::stt_load::try_admit(&state.rate_limits, room_id) {
         tracing::info!(upload_id, room_id, "voice transcript: stt rate limited");
         mark_transcript_failed(state, upload_id, message_id, room_id).await?;
         return Ok(());
     }
-    // LC-592: bound concurrency. Held for the whole read + transcribe, so at
+    // bound concurrency. Held for the whole read + transcribe, so at
     // most `LETS_CHAT_STT_WORKERS` engine calls are ever in flight. Waiting here
     // is free - this already runs off the request path.
     let _permit = crate::stt_load::permits().acquire().await;
@@ -1331,7 +1331,7 @@ pub async fn maybe_transcribe_voice_message(
         Ok(b) => b,
         Err(e) => {
             tracing::warn!(error = %e, upload_id, "voice transcript: read failed");
-            // LC-590: an unreadable file is still a lost transcript, and a
+            // an unreadable file is still a lost transcript, and a
             // retry is the right affordance if the storage hiccup was transient.
             mark_transcript_failed(state, upload_id, message_id, room_id).await?;
             return Ok(());
@@ -1340,22 +1340,22 @@ pub async fn maybe_transcribe_voice_message(
     if bytes.is_empty() {
         return Ok(());
     }
-    // LC-591: hint the engine with the uploader's preferred locale (this audio
+    // hint the engine with the uploader's preferred locale (this audio
     // is theirs); None lets the engine autodetect.
     let uploader_locale = db::auth::find_user_by_id(&state.auth, &row.uploader_id)
         .await
         .ok()
         .flatten()
         .and_then(|u| u.locale);
-    // LC-590: scale the request timeout by the recorded length where the client
+    // scale the request timeout by the recorded length where the client
     // captured one, so a 4-minute voice note is not judged by the same clock as
     // a 5-second call clip.
     let duration_secs = db::uploads::waveform_duration(row.waveform.as_deref());
     let req = crate::stt::SttRequest::new(bytes, row.mime_type.clone())
         .with_language(uploader_locale.as_deref())
         .with_duration_secs(duration_secs);
-    // LC-590: retry transient failures before giving up, then PERSIST the
-    // failure. Pre-LC-590 this logged and returned, which lost the clip's
+    // retry transient failures before giving up, then PERSIST the
+    // failure. Pre- this logged and returned, which lost the clip's
     // transcript permanently with nothing in the UI to say so.
     let result = match crate::stt::transcribe_with_retry(stt.as_ref(), req).await {
         Ok(r) => r,
@@ -1392,7 +1392,7 @@ pub async fn maybe_transcribe_voice_message(
     Ok(())
 }
 
-/// LC-590: record that this upload's transcription failed and re-render the
+/// record that this upload's transcription failed and re-render the
 /// message so the attachment shows its Retry control. The same
 /// `VoiceTranscribed` event carries both outcomes - it means "this message's
 /// transcript state changed", and the template decides what to draw - so no new
@@ -1424,7 +1424,7 @@ async fn mark_transcript_failed(
     Ok(())
 }
 
-/// LC-341: the fully-gated Coyote Mode decision + action, extracted from
+/// the fully-gated Coyote Mode decision + action, extracted from
 /// `post_message` so it can be awaited and asserted in tests without racing the
 /// fire-and-forget spawn. Returns `Ok(true)` iff the user was banned + purged.
 /// Every exemption - mode off, site admin, enclave manager (owner/admin),
@@ -1467,7 +1467,7 @@ pub async fn maybe_coyote_ban(
     Ok(true)
 }
 
-/// LC-339: ban a Coyote-Mode-flagged user from the enclave and soft-delete
+/// ban a Coyote-Mode-flagged user from the enclave and soft-delete
 /// their last-24h messages in the enclave's rooms. Runs off the send path
 /// (spawned), so it logs failures rather than surfacing them.
 async fn coyote_ban_and_purge(
@@ -1511,7 +1511,7 @@ async fn coyote_ban_and_purge(
             user_id: user_id.to_string(),
         },
     );
-    // LC-176: drop the banned user's enclave-topic subscription so their open
+    // drop the banned user's enclave-topic subscription so their open
     // tabs stop receiving its events.
     state.hub.unsubscribe_user_from_topic(user_id, &topic);
     db::moderation::log_mod_action(
@@ -1539,7 +1539,7 @@ pub(crate) async fn finalize_message_send(
     author: &User,
     new_id: i64,
     body: &str,
-    // LC-230: optimistic-echo dedupe id from the composer; `None` for every
+    // optimistic-echo dedupe id from the composer; `None` for every
     // non-composer caller (slash, polls, API, scheduled, reply-by-email).
     client_id: Option<&str>,
 ) -> Result<Message, AppError> {
@@ -1585,7 +1585,7 @@ pub(crate) async fn finalize_message_send(
     state.hub.stop_typing(room.id, &author.id);
     super::broadcast_room_message(state, room, &event).await?;
 
-    // LC-1198: if this is a person typing in the in-call chat during a transcribed
+    // if this is a person typing in the in-call chat during a transcribed
     // call, mirror the text into the running transcript so the meeting record is
     // complete. Skips system / bridge / webhook / empty-body messages; the helper
     // itself gates on an open transcript + the author being in the call, and is
@@ -1598,8 +1598,8 @@ pub(crate) async fn finalize_message_send(
         super::transcripts::record_typed_chat_line(state, room, &author.id, &message.body).await;
     }
 
-    // LC-75: publish to outgoing webhooks (best-effort, never blocks the post).
-    // LC-78: include the `actor` block so bridge daemons can self-filter.
+    // publish to outgoing webhooks (best-effort, never blocks the post).
+    // include the `actor` block so bridge daemons can self-filter.
     crate::outgoing::enqueue(
         &state.chat,
         "message.posted",
@@ -1677,7 +1677,7 @@ pub(crate) async fn finalize_message_send(
             // dm_room_id)` and drop the event when the peer has muted
             // this DM.
             crate::push::dispatch(state, &peer_id, &event).await;
-            // LC-77-REPLY: per-DM email notification with Reply-To. Fire-
+            // email-reply: per-DM email notification with Reply-To. Fire-
             // and-forget so the post handler does not wait on SMTP. The
             // dispatcher's gates (verified email + opt-in + rate limit)
             // are the actual filtering surface.
@@ -1700,11 +1700,11 @@ pub(crate) async fn finalize_message_send(
         }
     }
 
-    // LC-64: clear the sent author's draft for this room. Single
-    // chokepoint covers both direct sends and LC-62 scheduled-message
+    // clear the sent author's draft for this room. Single
+    // chokepoint covers both direct sends and scheduled-message
     // deliveries (the dispatcher funnels through here). Best-effort:
     // a DB hiccup on the draft delete must not fail the send.
-    // LC-239: when a draft actually went away, clear its sidebar indicator
+    // when a draft actually went away, clear its sidebar indicator
     // across the author's tabs. Gated on rows_affected so the common
     // no-draft send does not fan a redundant OOB to every tab.
     if db::drafts::delete(&state.chat, &author.id, room.id)
@@ -1725,12 +1725,12 @@ pub(crate) async fn finalize_message_send(
     Ok(message)
 }
 
-/// LC-77: broadcast + fan out a message authored by an email-ingress inbox.
+/// broadcast + fan out a message authored by an email-ingress inbox.
 /// Email-shaped sibling of [`finalize_webhook_message_send`]. Same posture:
 /// empty user_id, `email_inbox_id` set, inbox name as the author label, no
 /// author to exclude from mentions.
 ///
-/// **Named decision (NOT inherited from LC-74 silently): the link filter
+/// **Named decision (NOT inherited from silently): the link filter
 /// (link_filter_quarantine block in `post_message`) is skipped for
 /// email-ingress messages, mirroring the webhook posture.** The
 /// secret-gates-it trust model is consistent: the admin who issued the
@@ -1780,10 +1780,10 @@ pub(crate) async fn finalize_email_inbox_message_send(
     };
     super::broadcast_room_message(state, room, &event).await?;
 
-    // LC-205: email-ingress posts must reach LC-75 outgoing-webhook
+    // email-ingress posts must reach outgoing-webhook
     // subscribers too (bridge daemons, etc.). Mirrors
     // finalize_webhook_message_send; routes through the email_inbox arm of
-    // outgoing_actor. Before LC-205 this enqueue was missing, so every
+    // outgoing_actor. Before this enqueue was missing, so every
     // outgoing-webhook subscriber silently never saw email-ingress messages.
     crate::outgoing::enqueue(
         &state.chat,
@@ -1830,9 +1830,9 @@ pub(crate) async fn finalize_email_inbox_message_send(
                     )
                 })
                 .collect();
-            // WS fan-out + LC-77-REPLY email dispatch for each mentioned
+            // WS fan-out + email-reply email dispatch for each mentioned
             // user. Email-inbox messages don't go through `fanout_mention_events`
-            // because they predate the helper (LC-77 v1 inlined the loop);
+            // because they predate the helper ( v1 inlined the loop);
             // mirror the helper's email-side spawn here.
             for (user_id, event) in events {
                 state.hub.broadcast_to_user(&user_id, &event);
@@ -1860,7 +1860,7 @@ pub(crate) async fn finalize_email_inbox_message_send(
     Ok(())
 }
 
-/// LC-74: broadcast + fan out a message authored by an incoming webhook.
+/// broadcast + fan out a message authored by an incoming webhook.
 /// Mirrors the non-DM path of `finalize_message_send` but attributes the
 /// message to the webhook (empty user_id, `webhook_id` set, name as the
 /// author label) and has no author to exclude from mentions.
@@ -1904,8 +1904,8 @@ pub(crate) async fn finalize_webhook_message_send(
     };
     super::broadcast_room_message(state, room, &event).await?;
 
-    // LC-75: outgoing webhooks see incoming-webhook posts too.
-    // LC-78: include the `actor` block (kind: "webhook", webhook_id) for
+    // outgoing webhooks see incoming-webhook posts too.
+    // include the `actor` block (kind: "webhook", webhook_id) for
     // daemon self-filter symmetry.
     crate::outgoing::enqueue(
         &state.chat,
@@ -1955,7 +1955,7 @@ pub(crate) async fn finalize_webhook_message_send(
     Ok(())
 }
 
-/// LC-78: broadcast + fan out a message authored by a protocol bridge.
+/// broadcast + fan out a message authored by a protocol bridge.
 /// Mirrors `finalize_webhook_message_send` but the synthetic-actor identity
 /// is per-MESSAGE (snapshotted from the endpoint POST body onto the row),
 /// not per-channel. The bridge's room access has already been verified by
@@ -2006,8 +2006,8 @@ pub(crate) async fn finalize_bridge_message_send(
     };
     super::broadcast_room_message(state, room, &event).await?;
 
-    // LC-75: outgoing-webhook fan-out. The actor block lets a daemon
-    // self-filter its own bridge's traffic (LC-78 loop-break). bridge_id
+    // outgoing-webhook fan-out. The actor block lets a daemon
+    // self-filter its own bridge's traffic ( loop-break). bridge_id
     // is the persistent bridges.id, stable across daemon restart, so a
     // daemon that filters on it does not reopen the loop on restart.
     crate::outgoing::enqueue(
@@ -2123,7 +2123,7 @@ async fn fanout_mention_events(
     author_id: &str,
     events: Vec<(String, ChatEvent)>,
 ) {
-    // LC-903: blocking is symmetric for visibility, so a recipient who has
+    // blocking is symmetric for visibility, so a recipient who has
     // blocked the author (or been blocked by them) gets none of the WS
     // toast, the push dispatch, or the email - the same silence the room
     // timeline already gives them. Empty `author_id` (webhook/bridge
@@ -2149,7 +2149,7 @@ async fn fanout_mention_events(
         tokio::spawn(async move {
             crate::push::dispatch(&send_state, &user_for_push, &event_for_push).await;
         });
-        // LC-77-REPLY: email-side dispatch in parallel. Per-recipient
+        // email-reply: email-side dispatch in parallel. Per-recipient
         // gates + rate limit are in the dispatcher; no need to re-check
         // here. Mention events carry message_id; DM events do too. Both
         // map to NotificationKind::Mention here (the in-app Mentioned
@@ -2198,7 +2198,7 @@ async fn resolve_tokens_for_room(
         }
     }
 
-    // LC-476: politeness gate. @here / @channel expand only when the room's
+    // politeness gate. @here / @channel expand only when the room's
     // broadcast policy permits this author; otherwise the tokens are left as
     // plain text (no rows, no fan-out). Synthetic actors (webhook / email /
     // bridge, `author_id == ""`) bypass the gate - they are operator- or
@@ -2222,7 +2222,7 @@ async fn resolve_tokens_for_room(
         let candidates = candidate_ids_for_room(state, room).await?;
         let candidate_set: std::collections::HashSet<&str> =
             candidates.iter().map(String::as_str).collect();
-        // LC-83: a token can resolve to either a user or a per-enclave
+        // a token can resolve to either a user or a per-enclave
         // group. User takes precedence so a group named the same as a
         // username doesn't shadow the user (deletable group; user is
         // canonical). Group expansion drops into the same dedup that
@@ -2275,7 +2275,7 @@ async fn resolve_tokens_for_room(
     Ok(targets)
 }
 
-/// LC-476: does `author_id` (a real user) pass the room's broadcast policy?
+/// does `author_id` (a real user) pass the room's broadcast policy?
 /// `all` -> always; otherwise the author's effective room role is checked.
 async fn broadcast_policy_allows_user(
     state: &AppState,
@@ -2292,7 +2292,7 @@ async fn broadcast_policy_allows_user(
     broadcast_role_allows(state, room.id, author_id, &rec.role, &policy).await
 }
 
-/// LC-476: evaluate a broadcast policy against an org role. Mirrors
+/// evaluate a broadcast policy against an org role. Mirrors
 /// `can_post_with_policy`, but the fallthrough is permissive (broadcast's
 /// default is `all`); the CHECK constraint makes it unreachable anyway.
 async fn broadcast_role_allows(
@@ -2314,7 +2314,7 @@ async fn broadcast_role_allows(
     }
 }
 
-/// LC-476: whether `user` may use @here/@channel in `room_id`. For the
+/// whether `user` may use @here/@channel in `room_id`. For the
 /// autocomplete + broadcast-count surfaces, which hold a full `User`.
 pub(crate) async fn broadcast_allowed_for_user(
     state: &AppState,
@@ -2328,7 +2328,7 @@ pub(crate) async fn broadcast_allowed_for_user(
     broadcast_role_allows(state, room_id, &user.id, &user.role, &policy).await
 }
 
-/// LC-304: resolve everyone who should get a mention row for `body` in `room` -
+/// resolve everyone who should get a mention row for `body` in `room` -
 /// the explicit `@token` targets PLUS any member whose configured highlight
 /// word appears in the body. Deduped. All message-creation reconcile sites
 /// (post / edit / webhook / email-ingress / bridge) call this so keyword
@@ -2345,7 +2345,7 @@ async fn resolve_targets_for_body(
     Ok(targets)
 }
 
-/// Append members whose LC-304 highlight word matches `body` to `targets`,
+/// Append members whose highlight word matches `body` to `targets`,
 /// skipping the author, non-members, and anyone already targeted by an
 /// @mention. Cheap when nothing matches: the room's member set is resolved
 /// only after a configured word actually hits the body.
@@ -2487,7 +2487,7 @@ fn build_snippet(body: &str) -> String {
 mod build_snippet_tests {
     use super::build_snippet;
 
-    // LC-918: the Mentioned event's snippet (consumed by both the WS payload
+    // the Mentioned event's snippet (consumed by both the WS payload
     // and, via `push::payload::build`, the Web Push toast) redacts spoilers.
     #[test]
     fn build_snippet_redacts_spoiler() {
@@ -2527,7 +2527,7 @@ pub async fn get_single_message(
     let m = db::chat::get_message(&state.chat, message_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    // LC-636: gate on room access before rendering. Without this a message id
+    // gate on room access before rendering. Without this a message id
     // is enough for any authenticated user to read a message from a room they
     // are not a member of. Mirrors the `get_message_raw` sibling above.
     let is_admin = user.role == "admin";
@@ -2575,7 +2575,7 @@ pub async fn patch_message(
 
     let edited_at_str = db::chat::update_message_body(&state.chat, message_id, body).await?;
 
-    // LC-486: drop any cached translation of the old body so a later Translate
+    // drop any cached translation of the old body so a later Translate
     // re-translates the edited text. Best-effort; a stale cache must not fail
     // the edit.
     if let Err(e) = db::translations::delete_for_message(&state.chat, message_id).await {
@@ -2599,8 +2599,8 @@ pub async fn patch_message(
         state.hub.broadcast_to_room(m.room_id, &event);
     }
 
-    // LC-75: outgoing webhooks.
-    // LC-78: actor describes the message AUTHOR (not the editor) so a bridge
+    // outgoing webhooks.
+    // actor describes the message AUTHOR (not the editor) so a bridge
     // daemon can self-filter edits to messages it produced.
     crate::outgoing::enqueue(
         &state.chat,
@@ -2736,7 +2736,7 @@ pub async fn patch_message(
         seen_caption: None,
         is_follow_up,
         show_unread_divider: false,
-        // LC-244: per-message render; the client inserts live day dividers.
+        // per-message render; the client inserts live day dividers.
         day_label: None,
         shame_enabled: false,
         shame_hidden: None,
@@ -2746,7 +2746,7 @@ pub async fn patch_message(
         mentions,
         is_pinned: false,
         is_bookmarked: db::bookmarks::is_bookmarked(&state.chat, &user.id, m.id).await?,
-        // LC-490: recompute ack so the edit response keeps the bar.
+        // recompute ack so the edit response keeps the bar.
         ack: super::build_ack_view(&state, m.id, &user.id).await?,
         custom_emojis,
         channels: channel_refs,
@@ -2779,7 +2779,7 @@ pub async fn patch_message(
 /// GET /room/:room_id/thread/:message_id - render the thread panel for a
 /// parent message. The same handler serves DM rooms (room.room_type=='dm')
 /// since access is gated by `is_room_accessible`.
-/// LC-595: build the reaction views for one message, as the timeline's own
+/// build the reaction views for one message, as the timeline's own
 /// loader does. Factored out because the thread panel needs it for the root AND
 /// every reply, and it previously built none at all - which is why a thread
 /// reply's existing reactions were invisible.
@@ -2835,7 +2835,7 @@ pub async fn get_thread_panel(
     if blocked_authors.contains(&parent.user_id) {
         return Err(AppError::NotFound);
     }
-    // LC-797: newest page only. `oldest_loaded` is taken BEFORE the block
+    // newest page only. `oldest_loaded` is taken BEFORE the block
     // filter so the load-older cursor still steps past a blocked author's row
     // instead of re-reading it forever.
     let (raw_page, has_older) = db::chat::list_thread_replies_page(
@@ -2864,7 +2864,7 @@ pub async fn get_thread_panel(
     )
     .await?;
 
-    // LC-797: the parent's own loads. The replies bulk-load themselves inside
+    // the parent's own loads. The replies bulk-load themselves inside
     // `build_thread_reply_views`, which the load-older fragment shares.
     let parent_ids = [parent.id];
     let mut attachments_by_message =
@@ -2876,7 +2876,7 @@ pub async fn get_thread_panel(
     let channel_refs = super::channel_refs_for_room(&state, room_id, &user).await?;
     let bookmarked_ids =
         db::bookmarks::bookmarked_message_ids_in_room(&state.chat, &user.id, room_id).await?;
-    // LC-66: polls among the parent + replies, so the loop builds poll views
+    // polls among the parent + replies, so the loop builds poll views
     // only for actual polls.
     let poll_ids = db::polls::poll_message_ids(&state.chat, &parent_ids).await?;
     let followup_ids = db::followups::followup_message_ids(&state.chat, &parent_ids).await?;
@@ -2904,7 +2904,7 @@ pub async fn get_thread_panel(
         seen_caption: None,
         is_follow_up: false,
         show_unread_divider: false,
-        // LC-244: per-message render; the client inserts live day dividers.
+        // per-message render; the client inserts live day dividers.
         day_label: None,
         shame_enabled: false,
         shame_hidden: None,
@@ -2964,15 +2964,15 @@ pub async fn get_thread_panel(
     )
     .await?;
 
-    // LC-310: whether the viewer follows this thread (drives the toggle).
+    // whether the viewer follows this thread (drives the toggle).
     let is_following =
         db::thread_followers::is_following(&state.chat, &user.id, message_id).await?;
-    // LC-546: whether the viewer has muted this thread (drives the mute toggle).
+    // whether the viewer has muted this thread (drives the mute toggle).
     let is_muted = db::thread_muters::is_muted(&state.chat, &user.id, message_id).await?;
 
-    // LC-668: the AI thread title (if generated), shown as the panel heading.
+    // the AI thread title (if generated), shown as the panel heading.
     let thread_title = db::chat::get_thread_title(&state.chat, message_id).await?;
-    // LC-679/LC-702: audience-scoped AI gate for the thread panel (same as the
+    // audience-scoped AI gate for the thread panel (same as the
     // room render).
     let ai_flag_on = super::ai_gate::flag_on(&state).await;
     let ai_allowed = super::ai_gate::allowed_in_room(&state, room.id, &user).await?;
@@ -2980,10 +2980,10 @@ pub async fn get_thread_panel(
         room: &room,
         parent: &parent_view,
         replies: &replies,
-        // LC-797: the count divider labels the WHOLE thread, not the loaded
+        // the count divider labels the WHOLE thread, not the loaded
         // page, so it does not shrink now that the panel pages.
         reply_count: db::chat::count_replies(&state.chat, message_id).await?,
-        // LC-797: only offer the load-older sentinel when there is something
+        // only offer the load-older sentinel when there is something
         // behind the page. `oldest_loaded` is None only for an empty thread,
         // in which case `has_older` is false too.
         older_page_url: older_page_url(room_id, message_id, has_older, oldest_loaded),
@@ -2997,7 +2997,7 @@ pub async fn get_thread_panel(
     html(&fragment)
 }
 
-/// LC-797: the load-older endpoint for the page whose oldest reply is
+/// the load-older endpoint for the page whose oldest reply is
 /// `oldest_loaded`, or `None` when the page already reaches the start of the
 /// thread and no sentinel should be emitted.
 fn older_page_url(
@@ -3013,12 +3013,12 @@ fn older_page_url(
         .map(|cursor| format!("/room/{room_id}/thread/{parent_id}/messages?before={cursor}"))
 }
 
-/// LC-797: build the reply rows for one page of a thread. Shared by the panel
+/// build the reply rows for one page of a thread. Shared by the panel
 /// and by `get_thread_older_replies` so both surfaces emit identical markup;
 /// every per-row lookup is bulk-loaded for exactly the ids in `raw`, so the
 /// query count is constant in the page size rather than the thread's length.
 ///
-/// LC-806: rows GROUP the way the timeline's do. `prior` is the `(user_id,
+/// rows GROUP the way the timeline's do. `prior` is the `(user_id,
 /// created_at)` of the reply directly before `raw[0]`, when the caller knows it
 /// (the boundary re-render does); `None` means "start of a page", so the first
 /// row renders as a header with a day label exactly like the timeline's first
@@ -3039,14 +3039,14 @@ async fn build_thread_reply_views(
         db::mentions::mentions_for_messages(&state.chat, &state.auth, &ids).await?;
     let bookmarked_ids =
         db::bookmarks::bookmarked_message_ids_in_room(&state.chat, &user.id, room_id).await?;
-    // LC-66: polls among the replies, so the loop builds poll views only for
+    // polls among the replies, so the loop builds poll views only for
     // actual polls.
     let poll_ids = db::polls::poll_message_ids(&state.chat, &ids).await?;
     let followup_ids = db::followups::followup_message_ids(&state.chat, &ids).await?;
 
     let mut author_cache: HashMap<String, super::AuthorMeta> = HashMap::new();
     let mut replies: Vec<MessageView> = Vec::with_capacity(raw.len());
-    // LC-806: the same predecessor tracking the timeline render keeps
+    // the same predecessor tracking the timeline render keeps
     // (`build_message_views`): author + time for the follow-up predicate, the
     // UTC day for the separator. Seeded from `prior` so a boundary re-render
     // groups against the page below it rather than restarting.
@@ -3106,7 +3106,7 @@ async fn build_thread_reply_views(
             can_delete: false,
             viewer_id: user.id.clone(),
             seen_caption: None,
-            // LC-806: a reply row now DOES carry state from the row above it
+            // a reply row now DOES carry state from the row above it
             // (follow-up run + day separator, the timeline's rules), so a page
             // boundary is visible and `get_thread_older_replies` re-renders the
             // boundary row out of band against its new predecessor.
@@ -3166,7 +3166,7 @@ pub struct OlderRepliesQuery {
     pub before: Option<i64>,
 }
 
-/// GET /room/{room_id}/thread/{parent_id}/messages?before={id} - LC-797: one
+/// GET /room/{room_id}/thread/{parent_id}/messages?before={id} - one
 /// page of a thread's replies OLDER than `before`, as the same reply rows the
 /// panel renders, preceded by the next sentinel while history remains. The
 /// panel's top-of-list sentinel swaps this in via outerHTML.
@@ -3218,7 +3218,7 @@ pub async fn get_thread_older_replies(
     )
     .await?;
 
-    // LC-806: the page's LAST reply becomes the predecessor of the row that was
+    // the page's LAST reply becomes the predecessor of the row that was
     // the oldest on screen (`before`), which rendered as a page-start header.
     // Re-render that row out of band against its new predecessor so a same-
     // author run collapses across the join and a day label that is no longer
@@ -3434,7 +3434,7 @@ pub async fn post_thread_reply(
     state.hub.stop_thread_typing(room_id, parent_id, &user.id);
     super::broadcast_room_message(&state, &room, &event).await?;
 
-    // LC-310: thread following. Auto-follow the replier and the thread root's
+    // thread following. Auto-follow the replier and the thread root's
     // author (so they hear about replies to their message), then notify every
     // follower of this new reply. Follows are NOT mention rows; we reuse only
     // the mention fan-out (WS toast + push + email, mute-gated). Best-effort:
@@ -3451,7 +3451,7 @@ pub async fn post_thread_reply(
     }
     notify_thread_followers(&state, &room, parent_id, new_id, &user, body).await;
 
-    // LC-668: once the thread has enough replies, generate a short title in the
+    // once the thread has enough replies, generate a short title in the
     // background (off the request path; no-op if already titled or no LLM).
     super::thread_title::maybe_title_thread(&state, room_id, parent_id);
 
@@ -3459,7 +3459,7 @@ pub async fn post_thread_reply(
     Ok(axum::http::StatusCode::NO_CONTENT.into_response())
 }
 
-/// LC-310: fan out a `kind="thread"` notification to every follower of the
+/// fan out a `kind="thread"` notification to every follower of the
 /// thread rooted at `parent_id` for the just-posted reply `reply_id`, excluding
 /// the reply's author and any follower who no longer has access to the room
 /// (so a departed member is never pinged). Reuses `fanout_mention_events`, so
@@ -3479,7 +3479,7 @@ async fn notify_thread_followers(
             return;
         }
     };
-    // LC-546: a muter of this thread is dropped from the fan-out even though
+    // a muter of this thread is dropped from the fan-out even though
     // replying auto-followed them. Mute wins over follow. One bulk lookup; the
     // muter set is small (only members who explicitly silenced this thread).
     let muted: std::collections::HashSet<String> = match db::thread_muters::muters(&state.chat, parent_id).await {
@@ -3586,7 +3586,7 @@ pub async fn close_history_panel() -> Result<Html, AppError> {
     html(&HistoryPanelClosedFragment)
 }
 
-/// GET /m/:message_id - LC-246 message permalink. Resolves the message's
+/// GET /m/:message_id - message permalink. Resolves the message's
 /// canonical page and 302-redirects there with a `#msg-{id}` fragment so the
 /// client (`partials/auto_scroll.html`) scrolls to and highlights it:
 /// `/dm/{peer}#msg-{id}` for a DM, `/room/{room_id}#msg-{id}` otherwise.
@@ -3721,8 +3721,8 @@ pub async fn delete_message(
     };
     state.hub.broadcast_to_room(m.room_id, &event);
 
-    // LC-75: outgoing webhooks.
-    // LC-78: actor describes the message AUTHOR so a bridge daemon can
+    // outgoing webhooks.
+    // actor describes the message AUTHOR so a bridge daemon can
     // self-filter deletions of messages it produced.
     crate::outgoing::enqueue(
         &state.chat,
@@ -3747,10 +3747,10 @@ pub async fn delete_message(
     Ok(axum::response::Html(body).into_response())
 }
 
-/// LC-85: does the caller satisfy the room's posting policy? `"all"`
+/// does the caller satisfy the room's posting policy? `"all"`
 /// is always true; `"moderators_only"` requires effective role
 /// moderator or admin; `"admins_only"` requires effective role admin.
-/// The effective-role check consumes `db::room_rbac` (LC-84) so a
+/// The effective-role check consumes `db::room_rbac` so a
 /// per-room moderator override unlocks `moderators_only` rooms even
 /// for an org-Member.
 pub(crate) async fn can_post_with_policy(

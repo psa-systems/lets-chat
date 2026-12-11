@@ -1,7 +1,7 @@
 use crate::common;
 use lets_chat::db;
 
-// LC-487: per-user canned responses, surfaced as StaticText CustomCommands.
+// per-user canned responses, surfaced as StaticText CustomCommands.
 
 #[tokio::test]
 async fn canned_insert_get_list_scoped_to_user() {

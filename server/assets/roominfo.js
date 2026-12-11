@@ -1,12 +1,12 @@
-// LC-449: Room info page tabs.
+// Room info page tabs.
 //
-// The tab controller is the shared assets/tabs.js (LC-747); this only supplies
+// The tab controller is the shared assets/tabs.js; this only supplies
 // the root and the storage key, which is distinct from settings so the two
 // pages remember their tab independently.
 (function () {
   'use strict';
 
-  // LC-454: type-to-confirm gate for destructive room actions (Delete room),
+  // type-to-confirm gate for destructive room actions (Delete room),
   // matching the Settings "Delete account" friction. The submit button stays
   // disabled until the typed phrase matches; a native confirm() on the form's
   // onsubmit is the second guard. Purely client-side - the server handler is

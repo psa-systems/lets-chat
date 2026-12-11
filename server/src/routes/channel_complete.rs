@@ -1,4 +1,4 @@
-//! LC-323: the composer's `#channel` autocomplete endpoint.
+//! the composer's `#channel` autocomplete endpoint.
 //! `GET /rooms/{id}/channel-complete?q=` returns a listbox of rooms in the
 //! room's enclave that the caller can access, matching the prefix. Mirrors
 //! `routes::emoji_complete`: access-gated to the room, prefix beats substring,

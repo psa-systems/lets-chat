@@ -1,6 +1,6 @@
-// LC-815: agent configuration from the environment. The agent shares LiveKit
-// credentials with lets-chat and the LC-813 callback token; the callback base
-// URL and transcript id come from the dispatch job metadata (LC-814), not env,
+// agent configuration from the environment. The agent shares LiveKit
+// credentials with lets-chat and the callback token; the callback base
+// URL and transcript id come from the dispatch job metadata, not env,
 // so one agent worker serves every room.
 
 export interface JobMeta {
@@ -12,7 +12,7 @@ export interface AgentConfig {
   livekitUrl: string;
   livekitApiKey: string;
   livekitApiSecret: string;
-  /** LC-813 bearer for the agent-clip callback. */
+  /** bearer for the agent-clip callback. */
   callbackToken: string;
   /** Registered agent name; must match the server's LETS_CHAT_TRANSCRIBE_AGENT_NAME. */
   agentName: string;
@@ -42,7 +42,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   };
 }
 
-/** Parse and validate the dispatch job metadata (LC-814 sends this JSON). */
+/** Parse and validate the dispatch job metadata ( sends this JSON). */
 export function parseJobMeta(raw: string | undefined): JobMeta {
   let obj: unknown;
   try {

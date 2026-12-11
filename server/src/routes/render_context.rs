@@ -1,4 +1,4 @@
-//! LC-780: viewer-independent render context for per-recipient WebSocket renders.
+//! viewer-independent render context for per-recipient WebSocket renders.
 //!
 //! Every connected recipient of a message event runs its own render task. The
 //! producer of the event used to hand them only the message (or just its id),
@@ -9,6 +9,7 @@
 //! that genuinely varies by viewer: the block and moderator checks, its personal
 //! emoji, the `#channel` links its access allows, and the template render.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::db;
@@ -184,6 +185,9 @@ pub struct NewMessageContext {
     /// The room, already loaded by the producer; the seen-bar and the sidebar
     /// unread bump both need it.
     pub room: Room,
+    /// connected members' unread counts for `room`, loaded by the first
+    /// background recipient and shared by the rest.
+    unread_by_viewer: tokio::sync::OnceCell<HashMap<String, i64>>,
 }
 
 impl NewMessageContext {
@@ -205,7 +209,85 @@ impl NewMessageContext {
             base,
             is_follow_up,
             room: room.clone(),
+            unread_by_viewer: tokio::sync::OnceCell::new(),
         }))
+    }
+
+    /// `viewer_id`'s unread count for the room, or `None` when the viewer is not
+    /// a connected member (a call participant outside the membership, say).
+    pub async fn unread_for(
+        &self,
+        state: &AppState,
+        author_id: &str,
+        viewer_id: &str,
+    ) -> Option<i64> {
+        let counts = self
+            .unread_by_viewer
+            .get_or_init(|| async {
+                load_unread_by_viewer(state, &self.room, author_id)
+                    .await
+                    .unwrap_or_else(|e| {
+                        tracing::warn!(room_id = self.room.id, error = %e, "batched unread load failed");
+                        HashMap::new()
+                    })
+            })
+            .await;
+        counts.get(viewer_id).copied()
+    }
+}
+
+/// Every connected member's unread count for `room` in a fixed four queries,
+/// matching `get_unread_count` with each viewer's own blocked set.
+async fn load_unread_by_viewer(
+    state: &AppState,
+    room: &Room,
+    author_id: &str,
+) -> Result<HashMap<String, i64>, sqlx::Error> {
+    // Same recipient set as `broadcast_room_message`, minus offline members.
+    let members = match room.room_type.as_str() {
+        "public" => db::chat::list_enclave_member_ids_for_room(&state.chat, room.id).await?,
+        _ => db::chat::list_room_member_ids(&state.chat, room.id).await?,
+    };
+    let viewers: Vec<String> = members
+        .into_iter()
+        .filter(|u| u != author_id && state.hub.is_user_connected(u))
+        .collect();
+    if viewers.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let blocked = db::auth::blocked_ids_either_way_for_viewers(&state.auth, &viewers).await?;
+    let by_author = db::chat::unread_by_author_for_members(&state.chat, room.id, &viewers).await?;
+    Ok(viewers
+        .into_iter()
+        .map(|v| {
+            let blocked_for_v = blocked.get(&v);
+            let unread = by_author.get(&v).map_or(0, |rows| {
+                rows.iter()
+                    .filter(|(author, _)| !blocked_for_v.is_some_and(|b| b.contains(author)))
+                    .map(|(_, n)| n)
+                    .sum()
+            });
+            (v, unread)
+        })
+        .collect())
+}
+
+/// a render shared by every recipient of one broadcast. The first
+/// recipient task runs it; the rest await and reuse the same output.
+#[derive(Debug, Clone, Default)]
+pub struct SharedRender(Arc<tokio::sync::OnceCell<Option<Arc<str>>>>);
+
+impl SharedRender {
+    pub async fn get_or_render<F, Fut>(&self, render: F) -> Option<String>
+    where
+        F: FnOnce() -> Fut,
+        Fut: std::future::Future<Output = Option<String>>,
+    {
+        self.0
+            .get_or_init(|| async { render().await.map(Arc::from) })
+            .await
+            .as_deref()
+            .map(str::to_string)
     }
 }
 
@@ -226,7 +308,7 @@ pub struct EditedMessageContext {
     pub reactions: Vec<Reaction>,
     /// The "who reacted" tooltip text, aligned to `reactions`.
     pub reactor_titles: Vec<String>,
-    /// LC-783: whether the message currently requires acknowledgement.
+    /// whether the message currently requires acknowledgement.
     pub ack_required: bool,
     /// The acknowledgement roster, with every acker id; a recipient derives
     /// its own `acked_by_me` from them. Empty when `ack_required` is false.
@@ -388,7 +470,7 @@ impl ThreadReplyContext {
     }
 }
 
-/// A per-viewer lookup that already degraded to a default before LC-780. The
+/// A per-viewer lookup that already degraded to a default before. The
 /// degrade stays (the message still renders), but the failure is logged with
 /// the ids that locate it instead of vanishing into the default.
 pub(crate) fn warn_default<T: Default, E: std::fmt::Display>(

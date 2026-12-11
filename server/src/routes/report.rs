@@ -1,4 +1,4 @@
-//! LC-334: message reporting. A hover-menu "Report" action opens a modal where a
+//! message reporting. A hover-menu "Report" action opens a modal where a
 //! member picks a category + optional note; site admins triage the open queue at
 //! `/admin/reports`. The modal + submit handlers live here (compiled in BOTH
 //! build modes); the review queue + resolve/dismiss live in `routes::admin`
@@ -123,12 +123,15 @@ pub async fn post_report(
     html(&ReportSubmitted)
 }
 
-/// Broadcast the report-set-changed signal to the `admin` topic. The WS send
-/// task re-queries and renders the OOB fragment per admin.
+/// Broadcast the report-set-changed signal to the `admin` topic. The first
+/// admin's WS send task renders the OOB fragment; the others reuse it.
 pub(crate) fn broadcast_reports_changed(state: &AppState) {
-    state
-        .hub
-        .broadcast_to_topic("admin", &ChatEvent::AdminReportChanged);
+    state.hub.broadcast_to_topic(
+        "admin",
+        &ChatEvent::AdminReportChanged {
+            render: Default::default(),
+        },
+    );
 }
 
 /// Build the enriched open-report rows for the queue: reporter + author display

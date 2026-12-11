@@ -3,7 +3,7 @@
 {% block title %}{{ "admin-settings-title"|t }} - Admin - Let's Chat{% endblock %}
 
 {% block admin_main %}
-{# LC-510: redesigned to the standardized card + toggle + save-feedback pattern
+{# redesigned to the standardized card + toggle + save-feedback pattern
    (matches settings / enclave-settings / room-manage). Each section is a
    bordered card; saves post via htmx and return the shared SettingsFeedback
    fragment (inline status + toast), with a plain-POST redirect fallback for
@@ -40,7 +40,7 @@
     </form>
   </div>
 
-  {# --- LC-712: AI help desk documentation knowledge base --- #}
+  {# --- AI help desk documentation knowledge base --- #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-helpdocs-heading"|t }}</h3>
@@ -165,7 +165,7 @@
     </form>
   </div>
 
-  {# --- GIF picker (Giphy) --- LC-1065 #}
+  {# --- GIF picker (Giphy) --- #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-giphy-heading"|t }}</h3>
@@ -216,7 +216,7 @@
     </form>
   </div>
 
-  {# --- YouTrack connection --- LC-1135 #}
+  {# --- YouTrack connection --- #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-youtrack-heading"|t }}</h3>
@@ -267,7 +267,7 @@
   </div>
 
   {# --- Email ingress health (read-only) --- #}
-  {# LC-207-OBSERVABILITY (#278): poll-loop health + recent drops, so an operator can answer "is ingress alive / why didn't my email post?" without container logs. #}
+  {# ingress-observability (#278): poll-loop health + recent drops, so an operator can answer "is ingress alive / why didn't my email post?" without container logs. #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-ingress-health-heading"|t }}</h3>
@@ -296,7 +296,7 @@
     </div>
     {% endif %}
     {% if !imap_recent_drops.is_empty() %}
-    {# LC-756: the drop log is a record list, so it renders the shared table
+    {# the drop log is a record list, so it renders the shared table
        component; `font-mono` stays, it is content styling, not layout. #}
     <div class="card lc-table-wrap mt-3">
       <table class="lc-table">
@@ -373,7 +373,7 @@
   </div>
 
   {# --- Retention sweep status (read-only) --- #}
-  {# LC-207-OBSERVABILITY (#278): retention-sweep status, so an operator who enabled the destructive sweep can confirm it ran and how much it deleted. #}
+  {# ingress-observability (#278): retention-sweep status, so an operator who enabled the destructive sweep can confirm it ran and how much it deleted. #}
   <div class="card lc-set-card">
     <div class="lc-set-card-head">
       <h3 class="lc-set-card-title">{{ "admin-settings-retention-heading"|t }}</h3>

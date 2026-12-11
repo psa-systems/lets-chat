@@ -1,4 +1,4 @@
-//! LC-66 integration: polls / voting.
+//! integration: polls / voting.
 //!
 //! Covers atomic creation (modal + slash command), single vs multi voting,
 //! the closed-poll 409, anonymous voter privacy, and message-delete cascade.
@@ -166,7 +166,7 @@ async fn create_poll_is_atomic() {
 
 #[tokio::test]
 async fn create_poll_clamps_huge_closes_in_without_panicking() {
-    // LC-350: a huge closes_in must not overflow chrono's Duration math and
+    // a huge closes_in must not overflow chrono's Duration math and
     // panic the handler (500). It is clamped to the 1-year max and the poll is
     // created with a bounded close time.
     let t = app().await;
@@ -246,7 +246,7 @@ async fn single_choice_moves_and_toggles() {
         .is_empty());
 }
 
-/// LC-907: two concurrent single-choice votes for different options from the
+/// two concurrent single-choice votes for different options from the
 /// same user must not both land; exactly one `poll_votes` row survives.
 #[tokio::test]
 async fn single_choice_concurrent_votes_leave_exactly_one_row() {
@@ -292,7 +292,7 @@ async fn single_choice_concurrent_votes_leave_exactly_one_row() {
     );
 }
 
-/// LC-907: a user left holding two votes from before the fix (e.g. from the
+/// a user left holding two votes from before the fix (e.g. from the
 /// pre-transaction race) is reduced to exactly one by their next vote, and
 /// the toggle-off path stays reachable afterward.
 #[tokio::test]
@@ -516,7 +516,7 @@ async fn slash_command_posts_poll() {
         "body=%2Fpoll%20%22Fav%3F%22%20%22A%22%20%22B%22&file_id=&quote_id=",
     )
     .await;
-    // LC-228: slash dispatch returns 204 (form `hx-swap="none"`).
+    // slash dispatch returns 204 (form `hx-swap="none"`).
     assert_eq!(status, StatusCode::NO_CONTENT);
     let mid = latest_message_id(&t.chat, room).await;
     let poll = db::polls::get(&t.chat, mid).await.unwrap();
@@ -567,7 +567,7 @@ async fn non_member_cannot_vote() {
     );
 }
 
-// LC-491: events are polls with event_at + fixed RSVP options; RSVP reuses the
+// events are polls with event_at + fixed RSVP options; RSVP reuses the
 // vote path and the event surfaces in the iCal source query.
 #[tokio::test]
 async fn create_event_makes_poll_with_event_at_and_rsvp() {

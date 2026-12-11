@@ -1,12 +1,12 @@
-# Transcription agent (LC-810 stage 3)
+# Transcription agent ( stage 3)
 
 A sidecar [LiveKit Agents](https://docs.livekit.io/agents/) worker that gives
 lets-chat **server-side, per-participant** call transcription. It is the piece
-lets-chat dispatches (LC-814) when someone starts transcription on an SFU huddle.
+lets-chat dispatches when someone starts transcription on an SFU huddle.
 
 It is a **dumb media bridge**: it joins the LiveKit room, subscribes to each
 participant's audio track, slices each stream into ~5s WAV clips (`Content-Type:
-audio/wav`), and POSTs them to lets-chat's trusted `agent-clip` route (LC-813).
+audio/wav`), and POSTs them to lets-chat's trusted `agent-clip` route.
 It runs **no STT of its own** - all speech-to-text policy (provider, model,
 glossary, rate limits, storage, live broadcast) stays in lets-chat, configured
 once.
@@ -15,7 +15,7 @@ once.
 
 ```
 lets-chat (start transcription on an SFU huddle)
-   └─ dispatch (LC-814) ──► LiveKit ──► THIS AGENT joins as `agent-<name>`
+   └─ dispatch ──► LiveKit ──► THIS AGENT joins as `agent-<name>`
                                           subscribes to each audio track
                                           frames ~5s WAV clips per participant
         POST /call/transcript/{id}/agent-clip  ◄──────────┘
@@ -28,18 +28,18 @@ identity that `huddle_sfu.js` filters out of the roster.
 
 ## Configuration (environment)
 
-| Var | Required | Default | Meaning |
-| --- | --- | --- | --- |
-| `LIVEKIT_URL` | yes | | LiveKit signaling URL (same value lets-chat uses). |
-| `LIVEKIT_API_KEY` | yes | | LiveKit API key. |
-| `LIVEKIT_API_SECRET` | yes | | LiveKit API secret. |
-| `LETS_CHAT_TRANSCRIBE_AGENT_TOKEN` | yes | | Shared bearer for the `agent-clip` callback. MUST equal the value set on lets-chat (LC-813). |
-| `LETS_CHAT_TRANSCRIBE_AGENT_NAME` | no | `transcriber` | Registered agent name. MUST equal lets-chat's `LETS_CHAT_TRANSCRIBE_AGENT_NAME` so dispatch targets this worker. |
-| `CLIP_MS` | no | `5000` | Clip cadence, mirroring the browser MediaRecorder. |
+| Var                                | Required | Default       | Meaning                                                                                                          |
+| ---------------------------------- | -------- | ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `LIVEKIT_URL`                      | yes      |               | LiveKit signaling URL (same value lets-chat uses).                                                               |
+| `LIVEKIT_API_KEY`                  | yes      |               | LiveKit API key.                                                                                                 |
+| `LIVEKIT_API_SECRET`               | yes      |               | LiveKit API secret.                                                                                              |
+| `LETS_CHAT_TRANSCRIBE_AGENT_TOKEN` | yes      |               | Shared bearer for the `agent-clip` callback. MUST equal the value set on lets-chat.                              |
+| `LETS_CHAT_TRANSCRIBE_AGENT_NAME`  | no       | `transcriber` | Registered agent name. MUST equal lets-chat's `LETS_CHAT_TRANSCRIBE_AGENT_NAME` so dispatch targets this worker. |
+| `CLIP_MS`                          | no       | `5000`        | Clip cadence, mirroring the browser MediaRecorder.                                                               |
 
 The transcript id and the lets-chat callback base URL are **not** env: they
 arrive in each dispatch's job metadata (`{transcript_id, base_url}`, sent by
-LC-814), so one worker serves every room.
+), so one worker serves every room.
 
 ## Run
 
@@ -68,7 +68,7 @@ docker run --rm \
 
 ## Published image
 
-CI (`.forgejo/workflows/build-agent-image.yml`, LC-841) builds the runtime
+CI (`.forgejo/workflows/build-agent-image.yml`,) builds the runtime
 stage of the Dockerfile and pushes it beside the app image:
 
 ```
@@ -88,7 +88,7 @@ Prerequisites on the app: LiveKit configured (`LETS_CHAT_LIVEKIT_URL` / `_API_KE
 lets-chat does not dispatch the agent at all and falls back to per-client capture.
 
 1. Set `LETS_CHAT_TRANSCRIBE_AGENT_TOKEN` on the app (any strong random string). It
-   authenticates the agent's callbacks (LC-813). Optionally set
+   authenticates the agent's callbacks. Optionally set
    `LETS_CHAT_TRANSCRIBE_AGENT_NAME` (default `transcriber`).
 2. Give the agent the SAME token and name, plus the LiveKit credentials. A mismatch
    on either makes dispatch silently miss. The callback base URL and transcript id
@@ -112,10 +112,10 @@ Unit-tested (`bun test`, no LiveKit): WAV encoding, the per-participant clipper
 the callback URL/headers/POST, and config + job-metadata parsing.
 
 The LiveKit round-trip (connect, subscribe, dispatch, the audio-frame format) is
-verified at **staging** (LC-810 stage 5) against a live LiveKit deployment, since
+verified at **staging** ( stage 5) against a live LiveKit deployment, since
 it cannot be exercised without one.
 
 ## Design
 
-The design rationale and the stage breakdown live on the LC-810 epic and its
-stage tickets (LC-813 ingest, LC-814 dispatch, this = LC-815).
+The design rationale and the stage breakdown live on the epic and its
+stage tickets ( ingest, dispatch, this =).

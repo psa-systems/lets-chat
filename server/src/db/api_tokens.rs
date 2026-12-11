@@ -1,4 +1,4 @@
-//! LC-72: scoped personal API tokens. Only the HMAC of the token is stored;
+//! scoped personal API tokens. Only the HMAC of the token is stored;
 //! see `crate::auth` for hashing + the `ApiAuth` extractor.
 
 use sqlx::{Row, SqlitePool};
@@ -107,7 +107,7 @@ pub async fn revoke(pool: &SqlitePool, id: i64, user_id: &str) -> sqlx::Result<b
     Ok(res.rows_affected() == 1)
 }
 
-/// Revoke every still-active token a user owns (LC-73: disabling a bot
+/// Revoke every still-active token a user owns (disabling a bot
 /// revokes its tokens). Rows are retained for audit.
 pub async fn revoke_all_for_user(pool: &SqlitePool, user_id: &str) -> sqlx::Result<u64> {
     let res = sqlx::query(

@@ -1,4 +1,4 @@
-//! LC-102: per-room RSS/Atom + iCal feeds. Admin mints a feed (URL revealed
+//! per-room RSS/Atom + iCal feeds. Admin mints a feed (URL revealed
 //! once); GET serves a valid document; revoke -> 410; a creator who can't read
 //! the room -> 410; wrong-kind / unknown token -> 404; conditional GET -> 304.
 

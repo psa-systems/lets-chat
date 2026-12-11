@@ -1,7 +1,7 @@
-// LC-463: Enclave settings page interactivity.
+// Enclave settings page interactivity.
 //
 //  - Tabs: General / Members / Moderation / Customization / Danger zone. The
-//    controller is the shared assets/tabs.js (LC-747); this only supplies the
+//    controller is the shared assets/tabs.js; this only supplies the
 //    root and the storage key.
 //  - Flash toast: a post-action redirect carries ?ok=<code>, the server renders
 //    a hidden [data-lc-flash-toast] node, and we surface it via the global

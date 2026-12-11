@@ -97,7 +97,7 @@ Every one of these is off until an operator points it at an endpoint they run, a
 - Anti-spam: rate limits, link filter, and honeypot
 - Backup and restore archive
 - Moderator tools: mute, ban, kick, delete messages
-- Single sign-on: "Sign in with Bunyip" (OIDC) is the sole authentication path (LC-22); there is no local username/password, registration, password reset, or 2FA
+- Single sign-on: "Sign in with Bunyip" (OIDC) is the sole authentication path; there is no local username/password, registration, password reset, or 2FA
 - New-country sign-in alerts, and an optional notify-and-approve gate for suspicious logins
 - Installable PWA with an offline message outbox
 - Role-based access: Admin > Moderator > User

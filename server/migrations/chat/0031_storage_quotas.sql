@@ -1,4 +1,4 @@
--- LC-93: per-user and per-enclave upload quotas.
+-- per-user and per-enclave upload quotas.
 --
 -- `enclaves.quota_bytes IS NULL` means unlimited (matches today's
 -- behavior); a non-null value caps the SUM of size_bytes of every

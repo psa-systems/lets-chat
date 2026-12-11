@@ -1,5 +1,5 @@
-//! LC-527: trackable follow-up tasks. A follow-up list is anchored to a
-//! `messages` row (mirroring polls, LC-66); `followup_items` carries the
+//! trackable follow-up tasks. A follow-up list is anchored to a
+//! `messages` row (mirroring polls,); `followup_items` carries the
 //! checklist. Toggling / claiming an item mirrors poll voting: mutate a row,
 //! then broadcast a re-rendered fragment to the room.
 

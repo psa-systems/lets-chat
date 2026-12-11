@@ -1,6 +1,6 @@
-//! LC-614: coverage for the huddle / voice-channel WS handlers
+//! coverage for the huddle / voice-channel WS handlers
 //! (`handle_voice_join` / `handle_voice_leave`). These drive the mesh roster
-//! that LC-613 will refactor and LC-615's SFU handover builds on, and they had
+//! that will refactor and's SFU handover builds on, and they had
 //! no direct tests - only indirect exercise through the transcription and ring
 //! suites.
 
@@ -228,7 +228,7 @@ async fn voice_kinds_for(state: &AppState, user_id: &str) -> Vec<String> {
         .collect()
 }
 
-/// LC-859: handle_voice_leave logs the departure on a spawned task (the fn is
+/// handle_voice_leave logs the departure on a spawned task (the fn is
 /// sync), so a test that reads the log right after must wait for the write.
 async fn wait_for_kind(state: &AppState, user_id: &str, kind: &str) {
     for _ in 0..100 {
@@ -246,7 +246,7 @@ async fn wait_for_kind(state: &AppState, user_id: &str, kind: &str) {
 
 #[tokio::test]
 async fn disconnect_and_rejoin_are_logged_with_room_and_participant() {
-    // LC-859: an admin debugging a live call must see connect, the ungraceful
+    // an admin debugging a live call must see connect, the ungraceful
     // drop, and the rejoin in the server-side record, each carrying the room and
     // participant. This drives a forced disconnect + rejoin through the same
     // handlers a real socket close and reconnect take.
@@ -298,7 +298,7 @@ async fn disconnect_and_rejoin_are_logged_with_room_and_participant() {
 
 #[tokio::test]
 async fn client_diag_logs_an_error_row_only_for_a_participant() {
-    // LC-869: a browser-observed ICE/track failure reported via voice_diag lands
+    // a browser-observed ICE/track failure reported via voice_diag lands
     // in voice_events as kind=error, scoped to the room + participant, and only
     // from a current participant of that room (the report is gated).
     let s = setup().await;
@@ -358,7 +358,7 @@ async fn client_diag_logs_an_error_row_only_for_a_participant() {
 
 #[tokio::test]
 async fn client_diag_level_diag_logs_informational_not_error() {
-    // LC-1114: a report with level="diag" (e.g. the selected ICE route
+    // a report with level="diag" (e.g. the selected ICE route
     // host/srflx/relay) logs as kind "diag", not "error", so the admin view does
     // not badge a normal route as a fault. An unknown level falls back to error.
     let s = setup().await;
@@ -415,7 +415,7 @@ async fn client_diag_level_diag_logs_informational_not_error() {
 
 #[tokio::test]
 async fn client_diag_sanitizes_and_bounds_the_detail() {
-    // LC-869: the detail is client-supplied, so control characters collapse to
+    // the detail is client-supplied, so control characters collapse to
     // spaces (one readable log line), it is length-bounded, and an empty detail
     // is dropped rather than logged.
     let s = setup().await;
@@ -484,4 +484,52 @@ async fn leave_on_an_unregistered_connection_is_a_noop() {
         1,
         "an unrelated leave does not disturb the roster"
     );
+}
+
+/// alice is the only participant and leaves; bob joins the same room
+/// and starts a transcript before alice's deferred close can run. Bob's call
+/// row and transcript must both still be live afterwards.
+#[tokio::test]
+async fn rejoin_after_last_leave_keeps_the_new_call_and_transcript_live() {
+    let s = setup().await;
+    let bob = user_row(&s.state, &s.bob_id).await;
+
+    let (a_conn, _ra, _) = s.hub.connect(&s.alice_id, "alice");
+    handle_voice_join(&s.state, &s.alice, "alice", a_conn, s.room).await;
+    let a_call = db::voice_calls::open_id(&s.state.chat, s.room)
+        .await
+        .unwrap()
+        .expect("alice's join opened a call");
+
+    handle_voice_leave(&s.state, a_conn, "left");
+    let (b_conn, _rb, _) = s.hub.connect(&s.bob_id, "bob");
+    handle_voice_join(&s.state, &bob, "bob", b_conn, s.room).await;
+    let b_call = db::voice_calls::open_id(&s.state.chat, s.room)
+        .await
+        .unwrap()
+        .expect("bob's join opened a call");
+    assert_ne!(a_call, b_call, "bob's join starts a new call");
+    let (b_session, _) = db::transcripts::start_session(&s.state.chat, s.room, &s.bob_id)
+        .await
+        .unwrap();
+
+    // Let alice's spawned leave task finish.
+    wait_for_kind(&s.state, &s.alice_id, "left").await;
+    for _ in 0..20 {
+        tokio::task::yield_now().await;
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+
+    assert_eq!(
+        db::voice_calls::open_id(&s.state.chat, s.room)
+            .await
+            .unwrap(),
+        Some(b_call),
+        "bob's call row is still open"
+    );
+    let b_now = db::transcripts::get(&s.state.chat, b_session.id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(b_now.status, "active", "bob's transcript is still active");
 }

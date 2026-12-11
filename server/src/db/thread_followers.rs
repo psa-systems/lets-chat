@@ -1,4 +1,4 @@
-//! LC-310: thread following. Subscriptions keyed by the thread root message
+//! thread following. Subscriptions keyed by the thread root message
 //! (`parent_id`). Followers are notified of new replies via the mention
 //! fan-out (no mentions rows) - see `routes::room::post_thread_reply`.
 use sqlx::{Row, SqlitePool};
@@ -58,7 +58,7 @@ pub async fn followers(pool: &SqlitePool, parent_id: i64) -> Result<Vec<String>,
         .collect())
 }
 
-/// LC-575: one row per followed thread that has replies the viewer has not
+/// one row per followed thread that has replies the viewer has not
 /// caught up on, for the Home dashboard "Threads" card.
 pub struct FollowedThreadDigest {
     pub parent_id: i64,
@@ -69,13 +69,13 @@ pub struct FollowedThreadDigest {
     pub unread_replies: i64,
 }
 
-/// LC-575: followed threads carrying replies newer than the viewer's read
+/// followed threads carrying replies newer than the viewer's read
 /// watermark. There is no per-thread watermark, so this reuses the room-level
 /// `dm_read_state` last-read id the sidebar unread counts already use: a reply
 /// counts when its id is past that watermark and it is not the viewer's own.
 /// Newest-activity first, capped so the card stays a glance.
 ///
-/// LC-606: following a thread is not a lasting grant of access. This query had
+/// following a thread is not a lasting grant of access. This query had
 /// no visibility filter, so a viewer removed from an enclave kept receiving the
 /// room name *and the parent message body* for threads they still follow.
 /// Filtered by the shared predicate that mirrors `is_room_accessible`.

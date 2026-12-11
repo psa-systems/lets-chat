@@ -126,7 +126,7 @@ async fn unread_counts_only_dms_user_is_in() {
     assert!(counts.iter().all(|(r, _)| *r != room.id));
 }
 
-// LC-903: a message from a blocked author must not inflate the sidebar unread
+// a message from a blocked author must not inflate the sidebar unread
 // badge, on all three of the counting queries.
 #[tokio::test]
 async fn list_dm_unread_counts_excludes_blocked_author() {

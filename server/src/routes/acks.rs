@@ -1,4 +1,4 @@
-//! LC-490: message acknowledgement / required-read tracking.
+//! message acknowledgement / required-read tracking.
 //!
 //! - `POST /messages/{id}/ack` records the caller's acknowledgement (any room
 //!   member) and returns the updated ack bar; broadcasts `Acknowledged`.
@@ -114,7 +114,7 @@ pub async fn post_require(
     require_room_access(&state, &user, m.room_id).await?;
     require_author_or_mod(&state, &user, &m).await?;
     db::acks::set_required(&state.chat, message_id, m.room_id, &user.id).await?;
-    // LC-783: resolve the viewer-independent render inputs once here instead
+    // resolve the viewer-independent render inputs once here instead
     // of once per connected recipient; see `routes::render_context`.
     if let Some(render) = super::render_context::EditedMessageContext::load_for_broadcast(
         &state,
@@ -147,7 +147,7 @@ pub async fn delete_require(
     require_room_access(&state, &user, m.room_id).await?;
     require_author_or_mod(&state, &user, &m).await?;
     db::acks::clear_required(&state.chat, message_id).await?;
-    // LC-783: resolve the viewer-independent render inputs once here instead
+    // resolve the viewer-independent render inputs once here instead
     // of once per connected recipient; see `routes::render_context`.
     if let Some(render) = super::render_context::EditedMessageContext::load_for_broadcast(
         &state,

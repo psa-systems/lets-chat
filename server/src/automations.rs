@@ -1,4 +1,4 @@
-//! LC-495: workflow-automation engine - the runtime half of the no-code
+//! workflow-automation engine - the runtime half of the no-code
 //! "when X happens in this room, do Y" feature (rule persistence lives in
 //! `db::automations`, the config UI in `routes::automations`).
 //!
@@ -103,7 +103,7 @@ async fn post_action_message(
     if body.is_empty() {
         return Ok(());
     }
-    // Honor the same length bound as the composer (LC-153): the body is rendered
+    // Honor the same length bound as the composer: the body is rendered
     // through `views::markdown` like any message.
     let body: String = body
         .chars()

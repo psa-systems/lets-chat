@@ -3,12 +3,12 @@
 {% block title %}{{ enclave.name }} - Let's Chat{% endblock %}
 
 {% block main %}
-{# LC-336: empty-state placeholder. The full landing menu was removed; this
+{# empty-state placeholder. The full landing menu was removed; this
    pane shows only when the enclave has no openable rooms. Create-chat lives on
    the sidebar `+` (managers); member management on the settings page (reached
    via the switcher gear). Still subscribed to the enclave topic so the sidebar
    room list updates live; this pane itself carries no OOB target. #}
-{# LC-742: page top bar on the shared .lc-header skeleton. This was the one
+{# page top bar on the shared .lc-header skeleton. This was the one
    in-app page with no bar, so the bar vanished when the pane swapped in. #}
 <header class="lc-header">
   <h1 class="lc-h1 truncate">{{ enclave.name }}</h1>

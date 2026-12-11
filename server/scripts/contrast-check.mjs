@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// LC-541: WCAG contrast verifier for the six-palette theme system.
+// WCAG contrast verifier for the six-palette theme system.
 //
 // Parses `server/assets/main.css`, resolves each palette x mode combo to its
 // varying token block, and checks three foreground/background pairs per combo:
@@ -138,7 +138,7 @@ const PAIRS = [
   ["accent-content", "accent"],
 ];
 
-// LC-1013: non-text pairs. A state fill is surface-on-surface, which the text
+// non-text pairs. A state fill is surface-on-surface, which the text
 // thresholds above never evaluate, so a hover fill that vanished against its
 // own surface shipped unnoticed. WCAG 2.2 SC 1.4.11 (Non-text Contrast) asks
 // for 3:1 on the visual information that identifies a component's state, so
@@ -183,7 +183,7 @@ for (const palette of PALETTES) {
         pass,
       });
     }
-    // LC-1013: non-text (state-fill) pairs at the SC 1.4.11 3:1 floor, same
+    // non-text (state-fill) pairs at the SC 1.4.11 3:1 floor, same
     // floor in every mode.
     for (const [fgName, bgName] of NONTEXT_PAIRS) {
       const fg = read(fgName);

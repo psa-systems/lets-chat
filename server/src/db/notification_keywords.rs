@@ -1,4 +1,4 @@
-//! LC-304: per-user highlight words. A message containing one of a user's
+//! per-user highlight words. A message containing one of a user's
 //! words is treated like an @mention (see `routes::room::append_keyword_targets`,
 //! which loads `all()` and matches against the posted body). Words live in
 //! `auth.db`; the match produces a row in `chat.db::mentions`.

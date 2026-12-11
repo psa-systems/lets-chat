@@ -1,9 +1,9 @@
-//! LC-208: regression guard for the `routes_uploads` flake.
+//! regression guard for the `routes_uploads` flake.
 //!
 //! `uploads::write_atomic` is called with the SAME content-addressed final
 //! path by concurrent uploads of identical bytes (the dedup check in
 //! `post_upload` is TOCTOU, so both writers enter the write branch). Before
-//! LC-208 the staging file was a fixed `{final}.partial`, so the two writers
+//! the staging file was a fixed `{final}.partial`, so the two writers
 //! raced on one staging path: the second `rename` hit ENOENT after the first
 //! consumed it, and the upload 500'd. This pins the fix (unique staging name
 //! per write) directly and deterministically - no dependence on the flaky

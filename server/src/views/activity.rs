@@ -1,6 +1,6 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::models::User;
 use crate::views::layout::{SidebarCategoryGroup, SidebarPeer, SidebarRoom, SwitcherEntry};
@@ -12,7 +12,7 @@ pub struct ActivityItem {
     pub room_id: i64,
     pub room_label: String,
     pub actor_label: String,
-    /// LC-690: actor identity for the row avatar (`partials/avatar.html`).
+    /// actor identity for the row avatar (`partials/avatar.html`).
     pub actor_user_id: String,
     pub avatar_ext: Option<String>,
     /// Effective presence (`online`/`idle`/`dnd`/`offline`) for the avatar dot,

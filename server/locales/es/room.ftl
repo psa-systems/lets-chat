@@ -1,4 +1,4 @@
-# LC-188: Cadenas de la interfaz de salas (locale es). Las claves deben
+# Cadenas de la interfaz de salas (locale es). Las claves deben
 # coincidir con las del locale fuente (en).
 
 ## Shared
@@ -16,9 +16,9 @@ room-composer-message-placeholder = Mensaje
 room-composer-create-poll = Crear encuesta
 room-composer-create-event = Crear evento
 room-composer-gif = Anadir un GIF
-# LC-506: aviso solo para administradores cuando una accion de IA aparece sin LLM configurado
+# aviso solo para administradores cuando una accion de IA aparece sin LLM configurado
 ai-needs-setup = La IA no esta configurada. Define LETS_CHAT_LLM_URL para habilitarla.
-# LC-511: aviso solo para administradores cuando el boton de GIF aparece sin Giphy configurado
+# aviso solo para administradores cuando el boton de GIF aparece sin Giphy configurado
 gif-needs-setup = El selector de GIF no esta configurado. Define LETS_CHAT_GIPHY_API_KEY para habilitarlo.
 room-composer-schedule-title = Programar para mas tarde
 room-composer-schedule-aria = Programar mensaje para mas tarde
@@ -49,11 +49,11 @@ room-composer-format-link-text-ph = texto
 room-composer-format-strike-ph = tachado
 room-composer-format-list-ph = elemento de lista
 room-composer-format-quote-ph = cita
-# LC-332: contador de caracteres del redactor. %n% se reemplaza en el cliente con
+# contador de caracteres del redactor. %n% se reemplaza en el cliente con
 # la cantidad (token simple, no un placeable de Fluent, para evitar las llaves).
 room-composer-chars-remaining = quedan %n%
 room-composer-chars-over = %n% de más
-# LC-323: popover de autocompletado de #canal.
+# popover de autocompletado de #canal.
 room-channel-popover-aria = Sugerencias de canales
 
 ## Quote chip
@@ -162,7 +162,7 @@ room-info-files-pdf = PDF
 room-info-files-other = Otros
 room-info-files-empty = Aun no se han subido archivos en esta sala.
 
-# LC-321: apodo por sala (pestaña Docs)
+# apodo por sala (pestaña Docs)
 room-nickname-heading = Tu apodo en
 room-nickname-help = Se muestra en tus mensajes de esta sala en lugar de tu nombre visible. Solo se aplica aquí.
 room-nickname-placeholder = p. ej. Capitán
@@ -172,14 +172,14 @@ room-nickname-clear = Borrar
 room-wiki-label = Wiki (Markdown)
 
 ## Message row
-# LC-680: collapsed run of consecutive call/system events. %n% is the event count.
+# collapsed run of consecutive call/system events. %n% is the event count.
 room-callgroup-summary = %n% eventos de llamada
 room-callgroup-transcript = 📄 Transcripcion
 room-msg-unread-divider = Mensajes no leidos
-# LC-294: floating pill that scrolls back to the unread divider.
+# floating pill that scrolls back to the unread divider.
 room-jump-unread-label = No leidos
 room-jump-unread-aria = Saltar al primer mensaje no leido
-# LC-244: date separators in the message list.
+# date separators in the message list.
 room-day-today = Hoy
 room-day-yesterday = Ayer
 room-msg-webhook-title = Publicado por un webhook entrante
@@ -205,7 +205,7 @@ room-msg-unpin = Desfijar
 room-msg-pin = Fijar
 room-msg-unsave = Quitar guardado
 room-msg-save = Guardar
-# LC-490: confirmacion de lectura
+# confirmacion de lectura
 room-msg-require-ack = Requerir confirmacion
 room-msg-unrequire-ack = Quitar confirmacion
 room-ack-required = Confirmacion requerida
@@ -214,14 +214,14 @@ room-ack-done = Confirmado
 room-ack-count-prefix = Confirmado por
 room-msg-remind = Recordar
 room-msg-mark-unread = Marcar como no leído
-# LC-528: read a message aloud (browser speech synthesis)
+# read a message aloud (browser speech synthesis)
 room-msg-read-aloud = Leer en voz alta
 room-msg-stop-reading = Detener lectura
 room-msg-forward = Reenviar
 room-msg-report = Denunciar
 room-msg-edit = Editar
 room-msg-delete = Eliminar
-# LC-486: traduccion en linea
+# traduccion en linea
 room-msg-translate = Traducir
 room-msg-translate-to = Traducir a
 room-msg-translated-to = Traducido a
@@ -230,10 +230,10 @@ room-msg-show-original = Mostrar original
 room-msg-delete-confirm = ¿Eliminar este mensaje?
 room-msg-quote-deleted = (el mensaje citado fue eliminado)
 room-msg-seen = Visto
-# LC-302: accessible name for the one-tap quick-reaction hover bar.
+# accessible name for the one-tap quick-reaction hover bar.
 room-quick-react-aria = Reacciones rápidas
 
-## Report (LC-334): modal de denuncia de mensajes + cola de revisión del administrador.
+## Report: modal de denuncia de mensajes + cola de revisión del administrador.
 report-title = Denunciar mensaje
 report-close = Cerrar
 report-intro = Indica a los moderadores qué problema tiene este mensaje.
@@ -260,19 +260,19 @@ report-action-resolve = Resolver
 report-action-dismiss = Descartar
 report-message-deleted = (mensaje eliminado)
 report-room-dm = Mensaje directo
-# LC-714: cola de tickets de soporte de la mesa de ayuda con IA (/admin/support).
+# cola de tickets de soporte de la mesa de ayuda con IA (/admin/support).
 support-queue-title = Soporte
 support-queue-empty = No hay tickets de soporte abiertos.
 support-jump = Abrir canal
 support-row-in = En:
 support-action-claim = Atender
 support-action-resolve = Resolver
-# LC-726: visibilidad del soporte fuera de la sección de administración.
+# visibilidad del soporte fuera de la sección de administración.
 support-rail-label = Solicitudes de soporte
 support-home-title = Solicitudes de soporte
 support-home-open-queue = Abrir la cola de soporte
 
-## Forward (LC-278)
+## Forward
 room-forward-title = Reenviar mensaje
 room-forward-label = Reenviar el mensaje a una conversación
 room-forward-rooms = Salas
@@ -304,21 +304,21 @@ room-mods-who-can-post = Quien puede publicar
 room-mods-policy-all = Todos (predeterminado)
 room-mods-policy-mods = Solo moderadores (anuncios)
 room-mods-policy-admins = Solo administradores (anuncios)
-# LC-480: aviso de canal de anuncios + nota de solo lectura del redactor
+# aviso de canal de anuncios + nota de solo lectura del redactor
 room-announce-label = Anuncios
 room-announce-admins = Solo los administradores pueden publicar en este canal.
 room-announce-mods = Solo los moderadores pueden publicar en este canal.
 room-readonly-hint = Aun puedes reaccionar a los mensajes.
-# LC-489: etiqueta de la pila de avatares "Visto por" en salas de grupo.
+# etiqueta de la pila de avatares "Visto por" en salas de grupo.
 room-seen-by = Visto por
-# LC-476: politica de menciones masivas (@here / @channel)
+# politica de menciones masivas (@here / @channel)
 room-broadcast-policy-heading = Menciones masivas
 room-broadcast-policy-intro = Controla quien puede usar @here y @channel para notificar a muchas personas a la vez. Restringelo para reducir el ruido; las menciones normales no se ven afectadas.
 room-broadcast-who = Quien puede usar @here / @channel
 room-broadcast-all = Todos (predeterminado)
 room-broadcast-mods = Solo moderadores
 room-broadcast-admins = Solo administradores
-# LC-492: interruptor del asistente de IA en el canal (pagina de gestion).
+# interruptor del asistente de IA en el canal (pagina de gestion).
 room-assistant-heading = Asistente de IA
 room-assistant-intro = Controla todas las funciones de IA de esta sala: /ask, traducir, respuestas sugeridas, asistencia de redaccion, mensajes relacionados, resumenes y busqueda semantica. Incluye
 room-assistant-unconfigured = Aun no hay un LLM configurado en este servidor, asi que el asistente no respondera hasta que un operador defina LETS_CHAT_LLM_URL.
@@ -326,14 +326,14 @@ room-assistant-on-label = Activado.
 room-assistant-on-text = Los miembros pueden usar /ask, traducir, respuestas sugeridas, asistencia de redaccion, mensajes relacionados, resumenes y busqueda semantica en esta sala.
 room-assistant-off-label = Desactivado.
 room-assistant-off-text = Todas las funciones de IA estan desactivadas en esta sala: /ask, traducir, respuestas sugeridas, asistencia de redaccion, mensajes relacionados, resumenes y busqueda semantica. Los mensajes de esta sala no se envian al asistente de IA ni a los endpoints de embeddings.
-# LC-665: interruptor del resumen diario con IA (pagina de gestion).
+# interruptor del resumen diario con IA (pagina de gestion).
 room-digest-heading = Resumen diario
 room-digest-intro = Publica una vez al dia un breve resumen con IA de la actividad reciente de esta sala, como el bot asistente.
 room-digest-on-label = Activado.
 room-digest-on-text = Se publica un resumen diario de actividad en esta sala.
 room-digest-off-label = Desactivado.
 room-digest-off-text = No se publica ningun resumen automatico en esta sala.
-# LC-494: interruptor del modo escenario (pagina de gestion).
+# interruptor del modo escenario (pagina de gestion).
 room-stage-heading = Modo escenario
 room-stage-intro = Convierte esta sala en un escenario con oradores y oyentes, donde la gente pide la palabra.
 room-stage-audio-note = Los roles y la peticion de palabra ya estan; el audio para audiencias grandes necesita un servidor de medios (proximamente).
@@ -406,12 +406,12 @@ room-rpreview-confirm = Confirmar
 room-slash-help-heading = Comandos de barra
 room-slash-dismiss = Descartar
 room-slash-no-match = No hay comandos coincidentes
-# LC-674: visibilidad de los comandos - boton, enlace "ver todos", consejo.
+# visibilidad de los comandos - boton, enlace "ver todos", consejo.
 room-composer-commands = Comandos (/)
 room-slash-see-all = Ver todos los comandos
 room-slash-tip = Consejo: escribe / para comandos, @ para mencionar, : para emoji.
 room-slash-tip-dismiss = Descartar el consejo
-# LC-675: se muestra al invocar un comando sin permiso para ejecutarlo.
+# se muestra al invocar un comando sin permiso para ejecutarlo.
 room-slash-forbidden = No tienes permiso para ejecutar ese comando.
 
 ## Notify dropdown
@@ -428,14 +428,14 @@ room-pins-back = Volver
 
 ## Thread panel
 room-thread-heading = Hilo
-# LC-460: etiquetas de hilo/respuesta
+# etiquetas de hilo/respuesta
 room-thread-view = Ver hilo
 room-quote-jump = Ir al mensaje respondido
-# LC-461: referencia al mensaje padre del panel de hilo + indicador del redactor
+# referencia al mensaje padre del panel de hilo + indicador del redactor
 room-thread-replies-to = Respuestas a
 room-thread-composer-cue = Respondiendo en el hilo
 room-thread-close = Cerrar hilo
-# LC-310: thread following toggle.
+# thread following toggle.
 room-thread-follow = Seguir
 room-thread-follow-title = Sigue este hilo para recibir avisos de nuevas respuestas
 room-thread-following = Siguiendo
@@ -450,7 +450,7 @@ room-info-danger-heading = Zona de peligro
 room-info-delete-room = Eliminar sala
 room-info-delete-room-confirm = ¿Eliminar esta sala y todos sus mensajes? Esta acción no se puede deshacer.
 
-# LC-454: pagina Gestionar de la sala + pestana Preferencias + confirmacion de borrado
+# pagina Gestionar de la sala + pestana Preferencias + confirmacion de borrado
 room-prefs-nickname-desc = Se muestra en tus mensajes de esta sala en lugar de tu nombre visible. Solo se aplica aqui.
 room-manage-heading = Gestionar
 room-manage-integrations-heading = Integraciones
@@ -466,7 +466,7 @@ room-delete-confirm-prefix = Escribe
 room-delete-confirm-phrase = eliminar esta sala
 room-delete-confirm-suffix = para confirmar.
 
-# LC-683: panel de miembros de la sala (abierto desde el grupo de avatares del encabezado)
+# panel de miembros de la sala (abierto desde el grupo de avatares del encabezado)
 members-panel-title = Miembros
 members-count-suffix = miembros
 members-open-label = Ver miembros
@@ -477,26 +477,26 @@ members-role-moderator = Moderador
 members-manage-link = Gestionar miembros
 members-you = Tú
 
-# LC-484: resumenes con IA "ponme al dia" (hilos + canal)
+# resumenes con IA "ponme al dia" (hilos + canal)
 summary-catch-up-heading = Ponme al dia
 summary-unread-suffix = mensajes sin leer
 summary-recent-scope = Resumir la actividad reciente
 summary-generate = Generar resumen
 summary-regenerate = Regenerar
 summary-disclaimer = Generado por IA a partir de mensajes recientes. Puede estar incompleto.
-# LC-650: shared "AI is working" pending labels shown while an LLM request runs.
+# shared "AI is working" pending labels shown while an LLM request runs.
 ai-generating = Generando...
 ai-summarizing = Resumiendo...
 ai-translating = Traduciendo...
 ai-working-slow = Calentando el modelo local: la primera solicitud tras un periodo inactivo puede tardar unos segundos.
-# LC-654: first stage of the catch-me-up skeleton status, before "Summarizing...".
+# first stage of the catch-me-up skeleton status, before "Summarizing...".
 ai-reading-messages = Leyendo mensajes recientes...
-# LC-655: staged status for the composer writing assistant.
+# staged status for the composer writing assistant.
 ai-thinking = Pensando...
 ai-writing = Escribiendo...
 room-thread-summarize = Resumir
 
-# LC-495: automatizaciones de flujo de trabajo (pagina de gestion de sala)
+# automatizaciones de flujo de trabajo (pagina de gestion de sala)
 room-automations-heading = Automatizaciones
 room-automations-intro = Reglas sin codigo que se ejecutan cuando ocurre algo en esta sala.
 room-automations-empty = Aun no hay automatizaciones. Agrega una abajo.
@@ -521,7 +521,7 @@ room-automations-do-ph = El mensaje a publicar
 room-automations-vars-help = Marcadores, cada uno entre llaves: user, text, emoji.
 room-automations-create = Crear automatizacion
 
-## LC-527: follow-up tasks (from a call transcript's action items)
+## follow-up tasks (from a call transcript's action items)
 followup-card-title = Tareas de seguimiento
 followup-create-button = Crear tareas de seguimiento
 followup-created = Tareas de seguimiento publicadas en la sala.
@@ -530,7 +530,7 @@ followup-assigned-you = Tú
 followup-toggle-aria = Marcar como hecha
 followup-done-suffix = hechas
 
-## LC-529: reaction highlights recap
+## reaction highlights recap
 room-highlights-title = Destacados
 room-highlights-window = Lo más reaccionado en los últimos 7 días
 room-highlights-empty = Aún no hay reacciones en los últimos 7 días.
@@ -539,7 +539,7 @@ room-highlights-reactions = reacciones
 partials-room-highlights = Destacados
 partials-room-highlights-title = Reacciones destacadas
 
-## LC-526: kudos / recognition
+## kudos / recognition
 kudos-recognition-prefix = 🎉 Kudos para
 kudos-title = Tabla de kudos
 kudos-window = Kudos en los últimos 30 días
@@ -561,11 +561,11 @@ stats-top-channels-empty = Aún no hay actividad en canales.
 stats-hint = Solo tú puedes ver tus estadísticas.
 sidebar-link-stats = Tus estadísticas
 
-## LC-532: composer AI writing assistant
+## composer AI writing assistant
 compose-assist-tip = Asistente de redacción con IA
 # Aún lo usa el panel de respuestas sugeridas (descartar los chips, sin cambiar el borrador).
 compose-assist-dismiss = Descartar
-# LC-655: menú de modos + panel de vista previa (Aceptar / Regenerar / Descartar).
+# menú de modos + panel de vista previa (Aceptar / Regenerar / Descartar).
 compose-assist-menu-label = Reescribir con IA
 compose-assist-heading = Asistente de IA
 compose-assist-accept = Aceptar
@@ -576,24 +576,24 @@ compose-assist-action-grammar = Corregir gramática
 compose-assist-action-concise = Acortar
 compose-assist-action-friendly = Tono más amable
 compose-assist-action-formal = Más formal
-# LC-669: aviso de tono/claridad bajo demanda (una revisión, no una reescritura).
+# aviso de tono/claridad bajo demanda (una revisión, no una reescritura).
 compose-assist-action-tone = Revisar el tono
 compose-tone-heading = Revisión de tono
 compose-tone-checking = Revisando el tono...
 compose-tone-looks-good = Se lee claro y amable.
 compose-tone-dismiss = Descartar
 
-## LC-548: AI suggested replies
+## AI suggested replies
 room-msg-suggest-reply = Sugerir respuesta
 suggest-reply-heading = Toca un borrador para añadirlo a tu mensaje
 
-## LC-549: búsqueda semántica / de mensajes relacionados
+## búsqueda semántica / de mensajes relacionados
 room-msg-related = Buscar relacionados
 related-heading = Mensajes relacionados
 related-subheading = Ordenados por significado, no por palabras clave
 related-empty = No se encontraron mensajes muy relacionados.
 
-## LC-534: per-channel slowmode
+## per-channel slowmode
 room-slowmode-heading = Modo lento
 room-slowmode-intro = Limita con qué frecuencia puede publicar cada miembro en este canal. Los moderadores están exentos.
 room-slowmode-label = Espera entre mensajes
@@ -604,9 +604,9 @@ room-slowmode-30s = 30 segundos
 room-slowmode-60s = 1 minuto
 room-slowmode-saved = Modo lento actualizado.
 
-## LC-568: panel de detalles (columna derecha, debajo del panel de hilo)
+## panel de detalles (columna derecha, debajo del panel de hilo)
 room-details-title = Detalles
-# LC-576: chevron para plegar/desplegar el panel de detalles (refleja el de la barra lateral izquierda)
+# chevron para plegar/desplegar el panel de detalles (refleja el de la barra lateral izquierda)
 room-details-toggle = Alternar el panel de detalles
 room-details-created = Creado
 room-details-members = Miembros
@@ -617,10 +617,10 @@ room-details-pinned-no = No
 room-details-leave = Salir de la sala
 room-details-leave-confirm = ¿Salir de esta sala? Necesitarás una nueva invitación para volver a unirte.
 
-# LC-805: room page htmx error toast (mirrors en room-action-failed).
+# room page htmx error toast (mirrors en room-action-failed).
 room-action-failed = No se pudo completar esa accion. Intentalo de nuevo.
 
-# LC-1059: wave at an enclave newcomer
+# wave at an enclave newcomer
 room-welcome-wave = Saluda
-# LC-1066: aviso en la región activa cuando se reproduce la animación de saludo.
+# aviso en la región activa cuando se reproduce la animación de saludo.
 room-waved = saludó

@@ -21,7 +21,7 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 // webview). Network-layer failures (DNS, connect, TLS, timeout) also
 // short-circuit to the welcome page.
 pub fn server_reachable(url: &str) -> Result<(), String> {
-    // LC-210: this is the ONE deliberately-unguarded ureq call in the desktop
+    // this is the ONE deliberately-unguarded ureq call in the desktop
     // crate (allow-listed in the net_guard grep-ban). It probes the
     // operator-configured LETS_CHAT_SERVER_URL, which is legitimately often a
     // LAN / private IP for self-hosted deployments, and the webview loads that

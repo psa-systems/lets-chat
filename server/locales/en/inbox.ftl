@@ -1,4 +1,4 @@
-# LC-188: Unread inbox page chrome. Keep in sync with es/inbox.ftl.
+# Unread inbox page chrome. Keep in sync with es/inbox.ftl.
 
 ## Inbox
 inbox-page-title = Inbox

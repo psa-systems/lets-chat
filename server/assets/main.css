@@ -4,7 +4,7 @@ html, body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* LC-194: readability baseline. A comfortable body line-height + antialiasing
+/* readability baseline. A comfortable body line-height + antialiasing
    applied app-wide (Tailwind's preflight leaves line-height to per-element
    utilities; this sets a sane default for prose-y blocks that don't pin one). */
 body {
@@ -13,7 +13,7 @@ body {
     text-rendering: optimizeLegibility;
 }
 
-/* LC-194 / LC-218: compact density. Templates opt in with
+/* compact density. Templates opt in with
    `data-lc-density-tight="row|row-dense|header|composer"` on the small
    set of stable container hooks that should respond. Attribute-driven
    (not class-string-coupled) so future utility-class swaps in templates
@@ -23,7 +23,7 @@ body {
 
    - `row`       halves a tall row's vertical padding. Used by non-follow-up
                   message rows (comfortable `py-2` = 0.5 rem -> compact
-                  0.25 rem, the LC-194 chosen ratio).
+                  0.25 rem, the chosen ratio).
    - `row-dense` halves a short row's vertical padding. Used by sidebar
                   room/peer rows (comfortable `py-1` = 0.25 rem -> compact
                   0.125 rem so the change is visible at all on rows that
@@ -31,7 +31,7 @@ body {
    - `header`    shrinks header padding + drops base font ~0.9em. Used by
                   the room topbar.
    - `composer`  halves the composer's TOP padding only (preserves the
-                  iOS safe-area bottom inset from LC-199's `lc-pb-safe`).
+                  iOS safe-area bottom inset from's `lc-pb-safe`).
 
    Markdown paragraph spacing inside a message also tightens. */
 [data-density="compact"] [data-lc-density-tight="row"] {
@@ -55,7 +55,7 @@ body {
     margin-top: 0.3rem;
 }
 
-/* LC-327: message text size (reading scale). Device-local; the <html>
+/* message text size (reading scale). Device-local; the <html>
    attribute is set no-flash by the base.html bootstrap from lc-textsize.
    Scoped to .lc-md (the message body) so chrome / timestamps / sidebar are
    unaffected; .lc-md code/pre are em-relative and scale with the base. The
@@ -67,14 +67,14 @@ body {
     font-size: 1.125rem;
 }
 
-/* LC-329: copy button on fenced code blocks. The button is icon-only in the
+/* copy button on fenced code blocks. The button is icon-only in the
    (locale-independent) cached markdown; layout.html applies its accessible
    name + handles the click. Revealed on hover / keyboard focus so it does not
    clutter the block at rest. */
 .lc-codeblock {
     position: relative;
 }
-/* LC-550: mermaid diagram container. Before the vendored bundle renders (or with
+/* mermaid diagram container. Before the vendored bundle renders (or with
    JS off / on a parse error) the .lc-mermaid-src <pre> shows the raw source as a
    readable fallback; on success mermaid.js replaces the container with an SVG. */
 .lc-mermaid {
@@ -144,7 +144,7 @@ body {
     line-height: 1;
 }
 
-/* LC-308: unread-only sidebar filter. Device-local; the <html> attribute is
+/* unread-only sidebar filter. Device-local; the <html> attribute is
    set no-flash by the base.html bootstrap. A row / section is kept only when
    it :has() a non-empty unread or mention badge, or the currently-open room
    (aria-current="page"). Because the badge spans OOB-swap live
@@ -158,9 +158,9 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     display: none;
 }
 
-/* LC-96 branding hooks. Default values mirror the project's existing
+/* branding hooks. Default values mirror the project's existing
    blue-600 / blue-700 pair so a deployment with no operator-set
-   branding looks identical to the pre-LC-96 build. Layout templates
+   branding looks identical to the pre- build. Layout templates
    override these via an inline `<style>:root{...}</style>` block at
    render time so the colors propagate without a Tailwind rebuild. */
 :root {
@@ -172,9 +172,9 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
 .brand-text        { color: var(--brand-primary); }
 .brand-border      { border-color: var(--brand-primary); }
 
-/* LC-190: semantic design tokens (theming foundation for LC-189).
+/* semantic design tokens (theming foundation for).
  *
- * These layer ABOVE the LC-96 brand vars and are the single source of truth
+ * These layer ABOVE the brand vars and are the single source of truth
  * for surface / text / border / state colors. Tailwind maps utilities onto
  * them (see tailwind.config.js theme.extend.colors), so `bg-surface`,
  * `text-content`, `border-border`, `bg-accent`, etc. recolor automatically
@@ -182,11 +182,11 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
  * hc-dark) changes.
  *
  * The `:root` (light) values are the slate/white palette the templates
- * already hardcode, so introducing the tokens is visually a no-op; LC-193
- * migrates templates onto them, and LC-191/LC-192 add the
+ * already hardcode, so introducing the tokens is visually a no-op;
+ * migrates templates onto them, and add the
  * `[data-mode="dark"]` / high-contrast palettes here. */
 :root {
-    /* LC-554 (Blue Harbor): the neutral ramp is blue-tinted rather than the
+    /* (Blue Harbor): the neutral ramp is blue-tinted rather than the
        old cool slate. The accent stays #2563eb (the pre-existing brand
        default) so this is a surface/text/border retune, not an accent change.
        Muted/subtle text and borders are a touch darker than the old slate,
@@ -207,7 +207,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --accent:           var(--brand-primary);
     --accent-hover:     var(--brand-accent);
     --accent-content:   #ffffff; /* text/icon on an accent fill */
-    /* LC-222: soft-accent callout. Mirrors LC-215's --danger-surface for
+    /* soft-accent callout. Mirrors's --danger-surface for
        the "tinted accent" surfaces (active sidebar row, mention popover
        avatar, voted poll bar, settings device chip, reply-count chip).
        `--accent-surface-content` is the foreground text color paired with
@@ -224,24 +224,24 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --warning-content:  #ffffff;
     --danger:           #dc2626;
     --danger-content:   #ffffff;
-    /* LC-750 (F29): the sidebar star toggle. Palette-constant like the status
+    /* (F29): the sidebar star toggle. Palette-constant like the status
        colors above, and deliberately NOT `--warning`: that token means
        "warning", so the next warning retune would silently repaint every star.
        The star only ever renders on the sidebar ramp, which is dark navy even
        in light mode, so the light value is tuned against `--sidebar-surface`
        (#d97706 on #071a2f is ~5.5:1), not against the page. */
     --star:             #d97706; /* amber-600 */
-    /* LC-215: soft-danger callout panel (delete-account, error banners).
+    /* soft-danger callout panel (delete-account, error banners).
        Surface + border that sit visibly against the page bg as "warning
        zone" without the loud full-fill of `--danger`. Heading + body copy
        on these panels use `--danger` as text color. */
     --danger-surface:   #fef2f2; /* red-50 */
     --danger-border:    #fca5a5; /* red-300 */
-    /* LC-224: soft-success + soft-warning callouts (parallel to
+    /* soft-success + soft-warning callouts (parallel to
        --danger-surface). `*-surface-content` is the foreground text color
        paired with the soft surface; light themes use the saturated text
        color for affordance, dark themes flip to `--content` to keep text
-       readable against the dim surface (same posture as LC-222 fixed
+       readable against the dim surface (same posture as fixed
        the accent contrast issue). */
     /* Both `*-surface-content` values are hardcoded darker shades (emerald-700,
        amber-700) instead of `var(--success)` / `var(--warning)`. Saturated
@@ -255,11 +255,11 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --warning-surface:          #fffbeb; /* amber-50 */
     --warning-border:           #fcd34d; /* amber-300 */
     --warning-surface-content:  #b45309; /* amber-700 */
-    /* LC-225: message-actor badges. Three soft-surface families so the
+    /* message-actor badges. Three soft-surface families so the
        webhook / email-ingress / protocol-bridge badges dim together in
        dark and hc-dark instead of staying bright. Per-kind hue preserves
        the visual identity ("this is from a webhook" vs "from a bridge");
-       all three follow the LC-224 darker-text posture so contrast on the
+       all three follow the darker-text posture so contrast on the
        soft surface passes WCAG AA. */
     --webhook-surface:          #d1fae5; /* emerald-100 */
     --webhook-content:          #047857; /* emerald-700 */
@@ -269,11 +269,11 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --bridge-content:           #6d28d9; /* violet-700 */
     /* Keyboard-focus ring */
     --ring:             var(--brand-primary);
-    /* LC-366: enclave rail. The leftmost app rail reads as a dark Discord/Slack
+    /* enclave rail. The leftmost app rail reads as a dark Discord/Slack
        chrome surface independent of the page theme; these tokens give it a
        theme-aware identity (idle tile, hover tile, icon color) instead of the
        hardcoded slate-* it used before. Active state reuses --accent. */
-    /* LC-560: aligned to the Blue Harbor navy family so the rail + the navy
+    /* aligned to the Blue Harbor navy family so the rail + the navy
        sidebar read as one cohesive dark chrome. The rail sits darkest (#041326),
        left of the #071a2f sidebar. */
     --rail-surface:        #041326; /* darkest navy */
@@ -281,51 +281,51 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --rail-tile-hover:     #123e73; /* navy hover tile */
     --rail-content:        #ffffff;
     --rail-content-muted:  #9fb6d0; /* navy-muted */
-    /* LC-554 (Blue Harbor) phase 1b: room sidebar (the w-64 nav column, distinct
+    /* (Blue Harbor) phase 1b: room sidebar (the w-64 nav column, distinct
        from the w-16 enclave rail above). These tokens give the sidebar its own
        dark-navy chrome identity so it reads as a dark shell over the light page
        - the signature Blue Harbor look. In LIGHT mode these mirror the dark
        theme's navy surfaces on purpose. DEFINED here but not yet consumed; the
-       sidebar templates still use bg-surface-sunken until LC-560 wires raw
+       sidebar templates still use bg-surface-sunken until wires raw
        `.lc-sidebar { background: var(--sidebar-surface) }` rules onto them (same
        pattern as the rail's .lc-rail-tile). Adding the vars is a visual no-op. */
     --sidebar-surface:     #071a2f; /* dark navy chrome over the light page */
-    --sidebar-elevated:    #0b2542; /* raised panels, count pill, flyout (LC-1013: no longer the hover fill) */
-    --sidebar-hover:       #486b91; /* LC-1013: row/control hover fill, >= 3:1 (WCAG SC 1.4.11) on --sidebar-surface */
+    --sidebar-elevated:    #0b2542; /* raised panels, count pill, flyout (no longer the hover fill) */
+    --sidebar-hover:       #486b91; /* row/control hover fill, >= 3:1 (WCAG SC 1.4.11) on --sidebar-surface */
     --sidebar-sunken:      #041326; /* search field, inset */
     --sidebar-content:     #eaf4ff; /* primary text on navy */
     --sidebar-muted:       #9fb6d0; /* section headers, secondary text */
     --sidebar-border:      #17395c; /* dividers on navy */
 }
 
-/* LC-191: dark palette. Same token contract as :root, slate-based dark.
-   Applies app-wide once LC-193 migrates templates onto the tokens; until then
+/* dark palette. Same token contract as :root, slate-based dark.
+   Applies app-wide once migrates templates onto the tokens; until then
    only token-using surfaces (body, and anything already migrated) recolor.
-   LC-192 adds the high-contrast variants. */
+ adds the high-contrast variants. */
 [data-mode="dark"] {
-    /* LC-541 Phase 1: palette-CONSTANT status + actor-badge tokens (keyed by mode only, shared across every palette). Values unchanged. */
+    /* Phase 1: palette-CONSTANT status + actor-badge tokens (keyed by mode only, shared across every palette). Values unchanged. */
     --success:          #22c55e;
     --success-content:  #052e16;
     --warning:          #f59e0b;
     --warning-content:  #451a03;
     --danger:           #ef4444;
     --danger-content:   #450a0a;
-    /* LC-750 (F29): sidebar star. ~8.7:1 on the dark sidebar ramp. */
+    /* (F29): sidebar star. ~8.7:1 on the dark sidebar ramp. */
     --star:             #f59e0b; /* amber-500 */
-    /* LC-215: dim red-tinted panel that recedes against slate-900 surface
+    /* dim red-tinted panel that recedes against slate-900 surface
        but reads as danger zone. Surface sits just darker than the
        red-950 used by `--danger-content` so the two never compose
        silently invisible if anyone writes `bg-danger-surface
        text-danger-content` by accident. */
     --danger-surface:   #3a0808;
     --danger-border:    #7f1d1d; /* red-900 */
-    /* LC-224: dim green / amber tinted panels for soft-success / soft-warning
+    /* dim green / amber tinted panels for soft-success / soft-warning
        on dark surface. Foreground flips to `--content` so text reads on the
        dim surface (saturated success/warning text color would fail AA).
        Surfaces sit just darker than `--success-content` / `--warning-content`
        (which are also green-950 / amber-950 in dark) so the two never
        compose silently invisible if anyone writes `bg-success-surface
-       text-success-content` by accident - same posture as LC-215 fixed
+       text-success-content` by accident - same posture as fixed
        for danger. */
     --success-surface:          #031b0d;
     --success-border:           #14532d; /* green-900 */
@@ -333,7 +333,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --warning-surface:          #2d1003;
     --warning-border:           #78350f; /* amber-900 */
     --warning-surface-content:  var(--content);
-    /* LC-225: dim emerald / sky / violet tinted badges for the webhook /
+    /* dim emerald / sky / violet tinted badges for the webhook /
        email / bridge actor chips. Content flips to `--content` so text
        reads on the dim per-hue surface. */
     --webhook-surface:          #022c1b;
@@ -345,8 +345,8 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     color-scheme: dark; /* native form controls + scrollbars go dark */
 }
 [data-theme="blue-harbor"][data-mode="dark"] {
-    /* LC-541 Phase 1: palette-VARYING surface/text/border/accent/ring/rail/sidebar tokens for the Blue Harbor palette. Values unchanged. */
-    /* LC-554 (Blue Harbor): navy dark theme, replacing the old slate-900 base.
+    /* Phase 1: palette-VARYING surface/text/border/accent/ring/rail/sidebar tokens for the Blue Harbor palette. Values unchanged. */
+    /* (Blue Harbor): navy dark theme, replacing the old slate-900 base.
        Same token contract; surfaces step from #071a2f (page) up to #0b2542
        (elevated) and down to #041326 (sunken). Text ramp is blue-tinted white.
        Accent still tracks --brand-primary; --ring stays blue-400 for contrast
@@ -362,33 +362,33 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --accent:           var(--brand-primary);
     --accent-hover:     var(--brand-accent);
     --accent-content:   #ffffff;
-    /* LC-222: dim brand-tinted panel that sits visibly against the navy
-       surface; LC-554 retints it to Blue Harbor's #123e73. `--accent-surface-content`
+    /* dim brand-tinted panel that sits visibly against the navy
+       surface; retints it to Blue Harbor's #123e73. `--accent-surface-content`
        flips to `--content` (#eaf4ff) so text reads against the dim blue
        surface; using --accent (blue-600) here would fail WCAG AA. */
     --accent-surface:           #123e73;
     --accent-surface-content:   var(--content);
     --ring:             #60a5fa; /* lighter ring for contrast on dark */
-    /* LC-366: rail sits one step darker than the page surface (slate-950 vs
+    /* rail sits one step darker than the page surface (slate-950 vs
        slate-900) so it still reads as distinct chrome in dark mode. */
     --rail-surface:        #020617; /* slate-950 */
     --rail-tile:           #1e293b; /* slate-800 */
     --rail-tile-hover:     #334155; /* slate-700 */
     --rail-content:        #e2e8f0; /* slate-200 */
     --rail-content-muted:  #94a3b8; /* slate-400 */
-    /* LC-554 phase 1b: in dark mode the sidebar sits one step darker than the
+    /* phase 1b: in dark mode the sidebar sits one step darker than the
        #071a2f page (same posture as the rail above) so it still reads as
        distinct chrome; text ramp matches the page. */
     --sidebar-surface:     #041326; /* one step darker than the navy page */
     --sidebar-elevated:    #16283b; /* raised panels, count pill, flyout */
-    --sidebar-hover:       #46668e; /* LC-1013: row/control hover fill, >= 3:1 on --sidebar-surface */
+    --sidebar-hover:       #46668e; /* row/control hover fill, >= 3:1 on --sidebar-surface */
     --sidebar-sunken:      #020c18; /* search field, inset */
     --sidebar-content:     #eaf4ff;
     --sidebar-muted:       #9fb6d0;
     --sidebar-border:      #17395c;
 }
 
-/* LC-192: high-contrast palettes. Maximal text/surface contrast (AAA for body
+/* high-contrast palettes. Maximal text/surface contrast (AAA for body
    text), pure-black/white borders (always visible, no low-contrast greys), and
    a thicker focus ring (see the `[data-mode="hc-light"]` / `[data-mode="hc-dark"]`
    :focus-visible rules below). State colors use the darker/lighter 700-ish
@@ -396,30 +396,30 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
    `prefers-contrast: more` when theme = System (resolved in the base.html
    bootstrap).
 
-   LC-554 (Blue Harbor): the hc themes are DELIBERATELY left un-retinted. High
+ (Blue Harbor): the hc themes are DELIBERATELY left un-retinted. High
    contrast is a contrast-first, brand-hue-neutral posture (pure black/white
    surfaces + borders); blue-tinting them the way :root and the dark-mode
    block were retuned would lower contrast and defeat their purpose. Their accent is
-   blue (blue-800 on hc-light after the LC-541 Task 11 AAA nudge - blue-700 was
+   blue (blue-800 on hc-light after the Task 11 AAA nudge - blue-700 was
    6.70:1, below the 7:1 AAA floor - and blue-300 on hc-dark) and AAA. */
 [data-mode="hc-light"] {
-    /* LC-541 Phase 1: palette-CONSTANT status + actor-badge tokens (keyed by mode only, shared across every palette). Values unchanged. */
+    /* Phase 1: palette-CONSTANT status + actor-badge tokens (keyed by mode only, shared across every palette). Values unchanged. */
     --success:          #15803d; /* green-700 */
     --success-content:  #ffffff;
     --warning:          #b45309; /* amber-700 */
     --warning-content:  #ffffff;
     --danger:           #b91c1c; /* red-700 */
     --danger-content:   #ffffff;
-    /* LC-750 (F29): sidebar star. The hc sidebar ramp is pure black in BOTH
+    /* (F29): sidebar star. The hc sidebar ramp is pure black in BOTH
        high-contrast modes, so this does not follow `--warning`'s amber-700
        here (~4.2:1 on black); amber-400 gives ~12.6:1. */
     --star:             #fbbf24; /* amber-400 */
-    /* LC-215: hc-light keeps panel surface bright (red-100) with a strong
+    /* hc-light keeps panel surface bright (red-100) with a strong
        red-800 outline; matches the "everything has a hard outline" hc
        posture. */
     --danger-surface:   #fee2e2; /* red-100 */
     --danger-border:    #991b1b; /* red-800 */
-    /* LC-224: hc-light keeps bright success / warning surfaces with
+    /* hc-light keeps bright success / warning surfaces with
        strong outlines; success-700 / amber-700 text reads on green-100 /
        amber-100 at ~6:1 contrast. */
     --success-surface:          #dcfce7; /* green-100 */
@@ -428,7 +428,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --warning-surface:          #fef3c7; /* amber-100 */
     --warning-border:           #b45309; /* amber-700 */
     --warning-surface-content:  var(--warning);
-    /* LC-225: hc-light keeps bright actor-badge surfaces with darker
+    /* hc-light keeps bright actor-badge surfaces with darker
        content text for AA contrast. */
     --webhook-surface:          #d1fae5; /* emerald-100 */
     --webhook-content:          #047857; /* emerald-700 */
@@ -439,7 +439,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     color-scheme: light;
 }
 [data-theme="blue-harbor"][data-mode="hc-light"] {
-    /* LC-541 Phase 1: palette-VARYING surface/text/border/accent/ring/rail/sidebar tokens for the Blue Harbor palette. Values unchanged. */
+    /* Phase 1: palette-VARYING surface/text/border/accent/ring/rail/sidebar tokens for the Blue Harbor palette. Values unchanged. */
     --surface:          #ffffff;
     --surface-elevated: #ffffff;
     --surface-sunken:   #f5f5f5;
@@ -448,15 +448,15 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --content-subtle:   #374151; /* gray-700 */
     --border:           #000000;
     --border-strong:    #000000;
-    --accent:           #1e40af; /* LC-541 T11: blue-800, AAA on white (blue-700 was 6.70:1) */
+    --accent:           #1e40af; /* T11: blue-800, AAA on white (blue-700 was 6.70:1) */
     --accent-hover:     #1e3a8a; /* blue-900 */
     --accent-content:   #ffffff;
-    /* LC-222: hc-light accent surface keeps the bright blue-100 tint with
+    /* hc-light accent surface keeps the bright blue-100 tint with
        maximal-contrast on top via --accent (blue-700, ~6.5:1 on blue-100). */
     --accent-surface:           #dbeafe; /* blue-100 */
     --accent-surface-content:   var(--accent);
     --ring:             #000000;
-    /* LC-366: hc-light rail stays black-chrome with maximal-contrast white
+    /* hc-light rail stays black-chrome with maximal-contrast white
        icons; idle tiles use a dark grey so they separate from the surface
        without relying on a border. */
     --rail-surface:        #000000;
@@ -464,27 +464,27 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --rail-tile-hover:     #374151; /* gray-700 */
     --rail-content:        #ffffff;
     --rail-content-muted:  #ffffff;
-    /* LC-554 phase 1b: hc-light sidebar is pure-black chrome with white text +
+    /* phase 1b: hc-light sidebar is pure-black chrome with white text +
        white dividers, matching the hc rail. Contrast-first, not blue-tinted. */
     --sidebar-surface:     #000000;
     --sidebar-elevated:    #1f2937; /* gray-800 raised panels */
-    --sidebar-hover:       #5d5d5d; /* LC-1013: row/control hover fill, >= 3:1 on pure-black sidebar */
+    --sidebar-hover:       #5d5d5d; /* row/control hover fill, >= 3:1 on pure-black sidebar */
     --sidebar-sunken:      #000000;
     --sidebar-content:     #ffffff;
     --sidebar-muted:       #ffffff;
     --sidebar-border:      #ffffff;
 }
 [data-mode="hc-dark"] {
-    /* LC-541 Phase 1: palette-CONSTANT status + actor-badge tokens (keyed by mode only, shared across every palette). Values unchanged. */
+    /* Phase 1: palette-CONSTANT status + actor-badge tokens (keyed by mode only, shared across every palette). Values unchanged. */
     --success:          #4ade80; /* green-400 */
     --success-content:  #000000;
     --warning:          #fbbf24; /* amber-400 */
     --warning-content:  #000000;
     --danger:           #f87171; /* red-400 */
     --danger-content:   #000000;
-    /* LC-750 (F29): sidebar star, same value as hc-light (same black ramp). */
+    /* (F29): sidebar star, same value as hc-light (same black ramp). */
     --star:             #fbbf24; /* amber-400 */
-    /* LC-215: hc-dark keeps the panel surface near-black with a maximal-
+    /* hc-dark keeps the panel surface near-black with a maximal-
        contrast red-200 outline; the border does the visual heavy lifting
        on pure-black ground. Surface uses the same near-black as
        `--surface-elevated` (#0a0a0a) for parity with other hc-dark
@@ -492,7 +492,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
        pure black on most displays. */
     --danger-surface:   #0a0a0a;
     --danger-border:    #fecaca; /* red-200 */
-    /* LC-224: hc-dark near-black surface + maximal-contrast green-200 /
+    /* hc-dark near-black surface + maximal-contrast green-200 /
        amber-200 borders. --success (green-400) / --warning (amber-400)
        text reads on near-black at ~9:1 contrast. */
     --success-surface:          #0a0a0a;
@@ -501,7 +501,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --warning-surface:          #0a0a0a;
     --warning-border:           #fde68a; /* amber-200 */
     --warning-surface-content:  var(--warning);
-    /* LC-225: hc-dark uses near-black surfaces with bright per-kind text
+    /* hc-dark uses near-black surfaces with bright per-kind text
        colors (emerald-400 / sky-300 / violet-400) for ~9:1 contrast. */
     --webhook-surface:          #0a0a0a;
     --webhook-content:          #34d399; /* emerald-400 */
@@ -512,7 +512,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     color-scheme: dark;
 }
 [data-theme="blue-harbor"][data-mode="hc-dark"] {
-    /* LC-541 Phase 1: palette-VARYING surface/text/border/accent/ring/rail/sidebar tokens for the Blue Harbor palette. Values unchanged. */
+    /* Phase 1: palette-VARYING surface/text/border/accent/ring/rail/sidebar tokens for the Blue Harbor palette. Values unchanged. */
     --surface:          #000000;
     --surface-elevated: #0a0a0a;
     --surface-sunken:   #000000;
@@ -524,31 +524,31 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     --accent:           #93c5fd; /* blue-300: high contrast on black */
     --accent-hover:     #bfdbfe; /* blue-200 */
     --accent-content:   #000000;
-    /* LC-222: hc-dark accent surface uses the same near-black as
+    /* hc-dark accent surface uses the same near-black as
        --surface-elevated for parity; --accent (blue-300) on it gives
        ~9.5:1 contrast. */
     --accent-surface:           #0a0a0a;
     --accent-surface-content:   var(--accent);
     --ring:             #ffffff;
-    /* LC-366: hc-dark rail is pure black with white icons; idle tiles use a
+    /* hc-dark rail is pure black with white icons; idle tiles use a
        dark grey so they read against the black surface. */
     --rail-surface:        #000000;
     --rail-tile:           #1f2937; /* gray-800 */
     --rail-tile-hover:     #374151; /* gray-700 */
     --rail-content:        #ffffff;
     --rail-content-muted:  #ffffff;
-    /* LC-554 phase 1b: hc-dark sidebar is pure-black chrome with white text +
+    /* phase 1b: hc-dark sidebar is pure-black chrome with white text +
        white dividers, matching the hc rail. Contrast-first, not blue-tinted. */
     --sidebar-surface:     #000000;
     --sidebar-elevated:    #1f2937; /* gray-800 raised panels */
-    --sidebar-hover:       #5d5d5d; /* LC-1013: row/control hover fill, >= 3:1 on pure-black sidebar */
+    --sidebar-hover:       #5d5d5d; /* row/control hover fill, >= 3:1 on pure-black sidebar */
     --sidebar-sunken:      #000000;
     --sidebar-content:     #ffffff;
     --sidebar-muted:       #ffffff;
     --sidebar-border:      #ffffff;
 }
 
-/* LC-541 Phase 1: five non-default palettes. Each defines the palette-VARYING
+/* Phase 1: five non-default palettes. Each defines the palette-VARYING
    surface/text/border/accent/ring/rail/sidebar tokens for its four modes
    (light / dark / hc-light / hc-dark). The palette-CONSTANT status + actor-badge
    tokens come from the [data-mode="..."] blocks above and are NOT redefined here.
@@ -557,7 +557,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
    verbatim from Blue Harbor's contrast-first HC blocks (near-white / near-black,
    already AAA and palette-neutral); only the accent family carries palette
    identity. Accent/accent-content pairs are AAA-verified by
-   server/scripts/contrast-check.mjs and nudged where needed (LC-541 Task 11). */
+   server/scripts/contrast-check.mjs and nudged where needed ( Task 11). */
 
 /* Cobalt */
 [data-theme="cobalt"] {
@@ -848,14 +848,14 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     outline-offset: 2px;
     border-radius: 2px;
 }
-/* LC-192: thicker, offset focus ring in high-contrast themes. */
+/* thicker, offset focus ring in high-contrast themes. */
 [data-mode="hc-light"] :focus-visible,
 [data-mode="hc-dark"] :focus-visible {
     outline-width: 3px;
     outline-offset: 3px;
 }
 
-/* LC-168 / LC-736: visible highlight for the keyboard-active option in every
+/* visible highlight for the keyboard-active option in every
    listbox. search.js and the composer popovers set aria-selected="true" as the
    user arrows through; a row's own :hover style only fires for the mouse, so
    without this the selection is announced to screen readers yet invisible to
@@ -877,7 +877,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
 }
 
 #main {
-    /* LC-199: with the LC-199 viewport-fit=cover meta in base.html, plain
+    /* with the viewport-fit=cover meta in base.html, plain
      * 100vh on iOS Safari includes the URL bar / dynamic-toolbar area, so
      * content extends behind the chrome and scrolls under it. `100dvh`
      * (dynamic viewport height) excludes the URL bar - it shrinks/grows as
@@ -887,7 +887,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
     height: 100dvh;
 }
 
-/* LC-569: UI scaling. The whole app is rem-based (Tailwind utilities + the .lc-*
+/* UI scaling. The whole app is rem-based (Tailwind utilities + the .lc-*
    layer), so scaling the root font-size scales type AND spacing together, which
    is what the "Scaling" appearance setting does. Stamped on <html> before paint
    by the base.html bootstrap (data-scale), so there is no flash. */
@@ -940,12 +940,12 @@ html[data-scale="xl"]      { font-size: 20px; }
 }
 .lc-md strong { font-weight: 600; }
 .lc-md em { font-style: italic; }
-/* LC-221: tokenized so strike + link recolor with the active theme and
-   follow the operator's branded accent. Pre-LC-221 used hardcoded
+/* tokenized so strike + link recolor with the active theme and
+   follow the operator's branded accent. Pre- used hardcoded
    `#64748b` (slate-500) and `#2563eb` (blue-600) which stayed constant
    across all four themes. */
 .lc-md del { text-decoration: line-through; color: var(--content-muted); }
-/* LC-290: spoiler. `||text||` renders as a filled box; the inner text is
+/* spoiler. `||text||` renders as a filled box; the inner text is
    transparent until revealed (one-way, on click / Enter / Space via the
    layout.html delegated handler). Box recolors with the active theme. */
 .lc-spoiler {
@@ -1016,19 +1016,19 @@ html[data-scale="xl"]      { font-size: 20px; }
 }
 .lc-md pre code { background: transparent; padding: 0; }
 
-/* LC-284: self-mention highlight. A message that @-mentions the viewer gets a
+/* self-mention highlight. A message that @-mentions the viewer gets a
    layout-neutral left accent bar (inset box-shadow, so the row box is
    unchanged) plus a faint accent wash. Theme-aware via --accent; hover still
    shows the sunken background (the Tailwind :hover utility wins). */
 .lc-mentioned {
     box-shadow: inset 3px 0 0 0 var(--accent);
-    /* LC-558: wash tracks the palette's --accent-surface token (was a hard-coded
+    /* wash tracks the palette's --accent-surface token (was a hard-coded
        accent 8% mix that ignored the token and read too faint). ~55% keeps it
        obvious without going radioactive; the 3px bar stays the primary signal,
        and hover still wins with the sunken background. */
     background: color-mix(in srgb, var(--accent-surface) 55%, transparent);
 }
-/* LC-553: consecutive mentioned messages (a run of pings, e.g. follow-ups from
+/* consecutive mentioned messages (a run of pings, e.g. follow-ups from
    the same author) read as separate notched brackets because each keeps its own
    rounded corners. Square the corners where two mentioned rows touch so the
    accent bar + wash merge into one continuous block for the whole run. */
@@ -1041,7 +1041,7 @@ html[data-scale="xl"]      { font-size: 20px; }
     border-top-right-radius: 0;
 }
 
-/* LC-272: copy button on code blocks. The enhancer (layout.html) wraps each
+/* copy button on code blocks. The enhancer (layout.html) wraps each
    <pre> in .lc-code-wrap and drops a .lc-code-copy button in the top-right,
    revealed on hover/focus. */
 .lc-code-wrap {
@@ -1077,7 +1077,7 @@ html[data-scale="xl"]      { font-size: 20px; }
  * composer; both share the same color palette but the in-message chip is
  * compact and clickable while the composer bar adds an "x" to cancel.
  */
-/* LC-461: inline quote-reply reference. A QUIET, muted context line - thin
+/* inline quote-reply reference. A QUIET, muted context line - thin
    neutral left-border, no fill, small low-contrast text - so it stays
    subordinate to the message body below it. Deliberately NOT accent-tinted:
    the accent treatment is reserved for the thread-entry pill (the interactive
@@ -1128,7 +1128,7 @@ html[data-scale="xl"]      { font-size: 20px; }
     color: var(--content-subtle);
 }
 
-/* LC-460: thread-entry chip under a message (replaces the speech-balloon emoji
+/* thread-entry chip under a message (replaces the speech-balloon emoji
    pill). Branch icon + count + chevron read as "open the thread", visually
    distinct from the quoted-reply pointer above. */
 .lc-thread-entry {
@@ -1153,7 +1153,7 @@ html[data-scale="xl"]      { font-size: 20px; }
 .lc-thread-entry-count { white-space: nowrap; }
 .lc-thread-entry-chevron { height: 0.8rem; width: 0.8rem; flex: none; color: var(--content-subtle); margin-left: -0.125rem; }
 
-/* LC-460: thread panel hierarchy. A count divider labels the replies section and
+/* thread panel hierarchy. A count divider labels the replies section and
    a left rail nests replies beneath the root message. */
 .lc-thread-count {
     display: flex;
@@ -1170,10 +1170,10 @@ html[data-scale="xl"]      { font-size: 20px; }
     color: var(--content-subtle);
     white-space: nowrap;
 }
-/* LC-462: the replies list. The earlier heavy accent rail down the left edge
+/* the replies list. The earlier heavy accent rail down the left edge
    read as a "wall"; the parent block + count divider already convey hierarchy,
    so the rail is gone and the panel just scrolls.
-   LC-576: this used to also pin its own always-visible 8px --border-strong
+   this used to also pin its own always-visible 8px --border-strong
    scrollbar here, which outlived the global switch to thin, button-less,
    hover-only scrollbars and left the thread panel as the one surface still
    showing a resting bar. It now inherits the global rule; no override needed. */
@@ -1278,7 +1278,7 @@ html[data-scale="xl"]      { font-size: 20px; }
     flex: none;
 }
 
-/* LC-499: voice-message composer states (recording card, preview, errors). */
+/* voice-message composer states (recording card, preview, errors). */
 .lc-composer-btn.is-recording {
     background-color: color-mix(in srgb, var(--danger) 14%, transparent);
     color: var(--danger);
@@ -1457,7 +1457,7 @@ html[data-scale="xl"]      { font-size: 20px; }
     .lc-rec-level i { transition: none; }
 }
 
-/* LC-480: announcement-channel banner (above the timeline) + the read-only
+/* announcement-channel banner (above the timeline) + the read-only
    composer notice shown to members who cannot post. */
 .lc-announce-strip {
     display: flex;
@@ -1490,7 +1490,7 @@ html[data-scale="xl"]      { font-size: 20px; }
 }
 .lc-readonly-notice svg { width: 1rem; height: 1rem; flex: none; color: var(--content-subtle); }
 
-/* LC-500: composer file-attachment chip (matches the .lc-recpreview voice
+/* composer file-attachment chip (matches the .lc-recpreview voice
    card). Image thumbnail or file-type icon + truncated name + size + Remove. */
 .lc-attach {
     display: flex;
@@ -1552,7 +1552,7 @@ html[data-scale="xl"]      { font-size: 20px; }
     color: var(--content-muted);
 }
 
-/* LC-500: timeline download card for non-image attachments (file_card-style
+/* timeline download card for non-image attachments (file_card-style
    icon + truncated name + size), upgrading the old plain bordered link. */
 .lc-filecard {
     display: inline-flex;
@@ -1591,7 +1591,7 @@ html[data-scale="xl"]      { font-size: 20px; }
 }
 .lc-filecard-size { font-size: 0.75rem; color: var(--content-muted); }
 
-/* LC-660: image alt-text control. The badge anchors to the image corner (the
+/* image alt-text control. The badge anchors to the image corner (the
    parent `.lc-img-attach` is the positioning context) and reads as an image
    action, replacing the old floating "Add alt text" link. State: `--missing` is
    a muted amber nudge kept visible so undescribed images stand out; `--set` is a
@@ -1708,7 +1708,7 @@ html[data-scale="xl"]      { font-size: 20px; }
 }
 .lc-alt-cancel { background: var(--surface-elevated); color: var(--content-muted); }
 .lc-alt-cancel:hover { background: var(--surface-sunken); color: var(--content); }
-/* LC-667: "Auto-draft" (vision alt text). Sits on the left of the actions row;
+/* "Auto-draft" (vision alt text). Sits on the left of the actions row;
    hidden unless an operator vision endpoint is configured ([data-lc-vision]
    page root). */
 .lc-alt-draft {
@@ -1723,34 +1723,34 @@ html[data-scale="xl"]      { font-size: 20px; }
 .lc-alt-save { background: var(--accent); color: var(--accent-content); border-color: var(--accent); }
 .lc-alt-save:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
-/* LC-486: inline message translation. The Translate menu item is CSS-gated on
+/* inline message translation. The Translate menu item is CSS-gated on
    an LLM being configured - revealed only under a [data-lc-llm] page root (which
    also covers live-swapped message fragments, since the rule is ancestor-based).
-   LC-686: the hide rule MUST include `.lc-menu-item` so it is (0,2,0), not (0,1,0).
+   the hide rule MUST include `.lc-menu-item` so it is (0,2,0), not (0,1,0).
    The item always carries both classes, and `.lc-menu-item { display: flex }`
    (defined later in this file) is also (0,1,0) - a bare `.lc-llm-only { display:
    none }` loses the source-order tie and never hides, so the item leaked through
    with the flag off. (0,2,0) beats `.lc-menu-item`; the reveal rule below is
-   (0,3,0) and still wins. Same cascade trap as LC-678. */
+   (0,3,0) and still wins. Same cascade trap as. */
 .lc-menu-item.lc-llm-only { display: none; }
 [data-lc-llm] .lc-menu-item.lc-llm-only { display: flex; }
-/* LC-532: composer AI writing-assistant button, revealed only when an LLM is
+/* composer AI writing-assistant button, revealed only when an LLM is
    configured (same [data-lc-llm] page-root gate as the translate item). */
 .lc-composer-ai { display: none; }
 [data-lc-llm] .lc-composer-ai { display: inline-flex; }
-/* LC-549: "Find related" menu item, revealed only when an operator embeddings
+/* "Find related" menu item, revealed only when an operator embeddings
    endpoint is configured ([data-lc-embeddings] page root, ancestor-based so it
    covers live-swapped message fragments). Independent of the LLM gate.
-   LC-686: `.lc-menu-item` prefix so the hide rule is (0,2,0) and actually beats
+   `.lc-menu-item` prefix so the hide rule is (0,2,0) and actually beats
    `.lc-menu-item { display: flex }` - see the note on `.lc-llm-only` above. */
 .lc-menu-item.lc-embeddings-only { display: none; }
 [data-lc-embeddings] .lc-menu-item.lc-embeddings-only { display: flex; }
-/* LC-549: the room-search "Semantic" toggle, shown only when embeddings are
+/* the room-search "Semantic" toggle, shown only when embeddings are
    configured (same page-root gate). */
 .lc-semantic-toggle { display: none; }
 [data-lc-embeddings] .lc-semantic-toggle { display: flex; }
 
-/* LC-699: room-header search polish - a clean leading-icon input with a clear
+/* room-header search polish - a clean leading-icon input with a clear
    button + in-flight indicator, a labelled semantic toggle with a hint, and
    richer result rows (author avatar + byline + highlighted snippet). Authored
    here so the styling renders without a Tailwind rebuild. */
@@ -1856,7 +1856,7 @@ html[data-scale="xl"]      { font-size: 20px; }
 .lc-search-row:last-child { border-bottom: 0; }
 .lc-search-row:hover,
 .lc-search-row[aria-selected="true"] { background-color: var(--surface-sunken); }
-/* LC-736: single-line rows (people, enclave invite, group add-member) center
+/* single-line rows (people, enclave invite, group add-member) center
    their content; the default top alignment is for the two-line message snippet. */
 .lc-search-row--center { align-items: center; }
 .lc-search-avatar {
@@ -1894,11 +1894,11 @@ html[data-scale="xl"]      { font-size: 20px; }
     color: var(--content-muted);
 }
 .lc-search-save:hover { color: var(--accent); }
-/* LC-528: hide the "Read aloud" item when the browser has no SpeechSynthesis.
+/* hide the "Read aloud" item when the browser has no SpeechSynthesis.
    live.js sets .lc-no-tts on <html> once at load; the ancestor rule also covers
    live-swapped message fragments. */
 .lc-no-tts .lc-read-aloud { display: none; }
-/* LC-694: give the translated text its own quiet container - a rounded,
+/* give the translated text its own quiet container - a rounded,
    accent-tinted surface with the accent left border - so it reads as distinct
    from the original message rather than as a plain indented paragraph. */
 .lc-translation-block {
@@ -1916,7 +1916,7 @@ html[data-scale="xl"]      { font-size: 20px; }
     font-size: 0.6875rem;
     color: var(--content-muted);
 }
-/* LC-694: the language picker as a proper compact control, matching the app's
+/* the language picker as a proper compact control, matching the app's
    other small inputs. */
 .lc-translation-select {
     border: 1px solid var(--border);
@@ -1937,7 +1937,7 @@ html[data-scale="xl"]      { font-size: 20px; }
     color: var(--accent);
 }
 .lc-translation-hide:hover { text-decoration: underline; }
-/* LC-694: "Translate" confirm button in the picker-only state - a small accent
+/* "Translate" confirm button in the picker-only state - a small accent
    button that reads as the primary action without a heavy full-size button. */
 .lc-translation-go {
     border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
@@ -1953,7 +1953,7 @@ html[data-scale="xl"]      { font-size: 20px; }
     background: color-mix(in srgb, var(--accent) 20%, var(--surface-elevated));
 }
 
-/* LC-491: event-card header above the RSVP options (poll_block.html). */
+/* event-card header above the RSVP options (poll_block.html). */
 .lc-event-head {
     display: flex;
     align-items: center;
@@ -1968,7 +1968,7 @@ html[data-scale="xl"]      { font-size: 20px; }
 .lc-event-when { font-weight: 600; font-size: 0.875rem; color: var(--content); }
 .lc-event-loc { font-size: 0.75rem; color: var(--content-muted); }
 
-/* LC-488: GIF picker result grid (gif_modal.html / gif_results.html). */
+/* GIF picker result grid (gif_modal.html / gif_results.html). */
 .lc-gif-results { max-height: 22rem; overflow-y: auto; }
 .lc-gif-grid {
     display: grid;
@@ -1998,13 +1998,13 @@ html[data-scale="xl"]      { font-size: 20px; }
     text-align: right;
 }
 
-/* LC-506: AI action shown to admins as a disabled teaser (LLM unconfigured). */
+/* AI action shown to admins as a disabled teaser (LLM unconfigured). */
 .lc-action-disabled { opacity: 0.5; cursor: default; }
 .lc-header-action.lc-action-disabled:hover { background-color: transparent; color: var(--content-muted); }
-/* LC-511: same teaser posture for the composer GIF button (Giphy unconfigured). */
+/* same teaser posture for the composer GIF button (Giphy unconfigured). */
 .lc-composer-btn.lc-action-disabled:hover { background-color: transparent; color: var(--content-muted); }
 
-/* LC-59 server-rendered math. pulldown-latex emits `<math display="...">`
+/* server-rendered math. pulldown-latex emits `<math display="...">`
    elements which the browser styles natively (per MathML Core). We do NOT
    set `display: block` on display math: that CSS property overrides the
    browser's native math layout and causes children (the integral sign,
@@ -2016,7 +2016,7 @@ html[data-scale="xl"]      { font-size: 20px; }
    sub/super, matrices, sqrt) renders correctly under this rule in
    WebKit2GTK (Linux dev-desktop) and should render correctly under
    WebView2 / WKWebView too - both also support MathML Core. Confirmed
-   pre-merge per the LC-59 plan's hand-test gate. */
+   pre-merge per the plan's hand-test gate. */
 math[display="block"] {
     margin: 0.5rem 0;
 }
@@ -2024,11 +2024,11 @@ math {
     vertical-align: -0.15em;
 }
 
-/* LC-196: motion & micro-interactions.
+/* motion & micro-interactions.
  *
  * Default posture is opt-in: classes are available but only the global
  * preflight transitions (Tailwind's `transition-colors` on .btn etc., from
- * LC-195) actually run on every element. The classes below are applied where
+ *) actually run on every element. The classes below are applied where
  * we want a visible enter / loading affordance.
  *
  * All animation is killed under `prefers-reduced-motion: reduce` via the
@@ -2075,7 +2075,7 @@ math {
     opacity: 0;
 }
 
-/* LC-246: brief highlight when arriving at a message via a `/m/{id}` permalink.
+/* brief highlight when arriving at a message via a `/m/{id}` permalink.
    `partials/auto_scroll.html` adds `.lc-msg-flash` to the target row on load and
    removes it after the animation. Theme-aware via `--accent-surface`. */
 @keyframes lc-msg-flash {
@@ -2090,9 +2090,9 @@ math {
     .lc-msg-flash { animation: none; }
 }
 
-/* LC-1181/LC-1210: unread cue on the in-call Chat toggle. A new chat message
+/* unread cue on the in-call Chat toggle. A new chat message
    that arrives while the drawer is closed lights the button with a count pill
-   showing HOW MANY are unread (LC-1210; was a bare dot before). voice_dock.js
+   showing HOW MANY are unread (; was a bare dot before). voice_dock.js
    fills [data-lc-chat-unread-count] and sets [data-lc-chat-unread] on the
    button, clearing both when the drawer opens. */
 [data-lc-chat-toggle] { position: relative; }
@@ -2125,7 +2125,7 @@ math {
     .lc-chat-unread-count { animation: none; }
 }
 
-/* LC-256: long-message fold. `partials/auto_scroll.html` adds `.lc-collapsible`
+/* long-message fold. `partials/auto_scroll.html` adds `.lc-collapsible`
    to a message body that overflows the threshold (and removes it on expand).
    The bottom fade hints that more content is hidden; it fades to `--surface`
    (the message-list background) and is non-interactive so the toggle below
@@ -2148,7 +2148,7 @@ math {
     pointer-events: none;
 }
 
-/* LC-386: jump-to-date custom month-grid calendar (built by auto_scroll.html),
+/* jump-to-date custom month-grid calendar (built by auto_scroll.html),
    replacing the native date input's mis-positioning browser picker. */
 .lc-jd-nav {
     display: inline-flex;
@@ -2209,7 +2209,7 @@ math {
     color: var(--content);
 }
 
-/* LC-262: image lightbox. The full image is constrained to the viewport and
+/* image lightbox. The full image is constrained to the viewport and
    letterboxed; sizing lives here (not Tailwind arbitrary values) so it is
    reliable without a CSS rebuild. The modal shell is lightbox_modal.html. */
 .lc-lightbox-img {
@@ -2218,7 +2218,7 @@ math {
     object-fit: contain;
 }
 
-/* LC-264: pinned-strip collapse chevron. Points down when expanded, rotates to
+/* pinned-strip collapse chevron. Points down when expanded, rotates to
    point right when the strip is collapsed (toggle aria-expanded=false). */
 [data-lc-pin-chevron] {
     transition: transform 0.15s ease;
@@ -2227,9 +2227,9 @@ math {
     transform: rotate(-90deg);
 }
 
-/* LC-560 (Blue Harbor): the room sidebar is dark-navy chrome in every theme. It
+/* (Blue Harbor): the room sidebar is dark-navy chrome in every theme. It
    is wired by REDEFINING the semantic tokens on the container to the --sidebar-*
-   family (LC-554 phase 1b), so every descendant utility (bg-surface-sunken,
+   family ( phase 1b), so every descendant utility (bg-surface-sunken,
    text-content, border-border, hover:bg-surface-elevated, the .lc-* component
    classes) recolors to navy automatically - no markup change inside the OOB-
    swapped fragments, which keeps every hx-swap-oob target id + structure intact.
@@ -2252,7 +2252,7 @@ math {
     background-color: var(--sidebar-surface);
     color: var(--sidebar-content);
 }
-/* LC-569: the active row is now a solid --accent fill, so its label takes
+/* the active row is now a solid --accent fill, so its label takes
    --accent-content (which is not remapped inside .lc-sidebar) and reads on the
    accent. The old override forced --sidebar-content for the accent-text-on-navy
    treatment that the solid fill replaces. */
@@ -2262,7 +2262,7 @@ math {
     color: var(--sidebar-muted);
 }
 
-/* LC-576: the right column (prototype .rightcol) - ONE rail that owns the single
+/* the right column (prototype .rightcol) - ONE rail that owns the single
    border and the scroll, holding the thread / history / details panels as
    subcards (.lc-panel, prototype .panel: 14px margin, 12px radius, elevated on
    the column's plain surface). Previously each panel was its own full-bleed
@@ -2289,8 +2289,8 @@ math {
    inside the column rather than growing the column's scroll height forever. */
 .lc-rightcol > .lc-panel.flex { min-height: 0; max-height: calc(100vh - 8rem); }
 
-/* LC-576: sidebar head - product title + collapse chevron, matching the
-   prototype's .sb-head / .sb-title (18px/700). LC-1054: horizontal padding is
+/* sidebar head - product title + collapse chevron, matching the
+   prototype's .sb-head / .sb-title (18px/700). horizontal padding is
    the shared 0.75rem sidebar gutter (head, enclave name, tabs, search, toolbar,
    nav), so every box and row pill shares one left and right edge. */
 .lc-sidebar-head {
@@ -2307,10 +2307,10 @@ math {
     color: var(--content);
 }
 
-/* LC-576: org row + its enclave menu (prototype .sb-org: 6px 16px 12px, 15px/600,
+/* org row + its enclave menu (prototype .sb-org: 6px 16px 12px, 15px/600,
    muted chevron). A native <details> so it needs no JS; the summary marker is
    stripped because the chevron is drawn explicitly. */
-/* LC-1071: the current-enclave row - the name, plus a manager-only Settings
+/* the current-enclave row - the name, plus a manager-only Settings
    gear. Was a chevron <details> flyout; see partials/sidebar.html. */
 .lc-sidebar-org {
     display: flex;
@@ -2337,7 +2337,7 @@ math {
     background-color: var(--surface-sunken);
 }
 
-/* LC-576: search tabs (prototype .sb-tabs / .sb-tab: two evenly split tabs on the
+/* search tabs (prototype .sb-tabs / .sb-tab: two evenly split tabs on the
    sunken ramp, 12px/600, 7px radius - no bordered shell around them). */
 .lc-sidebar-tabs {
     display: flex;
@@ -2361,7 +2361,7 @@ math {
     color: var(--accent-content);
 }
 
-/* LC-576: search row (prototype .sb-search) - the field and the "new room"
+/* search row (prototype .sb-search) - the field and the "new room"
    button share one row. */
 .lc-sidebar-search {
     display: flex;
@@ -2382,10 +2382,10 @@ math {
     outline: none;
     border-color: var(--accent);
 }
-/* LC-576: ⌘K hint chip inside the search field (prototype .sb-search kbd). The
+/* ⌘K hint chip inside the search field (prototype .sb-search kbd). The
    field reserves right padding so typed text never slides under the chip. */
 .lc-sidebar-search .lc-sidebar-field { padding-right: 3.25rem; padding-left: 1.9rem; }
-/* LC-750 (F26): the room header's clear button and in-flight indicator, scoped to
+/* (F26): the room header's clear button and in-flight indicator, scoped to
    the sidebar field. The clear button takes the ⌘K chip's slot as soon as the
    field has text (the chip is a shortcut hint for an empty field anyway), and the
    indicator floats over the results dropdown rather than sitting in flow, so an
@@ -2405,7 +2405,7 @@ math {
     border: 1px solid var(--border);
     border-radius: 0.375rem;
 }
-/* LC-553: ephemeral-timer (self-destruct) control - a clock-icon popover that
+/* ephemeral-timer (self-destruct) control - a clock-icon popover that
    replaces the raw <select>. Muted clock when off; accent clock + inline
    duration when a timer is armed. Menu opens upward (composer is at the foot). */
 .lc-ttl { position: relative; align-self: center; }
@@ -2464,14 +2464,14 @@ math {
     box-shadow: inset 0 0 0 3px var(--surface-elevated);
 }
 
-/* LC-553: room-header member avatar stack (prototype) - overlapping round
+/* room-header member avatar stack (prototype) - overlapping round
    avatars with a "+N" overflow count. */
 .lc-member-stack {
     display: inline-flex;
     align-items: center;
     flex: none;
     margin-right: 0.25rem;
-    /* LC-683: now a <button> (opens the members panel) rather than an <a>; reset
+    /* now a <button> (opens the members panel) rather than an <a>; reset
        the UA button chrome so it reads as the bare avatar stack it did before. */
     background: none;
     border: 0;
@@ -2523,7 +2523,7 @@ math {
     border-radius: 0.3125rem;
     padding: 0.1875rem 0.3125rem;
 }
-/* LC-1060: quiet add-chat `+` on the Rooms section header (it used to be a
+/* quiet add-chat `+` on the Rooms section header (it used to be a
    filled accent button beside the search box). */
 .lc-sb-section-add {
     flex: none;
@@ -2539,7 +2539,7 @@ math {
 .lc-sb-section-add:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .lc-sb-section-add svg { height: 0.875rem; width: 0.875rem; }
 
-/* LC-1060: an empty category (manager view) shows a dashed drop row so it reads
+/* an empty category (manager view) shows a dashed drop row so it reads
    as a group waiting for chats, not a stray heading; plus the one-line purpose
    note in the New category form. */
 .lc-sb-cat-empty {
@@ -2558,13 +2558,13 @@ math {
     color: var(--content-subtle);
 }
 
-/* LC-576: collapsed create-category disclosure at the foot of the room list.
-   LC-1054: no rule above it; it reads as the list's last quiet line. */
+/* collapsed create-category disclosure at the foot of the room list.
+   no rule above it; it reads as the list's last quiet line. */
 .lc-sb-newcat {
     padding: 0 0.5rem;
 }
 
-/* LC-1054: room-list toolbar on the shared 0.75rem sidebar gutter (tabs, search,
+/* room-list toolbar on the shared 0.75rem sidebar gutter (tabs, search,
    nav). Left: the unread-only pill toggle with its label; right: mark-all-read.
    One glyph size and one hit-target height, so the two read as a set. */
 .lc-sb-tools {
@@ -2597,7 +2597,7 @@ math {
 .lc-sb-chip:hover,
 .lc-sb-tool:hover {
     color: var(--content);
-    /* LC-1013: visible hover state fill (>= 3:1 on the sidebar surface). */
+    /* visible hover state fill (>= 3:1 on the sidebar surface). */
     background-color: var(--sidebar-hover);
 }
 .lc-sb-chip[aria-pressed="true"] {
@@ -2618,7 +2618,7 @@ math {
 .lc-sb-newcat > summary::-webkit-details-marker { display: none; }
 .lc-sb-newcat > summary:hover { color: var(--content); }
 
-/* LC-576: rail utilities at the foot (prototype: gear, help, avatar stacked). */
+/* rail utilities at the foot (prototype: gear, help, avatar stacked). */
 .lc-rail-util {
     display: grid;
     place-items: center;
@@ -2634,7 +2634,7 @@ math {
     color: var(--rail-content);
 }
 .lc-rail-util svg { height: 1.125rem; width: 1.125rem; }
-/* LC-576: the profile control in the rail foot. partials/sidebar_self.html is
+/* the profile control in the rail foot. partials/sidebar_self.html is
    reused verbatim (so the account menu + the own_profile_live OOB swap keep
    working); these rules collapse its trigger to the avatar alone and fly the
    popovers out to the RIGHT of the 64px rail, where they have room. */
@@ -2668,7 +2668,7 @@ math {
     margin-top: 0;
     width: 15rem;
 }
-/* LC-553: rail settings dropdown (native <details>). The flyout escapes the rail
+/* rail settings dropdown (native <details>). The flyout escapes the rail
    to the right, same treatment as the account menu; the disclosure triangle is
    suppressed so the summary reads as the plain gear tile. */
 .lc-rail-menu { position: relative; flex: none; }
@@ -2689,7 +2689,7 @@ math {
     box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
 }
 
-/* LC-553: rail avatar hovercard. The name / @handle / status column is hidden in
+/* rail avatar hovercard. The name / @handle / status column is hidden in
    the rail (avatar-only trigger); on hover reveal it as a two-line card flying
    out to the right, so identity is discoverable without opening the menu. */
 .lc-rail-self:hover #own-avatar-wrapper > span.min-w-0 {
@@ -2710,7 +2710,7 @@ math {
     white-space: normal;
     pointer-events: none;
 }
-/* LC-553: once the account menu is OPEN (avatar clicked -> aria-expanded), the
+/* once the account menu is OPEN (avatar clicked -> aria-expanded), the
    menu already carries the name/@handle in its own header, so suppress the hover
    card - otherwise it fires on top of the open menu as a duplicate identity. */
 .lc-rail-self:hover #own-avatar-wrapper[aria-expanded="true"] > span.min-w-0 { display: none; }
@@ -2719,7 +2719,7 @@ math {
 .lc-rail-statuspicker {
     position: relative;
     flex: none;
-    /* LC-1057: the rail is items-center, which shrank this slot to zero width
+    /* the rail is items-center, which shrank this slot to zero width
        on the rail's center line, so `left: 100%` opened the picker on top of
        the avatar. Stretch it to the rail width so it flies out to the right. */
     align-self: stretch;
@@ -2736,7 +2736,7 @@ math {
     box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
 }
 
-/* LC-270: collapse the room sidebar to the enclave rail on desktop. The wide
+/* collapse the room sidebar to the enclave rail on desktop. The wide
    #sidebar hides; the w-16 enclave switcher stays as the rail. Desktop only:
    on mobile the sidebar is an overlay with its own toggle (lcOpenNav), so the
    collapse preference must not hide it there. The toggle chevron points left
@@ -2746,7 +2746,7 @@ math {
         display: none;
     }
 }
-/* LC-871: the single sidebar collapse/expand control. One button with a fixed
+/* the single sidebar collapse/expand control. One button with a fixed
    home at the far left of the room header (room_header.html), present in both
    states, replacing the old pair - an unstyled 16px chevron in the sidebar head
    plus a floating rail ribbon - that lived in two different places. It sits on
@@ -2788,12 +2788,12 @@ math {
 }
 html[data-lc-sidebar="collapsed"] .lc-sidebar-toggle svg { transform: rotate(180deg); }
 
-/* LC-576: mirror of the above for the right Details panel, so both rails have a
+/* mirror of the above for the right Details panel, so both rails have a
    collapse chevron. Desktop only, for the same reason the left one is: below
    768px the right column already stacks/hides, and a stored collapse
    preference must not fight that. The chevron points right (collapse, ">>")
    when the panel is open and flips to point left ("<<") when it is closed. */
-/* LC-553: the right column holds Details (toggled by the header info icon and
+/* the right column holds Details (toggled by the header info icon and
    closed by its own X) and Thread (opened from a message, closed by its X).
    Each panel hides independently; the whole column collapses to nothing when
    BOTH are closed, so no separate collapse control is needed. */
@@ -2802,7 +2802,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     /* Details closed AND thread not open -> drop the now-empty column. */
     html[data-lc-details="collapsed"] #rightcol:has(#thread-panel.hidden) { display: none; }
 }
-/* LC-553: the shared emoji picker (w-72) is left-anchored for the wide composer;
+/* the shared emoji picker (w-72) is left-anchored for the wide composer;
    in the narrow thread reply it would overflow the panel, so right-anchor it. */
 #lc-thread-emoji-slot [data-lc-emoji-picker-panel] { left: auto; right: 0; }
 
@@ -2835,7 +2835,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     vertical-align: -0.125em;
 }
 
-/* LC-650: uniform "AI is working" pending block. Injected by live.js into an
+/* uniform "AI is working" pending block. Injected by live.js into an
    AI action's htmx target while the (possibly slow, CPU-bound) LLM request is
    in flight, then replaced by the real result on completion. Hand-authored here
    (not a Tailwind utility) so it renders regardless of the JIT purge. */
@@ -2849,7 +2849,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     color: var(--content-muted);
 }
 
-/* LC-654: summary-shaped skeleton + staged status for the AI summary panels.
+/* summary-shaped skeleton + staged status for the AI summary panels.
    Previewing the output's shape (heading, a few lines, a short action-items
    cluster) reads as "content is coming" far better than a bare spinner while
    the local model works. */
@@ -2896,7 +2896,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     to { transform: translateX(100%); }
 }
 
-/* LC-654: inline error + retry for the summary surfaces (never an endless
+/* inline error + retry for the summary surfaces (never an endless
    spinner). */
 .lc-ai-error {
     display: flex;
@@ -2920,7 +2920,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     color: var(--content);
 }
 
-/* LC-654: the summary enters from the skeleton smoothly, not a jarring pop. */
+/* the summary enters from the skeleton smoothly, not a jarring pop. */
 .lc-ai-enter {
     animation: lc-ai-fade-in 220ms ease-out;
 }
@@ -2940,7 +2940,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     50% { opacity: 0.55; }
 }
 
-/* LC-655: the sparkle writing-assistant mode menu (a <details> popover opening
+/* the sparkle writing-assistant mode menu (a <details> popover opening
    upward from the composer toolbar). */
 .lc-ai-menu > summary { list-style: none; cursor: pointer; }
 .lc-ai-menu > summary::-webkit-details-marker { display: none; }
@@ -2975,14 +2975,14 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     color: var(--content);
 }
 .lc-ai-menu-item:hover { background: var(--surface-sunken); }
-/* LC-669: divider between the rewrite modes and the read-only "Check tone". */
+/* divider between the rewrite modes and the read-only "Check tone". */
 .lc-ai-menu-sep {
     height: 1px;
     margin: 0.25rem 0.25rem;
     background: var(--border);
 }
 
-/* LC-655: "Applied - Undo" affordance after accepting a rewrite (the applied
+/* "Applied - Undo" affordance after accepting a rewrite (the applied
    text stays editable; Undo restores the original draft). */
 .lc-ai-applied {
     display: flex;
@@ -3010,7 +3010,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     animation: lc-fade-in 120ms ease-out;
 }
 
-/* LC-199: iOS safe-area helpers. With the LC-199 `viewport-fit=cover` meta,
+/* iOS safe-area helpers. With the `viewport-fit=cover` meta,
  * fixed bars + the composer extend behind the notch / home indicator; these
  * classes restore the gap. `max(...)` keeps the existing visual padding when
  * the inset is 0 (desktop / non-cutout devices). */
@@ -3027,7 +3027,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     bottom: max(0.75rem, calc(0.75rem + env(safe-area-inset-bottom)));
 }
 
-/* LC-199: nav drawer transition. The desktop layout is `md:static md:flex`
+/* nav drawer transition. The desktop layout is `md:static md:flex`
  * (no transform), so this rule applies only at mobile widths. The JS toggles
  * the `hidden` class as before; we also key off a `data-open` attribute so
  * the drawer slides in/out instead of snapping. Falling back to the binary
@@ -3049,7 +3049,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     }
 }
 
-/* LC-365: typography scale. Semantic classes that pair font-size + weight +
+/* typography scale. Semantic classes that pair font-size + weight +
    line-height (+ tracking) so the chrome stops hand-rolling `text-2xl
    font-semibold` combos and every heading/label is consistent. Defined as
    plain CSS here (not Tailwind `@layer`) so the classes are always present for
@@ -3058,14 +3058,14 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
    text-content-muted) EXCEPT caption/section-label, which imply a muted tone.
    Spacing rhythm stays on Tailwind's 4px scale - see docs/ui-conventions.md. */
 .lc-display { font-size: 1.5rem;    font-weight: 600; line-height: 1.2;  letter-spacing: -0.01em; }
-/* LC-576: 700 to match the prototype's page/room titles (was 600). */
+/* 700 to match the prototype's page/room titles (was 600). */
 .lc-h1      { font-size: 1.125rem;  font-weight: 700; line-height: 1.35; }
 .lc-h2      { font-size: 1rem;      font-weight: 600; line-height: 1.4; }
 .lc-h3      { font-size: 0.875rem;  font-weight: 600; line-height: 1.4; }
 .lc-body    { font-size: 0.875rem;  font-weight: 400; line-height: 1.5; }
 .lc-small   { font-size: 0.75rem;   font-weight: 400; line-height: 1.45; }
 .lc-caption { font-size: 0.75rem;   font-weight: 400; line-height: 1.35; color: var(--content-muted); }
-/* LC-558: message-header timestamp. Sits next to the (now font-semibold) author
+/* message-header timestamp. Sits next to the (now font-semibold) author
    name; smaller + one step subtler than .lc-caption so the "who / when" split
    reads cleanly. tabular-nums keeps HH:MM steady. Separate from .lc-caption,
    which is shared by other surfaces. */
@@ -3080,7 +3080,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     color: var(--content-subtle);
 }
 
-/* LC-370: shared tooltip element. Positioned (fixed) by tooltip.js so it
+/* shared tooltip element. Positioned (fixed) by tooltip.js so it
    escapes overflow:auto ancestors like the enclave rail. Token-driven, so it
    inverts with the theme (dark chip on light themes, light chip on dark). The
    trigger's aria-label remains the accessible name; this element is visual only
@@ -3096,7 +3096,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.3;
-    /* LC-651: wrap within a bounded width. Short labels stay one line; a long
+    /* wrap within a bounded width. Short labels stay one line; a long
        reaction "who reacted" list (up to 20 names) wraps instead of running off
        the viewport, which the old `nowrap` + no-max-width would have done. */
     white-space: normal;
@@ -3111,7 +3111,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     opacity: 1;
 }
 
-/* LC-366: enclave rail. Discord/Slack-style vertical app rail driven by the
+/* enclave rail. Discord/Slack-style vertical app rail driven by the
    --rail-* tokens (theme-aware, no hardcoded slate-*). Each tile is a rounded
    square at rest that morphs toward a circle on hover/active, with a white
    indicator pill in the left gutter that grows on hover and is tallest on the
@@ -3135,7 +3135,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     background-color: var(--rail-tile-hover);
     border-radius: 1.375rem;
 }
-/* LC-576: the active tile RECOLORS but keeps its rounded-square shape - it used
+/* the active tile RECOLORS but keeps its rounded-square shape - it used
    to also morph to a circle, so selecting an enclave changed its silhouette. The
    circle is a hover affordance only (see :hover above), which still applies to
    the active tile on hover. */
@@ -3166,7 +3166,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
 
 
 
-/* LC-576: the enclave stack is the rail's only scroll region, so the foot
+/* the enclave stack is the rail's only scroll region, so the foot
    utilities (settings / shortcuts / avatar) stay pinned and reachable no matter
    how many enclaves the user is in. flex:1 + min-height:0 is what lets it
    actually shrink inside the flex column rather than overflowing it. */
@@ -3181,7 +3181,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     overflow-y: auto;
 }
 
-/* LC-576: the rail's discover/create `+` - a bare action glyph with no tile fill,
+/* the rail's discover/create `+` - a bare action glyph with no tile fill,
    so it does not read as another enclave in the stack. */
 .lc-rail-add {
     flex: none;
@@ -3203,7 +3203,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
 }
 /* Unread / mention badge: a ring in the rail surface color separates it from a
    neighboring tile. */
-/* LC-726: admin support rail tile. The count badge reuses the nav count fragment
+/* admin support rail tile. The count badge reuses the nav count fragment
    (/admin/support/badge) but pins its span to the tile corner. Danger-red: it
    counts pending work to triage, not unread chat (which is accent). */
 .lc-rail-support-slot > span {
@@ -3232,7 +3232,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     align-items: center;
     justify-content: center;
     border-radius: 9999px;
-    /* LC-576: the enclave-rail unread badge is accent (matching the comp), not
+    /* the enclave-rail unread badge is accent (matching the comp), not
        danger-red - it counts unread, it is not an error. */
     background-color: var(--accent);
     color: var(--accent-content);
@@ -3242,7 +3242,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     box-shadow: 0 0 0 2px var(--rail-surface);
 }
 
-/* LC-367: sidebar utility / navigation rows. One consistent icon+label row
+/* sidebar utility / navigation rows. One consistent icon+label row
    rhythm for the grouped "Navigation" and "Account" sections (Slack/Discord
    left-nav convention), replacing the old flat icon-less link list. The icon
    inherits the row's text color (fill="currentColor"), so it dims at rest and
@@ -3268,7 +3268,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     height: 1rem;
     flex: none;
 }
-/* LC-368: account dropdown menu items. Like .lc-nav-row but tuned for a menu on
+/* account dropdown menu items. Like .lc-nav-row but tuned for a menu on
    an elevated surface: full-strength text at rest, a sunken hover/focus tint
    (the row sits on --surface-elevated, so hover must go the other way). The
    icon is muted relative to the label. focus-visible mirrors hover for keyboard
@@ -3310,7 +3310,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     background-color: var(--border);
 }
 
-/* LC-376: per-message hover action toolbar. Compact square icon buttons in the
+/* per-message hover action toolbar. Compact square icon buttons in the
    elevated chip; the long tail of actions collapses into a `...` overflow menu
    (.lc-msg-menu) built from a native <details> + .lc-menu-item rows. */
 .lc-msg-action {
@@ -3338,7 +3338,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     border-radius: 0.5rem;
     background-color: var(--surface-elevated);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
-    /* LC-598: the menu ran most of the viewport at 15 rows. Cap it against the
+    /* the menu ran most of the viewport at 15 rows. Cap it against the
        space the delegated handler in room/messages.html measured (--lc-menu-max,
        set on open); internal scroll is the last resort after the upward flip
        below, not the first response. The static fallback matters for the
@@ -3347,7 +3347,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-/* LC-598: flip upward when the row is near the viewport bottom. The handler adds
+/* flip upward when the row is near the viewport bottom. The handler adds
    this class instead of the menu always growing downward off-screen. */
 .lc-msg-menu.lc-menu-up {
     top: auto;
@@ -3355,7 +3355,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     margin-top: 0;
     margin-bottom: 0.25rem;
 }
-/* LC-598 follow-up: when the menu is height-capped and has to scroll (a short or
+/* follow-up: when the menu is height-capped and has to scroll (a short or
    mid-height viewport where even the upward flip cannot fit the full list), the
    scroll starts at the top, so the destructive Delete - the last row - is the
    one that lands below the fold and reads as unreachable. Pin the danger group
@@ -3374,7 +3374,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     padding-bottom: 0.25rem;
     background-color: var(--surface-elevated);
 }
-/* LC-598: grouped sections. The separator is a border on the group rather than a
+/* grouped sections. The separator is a border on the group rather than a
    standalone .lc-menu-divider node, so a group that renders empty (or collapses,
    like the tools cluster) takes its rule with it and cannot leave a doubled or
    leading divider behind. */
@@ -3383,7 +3383,7 @@ html[data-lc-details="collapsed"] #details-panel { display: none; }
     padding-top: 0.25rem;
     border-top: 1px solid var(--border);
 }
-/* LC-598: every member of the tools group is capability-gated, so the group is
+/* every member of the tools group is capability-gated, so the group is
    hidden by default and revealed only when something in it can actually show:
    an LLM ([data-lc-llm]) or embeddings ([data-lc-embeddings]) page root, a
    browser with speech synthesis (no .lc-no-tts on <html>), or an author/mod
@@ -3406,7 +3406,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     opacity: 1;
 }
 
-/* LC-377: follow-up gutter timestamp. A grouped (follow-up) message hides its
+/* follow-up gutter timestamp. A grouped (follow-up) message hides its
    author/time header; on row hover a compact HH:MM appears in the empty avatar
    gutter to the left of the body (which is indented `pl-8` to align under the
    author name). Absolutely placed so it never reserves layout height at rest. */
@@ -3427,7 +3427,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     opacity: 1;
 }
 
-/* LC-379: day separator. A hairline rule on each side of a small rounded, muted
+/* day separator. A hairline rule on each side of a small rounded, muted
    pill label (Slack/Discord style). The server render (room/message.html) and
    the client insert for live day-boundary arrivals (partials/auto_scroll.html)
    share these classes verbatim, so the two markups stay in sync by construction
@@ -3443,7 +3443,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     height: 1px;
     background-color: var(--border);
 }
-/* LC-569: the day divider is bare text between hairlines (no bordered pill,
+/* the day divider is bare text between hairlines (no bordered pill,
    no uppercase), matching the comps and the prototype. */
 .lc-day-chip {
     flex: none;
@@ -3454,7 +3454,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     text-transform: none;
     color: var(--content-subtle);
 }
-/* LC-569: the unread separator is the ACCENT "new messages" divider, not a
+/* the unread separator is the ACCENT "new messages" divider, not a
    danger-red pill: accent text between accent hairlines. */
 .lc-day-rule-danger {
     background-color: var(--accent);
@@ -3471,9 +3471,9 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     color: var(--accent);
 }
 
-/* LC-434: call/system events - a centered, muted timeline row distinct from
+/* call/system events - a centered, muted timeline row distinct from
    user messages. Icon + actor + event text + time, all on one centered line.
-   LC-680: de-emphasized further (smaller, quieter, tighter) so the human
+   de-emphasized further (smaller, quieter, tighter) so the human
    conversation is the loud thing and these events read as subordinate. */
 .lc-sysevent {
     display: flex;
@@ -3509,7 +3509,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     opacity: 0.75;
 }
 
-/* LC-1059: enclave welcome. Louder than a call event (it is a social moment,
+/* enclave welcome. Louder than a call event (it is a social moment,
    not noise) with a one-click wave and its reaction bar on its own line. */
 .lc-sysevent--welcome {
     padding: 0.375rem 1rem;
@@ -3530,7 +3530,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
 }
 .lc-welcome-wave:hover { background: var(--surface-sunken); color: var(--content); }
 
-/* LC-680: collapsed group of consecutive call events. The <summary> is a quiet,
+/* collapsed group of consecutive call events. The <summary> is a quiet,
    centered, clickable row (event count + any transcript links); expanding
    reveals the individual .lc-sysevent rows. Native disclosure triangle is
    replaced by a rotating chevron so the affordance matches both densities. */
@@ -3576,11 +3576,11 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
 }
 .lc-sysgroup[open] .lc-sysgroup-toggle { transform: rotate(-135deg); }
 
-/* LC-380: composer controls. The two tiers share one icon-button language: a
+/* composer controls. The two tiers share one icon-button language: a
    denser format toolbar (.lc-fmt-btn) and the larger bottom action row
    (.lc-composer-btn), both muted-to-content with a sunken hover. The primary
    Send (.lc-composer-send) is a filled-accent square that anchors the row. */
-/* LC-574: single composer control bar under a full-width input. Wraps on narrow
+/* single composer control bar under a full-width input. Wraps on narrow
    widths so the row never overflows and every control can reach a 44px touch
    target; the right cluster (counter, Preview, ttl, Send) keeps to the trailing
    edge via margin-left:auto and stays together as the bar wraps. */
@@ -3605,7 +3605,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     margin: 0 0.35rem;
     background: var(--border);
 }
-/* LC-574: unify the two composer button sizes (were 28px / 36px) so they align
+/* unify the two composer button sizes (were 28px / 36px) so they align
    on one bar. Both classes are composer-only. */
 .lc-fmt-btn {
     display: inline-flex;
@@ -3667,7 +3667,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     height: 1.25rem;
     width: 1.25rem;
 }
-/* LC-565: keyboard focus ring on the composer controls, matching the app-wide
+/* keyboard focus ring on the composer controls, matching the app-wide
    :focus-visible idiom (.lc-set-tab / .lc-cbtn / .lc-switch). These icon
    buttons previously fell back to the UA default outline, inconsistent with
    the rest of the redesigned chrome. --ring is defined in all four themes. */
@@ -3688,7 +3688,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
    the room-header action cluster are fixed-width dense single lines (up to ~10
    icon buttons + the textarea / the room title), so forcing 44px WIDTH there
    overflows a ~360px viewport; those get height only. Full 44x44 on those dense
-   rows needs a mobile reflow. LC-574 did that reflow for the composer (the
+   rows needs a mobile reflow. did that reflow for the composer (the
    .lc-composer-bar now wraps under a full-width input), so the composer buttons
    below take a full 44x44 min-width too. The room-header action cluster
    (.lc-header-action) still does not wrap, so it stays height-only - it clears
@@ -3703,15 +3703,15 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     .lc-cbtn {
         min-height: 44px;
     }
-    /* LC-574: the composer control bar wraps, so its buttons can take a 44px
-       min-width without overflowing - completing the dense-row 44x44 the LC-573
+    /* the composer control bar wraps, so its buttons can take a 44px
+       min-width without overflowing - completing the dense-row 44x44 the
        decision had deferred for the composer. */
     .lc-fmt-btn,
     .lc-composer-btn,
     .lc-composer-send {
         min-width: 44px;
     }
-    /* LC-573: call-control buttons (.lc-cbtn) were omitted from the height rule
+    /* call-control buttons (.lc-cbtn) were omitted from the height rule
        in PR #535. They also collapse to icon-only on a narrow bar (@container
        lc-callbar), so add min-width for a true 44x44; justify-content centres
        the icon in the widened box. Safe because .lc-callbar-controls scrolls
@@ -3722,7 +3722,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     }
 }
 
-/* LC-399: live markdown highlight overlay for the composer. The .lc-mdback
+/* live markdown highlight overlay for the composer. The .lc-mdback
    backdrop renders the styled text and the box chrome; the .lc-mdinput textarea
    sits on top transparent (text + background) with a visible caret. The two
    MUST share identical box metrics - font, line-height, padding, border width,
@@ -3738,15 +3738,15 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     box-sizing: border-box;
     width: 100%;
     margin: 0;
-    /* LC-574: borderless - the composer card already frames the input. The 1px
+    /* borderless - the composer card already frames the input. The 1px
        width is kept (transparent) so .lc-mdback and .lc-mdinput stay metric-
        identical and the markdown highlight overlay never drifts; focus shows a
        ring instead (see .lc-mdinput:focus). */
     border: 1px solid transparent;
     border-radius: 0.5rem;
-    /* LC-676 #5: tighter vertical padding so the empty/single-line composer is
+    /* #5: tighter vertical padding so the empty/single-line composer is
        compact, not a tall band. Set on BOTH .lc-mdback and .lc-mdinput (this
-       shared rule) so the LC-399 overlay metrics stay identical and the
+       shared rule) so the overlay metrics stay identical and the
        highlight never drifts from the caret. */
     padding: 0.375rem 0.75rem;
     font-family: inherit;
@@ -3781,7 +3781,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
 }
 .lc-mdinput:focus {
     outline: none;
-    /* LC-574: borderless input - a 2px ring shows focus (matches the LC-565
+    /* borderless input - a 2px ring shows focus (matches the
        focus-ring idiom) without a resting border. */
     box-shadow: 0 0 0 2px var(--ring);
 }
@@ -3789,7 +3789,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     color: var(--content-muted);
     opacity: 1;
 }
-/* LC-553: the thread reply box reuses .lc-mdinput for its chrome (borderless,
+/* the thread reply box reuses .lc-mdinput for its chrome (borderless,
    focus ring, shared metrics) but has NO .lc-mdback highlight backdrop behind
    it - that overlay only exists in the main composer's .lc-mdwrap. Without the
    backdrop the transparent .lc-mdinput text renders invisible (only the caret
@@ -3799,7 +3799,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     color: var(--content);
     background: var(--surface-elevated);
 }
-/* When the LC-276 preview pane is shown the textarea gets `hidden`; collapse the
+/* When the preview pane is shown the textarea gets `hidden`; collapse the
    whole overlay so the preview pane (its flex sibling) takes the slot. */
 .lc-mdwrap:has(> .lc-mdinput.hidden) {
     display: none;
@@ -3808,7 +3808,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
    font-size / font-family / letter-spacing, which change glyph advance and
    drift the backdrop off the caret. That is why the markers are made to recede
    by OPACITY, not by shrinking them: a smaller marker would desync the caret. */
-/* LC-399 follow-up: the markers were too loud at 0.55 (half-visible), so
+/* follow-up: the markers were too loud at 0.55 (half-visible), so
    `**Hehe**` still read as literal asterisks rather than a bold "Hehe". Drop
    them to 0.3 so they fade to faint ghosts and the emphasized text dominates,
    and lift bold to 700 so the weight contrast is unmistakable. */
@@ -3826,16 +3826,16 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
 .lc-mdback .lc-mdlink { color: var(--accent); }
 .lc-mdback .lc-mdurl { color: var(--content-muted); text-decoration: underline; }
 
-/* LC-371 / LC-381: active sidebar room / DM row. LC-381 lightens the prior
+/* active sidebar room / DM row. lightens the prior
    full soft-accent fill (which read heavy in-room) to a neutral raised surface
    plus an accent left bar and accent-colored, bold label - a clear but quiet
    active state. The inset shadow bar follows the rounded corners and shifts no
    layout. Paired in the row templates with a bold-unread / muted-room treatment
    driven by per-row conditionals. */
-/* LC-569: the active room row is a SOLID accent fill with accent-content text
+/* the active room row is a SOLID accent fill with accent-content text
    (this is what the comps and the prototype show), not a raised tint with accent
    text plus a left bar. The unread pill inverts on it so it stays legible. */
-/* LC-1054: the sidebar row pill is the whole row (link + hover controls), so
+/* the sidebar row pill is the whole row (link + hover controls), so
    the active / hover fill spans the gutter instead of stopping where the
    invisible star / mark-read buttons begin. */
 .lc-sb-row {
@@ -3845,7 +3845,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
    swap has a target) still took a flex gap each, parking the unread pill short
    of the row's right edge. */
 .lc-sb-row > a > :empty { display: none; }
-/* LC-1013: hover takes the dedicated --sidebar-hover state fill (>= 3:1 on the
+/* hover takes the dedicated --sidebar-hover state fill (>= 3:1 on the
    sidebar surface, SC 1.4.11). Focus is left on --surface-elevated (= the
    sidebar-elevated panel tint) deliberately: the <a> already carries a visible
    focus:ring-2, which satisfies state indication, so repointing focus is a
@@ -3890,14 +3890,14 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     background-color: var(--accent-content);
     color: var(--accent);
 }
-/* LC-576: descendants of the active row set their own color with a Tailwind
+/* descendants of the active row set their own color with a Tailwind
    utility (the leading # glyph and the draft pencil use text-content-subtle,
    the DM custom-status line uses text-content-muted). A class beats an
    inherited value, so they kept their resting grey against the solid accent
    fill instead of inverting with the row. Restate them in the row's own
    content color and carry the hierarchy with opacity. The mention badge is
    exempt on purpose: it is a self-contained danger pill with its own fill.
-   LC-1054: scoped to the link, now that the active class sits on the whole row:
+   scoped to the link, now that the active class sits on the whole row:
    the hover-only controls beside it (mark-read, star, move) also carry
    text-content-subtle, and this opacity beat their md:opacity-0, so they showed
    permanently on the active row. They take the row's content color only. */
@@ -3911,7 +3911,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     color: var(--accent-content);
 }
 
-/* LC-569: unread count pill. Neutral at rest (inside .lc-sidebar the surface
+/* unread count pill. Neutral at rest (inside .lc-sidebar the surface
    tokens resolve to the sidebar ramp), accent only via the active row above. */
 .lc-count-pill {
     margin-left: auto;
@@ -3926,7 +3926,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     display: inline-grid;
     place-items: center;
 }
-/* LC-1210: the live unread badge (ws/unread_badge.html) carries --pop so the
+/* the live unread badge (ws/unread_badge.html) carries --pop so the
    count visibly pops when a message bumps a background room's unread, making a
    fresh unread noticeable. Only the live swap animates; the initial render does
    not, so a page load / full sidebar refresh stays still. */
@@ -3940,7 +3940,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     .lc-count-pill--pop { animation: none; }
 }
 
-/* LC-612: sidebar in-call indicator - a live green dot + participant count on a
+/* sidebar in-call indicator - a live green dot + participant count on a
    room row whose huddle is active. Uses the same pill metrics as the count pill
    but a success accent so it reads as "call in progress", not "unread". */
 .lc-incall-pill {
@@ -3970,7 +3970,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
     50% { opacity: 0.4; }
 }
 
-/* LC-371: device-local collapsible sidebar groups (Starred / Channels / DMs).
+/* device-local collapsible sidebar groups (Starred / Channels / DMs).
    Body hiding + chevron rotation are keyed on the <html data-lc-collapsed-groups>
    attribute (set no-flash by base.html), so a collapsed group never flashes open
    and the state survives sidebar OOB swaps with no JS scan. */
@@ -3988,12 +3988,12 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     transform: rotate(-90deg);
 }
 
-/* LC-373: shared main-pane header skeleton. One height / padding / border across
+/* shared main-pane header skeleton. One height / padding / border across
    the room, DM, and home headers, plus one action-button treatment (icon, or
    icon+label) so the top bar reads consistently everywhere. The room header also
    carries data-lc-density-tight="header", whose compact rule still wins on
    padding (higher specificity) so density behaves as before.
-   LC-742: now carried by EVERY page top bar, not just those three. Note that
+   now carried by EVERY page top bar, not just those three. Note that
    main.css loads after tailwind-built.css, so a Tailwind utility of equal
    specificity (items-start, gap-3, justify-start) will NOT override these
    declarations - give a bar's content its own wrapper instead. */
@@ -4002,7 +4002,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    /* LC-576: 14px/20px to match the prototype top bar. The 20px side padding
+    /* 14px/20px to match the prototype top bar. The 20px side padding
        also puts the room title on the SAME gutter as the timeline (#messages is
        px-5), which the old 16px did not - the title hung 4px left of every
        message row below it. */
@@ -4013,7 +4013,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-header-actions {
     display: flex;
     align-items: center;
-    /* LC-576: the prototype spaces bare header glyphs 14px apart. These actions
+    /* the prototype spaces bare header glyphs 14px apart. These actions
        each carry 8px of internal padding, so 6px between the boxes lands at the
        same ~14px optical gap between glyphs without the hover tints colliding. */
     gap: 0.375rem;
@@ -4043,7 +4043,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     color: var(--danger);
 }
 .lc-header-action svg { height: 1.25rem; width: 1.25rem; }
-/* LC-576: the prototype's header actions are icon-only (.hdr-ico) - the labels
+/* the prototype's header actions are icon-only (.hdr-ico) - the labels
    live in the tooltip / aria-label, which every one of these already carries.
    The text labels made the bar wide enough to push the notify pill and overflow
    off the edge on a normal window. The notify pill keeps its label on purpose:
@@ -4051,7 +4051,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-header-actions .lc-header-action > span { display: none; }
 .lc-header-actions [id^="lc-notify-toggle-"] > span { display: inline; }
 
-/* LC-576: header search - an icon that discloses the existing combobox, rather
+/* header search - an icon that discloses the existing combobox, rather
    than a persistent field taking a fifth of the bar (prototype has an icon). */
 .lc-header-search { position: relative; }
 .lc-header-search > summary {
@@ -4077,7 +4077,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 }
 .lc-header-search-pop input[name="q"] { width: 100%; }
 
-/* LC-576: favorite star beside the room title (prototype .hdr-title .star). */
+/* favorite star beside the room title (prototype .hdr-title .star). */
 .lc-header-star {
     display: inline-flex;
     align-items: center;
@@ -4092,14 +4092,14 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 }
 .lc-header-star:hover { color: #f59e0b; background-color: var(--surface-sunken); }
 .lc-header-star-on { color: #f59e0b; }
-/* LC-436: Mute is an icon toggle - an sr-only checkbox (keeps the hx-post mute
+/* Mute is an icon toggle - an sr-only checkbox (keeps the hx-post mute
    wiring) swaps a bell for a slashed bell and tints the action when muted. */
 .lc-header-action .lc-mute-off { display: none; }
 .lc-header-action:has(input:checked) .lc-mute-on { display: none; }
 .lc-header-action:has(input:checked) .lc-mute-off { display: inline-flex; }
 .lc-header-action:has(input:checked) { color: var(--danger); }
 
-/* LC-384: emoji-picker grid cell. Consistent square cells with a sunken hover,
+/* emoji-picker grid cell. Consistent square cells with a sunken hover,
    for both the reaction picker (reactions::get_picker) and parity with the
    composer picker. */
 .lc-emoji-cell {
@@ -4116,7 +4116,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-emoji-cell:hover {
     background-color: var(--surface-sunken);
 }
-/* LC-391: the filter hides non-matching cells (and the tab strip) via the
+/* the filter hides non-matching cells (and the tab strip) via the
    [hidden] attribute, but the author display rules above (.lc-emoji-cell ->
    inline-flex, .lc-emoji-tabs -> flex) override the UA [hidden]{display:none}
    regardless of specificity, so without these the filter looked dead. The
@@ -4127,7 +4127,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     display: none;
 }
 
-/* LC-509: shared styling for the composer's autocomplete popovers (slash
+/* shared styling for the composer's autocomplete popovers (slash
    commands, @mentions, :emoji:). The keyboard-highlighted option must be
    visually distinct, not just aria-selected; mouse hover matches it so the two
    selection modes look identical. */
@@ -4146,7 +4146,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 }
 
 /* ============================================================================
-   LC-402: in-call (voice/video) UI design system. Theme-token driven so the
+   in-call (voice/video) UI design system. Theme-token driven so the
    call surface follows light / dark / high-contrast like the rest of the app.
    JS (voice.js / call.js / transcribe.js) targets data-lc-* hooks and element
    ids, never these classes, so styling here is free to change.
@@ -4163,12 +4163,12 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
   color: var(--content);
     color: var(--content);
     padding: 0.5rem 1rem;
-    /* LC-416: a query container so the control buttons can drop their labels to
+    /* a query container so the control buttons can drop their labels to
        icon-only when the bar itself is narrow - notably while the transcript
        drawer reserves width - instead of overflowing / overlapping. */
     container: lc-callbar / inline-size;
 }
-/* LC-412: bottom tray variant for the 1:1 call modal - the bar sits under the
+/* bottom tray variant for the 1:1 call modal - the bar sits under the
    video, so the divider is on top and the clusters centre. */
 .lc-callbar--bottom {
     flex: none;
@@ -4182,10 +4182,10 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     align-items: center;
     gap: 0.375rem;
 }
-/* LC-416: isolate the destructive Leave / Hang up cluster with extra space so
+/* isolate the destructive Leave / Hang up cluster with extra space so
    it never sits flush against the transcription controls. */
 .lc-callbar-group--end { margin-left: 0.375rem; }
-/* LC-409: wrapper around both control clusters - one flex row on desktop, a
+/* wrapper around both control clusters - one flex row on desktop, a
    horizontally-scrollable row under the title on mobile (see the media query). */
 .lc-callbar-controls {
     display: flex;
@@ -4219,10 +4219,10 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-cbtn:disabled { opacity: 0.5; cursor: not-allowed; }
 .lc-cbtn svg { height: 1rem; width: 1rem; }
 /* main.css loads after tailwind-built.css, so without this the .lc-cbtn display
-   would win over the .hidden utility the call JS toggles (cf. LC-391). */
+   would win over the .hidden utility the call JS toggles (cf.). */
 .lc-cbtn.hidden { display: none; }
 
-/* LC-743 routed link-styled buttons through .btn, whose `display: inline-flex`
+/* routed link-styled buttons through .btn, whose `display: inline-flex`
    sits after the base `[hidden]` rule at equal specificity and so overrode it:
    a `.btn` carrying the boolean `hidden` attribute rendered anyway (e.g. the
    per-message "Show more" fold toggle, which is hidden until auto_scroll.html
@@ -4231,7 +4231,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
    source order, restoring the attribute's intent for every button variant. */
 .btn[hidden] { display: none; }
 
-/* ---- LC-416: icon + collapsible label control buttons ------------------- */
+/* ---- icon + collapsible label control buttons ------------------- */
 .lc-cbtn-ico {
     display: inline-flex;
     align-items: center;
@@ -4275,12 +4275,12 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     color: var(--danger-content);
 }
 .lc-cbtn--leave:hover { background: var(--danger); filter: brightness(0.94); }
-/* LC-1240: the record-button styles (.lc-cbtn--rec / .lc-rec-glyph) are gone
+/* the record-button styles (.lc-cbtn--rec / .lc-rec-glyph) are gone
    with the standalone call-bar Transcribe button they dressed; the start/stop
    control now lives in the transcript drawer (.lc-transcript-start, below). The
    record glyph's core (.lc-rec-core) is reused there. */
 
-/* LC-1196: muted-speech nudge. voice.js adds .lc-cbtn--nudge to the Mute button
+/* muted-speech nudge. voice.js adds .lc-cbtn--nudge to the Mute button
    when it detects we are talking while muted: the button pulses amber and the
    "You're muted" hint drops in below it. The [data-lc-voice-mute] qualifier
    lifts specificity above the aria-pressed="true" on-state (both 0,2,0) so the
@@ -4329,7 +4329,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 }
 
 /* ---- Participant grid --------------------------------------------------- */
-/* LC-416 follow-up: cap each cell to a bounded max (not 1fr) and centre the
+/* follow-up: cap each cell to a bounded max (not 1fr) and centre the
    row. With a 1fr max the 2-up case ballooned to two huge edge-to-edge tiles
    (the right one hard against the viewport), which read as unbalanced. A
    bounded max keeps tiles a sensible size and `justify-content: center` keeps
@@ -4343,7 +4343,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     justify-content: center;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 480px));
 }
-/* LC-408 fix: the grid's shown/hidden state is a class, NOT an inline
+/* fix: the grid's shown/hidden state is a class, NOT an inline
    `display`. An inline `display:grid` would beat the stylesheet and stop the
    screen-share stage rule below from switching the container to flex. */
 .lc-voice-grid.lc-voice-grid--hidden { display: none; }
@@ -4353,7 +4353,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     grid-template-columns: minmax(0, 480px);
     justify-content: center;
 }
-/* LC-1109: the full voice page lays its tiles out as a gallery that fits the
+/* the full voice page lays its tiles out as a gallery that fits the
    stage instead of a fixed-track grid that collapses to a scrolling single
    column on a narrow stage (transcript drawer open, a small window), where the
    centered avatar and the bottom-left name read as two separate tiles ("name
@@ -4364,7 +4364,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
    the later :has([data-screen]) stage rule still wins while presenting. */
 .lc-voice-grid--page {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-    /* LC-1132: `safe center` keeps the rows centered while they fit, but falls
+    /* `safe center` keeps the rows centered while they fit, but falls
        back to top-anchored once the tiles are taller than the stage (a short or
        narrow window, few large tiles). Plain `center` centered the overflow, so
        the first row's top was clipped behind the control bar and could not be
@@ -4379,7 +4379,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     border: 2px solid transparent;
     aspect-ratio: 16 / 9;
     min-height: 140px;
-    /* LC-1134: live mic level for this tile (0..1), set by voice.js pollSpeaking.
+    /* live mic level for this tile (0..1), set by voice.js pollSpeaking.
        Drives the speaking glow + avatar ring; 0 when muted or silent. */
     --lc-level: 0;
 }
@@ -4387,7 +4387,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
    forces the narrow single column to overflow) does not apply. */
 .lc-voice-grid--page .lc-voice-tile { min-height: 0; }
 /* active-speaker highlight (voice.js toggles data-speaking via an analyser).
-   LC-1134: the ring now PULSES with the live mic level (--lc-level): a speaking
+   the ring now PULSES with the live mic level (--lc-level): a speaking
    tile keeps the solid green border, and its outer glow grows with volume, so
    the tile visibly reacts to how loud the speaker is and sits flat when silent.
    This replaces the old name-pill equalizer, which looked identical to the
@@ -4404,12 +4404,12 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     width: 100%;
     object-fit: cover;
 }
-/* LC-854: while remote-controlling a shared screen the controller must see the
+/* while remote-controlling a shared screen the controller must see the
    WHOLE surface (cover crops it, stranding the edges and breaking the [0,1]
    coordinate mapping), so the target tile video switches to contain for the
    duration. Applied/removed by rtc_common.js bindCapture on the target only. */
 .lc-voice-tile video.lc-rc-contain { object-fit: contain; }
-/* LC-855: the room-wide "{name} is controlling" label on the sharer's tile,
+/* the room-wide "{name} is controlling" label on the sharer's tile,
    added by huddle_control.js for every viewer. Uses the tuned --danger pair
    (the same "someone is driving this" signal as the active-control banner), so
    it keeps its contrast in every theme incl. high-contrast; no bespoke color. */
@@ -4439,7 +4439,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     width: 5rem;
     border-radius: 9999px;
     object-fit: cover;
-    /* LC-1134: live mic-level ring. --lc-level (0..1 from voice.js, inherited
+    /* live mic-level ring. --lc-level (0..1 from voice.js, inherited
        from the tile, 0 by default) scales the ring radius + opacity, so it grows
        with volume and vanishes when silent/muted. */
     box-shadow:
@@ -4495,7 +4495,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-voice-mute-badge svg { height: 0.875rem; width: 0.875rem; }
 .lc-voice-tile[data-muted="true"] .lc-voice-mute-badge { display: inline-flex; }
 
-/* LC-1232: raised-hand badge on a tile (top-left, clear of the top-right mute
+/* raised-hand badge on a tile (top-left, clear of the top-right mute
    badge). Shown when the tile has [data-hand]; a one-time rise draws the eye
    without looping, dropped under reduced-motion. */
 .lc-voice-hand-badge {
@@ -4531,7 +4531,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     .lc-voice-tile[data-hand] .lc-voice-hand-badge { animation: none; }
 }
 
-/* LC-1232: the raised-hands queue chip + its ordered popover in the call bar. */
+/* the raised-hands queue chip + its ordered popover in the call bar. */
 /* The two hand controls cluster tight so they read as one "hands" unit beside
    React (a smaller internal gap than the call bar's between-control spacing),
    while each button keeps its own .lc-cbtn sizing/label-collapse behaviour. */
@@ -4655,8 +4655,8 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 }
 .lc-hands-lower:hover { color: var(--danger); background: var(--surface-sunken); }
 .lc-hands-lower svg { height: 0.9rem; width: 0.9rem; }
-/* LC-410: per-peer connection-quality glyph, inside the name pill. Hidden
-   until the tile gets a data-quality. LC-1218: the self tile gets one too, from
+/* per-peer connection-quality glyph, inside the name pill. Hidden
+   until the tile gets a data-quality. the self tile gets one too, from
    an aggregate of the peer connections (voice.js updateSelfQuality). Recoloured
    per state; "reconnecting" pulses. */
 .lc-voice-quality { display: none; line-height: 0; flex: none; }
@@ -4680,7 +4680,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     font-size: 0.875rem;
 }
 
-/* ---- LC-700: huddle dock (ad-hoc group huddles; scoped to .lc-huddle) ------
+/* ---- huddle dock (ad-hoc group huddles; scoped to .lc-huddle) ------
    A huddle is a lightweight stay-in-chat mode, not a co-equal 50/50 split. It
    docks at the room foot: audio-only participants render as compact chips in a
    wrapping row so the timeline stays primary, and the dock only grows to full
@@ -4691,7 +4691,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 /* The bar is a query container so the shared .lc-callbar-controls rule collapses
    labelled buttons to icons when the dock is narrow (reused from the call bar). */
 .lc-huddle-bar { container: lc-callbar / inline-size; }
-/* LC-868: the dock bar was a single non-wrapping row, so once the huddle is
+/* the dock bar was a single non-wrapping row, so once the huddle is
    popped out or floated - hosts the user can size to any width - the controls
    clip: the Leave button falls off a mid-width window (labels still shown but
    the row is wider than the window), and most controls vanish in a narrow one
@@ -4721,7 +4721,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     .lc-huddle [data-lc-voice-grid] { transition: max-height 0.2s ease; }
 }
 
-/* ---- LC-820: user-resizable dock height --------------------------------
+/* ---- user-resizable dock height --------------------------------
    The participant area's height is a custom property on the root
    (--lc-huddle-h, default 14rem = the old max-h-56 cap) that live.js sets from
    the drag handle. The tile column max is derived from that height (16/9 minus
@@ -4771,7 +4771,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-huddle--resizing { user-select: none; }
 .lc-huddle--resizing [data-lc-voice-grid] { transition: none; }
 
-/* LC-864: deployment-environment badge. Injected into every full page by
+/* deployment-environment badge. Injected into every full page by
    inject_branding_css (routes/branding.rs) when LETS_CHAT_ENVIRONMENT is set to
    a non-production value; production injects nothing. A small non-interactive
    ribbon centered on the top edge so it is visible on every screen without ever
@@ -4799,7 +4799,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 /* Audio-only (no tile carries a live camera or a screen-share pin): lay the
    in-call grid out as a wrapping row of compact chips. Reuses the live tile DOM
    (speaking ring, mute badge, YOU pill) - only the geometry changes.
-   LC-872: gated on :not(.lc-huddle--collapsed). Without it this rule (specificity
+   gated on :not(.lc-huddle--collapsed). Without it this rule (specificity
    0,4,0: two classes + two attributes) outranked the collapsed hide above
    (.lc-huddle--collapsed [data-lc-voice-grid], only 0,2,0) and forced the chip
    strip back to display:flex, so Collapse did nothing in an audio-only huddle -
@@ -4857,12 +4857,12 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     font-size: 0.75rem;
 }
 
-/* ---- LC-822 / LC-823: pop-out ------------------------------------------ */
+/* ---- pop-out ------------------------------------------ */
 /* The live dock moved out of the room foot. Two hosts: a Document
    Picture-in-Picture window (Chromium; the dock fills it) or an in-page
    floating panel (fixed over the chat, draggable by its bar, corner-resizable
    via native CSS resize). Both are size containers so the grid sizes a lone
-   tile from the host's height (cqh); the in-dock height (LC-820) is parked at
+   tile from the host's height (cqh); the in-dock height is parked at
    an effectively-unbounded value so the host is the only size that matters. */
 .lc-huddle--popout,
 .lc-huddle--float {
@@ -4889,11 +4889,11 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     resize: both;
     overflow: hidden;
 }
-/* LC-832: the huddle dock drags by .lc-huddle-bar; the enclave voice channel
+/* the huddle dock drags by .lc-huddle-bar; the enclave voice channel
    page, which now floats too, drags by its .lc-callbar. */
 .lc-huddle--float .lc-huddle-bar,
 .lc-huddle--float .lc-callbar { cursor: move; }
-/* LC-1058: the floating panel's own Back to call / Minimize / Expand toolbar
+/* the floating panel's own Back to call / Minimize / Expand toolbar
    (huddle_popout.js addTools), top-right; the bar keeps room for it. */
 .lc-float-tools {
     position: absolute;
@@ -4948,7 +4948,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-huddle--dragging { user-select: none; }
 /* The participant area fills the host and the tiles follow its height (the
    bar takes ~4.5rem). Selectors carry the .lc-huddle class so they outrank the
-   in-dock LC-820 sizing rules whatever their source order. */
+   in-dock sizing rules whatever their source order. */
 .lc-huddle.lc-huddle--popout [data-lc-voice-grid],
 .lc-huddle.lc-huddle--float [data-lc-voice-grid] {
     flex: 1 1 auto;
@@ -4968,7 +4968,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-huddle.lc-huddle--float [data-lc-voice-grid]:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-tile[data-screen] {
     max-height: calc(100cqh - 4.5rem);
 }
-/* LC-1110: when a pop-out/float also has non-screen participants, cap the shared
+/* when a pop-out/float also has non-screen participants, cap the shared
    screen so a filmstrip row stays on-screen below it. Without this the screen
    claims the whole height and the filmstrip tiles spill past the panel, so a
    participant's name pill ends up crowding the presenter's (the "two names
@@ -4987,7 +4987,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
    Join is disabled and a note links to the live huddle's room. */
 [data-lc-huddle-busy] [data-lc-voice-join] { opacity: 0.5; cursor: not-allowed; }
 
-/* ---- LC-825: floating reactions ------------------------------------------ */
+/* ---- floating reactions ------------------------------------------ */
 /* The stage wraps the grid so a reaction layer can sit exactly over it. The
    layer is a size container (the rise distance is measured in cqh), never takes
    pointer events, and stacks above the tiles (name labels are z10) but below
@@ -5027,7 +5027,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     text-shadow: 0 1px 2px var(--surface), 0 0 8px var(--surface);
     animation: lc-react-sway calc(var(--lc-dur, 3500ms) / 3) ease-in-out var(--lc-delay, 0ms) infinite alternate;
 }
-/* LC-828: after the entry pop the emoji keeps GROWING as it rises, to
+/* after the entry pop the emoji keeps GROWING as it rises, to
    --lc-grow (2.4-3.0, randomised per float by call_reactions.js) by the top,
    so the float reads as swelling toward the viewer rather than holding one
    size; the fade over the last third is unchanged. Still transform + opacity
@@ -5095,7 +5095,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     70%  { opacity: 1; }
     100% { opacity: 0; transform: translate(-50%, 0) scale(1); }
 }
-/* LC-1066: the "wave to say hi" overlay. A fixed, click-through layer in the
+/* the "wave to say hi" overlay. A fixed, click-through layer in the
    shell; a Wave WS event appends one .lc-wave-float, which the shell script
    removes on animationend. Sits above the timeline but below modals (z-50). */
 .lc-wave-layer {
@@ -5165,7 +5165,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-react-more { font-weight: 600; color: var(--content-muted); }
 .lc-react-more[aria-expanded="true"] { color: var(--accent); }
 [data-lc-react-picker-slot]:empty { display: none; }
-/* LC-827: the full picker is the composer's floating panel fragment; inside
+/* the full picker is the composer's floating panel fragment; inside
    the tray it must flow in place (its own utilities would float it above the
    tray as a clipped strip) and the tray widens to fit the 8-column grid. The
    panel scrolls its own grid (.lc-emoji-scroll), so the slot does not. */
@@ -5185,7 +5185,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 [data-density="compact"] .lc-react-float { font-size: 2rem; }
 [data-density="compact"] .lc-react-badge { font-size: 0.6875rem; padding: 0.0625rem 0.375rem; }
 
-/* ---- Pre-join lobby (LC-416 follow-up) ---------------------------------- */
+/* ---- Pre-join lobby ( follow-up) ---------------------------------- */
 /* Shown before joining: previews who is already here as avatar chips, with a
    heading + primary Join CTA, or an empty state. voice.js hides the whole
    region (inline display:none) once joined, so the in-call grid takes over. */
@@ -5207,7 +5207,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     gap: 0.875rem;
 }
 /* main.css loads after tailwind-built.css, so the flex above would beat the
-   .hidden utility voice.js toggles; restore it explicitly (cf. LC-391). */
+   .hidden utility voice.js toggles; restore it explicitly (cf.). */
 .lc-voice-lobby-empty.hidden,
 .lc-voice-lobby-active.hidden { display: none; }
 .lc-voice-lobby-empty-ico {
@@ -5254,7 +5254,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     padding: 0.5rem 1.25rem;
 }
 
-/* ---- Screen-share stage (LC-408) --------------------------------------- */
+/* ---- Screen-share stage --------------------------------------- */
 /* When any tile is a screen share, reshape the grid into a flexbox "stage":
    the sharing tile spans the full width (forcing a wrap) and the rest flow
    below as a centered filmstrip of small tiles. Placed after the grid rules so
@@ -5283,10 +5283,10 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 }
 .lc-voice-grid:not(.lc-voice-grid--focus):not(.lc-voice-grid--gallery):has(.lc-voice-tile[data-screen]) .lc-voice-waiting { display: none; }
 
-/* ---- LC-1174: viewer-local tile focus ----------------------------------- */
+/* ---- viewer-local tile focus ----------------------------------- */
 /* A viewer can expand any tile to the stage on their own screen with the
    per-tile button (voice.js setFocus). The grid then carries .lc-voice-grid--focus
-   and the chosen tile carries [data-lc-focus]. This mirrors the LC-408 screen
+   and the chosen tile carries [data-lc-focus]. This mirrors the screen
    stage but is driven by the viewer's choice, and it SUSPENDS the data-screen
    auto-stage (every rule above is gated :not(.lc-voice-grid--focus)) so the
    viewer decides which tile fills the dock even when several people share. The
@@ -5355,7 +5355,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-voice-focus-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .lc-voice-focus-btn svg { width: 1rem; height: 1rem; }
 .lc-voice-focus-btn .lc-voice-focus-collapse { display: none; }
-/* LC-1193: the staged (big) tile - focused OR the auto-staged sharer - shows the
+/* the staged (big) tile - focused OR the auto-staged sharer - shows the
    collapse/Shrink glyph; everyone else shows expand. */
 .lc-voice-tile[data-lc-staged] .lc-voice-focus-btn .lc-voice-focus-expand { display: none; }
 .lc-voice-tile[data-lc-staged] .lc-voice-focus-btn .lc-voice-focus-collapse { display: block; }
@@ -5374,7 +5374,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     pointer-events: auto;
 }
 
-/* ---- LC-1175: viewer-local reorder handle ------------------------------- */
+/* ---- viewer-local reorder handle ------------------------------- */
 /* Grab handle, top-left of each tile. Same reveal rules as the focus button
    (out of the layout in the audio chip strip, present-but-invisible otherwise,
    shown on hover/keyboard focus). touch-action:none so a finger drag reorders
@@ -5418,7 +5418,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 }
 .lc-voice-tile--dragging .lc-voice-reorder-handle { cursor: grabbing; }
 
-/* ---- LC-1245: per-listener audio control (volume + mute-for-me) --------- */
+/* ---- per-listener audio control (volume + mute-for-me) --------- */
 /* Speaker button, bottom-right of each remote tile; its popover opens upward.
    Unlike the focus/reorder controls it is NOT gated on video (you control audio
    on audio-only tiles too), so it is always in the layout, invisible until the
@@ -5459,7 +5459,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     bottom: calc(100% + 0.375rem);
     right: 0;
     z-index: 13;
-    width: 12rem;
+    width: 13.5rem;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -5470,12 +5470,119 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 }
 .lc-voice-audio-menu[hidden] { display: none; }
-.lc-voice-audio-vol { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: var(--content-muted); }
-.lc-voice-audio-vol input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+/* header - avatar + name, so it is clear whose controls these are. */
+.lc-voice-audio-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+}
+.lc-voice-audio-head-avatar {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--surface-sunken);
+}
+.lc-voice-audio-head-name {
+    min-width: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--content);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* volume row - speaker icon (click = mute) + styled track + % readout. */
+.lc-voice-audio-vol { display: flex; align-items: center; gap: 0.5rem; }
+.lc-voice-audio-volicon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--content-muted);
+    cursor: pointer;
+}
+.lc-voice-audio-volicon:hover { background: var(--surface-sunken); color: var(--content); }
+.lc-voice-audio-volicon:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.lc-voice-audio-volicon svg { width: 1.125rem; height: 1.125rem; }
+.lc-voice-audio-volicon .wave { display: none; }
+.lc-voice-audio-volicon .slash { display: none; }
+.lc-voice-audio-volicon[data-level="low"] .wave1 { display: inline; }
+.lc-voice-audio-volicon[data-level="high"] .wave1,
+.lc-voice-audio-volicon[data-level="high"] .wave2 { display: inline; }
+.lc-voice-audio-volicon[data-level="muted"] { color: var(--danger); }
+.lc-voice-audio-volicon[data-level="muted"] .slash { display: inline; }
+.lc-voice-audio-volpct {
+    flex: none;
+    min-width: 2.25rem;
+    text-align: right;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--content-muted);
+}
+/* The range: a token-colored track filled to --lc-vol with an accent thumb. */
+.lc-voice-audio-vol input[type="range"] {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 1rem;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    --lc-vol: 100%;
+}
+.lc-voice-audio-vol input[type="range"]::-webkit-slider-runnable-track {
+    height: 0.3125rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--accent) 0 var(--lc-vol), var(--surface-sunken) var(--lc-vol) 100%);
+}
+.lc-voice-audio-vol input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: -0.28125rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--surface-elevated);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.lc-voice-audio-vol input[type="range"]::-moz-range-track {
+    height: 0.3125rem;
+    border-radius: 999px;
+    background: var(--surface-sunken);
+}
+.lc-voice-audio-vol input[type="range"]::-moz-range-progress {
+    height: 0.3125rem;
+    border-radius: 999px;
+    background: var(--accent);
+}
+.lc-voice-audio-vol input[type="range"]::-moz-range-thumb {
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid var(--surface-elevated);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.lc-voice-audio-vol input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--ring); }
+.lc-voice-audio-vol input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--ring); }
 .lc-voice-audio-mute {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
     padding: 0.375rem 0.5rem;
     border-radius: 0.375rem;
     border: 1px solid var(--border);
@@ -5485,6 +5592,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     font-weight: 600;
     cursor: pointer;
 }
+.lc-voice-audio-mute svg { flex: none; width: 0.9375rem; height: 0.9375rem; }
 .lc-voice-audio-mute:hover { background: var(--surface-sunken); }
 .lc-voice-audio-mute:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
 .lc-voice-audio-mute[aria-pressed="true"] {
@@ -5492,7 +5600,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     border-color: var(--warning);
     color: var(--warning-surface-content);
 }
-/* LC-1246: moderator force-mute actions inside the audio menu. */
+/* moderator force-mute actions inside the audio menu. */
 .lc-voice-audio-mod {
     display: flex;
     flex-direction: column;
@@ -5504,7 +5612,8 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 .lc-voice-audio-mod-btn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
     padding: 0.375rem 0.5rem;
     border-radius: 0.375rem;
     border: 1px solid var(--border);
@@ -5514,15 +5623,16 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     font-weight: 600;
     cursor: pointer;
 }
+.lc-voice-audio-mod-btn svg { flex: none; width: 0.9375rem; height: 0.9375rem; }
 .lc-voice-audio-mod-btn:hover { background: var(--surface-sunken); }
 .lc-voice-audio-mod-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
 .lc-voice-audio-mod-btn--danger { border-color: var(--danger); color: var(--danger); }
 .lc-voice-audio-mod-btn--danger:hover { background: var(--danger); color: var(--danger-content); }
-/* LC-1246: a host-force-muted tile gets a danger ring and its mute badge forced
+/* a host-force-muted tile gets a danger ring and its mute badge forced
    visible, so it reads as "muted by a host" - distinct from an ordinary self-mute. */
 .lc-voice-tile[data-force-muted] { outline: 2px solid var(--danger); outline-offset: -2px; }
 .lc-voice-tile[data-force-muted] .lc-voice-mute-badge { display: inline-flex; }
-/* LC-1246: our own mute button, locked (disabled) while a host has force-muted us. */
+/* our own mute button, locked (disabled) while a host has force-muted us. */
 [data-lc-voice-mute][data-lc-host-muted] { border-color: var(--danger); color: var(--danger); cursor: not-allowed; }
 
 /* "Presenting" badge, shown on a tile that is the active screen share. */
@@ -5548,7 +5658,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 /* Fixed right-hand drawer, used by the voice page, an in-room huddle, and the
    1:1 call modal. The main content column (#main) reserves space for it (below)
    so nothing inline - voice tiles, the huddle bar, the message list, the
-   composer - is ever covered (LC-791: a huddle lives in the room, not a
+   composer - is ever covered (a huddle lives in the room, not a
    fullscreen modal, so the drawer used to sit on top of it). Over the
    fullscreen 1:1 modal (#lc-call-root, outside #main) it still simply overlays
    the right. */
@@ -5567,7 +5677,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
   color: var(--content);
     color: var(--content);
     box-shadow: -8px 0 24px -12px rgba(0, 0, 0, 0.35);
-    /* LC-416: slide in from the right rather than snapping, so opening the panel
+    /* slide in from the right rather than snapping, so opening the panel
        reads as reserving space (paired with the #main padding transition below)
        instead of squeezing the header. */
     transform: translateX(0);
@@ -5580,7 +5690,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
 #main { transition: padding-right 0.2s ease; }
 body.lc-transcript-open #main { padding-right: 20rem; }
 
-/* ---- LC-1195: unified call dock (voice page) --------------------------- */
+/* ---- unified call dock (voice page) --------------------------- */
 /* One right-edge container with a tab strip (Chat / Transcript / Diagnostics),
    replacing the three separate floating panels so they can never overlap. The
    chat + diagnostics bodies live inside it; the Transcript tab shows the SHARED
@@ -5614,7 +5724,7 @@ body.lc-transcript-open #main { padding-right: 20rem; }
 }
 .lc-call-dock-tab {
     position: relative;
-    /* LC-1210: tabs share the strip evenly (flex: 1) so there is no vacant gap
+    /* tabs share the strip evenly (flex: 1) so there is no vacant gap
        between the tabs and the collapse button, whatever the tab count - the
        Diagnostics tab being absent (flag off) no longer leaves a hole. */
     flex: 1 1 0;
@@ -5638,7 +5748,7 @@ body.lc-transcript-open #main { padding-right: 20rem; }
 .lc-call-dock-unread { height: 0.5rem; width: 0.5rem; border-radius: 9999px; background: var(--accent); }
 .lc-call-dock-unread[hidden] { display: none; }
 .lc-call-dock-collapse {
-    /* LC-1210: no margin-left:auto - the flex:1 tabs already fill the strip, so
+    /* no margin-left:auto - the flex:1 tabs already fill the strip, so
        the collapse sits flush at the end with no gap before it. flex:none keeps
        it its natural icon size rather than growing like a tab. */
     flex: none;
@@ -5665,10 +5775,10 @@ body.lc-transcript-open #main { padding-right: 20rem; }
 /* Chat: the message log scrolls, the composer pins to the bottom. */
 .lc-call-dock-panel--chat #messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 
-/* LC-1209: in-call chat -> transcript notice, pinned above the composer. Hidden
+/* in-call chat -> transcript notice, pinned above the composer. Hidden
    unless transcription is recording for the call (body.lc-transcribing, set by
    transcribe.js), which is exactly when a sent message is mirrored into the
-   transcript (LC-1198), so it never over-claims when transcription is off. */
+   transcript, so it never over-claims when transcription is off. */
 .lc-chat-transcript-note {
     display: none;
     flex: none;
@@ -5704,12 +5814,12 @@ body.lc-has-call-dock .lc-transcript {
     box-shadow: none;
 }
 body.lc-has-call-dock .lc-transcript-head { display: none; } /* the tab strip is the header */
-/* LC-883: the transcript drawer sits on top of the fixed support launcher's
+/* the transcript drawer sits on top of the fixed support launcher's
    right/bottom-right corner at desktop widths. Shift the launcher left by the
    drawer's width so it stays reachable while the transcript is open. */
 body.lc-transcript-open .lc-support-root { right: calc(1.25rem + 20rem); }
 
-/* ---- LC-416: transcript empty state ------------------------------------- */
+/* ---- transcript empty state ------------------------------------- */
 /* Shown until the first caption line lands (#lc-caption-log is the OOB target;
    it is empty before any segment). :has keeps it pure-CSS - no JS toggle. */
 .lc-transcript-empty {
@@ -5726,7 +5836,7 @@ body.lc-transcript-open .lc-support-root { right: calc(1.25rem + 20rem); }
 .lc-transcript-empty-ico { height: 2rem; width: 2rem; color: var(--content-subtle); margin-bottom: 0.25rem; }
 .lc-transcript-empty-title { font-size: 0.875rem; font-weight: 600; color: var(--content); }
 .lc-transcript-empty-sub { font-size: 0.8125rem; color: var(--content-muted); max-width: 16rem; }
-/* LC-1240: the start/stop transcription control, now inside the drawer body so
+/* the start/stop transcription control, now inside the drawer body so
    it shows on every surface (the head is hidden under the call dock). The off/on
    label swaps on aria-pressed; the record glyph fills danger and pulses while on. */
 .lc-transcript-controls {
@@ -5762,7 +5872,7 @@ body.lc-transcript-open .lc-support-root { right: calc(1.25rem + 20rem); }
 .lc-transcript-start[aria-pressed="true"] .lc-rec-core { animation: lc-rec-pulse 1.6s ease-in-out infinite; }
 .lc-transcript-start[aria-pressed="true"] .lc-transcript-start-off { display: none; }
 .lc-transcript-start[aria-pressed="true"] .lc-transcript-start-on { display: inline; }
-/* LC-1240: the empty state is state-aware - "off, start here" vs "recording,
+/* the empty state is state-aware - "off, start here" vs "recording,
    listening" - swapped by the body.lc-transcribing flag transcribe.js sets. */
 .lc-transcript-empty-on { display: none; }
 body.lc-transcribing .lc-transcript-empty-off { display: none; }
@@ -5782,11 +5892,11 @@ body.lc-transcribing .lc-transcript-empty-on { display: block; }
 }
 .lc-transcript-empty-start:hover { filter: brightness(0.97); }
 .lc-transcript-empty-start:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
-/* LC-1243: de-dupe the two Start controls. In the off+empty state the empty-state
+/* de-dupe the two Start controls. In the off+empty state the empty-state
    CTA is the single primary Start, so hide the top control there; it returns as
    Stop while recording and as a restart when off with prior captions. */
 body:not(.lc-transcribing) .lc-transcript:has(#lc-caption-log:empty) .lc-transcript-controls { display: none; }
-/* LC-1243: the consent callout - weighted (not muted body text), shown only while
+/* the consent callout - weighted (not muted body text), shown only while
    off since it is moot once recording. */
 .lc-transcript-consent {
     display: flex;
@@ -5803,7 +5913,7 @@ body:not(.lc-transcribing) .lc-transcript:has(#lc-caption-log:empty) .lc-transcr
 }
 .lc-transcript-consent-ico { flex: none; height: 1rem; width: 1rem; margin-top: 0.1rem; }
 body.lc-transcribing .lc-transcript-consent { display: none; }
-/* LC-1243: the inline first-start confirm. */
+/* the inline first-start confirm. */
 .lc-transcript-confirm {
     margin: 0 0.75rem 0.5rem;
     padding: 0.625rem;
@@ -5840,12 +5950,12 @@ body.lc-transcribing .lc-transcript-consent { display: none; }
 body.lc-transcribe-confirming .lc-transcript-start,
 body.lc-transcribe-confirming .lc-transcript-empty-off,
 body.lc-transcribe-confirming .lc-transcript-consent { display: none; }
-/* LC-1243: engine selector + privacy hint (revealed by transcribe.js only when
+/* engine selector + privacy hint (revealed by transcribe.js only when
    the client has both engines). */
 .lc-transcript-engine { padding: 0 0.75rem 0.375rem; }
 .lc-transcript-engine-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--content-muted); }
 .lc-transcript-engine-hint { margin-top: 0.25rem; font-size: 0.6875rem; color: var(--content-subtle); line-height: 1.3; }
-/* LC-1240: a subtle recording dot on the call-bar Transcript opener while a
+/* a subtle recording dot on the call-bar Transcript opener while a
    session is live, so transcription-on is visible without the old Transcribe
    button. CSS-only, keyed off the same body.lc-transcribing flag. */
 .lc-transcript-opener { position: relative; }
@@ -5883,7 +5993,7 @@ body.lc-transcribing .lc-transcript-opener::after {
     background: var(--danger);
     animation: lc-rec-pulse 1.6s ease-in-out infinite;
 }
-/* LC-1240: show the head's recording dot only while actually recording, so
+/* show the head's recording dot only while actually recording, so
    opening the panel without a session never implies transcription is on. */
 body.lc-transcribing .lc-transcript-rec { display: inline-block; }
 .lc-transcript-close {
@@ -5904,7 +6014,7 @@ body.lc-transcribing .lc-transcript-rec { display: inline-block; }
     overflow-y: auto;
     padding: 0.5rem 0.75rem;
 }
-/* LC-860: the live-vs-record boundary note reads as an aside, distinct from the
+/* the live-vs-record boundary note reads as an aside, distinct from the
    captions below it, so the live text is not taken for the saved transcript. */
 .lc-caption-live-note {
     font-style: italic;
@@ -5913,10 +6023,10 @@ body.lc-transcribing .lc-transcript-rec { display: inline-block; }
     padding-top: 0.375rem;
 }
 #lc-caption-log { display: flex; flex-direction: column; gap: 0.375rem; }
-/* LC-1133: live transcript search bar. Sits between the boundary notes and the
+/* live transcript search bar. Sits between the boundary notes and the
    caption body; transcribe.js toggles the count + clear button on a non-empty
    query and adds .lc-transcript-searching to the body while filtering. Reuses
-   .lc-search-field/.lc-search-input/.lc-search-clear (LC-699); only the
+   .lc-search-field/.lc-search-input/.lc-search-clear; only the
    placement margin and the match-count badge have no shared-component
    equivalent. */
 .lc-transcript-search {
@@ -5950,7 +6060,7 @@ body.lc-transcribing .lc-transcript-rec { display: inline-block; }
 .lc-transcript-jump {
     position: sticky;
     bottom: 0.5rem;
-    /* LC-633: centre the pill. .lc-transcript-body is a block (not a flex
+    /* centre the pill. .lc-transcript-body is a block (not a flex
        container), so `align-self` did nothing and the sticky pill sat
        left-aligned; a fit-content width with auto side margins centres it
        regardless of the parent's display mode. */
@@ -5971,7 +6081,7 @@ body.lc-transcribing .lc-transcript-rec { display: inline-block; }
 }
 body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
 
-/* ---- Transcript actions footer (LC-411) -------------------------------- */
+/* ---- Transcript actions footer -------------------------------- */
 /* Open / copy / download the saved transcript from inside the call. Shown only
    while a session is active (transcribe.js toggles the [hidden] attribute). */
 .lc-transcript-foot {
@@ -6003,7 +6113,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
 .lc-transcript-action:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
 
 /* ---- Transcript lines (grouped by speaker, speaker + time + text) ------- */
-/* LC-402: re-homed from the old dark bottom scrim into the themed drawer, so
+/* re-homed from the old dark bottom scrim into the themed drawer, so
    colours come from tokens. Consecutive lines from one speaker are grouped:
    transcribe.js adds .lc-cap-cont to repeats, hiding the speaker header. */
 .lc-cap-line {
@@ -6011,7 +6121,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     line-height: 1.5;
     color: var(--content);
 }
-/* LC-633: a consistent three-part rhythm - a clear gap before each new speaker
+/* a consistent three-part rhythm - a clear gap before each new speaker
    block (head margin-top), a smaller gap between the name row and its first
    message (head margin-bottom), and the flat #lc-caption-log gap between every
    message line. The old negative margin on continuation lines made the
@@ -6049,7 +6159,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     .lc-transcript-opener::after,
     .lc-voice-tile[data-quality="reconnecting"] .lc-voice-quality { animation: none; }
     .lc-transcript, #main { transition: none; }
-    /* LC-1134: no live pulsing for reduced-motion; a speaking tile shows a plain
+    /* no live pulsing for reduced-motion; a speaking tile shows a plain
        steady green ring and the avatar glow is dropped. */
     .lc-voice-tile[data-speaking="true"] {
         box-shadow: 0 0 0 3px var(--success-surface);
@@ -6058,7 +6168,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     .lc-voice-avatar { box-shadow: none; transition: none; }
 }
 
-/* ---- LC-409: mobile / responsive call pass ----------------------------- */
+/* ---- mobile / responsive call pass ----------------------------- */
 @media (max-width: 640px) {
     /* Control bar: title on its own row, the two control clusters in one
        horizontally-scrollable row beneath it - instead of wrapping into
@@ -6070,7 +6180,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
         gap: 0.5rem;
         padding: 0.5rem 0.75rem;
     }
-    /* LC-412: the 1:1 modal bar has no title row to stack, so keep it a centred
+    /* the 1:1 modal bar has no title row to stack, so keep it a centred
        wrapping row of controls rather than a column. */
     .lc-callbar--bottom {
         flex-direction: row;
@@ -6104,7 +6214,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
        bottom, so it never covers the controls and respects the home-bar inset.
        (The right-padding reservation on #main is dropped here.) */
     body.lc-transcript-open #main { padding-right: 0; }
-    /* LC-883: below the bottom-sheet breakpoint the drawer no longer reserves
+    /* below the bottom-sheet breakpoint the drawer no longer reserves
        side space, so undo the desktop launcher shift too. */
     body.lc-transcript-open .lc-support-root { right: 1.25rem; }
     .lc-transcript {
@@ -6125,7 +6235,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
         padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
 
-    /* LC-1195: the call dock is a bottom sheet too, so it never covers the call
+    /* the call dock is a bottom sheet too, so it never covers the call
        controls; the right-column reservation on #main is dropped. */
     body.lc-has-call-dock.lc-dock-open #main { padding-right: 0; }
     .lc-call-dock {
@@ -6154,7 +6264,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     }
 }
 
-/* LC-389: full categorized reaction picker. The scroll container holds labeled
+/* full categorized reaction picker. The scroll container holds labeled
    category sections; each section is an 8-column grid of .lc-emoji-cell. The
    sticky label keeps the current category visible while scrolling. */
 .lc-emoji-scroll {
@@ -6166,7 +6276,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     position: sticky;
     top: 0;
     z-index: 1;
-    /* LC-623: tighter vertical rhythm so the panel is not longer than it needs
+    /* tighter vertical rhythm so the panel is not longer than it needs
        to be now that the redundant Recent row is gone. */
     padding: 0.1875rem 0.125rem 0.125rem;
     background-color: var(--surface-elevated);
@@ -6187,7 +6297,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     display: flex;
     gap: 0.125rem;
     overflow-x: auto;
-    /* LC-623: trim the tab-strip padding to keep the header block compact. */
+    /* trim the tab-strip padding to keep the header block compact. */
     padding: 0.125rem 0.5rem;
     border-bottom: 1px solid var(--border);
 }
@@ -6224,7 +6334,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     }
 }
 
-/* ===== LC-426: Settings redesign ======================================== */
+/* ===== Settings redesign ======================================== */
 /* Two-column shell: sticky section nav + a centered, max-width content column.
    Reuses the .btn / .input / .card / .toast component vocabulary; only the
    settings-specific layout, toggle, status and toast-region live here. */
@@ -6270,7 +6380,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
 }
 .lc-set-tab svg { height: 1.05rem; width: 1.05rem; flex: none; }
 
-/* LC-510: admin panel shell. A grouped left sidebar (reusing .lc-set-tab for
+/* admin panel shell. A grouped left sidebar (reusing .lc-set-tab for
    the links) + a scrollable content column, replacing the overflowing
    horizontal tab strip. Collapses to a horizontal rail under 48rem. */
 .lc-admin-shell {
@@ -6319,16 +6429,16 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     min-height: 0;
     overflow-y: auto;
 }
-/* LC-742: same height floor and padding as .lc-header, so the top bar does not
+/* same height floor and padding as .lc-header, so the top bar does not
    resize when the user crosses between the app and the admin console. */
 .lc-admin-header {
     border-bottom: 1px solid var(--border);
     min-height: 3.5rem;
     padding: 0.875rem 1.25rem;
 }
-/* LC-746: `.lc-admin-title` is gone; the admin page title is `.lc-h1`, the same
+/* `.lc-admin-title` is gone; the admin page title is `.lc-h1`, the same
    step as every other page title, and inherits `text-content` from <body>. */
-/* LC-572: shared admin page-header. The bar sits the title/description block
+/* shared admin page-header. The bar sits the title/description block
    against an optional right-aligned action cluster and wraps on narrow widths;
    the filter/toolbar block (if any) renders on its own row under the bar. */
 .lc-admin-header-bar {
@@ -6342,13 +6452,13 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
 .lc-admin-desc { font-size: 0.875rem; line-height: 1.4; color: var(--content-muted); }
 .lc-admin-header > .lc-toolbar { margin-top: 0.625rem; }
 .lc-admin-main { flex: 1 1 auto; padding: 1.5rem 1.25rem 4rem; }
-/* LC-744: the admin form pages had their own width helper here, a sixth page
+/* the admin form pages had their own width helper here, a sixth page
    width at the same 48rem as `.lc-page-medium` (tailwind.css). They now use
    `.lc-page-medium .lc-page-stack`; tables stay full-width. */
 
-/* LC-510: shared admin table. Wrap in `.card.lc-table-wrap` so rows go edge
+/* shared admin table. Wrap in `.card.lc-table-wrap` so rows go edge
    to edge; cells provide the padding. Reused across the admin list pages. */
-/* LC-737: the wrapper scrolls instead of clipping. `overflow-x: auto` still
+/* the wrapper scrolls instead of clipping. `overflow-x: auto` still
    makes the y axis a clipping context, so the card's rounded corners keep
    cutting the first and last rows. */
 .lc-table-wrap { overflow-x: auto; }
@@ -6414,12 +6524,12 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
 .lc-set-field { display: flex; flex-direction: column; gap: 0.3125rem; }
 .lc-set-field.lc-set-field--narrow { max-width: 22rem; }
 .lc-set-label { font-size: 0.8125rem; font-weight: 500; color: var(--content); }
-/* LC-750 (F25): required-field marker (partials/required_mark.html). The glyph
+/* (F25): required-field marker (partials/required_mark.html). The glyph
    is decorative and the sr-only "(required)" beside it does the conveying, so
    this rule only has to make the asterisk visible, never meaningful on its own. */
 .lc-req { color: var(--danger); margin-left: 0.125rem; font-weight: 600; }
 .lc-set-help { font-size: 0.75rem; color: var(--content-muted); }
-/* LC-553: segmented control for enumerated prefs (theme mode, scaling, density),
+/* segmented control for enumerated prefs (theme mode, scaling, density),
    matching the prototype's settings pills. A radiogroup of sr-only radios wrapped
    by label pills; :has(:checked) fills the active pill with the accent. */
 .lc-set-seg {
@@ -6452,7 +6562,7 @@ body.lc-transcript-scrolled .lc-transcript-jump { display: flex; }
     color: var(--accent-content);
 }
 .lc-set-seg-opt:has(:focus-visible) { box-shadow: 0 0 0 2px var(--ring); }
-/* LC-439: inline field validation error (avatar size/type). */
+/* inline field validation error (avatar size/type). */
 .lc-set-error { font-size: 0.75rem; font-weight: 500; color: var(--danger); }
 .lc-set-error[hidden] { display: none; }
 textarea.input { min-height: 4.5rem; resize: vertical; }
@@ -6465,10 +6575,10 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     gap: 0.75rem;
     padding-top: 0.25rem;
 }
-/* LC-432: push a trailing action (Remove avatar) to the far right so the status
+/* push a trailing action (Remove avatar) to the far right so the status
    stays anchored next to Save. */
 .lc-set-actions-end { margin-left: auto; }
-/* LC-739: unscoped from .lc-set-actions - the settings save buttons that sit in
+/* unscoped from .lc-set-actions - the settings save buttons that sit in
    a plain row (unban, delete emoji, add bot, create group) carry the same
    in-button spinner and must hide it the same way while idle. */
 .lc-spinner.htmx-indicator { display: none; }
@@ -6505,7 +6615,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 .lc-set-defs dd { color: var(--content); min-width: 0; word-break: break-word; }
 
 /* Toggle switch: a styled checkbox + label + description, aligned in a row.
-   LC-747: the input carries role="switch", so it announces the same as the
+   the input carries role="switch", so it announces the same as the
    .lc-switch button below; this shape is for settings that batch into one form
    with a Save button, where a per-control POST is not wanted. */
 .lc-toggle {
@@ -6552,7 +6662,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 .lc-toggle-title { font-size: 0.875rem; color: var(--content); }
 .lc-toggle-desc { display: block; font-size: 0.75rem; color: var(--content-muted); margin-top: 0.125rem; }
 
-/* LC-702: audience radio rows in the admin AI card. Mirrors the toggle text
+/* audience radio rows in the admin AI card. Mirrors the toggle text
    scale; the radio control uses the platform accent so it reads in both themes. */
 .lc-radio {
     display: flex;
@@ -6597,7 +6707,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 }
 .lc-set-session:first-child { border-top: none; }
 
-/* ===== LC-426: toast region ============================================= */
+/* ===== toast region ============================================= */
 .lc-toast-region {
     position: fixed;
     z-index: 80;
@@ -6669,7 +6779,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     .lc-toggle-track, .lc-toggle-track::after { transition: none; }
 }
 
-/* ===== LC-440: Call transcripts list ==================================== */
+/* ===== Call transcripts list ==================================== */
 .lc-tx-row {
     position: relative;
     display: flex;
@@ -6753,14 +6863,14 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     cursor: pointer;
     user-select: none;
 }
-/* LC-744: the transcript list had its own empty-state component here, a second
+/* the transcript list had its own empty-state component here, a second
    copy of `.lc-empty` twenty lines below it that differed only in its numbers.
    The list now renders partials/empty_state.html like every other surface. */
 @media (prefers-reduced-motion: reduce) {
     .lc-tx-row, .lc-tx-del { transition: none; }
 }
 
-/* LC-454: shared room About / Manage polish.
+/* shared room About / Manage polish.
    Reuses the .lc-set-* / .card / .btn vocabulary; adds a single empty-state
    treatment and a "caution" card variant (less severe than --danger) for the
    message-retention section. */
@@ -6775,13 +6885,13 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 .lc-empty-ico { height: 2rem; width: 2rem; color: var(--content-subtle); }
 .lc-empty-text { font-size: 0.8125rem; color: var(--content-muted); max-width: 24rem; }
 
-/* LC-703: Home "Catch up" dashboard. Authored so the layout renders without a
+/* Home "Catch up" dashboard. Authored so the layout renders without a
    Tailwind rebuild (tailwind-built.css is gitignored). Token-only colors keep
    all four themes correct; the row internals keep spacing utilities so both
    densities hold. */
 .lc-home { max-width: 72rem; margin-left: auto; margin-right: auto; padding: 1rem; }
 @media (min-width: 640px) { .lc-home { padding: 1.5rem; } }
-/* LC-706: composed two-column layout. A wide primary column (AI hero + Unread
+/* composed two-column layout. A wide primary column (AI hero + Unread
    channels) leads; a narrower secondary column (DMs, Mentions, Threads, Drafts)
    sits beside it. Columns stack on narrow viewports. Replaces the auto-fill grid
    that stranded five equal-weight cards - including empty ones - top-left. */
@@ -6821,7 +6931,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 }
 .lc-home-row-time { flex: none; font-size: 0.75rem; color: var(--content-subtle); }
 
-/* LC-726: admin pending-support dashboard card. A left accent bar marks it as an
+/* admin pending-support dashboard card. A left accent bar marks it as an
    action-needed card; rows are static (not links) - the footer link opens the
    queue where the admin claims/resolves. */
 .lc-home-support { box-shadow: inset 3px 0 0 0 var(--danger); }
@@ -6841,7 +6951,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     gap: 0.5rem;
 }
 .lc-home-support-who { font-size: 0.8125rem; font-weight: 600; color: var(--content); }
-/* LC-746: --content-muted, the one color every converted timestamp renders at. */
+/* --content-muted, the one color every converted timestamp renders at. */
 .lc-home-support-when { flex: none; font-size: 0.6875rem; color: var(--content-muted); }
 .lc-home-support-body {
     margin: 0;
@@ -6861,8 +6971,8 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 }
 .lc-home-support-link:hover { text-decoration: underline; }
 .lc-home-empty { padding: 0.75rem 1rem; font-size: 0.8125rem; color: var(--content-muted); }
-/* LC-706: quick-actions launchpad - a compact pill row under the greeting. */
-/* LC-707: greeting row - name/subtitle on the left, the "your week" glance on
+/* quick-actions launchpad - a compact pill row under the greeting. */
+/* greeting row - name/subtitle on the left, the "your week" glance on
    the right; wraps beneath on narrow viewports. */
 .lc-home-greeting { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1.5rem; }
 .lc-home-glance { display: flex; flex-wrap: wrap; gap: 0.375rem; flex: none; }
@@ -6898,7 +7008,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 .lc-home-action:hover { border-color: var(--border-strong); background: var(--surface-sunken); color: var(--content); }
 .lc-home-action:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
 .lc-home-action svg { color: var(--content-subtle); }
-/* LC-706: AI "Catch me up" hero - the dashboard's visual anchor. Stays on the
+/* AI "Catch me up" hero - the dashboard's visual anchor. Stays on the
    normal elevated surface (so the muted/subtle text tokens keep their intended
    contrast in every theme) and earns presence from an accent left edge and the
    accent-tinted icon, not from recolouring the whole card. */
@@ -6921,7 +7031,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     background: var(--surface-elevated);
     color: var(--accent);
 }
-/* LC-706: quiet "all caught up" strip - every empty secondary section collapses
+/* quiet "all caught up" strip - every empty secondary section collapses
    into one calm line of muted chips instead of a stack of empty cards. */
 .lc-home-quiet {
     display: flex;
@@ -6952,17 +7062,17 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 }
 .lc-pill--off { background: var(--surface-sunken); color: var(--content-muted); }
 .lc-pill--on { background: var(--danger-surface); color: var(--danger); }
-/* LC-561: semantic status-chip variants on the shared pill, so admin tables
+/* semantic status-chip variants on the shared pill, so admin tables
    (bridge health, ban / mute state, bot enablement) render one consistent chip
    vocabulary instead of three ad-hoc idioms. `--on` / `--off` stay for the
-   retention toggle pill. Danger has no `-surface-content` token (LC-215), so
+   retention toggle pill. Danger has no `-surface-content` token, so
    the danger chip takes `--danger` for its text, matching `.alert-danger`. */
 .lc-pill--neutral { background: var(--surface-sunken); color: var(--content-muted); }
 .lc-pill--success { background: var(--success-surface); color: var(--success-surface-content); }
 .lc-pill--warning { background: var(--warning-surface); color: var(--warning-surface-content); }
 .lc-pill--danger  { background: var(--danger-surface); color: var(--danger); }
 
-/* LC-479: /saved label filter chips. Toggle button styled as a pill; the
+/* /saved label filter chips. Toggle button styled as a pill; the
    active chip (aria-pressed=true) uses the accent surface. */
 .lc-saved-chip {
     display: inline-flex;
@@ -6983,7 +7093,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     border-color: var(--accent);
 }
 
-/* LC-463: toggle switch for an immediately-applied on/off setting. Rendered as
+/* toggle switch for an immediately-applied on/off setting. Rendered as
    a submit button (so the existing POST-flip server contract is unchanged);
    aria-checked drives the visual on/off state, set by the server from the
    current value. Only partials/settings_toggle.html emits this markup. */
@@ -7025,7 +7135,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     gap: 1rem;
 }
 
-/* LC-469: branding color swatch - style the native color input as a clean,
+/* branding color swatch - style the native color input as a clean,
    consistently-sized swatch matching the form controls. */
 .lc-swatch {
     height: 2.25rem;
@@ -7041,7 +7151,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
 .lc-swatch::-webkit-color-swatch { border: none; border-radius: 0.25rem; }
 .lc-swatch::-moz-color-swatch { border: none; border-radius: 0.25rem; }
 
-/* LC-569: room-info hero badge (matches the prototype's accent-surface hash tile). */
+/* room-info hero badge (matches the prototype's accent-surface hash tile). */
 .lc-info-badge {
     flex: none;
     display: grid;
@@ -7055,7 +7165,7 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     font-weight: 700;
 }
 
-/* LC-611: huddle ring banner. Bottom-centre so it does not collide with the
+/* huddle ring banner. Bottom-centre so it does not collide with the
    toast region (top-right) or the call bar, and above the transcript drawer. */
 .lc-huddle-ring {
   position: fixed;
@@ -7092,12 +7202,12 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
   to   { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* LC-718: support chat bubble (epic LC-717, Phase 1). A fixed bottom-right
+/* support chat bubble (epic, Phase 1). A fixed bottom-right
    launcher + docked panel that drives the existing support assistant. Visibility
    of the panel is keyed on `html[data-lc-support-open]` (toggled by
    window.__lcToggleSupport in base.html), so it survives htmx swaps and page
    loads without per-page state. */
-/* LC-729: the root is only as big as the launcher; the panel and the onboarding
+/* the root is only as big as the launcher; the panel and the onboarding
    nudge are absolutely positioned off it (see below) so the whole bubble can be
    dragged anywhere without the docked flex column dictating which way the panel
    opens. JS (base.html) may overwrite right/bottom inline when the user drags. */
@@ -7109,16 +7219,16 @@ textarea.input { min-height: 4.5rem; resize: vertical; }
     width: max-content;
     pointer-events: none;
 }
-/* LC-728: on a page with a message composer (its full-width bottom bar spans to
+/* on a page with a message composer (its full-width bottom bar spans to
    the right edge), the launcher sat on top of the composer's send / toolbar
    controls. Lift the whole bubble above the composer bar there; pages without a
-   composer (Home, admin) keep the tighter bottom offset. LC-729: this is only the
+   composer (Home, admin) keep the tighter bottom offset. this is only the
    default dock - once the user drags, an inline `bottom` on the element wins. */
 body:has(#composer) .lc-support-root {
     bottom: 7rem;
 }
 .lc-support-root > * { pointer-events: auto; }
-/* LC-729: while dragging, drop the launcher hover transition so the bubble tracks
+/* while dragging, drop the launcher hover transition so the bubble tracks
    the pointer 1:1, and show a grabbing cursor. */
 .lc-support-root.lc-support-dragging .lc-support-launcher {
     transition: none;
@@ -7137,14 +7247,14 @@ body:has(#composer) .lc-support-root {
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
     cursor: pointer;
     transition: transform 0.12s ease, background-color 0.12s ease;
-    /* LC-729: draggable via a pointer handler; opt out of the browser's touch
+    /* draggable via a pointer handler; opt out of the browser's touch
        gestures so a drag on touch does not scroll the page instead. */
     touch-action: none;
 }
 .lc-support-launcher:hover { background-color: var(--accent-hover); transform: translateY(-1px); }
 .lc-support-launcher:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* LC-729: the panel is anchored off the launcher and, by default, opens up and to
+/* the panel is anchored off the launcher and, by default, opens up and to
    the left (matching the historical bottom-right dock). When the user drags the
    launcher near a viewport edge, JS sets data-lc-vpos / data-lc-hpos on the root
    and the panel flips to whichever side has room, so it never opens off-screen. */
@@ -7154,7 +7264,7 @@ body:has(#composer) .lc-support-root {
     right: 0;
     bottom: calc(100% + 0.625rem);
     flex-direction: column;
-    /* LC-732: a touch wider/taller so replies with code and sources read
+    /* a touch wider/taller so replies with code and sources read
        comfortably rather than cramped. */
     width: min(24rem, calc(100vw - 2rem));
     height: min(32rem, calc(100vh - 7rem));
@@ -7168,7 +7278,7 @@ body:has(#composer) .lc-support-root {
 .lc-support-root[data-lc-vpos="top"] .lc-support-panel { bottom: auto; top: calc(100% + 0.625rem); }
 html[data-lc-support-open] .lc-support-panel { display: flex; }
 
-/* LC-732: branded header - the accent-tinted assistant avatar, the title/subtitle
+/* branded header - the accent-tinted assistant avatar, the title/subtitle
    stack, and a comfortable icon close target. */
 .lc-support-panel-head {
     flex: none;
@@ -7218,7 +7328,7 @@ html[data-lc-support-open] .lc-support-panel { display: flex; }
     flex-direction: column;
     gap: 0.5rem;
 }
-/* LC-732: bot rows carry a small assistant avatar; the row aligns to the bubble
+/* bot rows carry a small assistant avatar; the row aligns to the bubble
    bottom so the avatar sits beside the last line of a tall reply. */
 .lc-support-msg { display: flex; justify-content: flex-start; align-items: flex-end; gap: 0.4375rem; }
 .lc-support-msg-mine { justify-content: flex-end; }
@@ -7237,7 +7347,7 @@ html[data-lc-support-open] .lc-support-panel { display: flex; }
 .lc-support-avatar-spacer { background-color: transparent; }
 .lc-support-bubble {
     max-width: 85%;
-    /* LC-721: a flex item defaults to min-width:auto, which refuses to shrink
+    /* a flex item defaults to min-width:auto, which refuses to shrink
        below its content and lets a wide code block push the whole panel sideways.
        min-width:0 lets the bubble shrink so the `.lc-md pre { overflow-x:auto }`
        rule scrolls long code inside the bubble instead of overflowing the panel. */
@@ -7259,14 +7369,14 @@ html[data-lc-support-open] .lc-support-panel { display: flex; }
 .lc-support-bubble :where(p) { margin: 0.25rem 0; }
 .lc-support-bubble :where(p:first-child) { margin-top: 0; }
 .lc-support-bubble :where(p:last-child) { margin-bottom: 0; }
-/* LC-723: the compact panel is too narrow for the floating code-copy button
+/* the compact panel is too narrow for the floating code-copy button
    without it overlapping the first line of code; hide it here. The full timeline
    keeps its copy button. */
 .lc-support-bubble .lc-code-copy { display: none; }
 
-/* LC-730: the "checking the docs" loader bubble. Sits on the elevated surface so
+/* the "checking the docs" loader bubble. Sits on the elevated surface so
    the shared AI skeleton bars (surface-sunken, swept by a surface-elevated
-   highlight - see .lc-skel-bar, LC-654) read against it; the normal bot bubble is
+   highlight - see .lc-skel-bar,) read against it; the normal bot bubble is
    sunken, where the bars would vanish. Sized so the skeleton previews the shape of
    a short answer + a sources line rather than collapsing to the label. */
 .lc-support-thinking {
@@ -7277,7 +7387,7 @@ html[data-lc-support-open] .lc-support-panel { display: flex; }
 .lc-support-thinking .lc-ai-skel { gap: 0.6rem; }
 .lc-support-thinking .lc-skel-block { gap: 0.45rem; }
 
-/* LC-732: composer footer. A quiet "Talk to a human" escalation link sits above
+/* composer footer. A quiet "Talk to a human" escalation link sits above
    the input, and Send is an icon-button attached inside the input pill (a real
    chat composer), so the primary action is unmistakable and the escalation no
    longer competes with it. */
@@ -7346,7 +7456,7 @@ html[data-lc-support-open] .lc-support-panel { display: flex; }
 /* Nudge the send glyph optically centered in its circle. */
 .lc-support-send-btn svg { margin-left: -1px; }
 
-/* LC-719/721: support bubble stage affordances + unread-count badge. When one or
+/* support bubble stage affordances + unread-count badge. When one or
    more updates land while the panel is closed, the launcher shows a numbered
    badge in the corner (the count comes from `data-lc-attention`, set by
    base.html); it clears on the next open. */
@@ -7396,7 +7506,7 @@ html[data-lc-support-open] .lc-support-root .lc-support-launcher::after { displa
 }
 .lc-support-stage-stuck > span { flex: 1 1 auto; }
 
-/* LC-724: "waiting for a human" stage - live elapsed timer, a timeout re-prompt
+/* "waiting for a human" stage - live elapsed timer, a timeout re-prompt
    revealed past 5 minutes, and a collapsible "add details" form. */
 .lc-support-waiting {
     display: flex;
@@ -7406,7 +7516,7 @@ html[data-lc-support-open] .lc-support-root .lc-support-launcher::after { displa
     color: var(--content);
     border: 1px solid var(--border);
 }
-/* LC-862: explicit "request created (ref #N)" confirmation at the head of the
+/* explicit "request created (ref #N)" confirmation at the head of the
    waiting card, so the submitter can see their request was filed and keep the
    reference. */
 .lc-support-waiting-ref {
@@ -7469,8 +7579,8 @@ html[data-lc-support-open] .lc-support-root .lc-support-launcher::after { displa
 }
 .lc-support-field textarea { resize: vertical; }
 
-/* LC-720: onboarding nudge, source chips, message column. */
-/* LC-729: anchored off the launcher like the panel, and it flips sides the same
+/* onboarding nudge, source chips, message column. */
+/* anchored off the launcher like the panel, and it flips sides the same
    way so the first-run nudge stays on-screen wherever the launcher is dragged. */
 .lc-support-nudge {
     display: none;
@@ -7479,7 +7589,7 @@ html[data-lc-support-open] .lc-support-root .lc-support-launcher::after { displa
     bottom: calc(100% + 0.625rem);
     align-items: center;
     gap: 0.5rem;
-    /* LC-772: the root is `width: max-content` and sized by the 3.25rem
+    /* the root is `width: max-content` and sized by the 3.25rem
        launcher; this nudge is absolutely positioned, so without an intrinsic
        width it shrink-to-fits into that ~52px containing block and the hint
        stacks into a cramped vertical column. Size to content (clamped by
@@ -7514,7 +7624,7 @@ html[data-lc-support-hint]:not([data-lc-support-open]) .lc-support-nudge { displ
     flex-direction: column;
     gap: 0.25rem;
     max-width: 85%;
-    /* LC-721: shrink below content so a wide code block scrolls inside the
+    /* shrink below content so a wide code block scrolls inside the
        bubble rather than stretching the panel (see .lc-support-bubble). */
     min-width: 0;
 }
@@ -7548,7 +7658,7 @@ html[data-lc-support-hint]:not([data-lc-support-open]) .lc-support-nudge { displ
 }
 .lc-support-source:hover { text-decoration: underline; }
 
-/* LC-732: welcome + starter chips shown on first open (empty thread). A friendly
+/* welcome + starter chips shown on first open (empty thread). A friendly
    greeting over a blank box, with tappable starters to make the assistant
    discoverable. Each chip posts a question (or escalates) through /support. */
 .lc-support-welcome {
@@ -7601,8 +7711,8 @@ html[data-lc-support-hint]:not([data-lc-support-open]) .lc-support-nudge { displ
     text-align: center;
 }
 
-/* LC-732: the panel eases in from its launcher corner rather than popping. The
-   transform-origin follows the docked/dragged side (LC-729 data attributes). */
+/* the panel eases in from its launcher corner rather than popping. The
+   transform-origin follows the docked/dragged side ( data attributes). */
 html[data-lc-support-open] .lc-support-panel { animation: lc-support-pop 160ms ease-out; }
 .lc-support-panel { transform-origin: bottom right; }
 .lc-support-root[data-lc-hpos="left"] .lc-support-panel { transform-origin: bottom left; }
@@ -7616,7 +7726,7 @@ html[data-lc-support-open] .lc-support-panel { animation: lc-support-pop 160ms e
     html[data-lc-support-open] .lc-support-panel { animation: none; }
 }
 
-/* LC-1056: features outside the viewer's rollout (/call/config). The buttons
+/* features outside the viewer's rollout (/call/config). The buttons
    render on every call surface, so one root attribute hides them all. */
 :root[data-lc-transcribe-off] [data-lc-transcribe-toggle],
 :root[data-lc-transcribe-off] [data-lc-transcript-panel-toggle],

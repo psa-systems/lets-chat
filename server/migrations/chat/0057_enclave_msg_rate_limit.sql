@@ -1,4 +1,4 @@
--- LC-217: per-enclave message-send rate limit override.
+-- per-enclave message-send rate limit override.
 -- 0 = use the global (`rate_limit_messages` settings KV) default.
 -- Non-zero = burst per minute applied to ALL members posting in any room
 -- in this enclave, in addition to the global cap. The enforcement chains

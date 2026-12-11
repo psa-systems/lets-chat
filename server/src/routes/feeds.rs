@@ -1,4 +1,4 @@
-//! LC-102: per-room read-only RSS/Atom + iCal feeds.
+//! per-room read-only RSS/Atom + iCal feeds.
 //!
 //! The public `GET /feed/rss/{token}` and `GET /feed/ical/{token}` routes are
 //! unauthenticated - the token in the URL is the credential - and are merged
@@ -237,14 +237,14 @@ async fn build_atom(
     Ok((out, "application/atom+xml; charset=utf-8", etag))
 }
 
-/// Build the iCalendar document: one VEVENT per poll (LC-66) that carries a
+/// Build the iCalendar document: one VEVENT per poll that carries a
 /// `closes_at`. Returns `(body, content_type, etag)`.
 async fn build_ical(
     state: &AppState,
     room: &crate::models::Room,
 ) -> Result<(String, &'static str, String), AppError> {
     let polls = db::polls::scheduled_for_room(&state.chat, room.id).await?;
-    // LC-491: events (polls carrying a start time) are VEVENTs too.
+    // events (polls carrying a start time) are VEVENTs too.
     let events = db::polls::events_for_room(&state.chat, room.id).await?;
 
     let mut hasher = std::collections::hash_map::DefaultHasher::new();

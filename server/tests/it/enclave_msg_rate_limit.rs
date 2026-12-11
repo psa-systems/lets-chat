@@ -1,4 +1,4 @@
-//! LC-217: per-enclave message send rate-limit override.
+//! per-enclave message send rate-limit override.
 //!
 //! Three cases:
 //!  - Zero override falls through to the global cap (no per-enclave deny).

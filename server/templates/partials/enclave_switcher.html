@@ -1,15 +1,15 @@
 {% import "partials/unread_badge.html" as unread_badge %}
-{# LC-576: the rail itself does NOT scroll. Only the enclave list does (the inner
+{# the rail itself does NOT scroll. Only the enclave list does (the inner
    .lc-rail-scroll below). When the whole rail was one scroll container, a long
    enough enclave list pushed the foot utilities - settings, shortcuts, and the
    avatar - below the fold, where they were silently unreachable. #}
 <nav id="switcher"{% if oob %} hx-swap-oob="outerHTML"{% endif %} aria-label="{{ "switcher-nav-label"|t }}" class="w-16 flex flex-col items-center py-3 gap-2 overflow-visible">
-  {# LC-576 / LC-622: rail order is Home -> rule -> enclaves -> discover, then the
+  {# rail order is Home -> rule -> enclaves -> discover, then the
      utilities pinned to the foot with the avatar last. The rule separates the
      product-level Home entry from the enclave stack; `+` is part of that stack
      (it adds to it) so it follows the enclaves with no rule of its own, rather
-     than being exiled to the foot as it was. LC-622 removed the separate "Let's
-     Chat" brand button that used to head the rail: after LC-621 its `/` link
+     than being exiled to the foot as it was. removed the separate "Let's
+     Chat" brand button that used to head the rail: after its `/` link
      landed on the same Home dashboard as the Home tile below, so it was a
      redundant second button stacked on top of Home. #}
   {% for e in switcher %}{% if e.id.is_none() %}
@@ -18,10 +18,10 @@
      aria-label="{{ e.label }}" data-lc-tip="{{ e.label }}" data-lc-tip-pos="right"
      {% if e.active %}aria-current="page"{% endif %}>
     {# The operator's global logo wins here when one is set (routes_branding
-       asserts it); otherwise LC-366's house glyph, so Home reads as a distinct
+       asserts it); otherwise's house glyph, so Home reads as a distinct
        affordance rather than a lettered tile. #}
     {% if let Some(logo) = e.logo_url %}
-    {# LC-781 F7: fixed 32x32 box (w-8 h-8); exact dims + lazy. #}
+    {# F7: fixed 32x32 box (w-8 h-8); exact dims + lazy. #}
     <img src="{{ logo }}" alt="{{ e.label }}" loading="lazy" width="32" height="32"
          class="w-8 h-8 rounded-lg object-contain bg-surface-elevated p-0.5">
     {% else %}
@@ -33,7 +33,7 @@
     {% call unread_badge::badge(e.unread + e.pending_invites, rail_noun, "rail") %}
   </a>
   {% endif %}{% endfor %}
-  {# LC-726: admin-only Support tile. Present in the shared rail on every page, so
+  {# admin-only Support tile. Present in the shared rail on every page, so
      an admin sees pending support without entering the admin section, and its
      data-lc-live-topic="admin" subscribes the connection to the `admin` topic
      everywhere (previously only subscribed inside /admin). The count badge
@@ -44,13 +44,13 @@
      class="lc-rail-tile lc-rail-support w-11 h-11 flex items-center justify-center"
      aria-label="{{ "support-rail-label"|t }}" data-lc-tip="{{ "support-rail-label"|t }}" data-lc-tip-pos="right"
      data-lc-live-topic="admin">
-    {# LC-729: headset glyph - reads as "support / help desk", a better fit for the
+    {# headset glyph - reads as "support / help desk", a better fit for the
        admin support queue than the generic chat bubble it shared with ordinary
        messages. #}
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-5 w-5" aria-hidden="true">
       <path d="M8 1a5 5 0 0 0-5 5v1h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a6 6 0 1 1 12 0v6a2.5 2.5 0 0 1-2.5 2.5H9.366a1 1 0 0 1-.866.5h-1a1 1 0 1 1 0-2h1a1 1 0 0 1 .866.5H11.5A1.5 1.5 0 0 0 13 12h-1a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1V6a5 5 0 0 0-5-5z"/>
     </svg>
-    {# LC-842: this span sits INSIDE the boosted tile, and htmx attributes
+    {# this span sits INSIDE the boosted tile, and htmx attributes
        inherit, so without its own target/swap/select its load request would
        inherit the tile's hx-target="#main" hx-select="#main" hx-swap="outerHTML"
        and replace <main> with the (main-less) badge response: a blank page
@@ -71,7 +71,7 @@
      aria-label="{{ e.label }}" data-lc-tip="{{ e.label }}" data-lc-tip-pos="right"
      {% if e.active %}aria-current="page"{% endif %}>
     {% if let Some(logo) = e.logo_url %}
-    {# LC-781 F7: fixed 32x32 box (w-8 h-8); exact dims + lazy. #}
+    {# F7: fixed 32x32 box (w-8 h-8); exact dims + lazy. #}
     <img src="{{ logo }}" alt="{{ e.label }}" loading="lazy" width="32" height="32"
          class="w-8 h-8 rounded-lg object-contain bg-surface-elevated p-0.5">
     {% else %}
@@ -80,7 +80,7 @@
     {% let rail_noun = "switcher-unread-aria"|t %}
     {% call unread_badge::badge(e.unread + e.pending_invites, rail_noun, "rail") %}
   </a>
-  {# LC-143 / LC-576: the enclave-settings gear used to hang off the active tile
+  {# the enclave-settings gear used to hang off the active tile
      here. It now lives beside the enclave NAME, in the sidebar's org dropdown
      (partials/sidebar.html), where it is discoverable and labelled instead of
      being an unlabelled 16px gear stuck to a rail icon. Same `can_manage` gate. #}
@@ -93,22 +93,22 @@
     +
   </a>
   </div>
-  {# LC-871: the sidebar expand control is not on the rail at all. It is the one
+  {# the sidebar expand control is not on the rail at all. It is the one
      persistent collapse/expand button at the far left of the room header
      (room_header.html), which serves both states from a single fixed home;
      Ctrl/Cmd+\ toggles it from anywhere. (Earlier iterations put it in the rail,
      then on a floating rail-seam ribbon.) #}
-  {# LC-576: the rail foot carries Settings / Shortcuts / Profile, stacked, as in
+  {# the rail foot carries Settings / Shortcuts / Profile, stacked, as in
      the prototype (gear, help, avatar). They were briefly a row in the sidebar
      foot, which is wrong on two counts: the prototype puts them here, and the
      sidebar can be collapsed away - the rail cannot, so this is also the only
      placement where they stay reachable in every state. #}
-  {# LC-553: the rail settings gear is a curated dropdown (prototype), not a bare
+  {# the rail settings gear is a curated dropdown (prototype), not a bare
      link. A native <details> (no JS, mirrors the sidebar org menu) flies a short
      menu out to the right; each item deep-links to the settings page with that
      tab open (settings.js reads location.hash). "All settings" opens the page as
      before, so nothing is lost. #}
-  {# LC-692: data-lc-flyout opts this native <details> into the shared
+  {# data-lc-flyout opts this native <details> into the shared
      outside-click / Escape closer in live.js (a bare <details> only toggles from
      its own summary and never dismisses on an outside click). #}
   <details class="lc-rail-menu" data-lc-flyout>
@@ -118,7 +118,7 @@
         <path fill-rule="evenodd" d="M7.84 1.804A1 1 0 018.82 1h2.36a1 1 0 01.98.804l.331 1.652a6.993 6.993 0 011.929 1.115l1.598-.54a1 1 0 011.186.447l1.18 2.044a1 1 0 01-.205 1.251l-1.267 1.113a7.047 7.047 0 010 2.228l1.267 1.113a1 1 0 01.206 1.25l-1.18 2.045a1 1 0 01-1.187.447l-1.598-.54a6.993 6.993 0 01-1.929 1.115l-.33 1.652a1 1 0 01-.98.804H8.82a1 1 0 01-.98-.804l-.331-1.652a6.993 6.993 0 01-1.929-1.115l-1.598.54a1 1 0 01-1.186-.447l-1.18-2.044a1 1 0 01.205-1.251l1.267-1.114a7.05 7.05 0 010-2.227L1.31 7.498a1 1 0 01-.206-1.25l1.18-2.045a1 1 0 011.187-.447l1.598.54A6.992 6.992 0 017.51 3.456l.33-1.652zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
       </svg>
     </summary>
-    {# LC-697: quick deep-links into the ONE Settings page's tabs (settings.js
+    {# quick deep-links into the ONE Settings page's tabs (settings.js
        reads location.hash), with the same icons as the page's tab rail so the
        flyout mirrors it. "All settings" (was a redundant second "Settings" that
        duplicated the avatar menu's) opens the full page for the tabs not listed
@@ -155,7 +155,7 @@
       <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM8.94 6.94a.75.75 0 11-1.061-1.061 3 3 0 112.871 5.026v.345a.75.75 0 01-1.5 0v-.5c0-.72.57-1.172 1.081-1.287A1.5 1.5 0 108.94 6.94zM10 15a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
     </svg>
   </button>
-  {# LC-576: the user's avatar IS the profile control, as in the prototype - one
+  {# the user's avatar IS the profile control, as in the prototype - one
      control, not an icon here and an identity block in the sidebar. It reuses
      partials/sidebar_self.html unchanged, so the account menu (status, edit
      profile, theme, shortcuts, admin, sign out) and the ws/own_profile_live OOB

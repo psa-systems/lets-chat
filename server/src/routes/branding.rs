@@ -1,4 +1,4 @@
-//! Branding logo routes + the CSS-var injection middleware (LC-96).
+//! Branding logo routes + the CSS-var injection middleware.
 
 use std::path::PathBuf;
 
@@ -21,7 +21,7 @@ pub async fn get_global_logo(State(state): State<AppState>) -> Result<Response, 
     serve_logo_for_scope(&state, Scope::Global).await
 }
 
-/// `GET /branding/favicon` - public route (LC-142). Serves the global
+/// `GET /branding/favicon` - public route. Serves the global
 /// custom favicon when one is set, otherwise falls back to the static
 /// `/assets/favicon.svg`, so `base.html` can point `<link rel="icon">` at
 /// this URL unconditionally. Global-only in v1.
@@ -121,7 +121,7 @@ async fn serve_logo_for_scope(state: &AppState, scope: Scope) -> Result<Response
 /// inserted right before the closing `</head>` tag.
 ///
 /// Skipped entirely for:
-/// - `/assets/*` (LC-776) - a static file has no `<head>`.
+/// - `/assets/*` - a static file has no `<head>`.
 /// - HTMX requests (`HX-Request: true`) - those responses are
 ///   fragments with no `<head>`, and they are the high-frequency
 ///   path (every message send). Skipping them avoids the buffer +
@@ -134,11 +134,11 @@ pub async fn inject_branding_css(
     req: axum::extract::Request,
     next: Next,
 ) -> Response {
-    // LC-926: the viewer for the support-bubble splice below, read before `req`
+    // the viewer for the support-bubble splice below, read before `req`
     // moves into `next.run` (set by `inject_user`, which runs outside this
     // layer - see routes/mod.rs).
     let user = req.extensions().get::<crate::models::User>().cloned();
-    // LC-776: static files never carry a <head>, so the branding query on
+    // static files never carry a <head>, so the branding query on
     // that path is pure waste. Mirrors the `/assets/` exemption
     // `enforce_maintenance_mode` already has.
     if req.uri().path().starts_with("/assets/") {
@@ -148,7 +148,7 @@ pub async fn inject_branding_css(
     // Fast path: HTMX fragment requests never carry a <head>, so
     // there is nothing to inject. Bail before touching the DB or
     // buffering the body.
-    // LC-837: a boosted navigation is an htmx request that renders the
+    // a boosted navigation is an htmx request that renders the
     // whole page; it is injected like a full load, and nav.js carries
     // the `<style data-lc-brand>` from the response into the surviving
     // <head>, so a move between scopes with different branding
@@ -210,7 +210,7 @@ pub async fn inject_branding_css(
     } else {
         crate::db::branding::DEFAULT_ACCENT
     };
-    // LC-1079: hide the support entry points (left-rail headset + admin nav
+    // hide the support entry points (left-rail headset + admin nav
     // Support tab) when the AI help desk is not usable for the viewer (AI flag
     // off, LLM/embeddings unconfigured, or outside the AI audience) - the same
     // gate the support bubble uses below. Done here, not per-template, because
@@ -243,7 +243,7 @@ pub async fn inject_branding_css(
         // Fragment / no <head>: leave as-is.
         original.into_owned()
     };
-    // LC-864: the deployment-environment badge rides this same single full-page
+    // the deployment-environment badge rides this same single full-page
     // body rewrite - the asset / fragment / non-HTML / non-success guards above
     // are exactly the ones it needs too, so a second buffering middleware would
     // be pure waste. Nothing is added in production (env_badge_html returns "").
@@ -261,7 +261,7 @@ pub async fn inject_branding_css(
         }
         _ => injected,
     };
-    // LC-926: fill the empty `#lc-support-slot` (layout.html) in-place so first
+    // fill the empty `#lc-support-slot` (layout.html) in-place so first
     // paint of the support bubble needs no follow-up `GET /support/bubble`.
     // Rides the same full-page rewrite as the branding/badge splices above; only
     // pages that render the shell (an authed `user` extension) carry the slot at
@@ -311,7 +311,7 @@ pub async fn parse_branding_multipart(
                 Ok(maybe_id) => out.new_logo_id = maybe_id,
                 Err(msg) => return Ok(Err(msg)),
             },
-            // LC-142: optional favicon upload. Accepts SVG / ICO in
+            // optional favicon upload. Accepts SVG / ICO in
             // addition to the logo's raster types.
             Some("favicon") => match persist_brand_file(state, actor_id, &mut field, true).await? {
                 Ok(maybe_id) => out.new_favicon_id = maybe_id,
@@ -320,9 +320,9 @@ pub async fn parse_branding_multipart(
             _ => {}
         }
     }
-    // LC-355: cap the markdown-backed login text on the write path. login_body
+    // cap the markdown-backed login text on the write path. login_body
     // is rendered through markdown on the PUBLIC /login page, so an uncapped
-    // value (a forged multipart bypassing the client maxlength) is the LC-153
+    // value (a forged multipart bypassing the client maxlength) is the
     // hazard. Caps mirror the template's maxlength attributes.
     if let Some(h) = out.login_heading.as_deref() {
         if h.chars().count() > MAX_LOGIN_HEADING_CHARS {
@@ -341,7 +341,7 @@ pub async fn parse_branding_multipart(
     Ok(Ok(out))
 }
 
-/// LC-355: server-side caps for the login branding text, matching the
+/// server-side caps for the login branding text, matching the
 /// `maxlength` attributes on `admin/branding.html`.
 const MAX_LOGIN_HEADING_CHARS: usize = 120;
 const MAX_LOGIN_BODY_CHARS: usize = 2000;
@@ -353,7 +353,7 @@ pub struct BrandingForm {
     pub login_heading: Option<String>,
     pub login_body: Option<String>,
     pub new_logo_id: Option<i64>,
-    /// LC-142: id of a newly uploaded favicon, if the form included one.
+    /// id of a newly uploaded favicon, if the form included one.
     pub new_favicon_id: Option<i64>,
 }
 

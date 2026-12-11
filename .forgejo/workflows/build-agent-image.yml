@@ -1,7 +1,7 @@
 ---
 
-# LC-841: build the transcription agent's OCI image (services/transcription-agent,
-# LC-815) and push it to the Forgejo Container Registry as
+# build the transcription agent's OCI image (services/transcription-agent,
+#) and push it to the Forgejo Container Registry as
 # dev.a8n.run/<owner>/lets-chat-transcription-agent, next to the lets-chat app
 # image. Same trigger-derived publish trains as build-oci-image.yml (a main push
 # publishes only :latest, a v* tag only :vX.Y.Z; see ci-build/get-tags.nu), so a
@@ -57,10 +57,10 @@ jobs:
           fetch-depth: 0
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
 
       - name: Build parallelism from the runner
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
 
       - name: Verify Docker availability
         run: |
@@ -68,7 +68,7 @@ jobs:
           docker buildx version
 
       - name: Set up buildx builder
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/setup-buildx@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/setup-buildx@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
         with:
           name: build-agent-image
 
@@ -166,4 +166,4 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main

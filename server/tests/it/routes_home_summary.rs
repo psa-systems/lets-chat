@@ -1,4 +1,4 @@
-//! LC-705: workspace-wide "Catch me up" AI summary (POST /home/summary).
+//! workspace-wide "Catch me up" AI summary (POST /home/summary).
 //! Covers the audience gate (flag OFF -> 403 even for an admin; flag ON +
 //! default "everyone" -> an ordinary member is summarized; flag ON + "staff" ->
 //! member 403 while admin passes) and the empty-workspace race (nothing unread
@@ -178,7 +178,7 @@ async fn flag_on_staff_audience_forbids_a_member_but_allows_admin() {
 
 #[tokio::test]
 async fn dashboard_renders_greeting_quick_actions_and_quiet_strip() {
-    // LC-706: a member with an accessible room (General) but nothing unread sees
+    // a member with an accessible room (General) but nothing unread sees
     // the composed dashboard: greeting, quick actions, and the collapsed
     // "all caught up" strip in place of empty section cards. This exercises every
     // new `|t` key, so a missing locale entry surfaces as a failed assertion.
@@ -197,7 +197,7 @@ async fn dashboard_renders_greeting_quick_actions_and_quiet_strip() {
         body.contains("lc-home-quiet") && body.contains("All caught up"),
         "empty sections must collapse into the quiet strip"
     );
-    // LC-707: the personal "your week" glance always renders, linking to the
+    // the personal "your week" glance always renders, linking to the
     // fuller stats/kudos pages. Exercises the new glance `|t` keys.
     assert!(
         body.contains("lc-home-glance")
@@ -210,7 +210,7 @@ async fn dashboard_renders_greeting_quick_actions_and_quiet_strip() {
 
 #[tokio::test]
 async fn catch_up_row_shows_the_unread_authors_avatar() {
-    // LC-707: an unread message authored by the admin gives the member a catch-up
+    // an unread message authored by the admin gives the member a catch-up
     // row whose avatar reflects that author. The admin has no uploaded avatar, so
     // the initials fallback renders - assert the row itself (its preview) reached
     // the template, which only happens once author resolution succeeds.

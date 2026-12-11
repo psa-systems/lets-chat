@@ -1,4 +1,4 @@
-//! LC-534 integration: per-channel slowmode enforcement in post_message.
+//! integration: per-channel slowmode enforcement in post_message.
 //!
 //! Covers the throttle (a member's second rapid post is 429'd), the off case
 //! (no throttle when slowmode is 0), and moderator exemption.

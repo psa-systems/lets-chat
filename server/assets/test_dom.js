@@ -1,4 +1,4 @@
-// LC-832: shared DOM stub for the browser-asset node:test suites (not a browser
+// shared DOM stub for the browser-asset node:test suites (not a browser
 // asset, and not a suite itself - the `just test-js` glob only picks up
 // *.test.js). voice.js and huddle_popout.js are IIFEs that reach for `document`
 // at load, so their tests evaluate the source in a VM sandbox (the sw.test.js
@@ -41,7 +41,7 @@ class El {
     this.textContent = '';
     this.paused = true;       // media elements start paused in this stub
     this.playCalls = 0;
-    this.style = { removeProperty(p) { delete this[p]; } };
+    this.style = { setProperty(p, v) { this[p] = v; }, removeProperty(p) { delete this[p]; } };
     const classes = new Set();
     this.classList = {
       add: (...c) => c.forEach((x) => classes.add(x)),

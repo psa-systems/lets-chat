@@ -1,4 +1,4 @@
-//! LC-77: per-room email-ingress inboxes. The email-shaped sibling of LC-74
+//! per-room email-ingress inboxes. The email-shaped sibling of
 //! incoming webhooks (`crate::db::webhooks`). An external sender mails the
 //! polled mailbox at `<token>@<ingress-domain>`; the IMAP poll loop resolves
 //! the token to a row in this table, hash-matches the secret, and posts the

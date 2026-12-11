@@ -9,7 +9,7 @@
   </div>
   <a href="/room/{{ room.id }}" class="btn btn-secondary btn-sm flex-none">{{ "room-info-back-to-chat"|t }}</a>
 </header>
-{# LC-454: room admin settings on the settings-card vocabulary. Gate unchanged
+{# room admin settings on the settings-card vocabulary. Gate unchanged
    (room_can_manage_overrides). Single column of standardized cards; every Save
    returns the shared SettingsFeedback status + toast. Action routes + htmx
    targets are unchanged from the old /moderators page. #}
@@ -40,7 +40,7 @@
       </form>
     </div>
 
-    {# ===== Slowmode (LC-534) ===== #}
+    {# ===== Slowmode ===== #}
     <div class="card lc-set-card">
       <div class="lc-set-card-head">
         <h3 class="lc-set-card-title">{{ "room-slowmode-heading"|t }}</h3>
@@ -66,7 +66,7 @@
       </form>
     </div>
 
-    {# ===== Broadcast mentions (LC-476) ===== #}
+    {# ===== Broadcast mentions ===== #}
     <div class="card lc-set-card">
       <div class="lc-set-card-head">
         <h3 class="lc-set-card-title">{{ "room-broadcast-policy-heading"|t }}</h3>
@@ -90,7 +90,7 @@
       </form>
     </div>
 
-    {# ===== AI assistant (LC-492) ===== #}
+    {# ===== AI assistant ===== #}
     <div class="card lc-set-card">
       <div class="lc-set-card-head">
         <h3 class="lc-set-card-title">{{ "room-assistant-heading"|t }}</h3>
@@ -99,7 +99,7 @@
       {% if !assistant_available %}
       <p class="lc-set-help">{{ "room-assistant-unconfigured"|t }}</p>
       {% endif %}
-      {# LC-677: self-re-rendering toggle (see partials/settings_toggle.html). #}
+      {# self-re-rendering toggle (see partials/settings_toggle.html). #}
       {% let action = "/room/{}/assistant"|format(room.id) %}
       {% let name = "enabled" %}
       {% let enabled = assistant_enabled %}
@@ -112,7 +112,7 @@
       {% include "partials/settings_toggle.html" %}
     </div>
 
-    {# ===== Scheduled AI digest (LC-665) ===== #}
+    {# ===== Scheduled AI digest ===== #}
     <div class="card lc-set-card">
       <div class="lc-set-card-head">
         <h3 class="lc-set-card-title">{{ "room-digest-heading"|t }}</h3>
@@ -133,7 +133,7 @@
       {% include "partials/settings_toggle.html" %}
     </div>
 
-    {# ===== Stage mode (LC-494) ===== #}
+    {# ===== Stage mode ===== #}
     <div class="card lc-set-card">
       <div class="lc-set-card-head">
         <h3 class="lc-set-card-title">{{ "room-stage-heading"|t }}</h3>
@@ -152,7 +152,7 @@
       {% include "partials/settings_toggle.html" %}
     </div>
 
-    {# ===== Remote control of shared screens (LC-855) ===== #}
+    {# ===== Remote control of shared screens ===== #}
     {% if room.room_type != "dm" %}
     <div class="card lc-set-card">
       <div class="lc-set-card-head">
@@ -175,7 +175,7 @@
     </div>
     {% endif %}
 
-    {# ===== Workflow automations (LC-495) ===== #}
+    {# ===== Workflow automations ===== #}
     {% if room.room_type != "dm" %}
     {% include "partials/room_automations.html" %}
     {% endif %}
@@ -291,7 +291,7 @@
     </div>
     {% endif %}
 
-    {# ===== Danger zone: delete room (moved from About, LC-454) ===== #}
+    {# ===== Danger zone: delete room (moved from About,) ===== #}
     {% if let Some(eid) = enclave_id %}
     <div class="card lc-set-card lc-set-card--danger">
       <div class="lc-set-card-head">

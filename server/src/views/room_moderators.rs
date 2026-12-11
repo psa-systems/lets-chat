@@ -1,15 +1,15 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::models::{Room, User};
 use crate::views::layout::{SidebarCategoryGroup, SidebarPeer, SidebarRoom, SwitcherEntry};
 use crate::views::room_automations::AutomationRow;
 
-/// LC-677: a self-re-rendering on/off settings toggle. Rendered inline (via
+/// a self-re-rendering on/off settings toggle. Rendered inline (via
 /// `{% include %}` on the room Manage and enclave Settings pages) and returned
 /// by the toggle handlers so a click updates the switch, label, and hidden
-/// next-value in place, no reload. LC-747 replaced the hardcoded
+/// next-value in place, no reload. replaced the hardcoded
 /// `/room/{id}/{field}` post target with a caller-provided `action` plus the
 /// form field `name`, so any boolean setting can use it. `status` is empty on
 /// the page render, "Saved" after a toggle. See
@@ -44,7 +44,7 @@ pub struct RoomModeratorRow {
     pub label: String,
 }
 
-/// LC-454: the room "Manage" page (renamed from "Moderators"). Reached at
+/// the room "Manage" page (renamed from "Moderators"). Reached at
 /// `/room/{id}/manage` (`/moderators` 302-redirects here for back-compat).
 /// Same `room_can_manage_overrides` gate; groups posting policy, integrations,
 /// roles/overrides, message retention, and the delete-room danger zone.
@@ -53,19 +53,19 @@ pub struct RoomModeratorRow {
 pub struct RoomModeratorsPage<'a> {
     pub user: &'a User,
     pub room: &'a Room,
-    /// LC-454: the room's enclave id, used to build the delete-room POST target
+    /// the room's enclave id, used to build the delete-room POST target
     /// `/enclave/{enclave_id}/rooms/{room_id}/delete`. `None` for DMs / rooms
     /// with no enclave (the danger zone is hidden then).
     pub enclave_id: Option<i64>,
     pub overrides: &'a [RoomOverrideEntry],
     pub candidates: &'a [RoomModeratorRow],
-    /// LC-85: current `posting_allowed_for` for this room. Drives the
+    /// current `posting_allowed_for` for this room. Drives the
     /// "Posting policy" dropdown's selected option.
     pub posting_policy: &'a str,
-    /// LC-476: current `broadcast_allowed_for` for this room. Drives the
+    /// current `broadcast_allowed_for` for this room. Drives the
     /// "Broadcast mentions" dropdown's selected option.
     pub broadcast_policy: &'a str,
-    /// LC-534: current `rooms.slowmode_seconds` (0 = off).
+    /// current `rooms.slowmode_seconds` (0 = off).
     pub slowmode_seconds: u32,
     /// Current `rooms.retention_days`. `None` = retention disabled
     /// (default); `Some(N)` = messages older than N days are deleted
@@ -73,23 +73,23 @@ pub struct RoomModeratorsPage<'a> {
     /// template uses this to pre-fill the form and label the
     /// current state.
     pub retention_days: Option<i64>,
-    /// LC-492: whether the in-channel AI assistant (`/ask`) is enabled here.
+    /// whether the in-channel AI assistant (`/ask`) is enabled here.
     pub assistant_enabled: bool,
-    /// LC-492: whether the operator has configured an LLM at all. When false the
+    /// whether the operator has configured an LLM at all. When false the
     /// toggle still saves but a hint explains the assistant won't function yet.
     pub assistant_available: bool,
-    /// LC-665: whether the scheduled AI activity digest is enabled here. Shares
+    /// whether the scheduled AI activity digest is enabled here. Shares
     /// `assistant_available` for the "no LLM configured" hint.
     pub digest_enabled: bool,
-    /// LC-494: whether "stage" mode is enabled for this room.
+    /// whether "stage" mode is enabled for this room.
     pub stage_enabled: bool,
-    /// LC-855: whether this room has opted OUT of remote control (the per-room
+    /// whether this room has opted OUT of remote control (the per-room
     /// switch, layered under the workspace `remote_control_enabled` master).
     pub remote_control_disabled: bool,
-    /// LC-855: whether the workspace remote-control switch is on, so the card
+    /// whether the workspace remote-control switch is on, so the card
     /// can show that the room toggle is moot while the master switch is off.
     pub remote_control_workspace_on: bool,
-    /// LC-495: this room's workflow-automation rules (shown via the included
+    /// this room's workflow-automation rules (shown via the included
     /// `partials/room_automations.html`; empty for DMs, where the section is
     /// hidden).
     pub automations: &'a [AutomationRow],

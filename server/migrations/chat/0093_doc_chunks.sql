@@ -1,4 +1,4 @@
--- LC-712: AI help desk, Phase 1. Documentation knowledge base for the support
+-- AI help desk, Phase 1. Documentation knowledge base for the support
 -- assistant (`/support`). Chunks of the product docs (Mokosh, Bunyip, Let's
 -- Chat, ...) are fetched from their published docs sites, split on headings,
 -- embedded, and stored here for cross-product semantic retrieval.

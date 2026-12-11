@@ -1,5 +1,5 @@
--- LC-78: per-message synthetic actor snapshot for bridge-posted messages.
--- Unlike messages.webhook_id (LC-74) and messages.email_inbox_id (LC-77),
+-- per-message synthetic actor snapshot for bridge-posted messages.
+-- Unlike messages.webhook_id and messages.email_inbox_id,
 -- which join to a fixed per-channel actor row at render time, a bridge
 -- message carries its OWN foreign_name (and kind) snapshotted at post time:
 -- Matrix alice@server.org and bob@server.org posting into the same bridged
@@ -15,7 +15,7 @@
 --
 -- bridge_foreign_avatar is nullable now and ALWAYS NULL in v1: the bridge
 -- endpoint 400s any non-null avatar_url. The column exists so the
--- LC-78-AVATAR-PROXY follow-up (proxy / cache foreign avatars) can fill it
+-- bridge-avatar-proxy follow-up (proxy / cache foreign avatars) can fill it
 -- without a migration. Foreign avatar URLs are wider attack and privacy
 -- surface than webhook avatars (per-render fetch from arbitrary federated
 -- homeservers leaks viewer IP), so v1 rejects them outright.

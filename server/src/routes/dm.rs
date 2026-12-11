@@ -66,16 +66,16 @@ pub async fn get_dm(
             asset_version: &state.asset_version,
             flash_error: Some(&msg),
             pending_invites: 0,
-            // LC-575: error render, not the dashboard.
+            // error render, not the dashboard.
             show_dashboard: false,
             catch_up: &[],
             mentions: &[],
             threads: &[],
             dms: &[],
             drafts: &[],
-            // LC-705: no dashboard here, so no workspace catch-up card.
+            // no dashboard here, so no workspace catch-up card.
             ai_catch_up: false,
-            // LC-707: no dashboard here, so the personal glance is unused.
+            // no dashboard here, so the personal glance is unused.
             week_messages: 0,
             week_kudos: 0,
             support_open_count: 0,
@@ -91,7 +91,7 @@ pub async fn get_dm(
     // with them, so that branch only ever finds - it never creates.
     let room = if peer.is_profile_public {
         let dm_name = format!("@{}", peer.username);
-        // LC-909: race-safe find-or-create, so a concurrent request for the
+        // race-safe find-or-create, so a concurrent request for the
         // same pair can never produce two rooms; `created` is only true when
         // this call is the one that found nothing and went on to attempt the
         // create, so the "new DM" sidebar nudge fires on that side only, per
@@ -144,16 +144,16 @@ pub async fn get_dm(
                     asset_version: &state.asset_version,
                     flash_error: Some(&msg),
                     pending_invites: 0,
-                    // LC-575: error render, not the dashboard.
+                    // error render, not the dashboard.
                     show_dashboard: false,
                     catch_up: &[],
                     mentions: &[],
                     threads: &[],
                     dms: &[],
                     drafts: &[],
-                    // LC-705: no dashboard here, so no workspace catch-up card.
+                    // no dashboard here, so no workspace catch-up card.
                     ai_catch_up: false,
-                    // LC-707: no dashboard here, so the personal glance is unused.
+                    // no dashboard here, so the personal glance is unused.
                     week_messages: 0,
                     week_kudos: 0,
                     support_open_count: 0,
@@ -198,7 +198,7 @@ pub async fn get_dm(
     let message_ids: Vec<i64> = raw_messages.iter().map(|m| m.id).collect();
     let mut attachments_by_message =
         db::uploads::attachments_for_messages(&state.chat, &message_ids).await?;
-    // LC-66: polls among these messages, so the loop skips build_poll_view
+    // polls among these messages, so the loop skips build_poll_view
     // for ordinary messages.
     let poll_ids = db::polls::poll_message_ids(&state.chat, &message_ids).await?;
     let followup_ids = db::followups::followup_message_ids(&state.chat, &message_ids).await?;
@@ -209,7 +209,7 @@ pub async fn get_dm(
         db::bookmarks::bookmarked_message_ids_in_room(&state.chat, &user.id, room_id).await?;
     // DMs have no enclave of their own but still resolve `:shortcode:` for
     // any enclave that opted into global sharing.
-    // LC-482: globally-shared enclave emoji plus the viewer's personal emoji
+    // globally-shared enclave emoji plus the viewer's personal emoji
     // (refs_for_room resolves a DM to the globally-shared set; the helper layers
     // the viewer's personal emoji on top).
     let shared_emojis =
@@ -217,7 +217,7 @@ pub async fn get_dm(
     let quote_ids: Vec<i64> = raw_messages.iter().filter_map(|m| m.quote_id).collect();
     let quote_preview_map =
         crate::views::room::build_quote_previews_bulk(&state.chat, &state.auth, &quote_ids).await?;
-    // LC-599: resolve effective mod power once per render, matching
+    // resolve effective mod power once per render, matching
     // `get_room`. The org role alone is not the predicate - the delete
     // endpoint (`room.rs`, which serves DM messages too) and the ack
     // endpoint both call `is_room_moderator`, which takes the higher of the
@@ -228,7 +228,7 @@ pub async fn get_dm(
         db::room_rbac::is_room_moderator(&state.chat, room_id, &user.id, &user.role).await?;
     let mut messages: Vec<MessageView> = Vec::with_capacity(raw_messages.len());
     let mut prev: Option<(String, String)> = None;
-    // LC-244: track the previous rendered message's UTC day for date separators.
+    // track the previous rendered message's UTC day for date separators.
     let mut prev_day: Option<String> = None;
     let mut unread_divider_placed = false;
     for m in raw_messages {
@@ -267,7 +267,7 @@ pub async fn get_dm(
             (&m.user_id, &m.created_at),
         );
         prev = Some((m.user_id.clone(), m.created_at.clone()));
-        // LC-244: day separator above the first message and on each UTC day change.
+        // day separator above the first message and on each UTC day change.
         let cur_day = m.created_at.get(..10).unwrap_or("").to_string();
         let day_label = if prev_day.as_deref() != Some(cur_day.as_str()) {
             Some(crate::views::room::day_label_for(&m.created_at))
@@ -309,10 +309,10 @@ pub async fn get_dm(
             mentions: Vec::new(),
             is_pinned: pinned_ids.contains(&m.id),
             is_bookmarked: bookmarked_ids.contains(&m.id),
-            // LC-490: required-read is a channel feature; DMs never flag ack.
+            // required-read is a channel feature; DMs never flag ack.
             ack: None,
             custom_emojis: shared_emojis.clone(),
-            // LC-323: DMs have no enclave, so there are no #channel targets.
+            // DMs have no enclave, so there are no #channel targets.
             channels: Vec::new(),
             quote_preview: m
                 .quote_id
@@ -351,11 +351,11 @@ pub async fn get_dm(
         });
     }
 
-    // LC-680: collapse runs of consecutive call/system events into one quiet,
+    // collapse runs of consecutive call/system events into one quiet,
     // expandable block so they stop drowning the human conversation.
     crate::views::room::group_system_events(&mut messages);
 
-    // Compute the "Seen HH:MM" caption (LC-1057: localized in the browser) for the most recent own-authored
+    // Compute the "Seen HH:MM" caption (localized in the browser) for the most recent own-authored
     // message that the peer has read. Gated symmetrically: both viewer and
     // peer must have read receipts enabled.
     if user.read_receipts_enabled && peer.read_receipts_enabled {
@@ -394,7 +394,7 @@ pub async fn get_dm(
         can_manage_sidebar_categories,
         sidebar_current_enclave,
     ) = super::load_chrome(&state, &user, None).await?;
-    // LC-836: shared with the OOB sidebar refresh; keyed by the DM's room id,
+    // shared with the OOB sidebar refresh; keyed by the DM's room id,
     // which is what the page reports over the socket.
     super::mark_sidebar_active(
         &mut sidebar_categories,
@@ -419,7 +419,7 @@ pub async fn get_dm(
             .await?
             .render()?;
 
-    // LC-64: server-persisted draft restore + 60-day lazy cleanup, same
+    // server-persisted draft restore + 60-day lazy cleanup, same
     // shape as the room handler. DMs share the `message_drafts` table
     // (keyed by user_id + room_id) because DMs are `room_type='dm'`
     // rows in the same `rooms` table.
@@ -427,13 +427,13 @@ pub async fn get_dm(
         .await?
         .unwrap_or_default();
 
-    // LC-679/LC-702: audience-scoped AI gate. In "everyone" mode both DM
+    // audience-scoped AI gate. In "everyone" mode both DM
     // participants get AI; in "staff" mode a DM has no enclave and no
     // room-moderator overrides, so `allowed_in_room` reduces to site-admin-only.
     let ai_flag_on = super::ai_gate::flag_on(&state).await;
     let ai_allowed = super::ai_gate::allowed_in_room(&state, room.id, &user).await?;
 
-    // LC-1065: one GIF-availability read feeds both the picker gate and the
+    // one GIF-availability read feeds both the picker gate and the
     // admin-only "not configured" teaser.
     let gif_available = crate::gif::available(&state).await;
     let page = DmPage {

@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 /// (`foo@bar.com`) from matching: `bar` is not preceded by start-of-string
 /// or whitespace.
 ///
-/// LC-1011: the `{1,32}` bound stays WIDER than `MAX_USERNAME_CHARS` (18) on
+/// the `{1,32}` bound stays WIDER than `MAX_USERNAME_CHARS` (18) on
 /// purpose. New handles are capped at 18, but the cap is enforced only on write,
 /// so handles created before it remain up to 32 chars; a tighter `{1,18}` here
 /// would make those grandfathered users unmentionable. The over-match is
@@ -216,7 +216,7 @@ pub async fn mark_mentions_read_for_room(
 /// `count > 0`. Used by `routes::load_sidebar` to set
 /// `SidebarRoom::mentions`.
 ///
-/// LC-606: this had no room-visibility filter at all - it counted mentions in
+/// this had no room-visibility filter at all - it counted mentions in
 /// any room, so a mention written in an enclave the viewer is not in produced a
 /// count (and, on the home dashboard's Mentions card, revealed that the room
 /// exists). Now joined to `rooms` and filtered by the shared predicate that

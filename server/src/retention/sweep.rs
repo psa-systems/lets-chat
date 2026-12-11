@@ -91,7 +91,7 @@ pub async fn sweep_once(pool: &SqlitePool) -> Result<SweepStats, sqlx::Error> {
 /// clock. Tests pass a single captured instant so a message stamped "exactly at
 /// the cutoff" is compared against the identical instant the sweep uses, making
 /// the strict-`<` boundary deterministic rather than racing the second-precision
-/// `datetime('now')` between message creation and the sweep (LC-793). `base`
+/// `datetime('now')` between message creation and the sweep. `base`
 /// flows through a bound `?`, so `candidate_predicate`'s "cutoff_expr is a
 /// compile-time literal" safety invariant is preserved.
 pub async fn sweep_once_at(pool: &SqlitePool, base: &str) -> Result<SweepStats, sqlx::Error> {
@@ -173,7 +173,7 @@ pub async fn sweep_once_at(pool: &SqlitePool, base: &str) -> Result<SweepStats, 
     }
 }
 
-/// LC-547: hard-delete ephemeral messages whose self-destruct time has passed.
+/// hard-delete ephemeral messages whose self-destruct time has passed.
 ///
 /// Deliberately NOT gated by the operator retention flag: a per-message
 /// `expires_at` is the sender's intent, not an operator policy, so it must run
@@ -244,7 +244,7 @@ pub async fn sweep_expired_ephemeral(pool: &SqlitePool) -> Result<SweepStats, sq
 /// not counted in the return value because SQLite's `rows_affected`
 /// reports only the directly-affected table.
 ///
-/// Carved out so future retention-adjacent code (LC-67 ephemeral
+/// Carved out so future retention-adjacent code ( ephemeral
 /// messages, admin "purge user data" flows) can reuse the same DELETE
 /// path without re-deriving the predicate. The predicate that produced
 /// `ids` is the caller's responsibility; this function does not

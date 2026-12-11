@@ -1,4 +1,4 @@
--- LC-207-OBSERVABILITY (#278): operator-visible IMAP poll-loop health.
+-- ingress-observability (#278): operator-visible IMAP poll-loop health.
 -- Singleton row (id = 1) updated by spawn_email_poll on every tick so the
 -- admin settings page can answer "is the poll loop alive, when did it last
 -- run, and is it erroring?" without container-log access. Operator-entered

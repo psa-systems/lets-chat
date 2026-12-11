@@ -1,4 +1,4 @@
-//! LC-312: saved message-search queries (per user). The query string is also
+//! saved message-search queries (per user). The query string is also
 //! its display label; re-running fills the search box client-side and lets the
 //! existing `/search` FTS + operator + access-gating path run unchanged.
 use sqlx::{Row, SqlitePool};

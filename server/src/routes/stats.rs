@@ -1,4 +1,4 @@
-//! LC-536: GET /stats - the viewer's personal activity recap ("wrapped").
+//! GET /stats - the viewer's personal activity recap ("wrapped").
 //! Self-only: every figure comes from `db::stats::member_stats` scoped to the
 //! authenticated user's id, so there is no cross-user surface to gate.
 

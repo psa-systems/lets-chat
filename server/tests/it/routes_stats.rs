@@ -1,4 +1,4 @@
-//! LC-536: personal member stats. Covers the aggregation (`db::stats`) and the
+//! personal member stats. Covers the aggregation (`db::stats`) and the
 //! self-only recap page at GET /stats. Router harness mirrors routes_hovercard.
 
 use axum::body::Body;

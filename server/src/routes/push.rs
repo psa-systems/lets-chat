@@ -14,7 +14,7 @@ use crate::state::AppState;
 /// own URL.
 ///
 /// The `__ASSET_VERSION__` token in sw.js is substituted with the build's
-/// asset version (LC-98) so the SW's shell-cache name changes on every
+/// asset version so the SW's shell-cache name changes on every
 /// deploy; its activate handler then evicts the stale cache. `no-cache`
 /// keeps the browser revalidating the worker script itself on each load.
 pub async fn get_service_worker(State(state): State<AppState>) -> Response {
@@ -90,7 +90,7 @@ pub struct ApnsRegisterBody {
 }
 
 /// POST /push/apns - register or replace an APNs (iOS) device token for the
-/// authenticated user. LC-91: tokens are accepted even before the server-side
+/// authenticated user. tokens are accepted even before the server-side
 /// APNs sender is configured, so a native client can register early and
 /// delivery begins the moment credentials are wired. Returns 204.
 pub async fn post_apns_register(

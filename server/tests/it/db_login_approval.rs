@@ -1,4 +1,4 @@
-//! LC-587: suspicious-login approval + known-device DB/service invariants.
+//! suspicious-login approval + known-device DB/service invariants.
 //!
 //! Covers the flagged -> approved recovery, single-use, attempt-cap, and
 //! device-baseline behaviour at the DB + service layer. The pure decision logic
@@ -178,7 +178,7 @@ async fn consume_is_conditional_single_winner() {
 
     // The conditional consume is the atomic single-use gate: the first call
     // wins (1 row), a second loses (0). A racing second correct-code submit
-    // therefore cannot mint a second session (LC-601).
+    // therefore cannot mint a second session.
     assert_eq!(
         db::auth::consume_login_approval(&auth, "tok-c")
             .await
@@ -200,11 +200,11 @@ async fn consume_is_conditional_single_winner() {
     ));
 }
 
-/// LC-587 follow-up probe: does the 5-attempt cap actually bound the number of
+/// follow-up probe: does the 5-attempt cap actually bound the number of
 /// code guesses when submissions arrive concurrently?
 ///
 /// `verify` reads `attempts`, compares the code, and only then bumps. That is a
-/// read-then-act pattern, the same shape LC-601 closed for the consume path.
+/// read-then-act pattern, the same shape closed for the consume path.
 /// The observable is the recorded attempt count: every submission that got its
 /// code compared also bumped, so `attempts` after the burst is exactly the
 /// number of guesses the challenge allowed.

@@ -18,7 +18,7 @@ docker run --publish 8080:8080 --volume lets-chat-data:/data \
 
 Then open `http://localhost:8080` and click "Sign in with Bunyip". The first user to sign in is automatically promoted to Admin.
 
-> Authentication is Bunyip SSO only (LC-22): the four `LETS_CHAT_BUNYIP_SSO_*` vars are **mandatory** and the server refuses to start without them. The OIDC client must be registered on your Bunyip OP with the `redirect_uri` above in its `redirect_uris`. There is no local-auth fallback.
+> Authentication is Bunyip SSO only: the four `LETS_CHAT_BUNYIP_SSO_*` vars are **mandatory** and the server refuses to start without them. The OIDC client must be registered on your Bunyip OP with the `redirect_uri` above in its `redirect_uris`. There is no local-auth fallback.
 
 > **Upgrading?** Read [`CHANGELOG.md`](../CHANGELOG.md) first. It calls out default-on behavior changes, security fixes, and env vars you may need to set before upgrading. The convention behind it is in [releasing.md](releasing.md).
 
@@ -34,7 +34,7 @@ just dev-web-local
 
 Then open `http://localhost:18080`.
 
-`just dev-web-local-mock` layers a stub OP (`dev/mock-oidc.py`) on top so a sign-in actually completes without the bunyip dev-sso stack. Both recipes set `SETUP_DEFAULT_ADMIN` (DEV-300), which seeds an admin account for `dev@example.test` while no admin exists; the stub's primary identity uses that address and claims `bunyip_role: admin`, so the first sign-in lands on it. Set a `mock_user=<name>` cookie on the stub to sign in as an ordinary extra user instead.
+`just dev-web-local-mock` layers a stub OP (`dev/mock-oidc.py`) on top so a sign-in actually completes without the bunyip dev-sso stack. Both recipes set `SETUP_DEFAULT_ADMIN`, which seeds an admin account for `dev@example.test` while no admin exists; the stub's primary identity uses that address and claims `bunyip_role: admin`, so the first sign-in lands on it. Set a `mock_user=<name>` cookie on the stub to sign in as an ordinary extra user instead.
 
 The stub's issuer is the compose-internal host `mock-oidc:9000`, which the browser on your host cannot resolve on its own. Start the browser with `--host-resolver-rules="MAP mock-oidc 127.0.0.1"`, or add the equivalent mapping, so one issuer string stays valid for both the container and the browser.
 

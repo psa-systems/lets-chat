@@ -1,4 +1,4 @@
--- LC-911: detect an embedding-model (or dimensionality) swap instead of
+-- detect an embedding-model (or dimensionality) swap instead of
 -- silently scoring stale vectors against a new model's vectors forever.
 -- `model` is the second cache key alongside `dim`: `doc_chunks`'
 -- source_content_hash lookup and `message_embeddings`' backfill selector both

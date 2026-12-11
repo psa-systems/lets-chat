@@ -179,7 +179,7 @@ async fn mark_idle_users_leaves_away_alone() {
     assert_eq!(u.status, "away");
 }
 
-// LC-319: auto-expiring custom status.
+// auto-expiring custom status.
 
 #[tokio::test]
 async fn set_user_status_schedules_expiry_when_modifier_given() {
@@ -225,7 +225,7 @@ async fn clear_expired_custom_statuses_clears_past_expiry_only() {
     let future = auth_db::create_user(&pool, "peggy", "hash").await.unwrap();
     let no_expiry = auth_db::create_user(&pool, "trent", "hash").await.unwrap();
 
-    // LC-1057: `away` so we can confirm the sweep resets it to `active`.
+    // `away` so we can confirm the sweep resets it to `active`.
     auth_db::set_user_status(&pool, &expired, "away", Some("lunch"), Some("+1 hours"))
         .await
         .unwrap();
@@ -248,7 +248,7 @@ async fn clear_expired_custom_statuses_clears_past_expiry_only() {
     let cleared = auth_db::clear_expired_custom_statuses(&pool).await.unwrap();
     assert_eq!(cleared, vec![(expired.clone(), "active".to_string())]);
 
-    // Expired user: text gone, and (LC-1057) the whole status reset.
+    // Expired user: text gone, and the whole status reset.
     let u = auth_db::find_user_by_id(&pool, &expired)
         .await
         .unwrap()
@@ -289,7 +289,7 @@ async fn clear_expired_custom_statuses_noop_when_nothing_expired() {
     assert_eq!(u.custom_status.as_deref(), Some("brb"));
 }
 
-/// LC-1057: "Clear after" applies to the whole status: an expired DND with no
+/// "Clear after" applies to the whole status: an expired DND with no
 /// custom text goes back to `active`, and an `idle` row keeps its value (only
 /// a manual Away / DND is reset).
 #[tokio::test]
@@ -318,7 +318,7 @@ async fn clear_expired_resets_dnd_without_custom_text_and_leaves_idle() {
     assert_eq!(cleared, want);
 }
 
-/// LC-1057: re-saving with `KEEP_STATUS_EXPIRY` leaves a running timer as is;
+/// re-saving with `KEEP_STATUS_EXPIRY` leaves a running timer as is;
 /// `None` still clears it.
 #[tokio::test]
 async fn set_user_status_keep_preserves_the_running_expiry() {

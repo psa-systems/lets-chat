@@ -1,6 +1,6 @@
-//! LC-878: the last five native-POST settings forms (personal emoji add/delete,
+//! the last five native-POST settings forms (personal emoji add/delete,
 //! personal canned-response add/delete, room moderator grant) now answer the
-//! same dual-mode contract as the rest of the settings page (LC-739):
+//! same dual-mode contract as the rest of the settings page:
 //! `redirect_or_hx` sends an htmx submit `HX-Redirect` to the exact URL a
 //! no-JS submit gets as a plain redirect, and a failed submit answers with a
 //! non-2xx status instead of a 2xx. Modelled on

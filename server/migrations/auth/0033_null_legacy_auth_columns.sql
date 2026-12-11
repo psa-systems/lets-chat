@@ -1,5 +1,5 @@
--- LC-22: erase password + TOTP + email-verification secrets in the live
--- database. The columns themselves stay - per LC-212 (migration immutability)
+-- erase password + TOTP + email-verification secrets in the live
+-- database. The columns themselves stay - per (migration immutability)
 -- the original column-define migrations cannot be edited, so a clean drop
 -- waits for a v2 follow-up (`0033_v2_drop_legacy_columns.sql`) one release
 -- after cutover so the snapshot-restore rollback path remains viable for one

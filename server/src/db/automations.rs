@@ -1,4 +1,4 @@
-//! LC-495: workflow-automation rule persistence (chat domain).
+//! workflow-automation rule persistence (chat domain).
 //!
 //! Rows in `room_automations` are room-scoped "when X, do Y" rules. The read
 //! side is driven by the engine (`crate::automations`) on the post / reaction

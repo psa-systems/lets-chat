@@ -73,7 +73,7 @@ pub async fn list_for_enclave(
     Ok(rows.iter().map(map_row).collect())
 }
 
-/// LC-482: insert a personal (user-scoped) custom emoji. enclave_id is left
+/// insert a personal (user-scoped) custom emoji. enclave_id is left
 /// NULL; `uploaded_by` is the owner. Uniqueness is per-user (partial index).
 pub async fn insert_for_user(
     pool: &SqlitePool,
@@ -98,7 +98,7 @@ pub async fn insert_for_user(
     Ok(res.last_insert_rowid())
 }
 
-/// LC-482: every personal emoji owned by `user_id`, newest UI ordering.
+/// every personal emoji owned by `user_id`, newest UI ordering.
 pub async fn list_for_user(
     pool: &SqlitePool,
     user_id: &str,
@@ -113,7 +113,7 @@ pub async fn list_for_user(
     Ok(rows.iter().map(map_row).collect())
 }
 
-/// LC-482: delete a personal emoji, scoped to its owner so one user cannot
+/// delete a personal emoji, scoped to its owner so one user cannot
 /// remove another's row by id. Returns the number of rows removed.
 pub async fn delete_for_user(
     pool: &SqlitePool,
@@ -128,7 +128,7 @@ pub async fn delete_for_user(
     Ok(res.rows_affected())
 }
 
-/// LC-482: render-only projection of a user's personal emoji set.
+/// render-only projection of a user's personal emoji set.
 pub async fn refs_for_user(pool: &SqlitePool, user_id: &str) -> Result<Vec<EmojiRef>, sqlx::Error> {
     let rows = sqlx::query("SELECT id, shortcode FROM custom_emojis WHERE user_id=?")
         .bind(user_id)
@@ -204,7 +204,7 @@ pub async fn refs_for_room(pool: &SqlitePool, room_id: i64) -> Result<Vec<EmojiR
     Ok(merge_with_own_precedence(own, shared))
 }
 
-/// LC-482: the emoji set visible to `user_id` inside `room_id`: the room's set
+/// the emoji set visible to `user_id` inside `room_id`: the room's set
 /// (own enclave > globally-shared) with the viewer's personal emoji layered
 /// additively underneath. The room/enclave set wins on shortcode collisions so
 /// a shared `:code:` renders identically for everyone; personal emoji only fill
@@ -220,7 +220,7 @@ pub async fn refs_for_room_and_user(
     Ok(merge_room_and_personal(room, personal))
 }
 
-/// LC-780: layer a viewer's personal emoji under an already-loaded room set,
+/// layer a viewer's personal emoji under an already-loaded room set,
 /// with the same precedence as [`refs_for_room_and_user`]. A broadcast loads the
 /// room set once and each recipient adds only their own personal set.
 pub fn merge_room_and_personal(room: Vec<EmojiRef>, personal: Vec<EmojiRef>) -> Vec<EmojiRef> {

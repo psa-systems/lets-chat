@@ -1,4 +1,4 @@
-//! LC-581: production smoke / health check.
+//! production smoke / health check.
 //!
 //! The incident was a gateway timeout: production boot never reached
 //! `axum::serve`, so Traefik had no upstream and returned 504. These tests pin

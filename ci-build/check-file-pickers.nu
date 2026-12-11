@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard the one file-picker shape in templates (LC-740).
+# Guard the one file-picker shape in templates.
 #
 # Every user-facing file input renders through templates/partials/file_picker.html,
 # which keeps the native input `sr-only` behind a styled label so the filename

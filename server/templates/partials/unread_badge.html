@@ -4,7 +4,7 @@
 <span id="unread-{{ kind }}-{{ id }}" data-lc-unread></span>
 {% endif %}
 
-{# LC-889: the shared count-badge component. Every numeric badge in the app
+{# the shared count-badge component. Every numeric badge in the app
    renders through this macro (or the row markup above, which needs the extra
    `id`/zero-placeholder machinery the OOB unread swaps depend on) so there is
    one place that owns the pill markup and its accessible label. `variant`

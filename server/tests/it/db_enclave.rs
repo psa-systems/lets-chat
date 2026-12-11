@@ -17,7 +17,7 @@ async fn auth_pool() -> SqlitePool {
 }
 
 async fn insert_user(pool: &SqlitePool, id: &str, username: &str, role: &str, created_at: &str) {
-    // LC-22 cutover: synthesize a unique bunyip_sub per row so the
+    // cutover: synthesize a unique bunyip_sub per row so the
     // 0031 UNIQUE index does not fire when multiple users are inserted.
     let sub = format!("test-{id}");
     sqlx::query("INSERT INTO users (id, username, password_hash, role, bunyip_sub, created_at, updated_at) VALUES (?, ?, '', ?, ?, ?, ?)")
@@ -31,7 +31,7 @@ async fn chat_pool() -> sqlx::SqlitePool {
 
 #[tokio::test]
 async fn is_enclave_member_reflects_membership() {
-    // LC-160: gates the enclave: WS topic subscription.
+    // gates the enclave: WS topic subscription.
     let pool = chat_pool().await;
     let id = lets_chat::db::enclave::create_enclave(&pool, "rust", None, "u-creator")
         .await

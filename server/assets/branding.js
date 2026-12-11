@@ -1,4 +1,4 @@
-// LC-469: Enclave branding page interactivity. Self-contained (gated on
+// Enclave branding page interactivity. Self-contained (gated on
 // [data-lc-branding]) so it does not depend on the enclave-settings script.
 //
 //  - Color pickers: two-way sync between the native swatch and an editable hex
@@ -37,7 +37,7 @@
     });
   }
 
-  // LC-740: validation and the filename echo come from the shared
+  // validation and the filename echo come from the shared
   // file_picker.js handler; only the live logo preview is specific here.
   function logoInit(root) {
     var input = root.querySelector('#lc-logo-input');

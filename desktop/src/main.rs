@@ -46,7 +46,7 @@ fn set_server_url(url: String, app: tauri::AppHandle) -> Result<ProbeResult, Str
         return Err("URL must start with http:// or https://".into());
     }
     config::save(&trimmed).map_err(|e| format!("config save failed: {e}"))?;
-    // LC-933: re-grant the remote-control (and update-token) capability to the
+    // re-grant the remote-control (and update-token) capability to the
     // newly-configured origin. Without this, the grant from setup() still
     // names the OLD url and the new origin the window is about to navigate to
     // has no allow-rc-* permission for the rest of the session.
@@ -132,10 +132,10 @@ fn main() {
         // from tauri.conf.json's plugins.deep-link.schemes). Navigation is driven
         // from argv (cold: setup(); warm: the single-instance handler above),
         // which is the reliable path on Windows + Linux; macOS delivers URLs via
-        // on_open_url instead (wired in setup() below, LC-1157).
+        // on_open_url instead (wired in setup() below).
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
-        // LC-186: global kill-switch for remote control. The handler fires on
+        // global kill-switch for remote control. The handler fires on
         // ANY registered shortcut press; we register only the kill hotkey
         // below, so no shortcut match is needed.
         .plugin(
@@ -170,7 +170,7 @@ fn main() {
             } else {
                 WebviewUrl::CustomProtocol(WELCOME_URL.parse()?)
             };
-            // LC-1159: where an "open in new tab" link (target=_blank /
+            // where an "open in new tab" link (target=_blank /
             // window.open) is allowed to navigate the app shell in-place. A
             // wrapped webview otherwise just drops the new-window request, so a
             // portal "Community" link to Let's Chat appeared dead. First-party
@@ -182,11 +182,11 @@ fn main() {
             let window = WebviewWindowBuilder::new(app, "main", webview_url)
                 .title(&title_for_window)
                 .inner_size(1100.0, 750.0)
-                // LC-185: bridge the remote-control DOM events into the native
+                // bridge the remote-control DOM events into the native
                 // injector. Runs at document start, before the server's page
                 // scripts, so the listeners are attached before call.js fires.
                 .initialization_script(inject::BRIDGE_JS)
-                // LC-1159: intercept new-window / target=_blank / window.open
+                // intercept new-window / target=_blank / window.open
                 // requests (wry wires this to the WKWebView UI delegate, the
                 // WebView2 NewWindowRequested event and the WebKitGTK `create`
                 // signal, so one handler covers macOS / Windows / Linux).
@@ -198,7 +198,7 @@ fn main() {
             grant_remote_control_ipc(app.handle(), &url_for_cap);
             grant_update_token_ipc(app.handle(), &url_for_cap);
             grant_native_notify_ipc(app.handle(), &url_for_cap);
-            // LC-186: register the kill-switch hotkey. Non-fatal if the combo
+            // register the kill-switch hotkey. Non-fatal if the combo
             // is already taken by another app - the on-banner button remains.
             {
                 use tauri_plugin_global_shortcut::GlobalShortcutExt;
@@ -223,7 +223,7 @@ fn main() {
             if let Some(link) = first_deep_link(&std::env::args().skip(1).collect::<Vec<_>>()) {
                 open_deep_link(app.handle(), &link);
             }
-            // Deep links on macOS (LC-1157): macOS does not carry the URL in argv
+            // Deep links on macOS: macOS does not carry the URL in argv
             // the way Windows/Linux do - it delivers it through on_open_url, for
             // both a cold launch (the plugin buffers the launch URL until a
             // handler is registered here) and a warm re-open. Route both through
@@ -239,7 +239,7 @@ fn main() {
                     }
                 });
             }
-            // LC-1158: route a clicked native notification to the room/DM it
+            // route a clicked native notification to the room/DM it
             // names. The desktop click report (tauri-plugin-notification >= 2.6.0)
             // reaches this one global handler with the notification's integer id;
             // look up the target `desktop_notify` stashed under that id and open
@@ -264,7 +264,7 @@ fn main() {
                     eprintln!("lets-chat-desktop: notification click handler not registered: {e}");
                 }
             }
-            // LC-710: started here, not before the builder, because the check
+            // started here, not before the builder, because the check
             // needs an AppHandle to raise its native "update available"
             // notification.
             update::spawn_startup_check(app.handle().clone());
@@ -274,12 +274,12 @@ fn main() {
         .expect("error running tauri application");
 }
 
-// LC-186: kill-switch hotkey. Chosen to be unlikely to collide with common
+// kill-switch hotkey. Chosen to be unlikely to collide with common
 // app/OS shortcuts; surfaced in the active-control banner so the sharer knows
 // it. (Ctrl+Shift+Esc is OS-reserved on Windows, so it is deliberately avoided.)
 const REMOTE_CONTROL_KILL_HOTKEY: &str = "CommandOrControl+Alt+F9";
 
-// LC-186: sever any live remote-control session immediately. Flips the native
+// sever any live remote-control session immediately. Flips the native
 // injector off + releases held input (does not depend on the webview), then
 // nudges the page to send the peer a `revoke` and drop its banner. Driven by
 // the global kill-switch hotkey.
@@ -293,7 +293,7 @@ fn kill_remote_control(app: &tauri::AppHandle) {
     }
 }
 
-// LC-185: grant the configured server origin (and only it) access to the
+// grant the configured server origin (and only it) access to the
 // remote-control IPC commands. App commands are unreachable from a remote
 // (non-`tauri://`) origin unless a capability with a matching `remote.urls`
 // entry allows them; we add that capability at runtime, scoped to exactly the
@@ -302,7 +302,7 @@ fn kill_remote_control(app: &tauri::AppHandle) {
 // on an active grant (inject.rs), so enabling the IPC path is no weaker than
 // the trust the app already places in `LETS_CHAT_SERVER_URL`.
 //
-// LC-933: called both from setup() (the AppHandle behind app.handle()) and
+// called both from setup() (the AppHandle behind app.handle()) and
 // from set_server_url() (the AppHandle Tauri injects into the command), so
 // the grant always tracks whichever origin the window is currently showing,
 // not just the one configured at startup. `add_capability` is additive
@@ -326,7 +326,7 @@ fn grant_remote_control_ipc(app: &tauri::AppHandle, server_url: &str) {
     }
 }
 
-// LC-733: let the configured server origin (and only it) hand the native side
+// let the configured server origin (and only it) hand the native side
 // the update-registry token it minted for the signed-in user. Same shape and
 // same trust argument as `grant_remote_control_ipc`, kept as its own capability
 // so the two grants stay independently reviewable.
@@ -433,7 +433,7 @@ fn deep_link_to_path(raw: &str) -> Option<String> {
 }
 
 // The ONE navigation sink, shared by every "open to this room" trigger (deep
-// links and, since LC-1158, a clicked native notification via the on_action
+// links and, since, a clicked native notification via the on_action
 // handler in setup()). Focuses the window and navigates the webview to the
 // configured server origin + `path`, reusing the app's existing routes. Using
 // the absolute server URL means it also recovers from the offline welcome page.
@@ -462,7 +462,7 @@ fn open_deep_link(app: &tauri::AppHandle, raw: &str) {
     }
 }
 
-// LC-1159: decide what happens when the page asks to open a URL in a NEW window
+// decide what happens when the page asks to open a URL in a NEW window
 // (a `target=_blank` link or `window.open`). A wrapped single-window webview has
 // no second window to put it in and silently drops the request, which is why the
 // portal's "Community" link to Let's Chat looked dead. We never let the webview
@@ -686,7 +686,7 @@ fn set_linux_gtk_env() {}
 // so granting unconditionally inside this binary is no weaker than the
 // trust model around `LETS_CHAT_SERVER_URL` itself.
 //
-// macOS (LC-134) needs no Rust-side grant handler: wry's WryWebViewUIDelegate
+// macOS needs no Rust-side grant handler: wry's WryWebViewUIDelegate
 // already implements
 // `webView:requestMediaCapturePermissionForOrigin:initiatedByFrame:type:decisionHandler:`
 // and unconditionally grants it (WKPermissionDecision::Grant), so the
@@ -696,15 +696,15 @@ fn set_linux_gtk_env() {}
 // camera/microphone entitlements in desktop/lets-chat.entitlements; see the
 // explicit macOS arm below.
 //
-// iOS (LC-136) likewise needs no code-side hook: WKWebView routes getUserMedia
+// iOS likewise needs no code-side hook: WKWebView routes getUserMedia
 // consent through the OS prompt, which iOS shows automatically once the same
 // usage-description strings are declared in desktop/Info.ios.plist (merged into
 // the generated iOS Info.plist by the Tauri CLI); the no-op fallback below
-// covers the iOS target. Android (LC-135) still needs its permission flow wired
-// through Tauri's per-platform hooks once that build path lands (LC-133 tracker).
+// covers the iOS target. Android still needs its permission flow wired
+// through Tauri's per-platform hooks once that build path lands ( tracker).
 #[cfg(target_os = "linux")]
 fn install_media_permission_handler(window: &tauri::WebviewWindow) -> tauri::Result<()> {
-    // LC-1250: webkit2gtk 3 uses glib 0.22, which moved the Cast trait off the
+    // webkit2gtk 3 uses glib 0.22, which moved the Cast trait off the
     // glib root to glib::object::Cast (re-exported in glib::prelude).
     use webkit2gtk::glib::prelude::Cast;
     use webkit2gtk::{PermissionRequestExt, UserMediaPermissionRequest, WebViewExt};
@@ -761,7 +761,7 @@ fn install_media_permission_handler(window: &tauri::WebviewWindow) -> tauri::Res
     Ok(())
 }
 
-// LC-134: macOS WKWebView. The WebKit-layer getUserMedia consent is already
+// macOS WKWebView. The WebKit-layer getUserMedia consent is already
 // auto-granted by wry's WryWebViewUIDelegate (WKPermissionDecision::Grant), so
 // there is no delegate for us to install here without clobbering wry's own
 // UIDelegate (which also drives file-upload panels and new-window handling).
@@ -817,7 +817,7 @@ fn run_update() -> i32 {
 mod tests {
     use super::*;
 
-    // LC-933: the remote-control capability is granted once at startup for
+    // the remote-control capability is granted once at startup for
     // whichever URL is configured then, and again from set_server_url for
     // whichever URL the user just switched to. Both call sites feed the same
     // URL into `remote_url_pattern`, so the granted pattern always equals the

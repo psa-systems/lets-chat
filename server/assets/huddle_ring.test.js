@@ -1,10 +1,10 @@
-// LC-945 regression: run with `just test-js` (node --test). huddle_ring.js is
+// regression: run with `just test-js` (node --test). huddle_ring.js is
 // a browser IIFE with no exported API, so the test evaluates the source in a
 // VM sandbox over the shared DOM stub (test_dom.js), same idiom as
 // huddle_popout.test.js and call.test.js. Drives the module the way the page
 // does: an OOB-appended bus node followed by the htmx:wsAfterMessage event
 // (the MutationObserver path is stubbed inert, same as call.test.js, since
-// the stub has no real mutation delivery). Pins the LC-945 fix: the ring's
+// the stub has no real mutation delivery). Pins the fix: the ring's
 // three strings must come from window.__lcI18n via window.__lcS(key,
 // fallback), not the hardcoded fallback, under a non-English locale.
 const test = require('node:test');
@@ -66,7 +66,7 @@ function ring(bus, attrs) {
   bus.appendChild(node);
 }
 
-test('LC-945 regression: the ring notification renders catalog strings under a non-English locale', () => {
+test(' regression: the ring notification renders catalog strings under a non-English locale', () => {
   const catalog = {
     huddleRingStarted: 'inicio un huddle en',
     huddleRingJoin: 'Unirse',
@@ -95,7 +95,7 @@ test('LC-945 regression: the ring notification renders catalog strings under a n
   assert.equal(ignore.textContent, catalog.huddleRingIgnore);
 });
 
-test('LC-945 regression: falls back to the English text only when the catalog has no entry', () => {
+test(' regression: falls back to the English text only when the catalog has no entry', () => {
   const { body, bus, root } = load((_k, fb) => fb);
 
   ring(bus, {

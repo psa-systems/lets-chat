@@ -1,10 +1,10 @@
-{# LC-553: this div IS the {prefix}reactions-{id} swap target (HTTP toggle + WS
+{# this div IS the {prefix}reactions-{id} swap target (HTTP toggle + WS
    OOB both outerHTML-replace it), so it carries the id, spacing and
    hide-when-empty. It is server-hidden when there are no reactions (rather than
    CSS :empty, which the template's whitespace defeats) so no gap is reserved
    under messages at rest.
 
-   LC-595: `surface` namespaces every id and URL so the timeline and an open
+   `surface` namespaces every id and URL so the timeline and an open
    thread panel can both show a bar for the same message without colliding, and
    `oob` turns this same markup into the live WS update (it used to be a second
    template that a comment demanded be kept byte-aligned with this one by hand).
@@ -17,7 +17,7 @@
     hx-post="/messages/{{ message_id }}/reactions/{{ r.emoji }}{{ surface.url_suffix() }}"
     hx-target="#{{ surface.id_prefix() }}reactions-{{ message_id }}"
     hx-swap="outerHTML"
-    {# LC-651: the app's styled tooltip (tooltip.js) instead of the raw native
+    {# the app's styled tooltip (tooltip.js) instead of the raw native
        `title` - consistent with the "+" button below, theme-aware, escapes the
        timeline's overflow clip, keyboard-focusable. `aria-label` keeps the
        reactor list as the accessible name (data-lc-tip is an aria-hidden visual
@@ -26,7 +26,7 @@
     class="text-xs rounded-full border px-2 py-0.5 tabular-nums {% if r.viewer_reacted %}bg-accent-surface text-accent-surface-content border-accent font-medium{% else %}bg-surface-elevated border-border text-content-muted hover:bg-surface-sunken hover:text-content{% endif %}"
   >{{ r.display_html|safe }} {{ r.count }}</button>
   {% endfor %}
-  {# LC-553: the add-more "+" only exists once a message already has at least one
+  {# the add-more "+" only exists once a message already has at least one
      reaction, so anyone can pile onto an existing set. Starting a fresh reaction
      is done from the hover-bar emoji-select, not from under the text. Opens the
      same shared picker host as the hover-bar trigger. #}

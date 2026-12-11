@@ -1,4 +1,4 @@
-//! LC-86 integration: room info page + wiki + description endpoints.
+//! integration: room info page + wiki + description endpoints.
 use axum::body::{to_bytes, Body};
 use axum::http::{header, Method, Request, StatusCode};
 use axum::Router;
@@ -115,7 +115,7 @@ async fn member_can_view_info_page() {
     let t = app().await;
     let (status, body) = req(&t.app, &t.member_session, Method::GET, "/room/1/info", "").await;
     assert_eq!(status, StatusCode::OK);
-    // LC-454: the "Docs" tab was renamed "About"; Preferences was added.
+    // the "Docs" tab was renamed "About"; Preferences was added.
     assert!(body.contains("About"), "tab nav present");
     assert!(body.contains("Preferences"), "preferences tab present");
     assert!(body.contains("Description"), "description section present");
@@ -236,7 +236,7 @@ async fn empty_wiki_body_clears_metadata() {
     assert!(body.is_none() && at.is_none() && by.is_none());
 }
 
-// LC-153-WIKI-DESC-CAP (#283): description + wiki bodies are capped like chat
+// wiki-desc-cap (#283): description + wiki bodies are capped like chat
 // messages so a moderator cannot feed a multi-MiB body to the markdown
 // renderer. MAX_DOC_CHARS is 64_000; the boundary is inclusive.
 #[tokio::test]
@@ -314,7 +314,7 @@ async fn wiki_at_cap_accepted() {
 
 #[tokio::test]
 async fn nickname_section_names_its_room() {
-    // LC-809: the per-room nickname control names the room it applies to, so its
+    // the per-room nickname control names the room it applies to, so its
     // scope is unambiguous next to the global display name.
     let t = app().await;
     let room = db::chat::get_room(&t.chat, 1)

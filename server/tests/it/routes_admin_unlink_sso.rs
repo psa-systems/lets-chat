@@ -1,5 +1,5 @@
-//! LC-698: the deliberate relink path. SSO refuses to re-point an already-linked
-//! row at a new subject, so a rotated `sub` (the LC-618 scenario) is recovered by
+//! the deliberate relink path. SSO refuses to re-point an already-linked
+//! row at a new subject, so a rotated `sub` (the scenario) is recovered by
 //! a site admin unlinking the row: the action is audited, the user's sessions are
 //! dropped, and the next login links the new subject onto the same row.
 //!
@@ -147,7 +147,7 @@ async fn admin_unlink_clears_sub_audits_it_and_lets_the_next_login_adopt() {
     assert_eq!(entry.target_user, t.bob);
     assert_eq!(entry.actor_user, t.admin);
 
-    // Bob is signed out everywhere (LC-698: a sub change revokes sessions).
+    // Bob is signed out everywhere (a sub change revokes sessions).
     assert!(
         db::auth::get_user_by_session(&t.auth, &t.bob_session)
             .await
