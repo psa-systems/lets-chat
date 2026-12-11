@@ -1,4 +1,4 @@
-// LC-628: shared audio-capture constraints.
+// shared audio-capture constraints.
 //
 // Echo cancellation, noise suppression, and auto gain control are requested on
 // every microphone path (devices.js, call.js, voice.js, transcribe.js) so a
@@ -8,7 +8,7 @@
 // the boolean `audio: true` form, but not reliably once the constraint is an
 // object (e.g. a pinned deviceId), so we set all three explicitly.
 //
-// LC-768 added the `video` builder here too, so the camera constraint (pinned
+// added the `video` builder here too, so the camera constraint (pinned
 // device + optional background blur) is built the same requestable, testable
 // way as the mic constraint.
 //
@@ -32,7 +32,7 @@
     return c;
   }
 
-  // LC-768: build the WebRTC `video` constraint. A pinned deviceId is an exact
+  // build the WebRTC `video` constraint. A pinned deviceId is an exact
   // constraint (same loud-failure contract as audio). Background blur is
   // requested only when the caller both wants it and has feature-detected the
   // browser's own segmentation (`getSupportedConstraints().backgroundBlur`), and

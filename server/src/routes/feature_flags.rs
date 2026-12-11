@@ -1,4 +1,4 @@
-//! LC-1056: three-state runtime rollout for features that are still being
+//! three-state runtime rollout for features that are still being
 //! proven in production (remote control, transcription).
 //!
 //! Each [`Flag`] is two rows in the settings.db `settings` KV store, read live
@@ -15,7 +15,7 @@
 //!   everyone after upgrade.
 //!
 //! A settings read error resolves to `Off` (the restrictive value) and is
-//! logged, mirroring LC-919 / LC-1018.
+//! logged, mirroring.
 
 use crate::db;
 use crate::models::User;
@@ -27,7 +27,7 @@ pub struct Flag {
     pub audience_key: &'static str,
 }
 
-/// LC-853 remote control. `enabled_key` is the original LC-853 switch row.
+/// remote control. `enabled_key` is the original switch row.
 pub const REMOTE_CONTROL: Flag = Flag {
     enabled_key: super::ws::REMOTE_CONTROL_ENABLED_KEY,
     audience_key: "remote_control_audience",
@@ -41,7 +41,7 @@ pub const TRANSCRIPTION: Flag = Flag {
     audience_key: "transcription_audience",
 };
 
-/// LC-1118: the in-call live diagnostics drawer. The feature is admin-only
+/// the in-call live diagnostics drawer. The feature is admin-only
 /// regardless of audience (the render, subscribe and broadcast all additionally
 /// require `role == "admin"`), so the flag is effectively an on/off switch for
 /// surfacing the per-call log live inside the call. Default off.
@@ -50,7 +50,7 @@ pub const CALL_DIAGNOSTICS: Flag = Flag {
     audience_key: "call_diagnostics_audience",
 };
 
-/// LC-1135: turn call-transcript action items into YouTrack issues. Default off.
+/// turn call-transcript action items into YouTrack issues. Default off.
 /// The flag is a kill switch for the whole surface (review panel + generation +
 /// filing); it is `on` whenever the rollout is not `Off`. Who may *review* is
 /// scoped by the AI gate (the surface uses the LLM), and *filing* additionally
@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn enabled_without_audience_is_everyone() {
-        // An LC-853 deployment that only ever wrote `remote_control_enabled`.
+        // An deployment that only ever wrote `remote_control_enabled`.
         assert_eq!(
             resolve(&REMOTE_CONTROL, row("true"), Ok(None)),
             Rollout::Everyone

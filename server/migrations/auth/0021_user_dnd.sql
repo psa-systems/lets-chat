@@ -1,4 +1,4 @@
--- LC-88: per-user Do Not Disturb (quiet hours + manual pause).
+-- per-user Do Not Disturb (quiet hours + manual pause).
 --
 -- dnd_schedule_json: JSON describing recurring quiet hours, or NULL for no
 --   schedule. Shape:

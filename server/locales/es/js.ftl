@@ -1,4 +1,4 @@
-# LC-361: traducciones al espanol de las cadenas usadas por el JS del cliente.
+# traducciones al espanol de las cadenas usadas por el JS del cliente.
 # Debe mantenerse en paridad con en/js.ftl (la prueba i18n_catalog lo exige).
 # `%name%` / `%status%` / `%n%` son marcadores literales que el JS sustituye.
 
@@ -21,20 +21,20 @@ js-call-declined-by = %name% rechazó la llamada
 js-call-missed-from = Llamada perdida de %name%
 js-call-no-answer = Sin respuesta
 js-call-peer-left = %name% salió de la llamada
-# LC-1064: el destinatario ya está en una llamada de voz/huddle, así que la
+# el destinatario ya está en una llamada de voz/huddle, así que la
 # llamada 1-1 entrante se rechaza automáticamente. Para quien llama y aviso discreto.
 js-call-peer-busy = %name% está en una llamada
 js-call-missed-while-busy = Llamada perdida de %name% (estabas en una llamada)
 js-call-no-mic-camera = No se pudo acceder al micrófono o la cámara.
 js-call-no-camera = No se pudo acceder a la cámara.
 js-call-no-mic = No se pudo acceder al micrófono.
-# LC-764: se muestra cuando un cambio de silencio no logra cambiar la pista del microfono.
+# se muestra cuando un cambio de silencio no logra cambiar la pista del microfono.
 js-call-mic-toggle-failed = No se pudo cambiar tu micrófono. Intenta silenciar y activar de nuevo.
 js-call-no-screenshare = Tu navegador no admite compartir pantalla.
 js-call-no-screenshare-desktop = Compartir pantalla no está disponible en la aplicación de escritorio en esta versión de macOS (requiere macOS 13 o posterior). Abre Let’s Chat en un navegador web para compartir tu pantalla.
-# LC-1173: %error% es el nombre del error de getDisplayMedia. En Linux suele faltar GStreamer/PipeWire.
+# %error% es el nombre del error de getDisplayMedia. En Linux suele faltar GStreamer/PipeWire.
 js-call-screenshare-failed = Error al compartir pantalla (%error%). En Linux, instala los paquetes de GStreamer y PipeWire indicados en "Linux screen sharing prerequisites" de la documentacion de funciones.
-# LC-1138: se muestra cuando una pantalla compartida sigue en negro para este
+# se muestra cuando una pantalla compartida sigue en negro para este
 # espectador incluso tras los intentos de recuperacion automaticos.
 js-call-screen-blackout = Una pantalla compartida aparece en negro para ti. Sal y vuelve a entrar a la llamada para solucionarlo.
 js-call-a-contact = Un contacto
@@ -45,7 +45,7 @@ js-call-control-no-answer = Solicitud de control sin respuesta
 js-call-control-denied = Solicitud de control denegada
 js-call-control-unavailable = El control remoto no está disponible en esta llamada
 
-# LC-853: flujo de consentimiento de control remoto en huddles (huddle_control.js)
+# flujo de consentimiento de control remoto en huddles (huddle_control.js)
 js-huddle-control-granted = Control concedido
 js-huddle-control-busy = Otra persona ya tiene el control
 js-huddle-control-ended = Control finalizado
@@ -97,7 +97,7 @@ js-device-dialog-title = Dispositivos de llamada
 js-device-close = Cerrar
 js-device-permission-hint = Permite el acceso al micrófono o la cámara para ver los nombres de los dispositivos.
 js-device-show-names = Mostrar nombres de dispositivos
-# LC-768: interruptor de desenfoque de fondo en el selector de dispositivos de
+# interruptor de desenfoque de fondo en el selector de dispositivos de
 # llamada, y el aviso cuando se desactiva para proteger la fluidez.
 js-device-blur = Difuminar mi fondo
 js-device-blur-slow = Se desactivó el desenfoque de fondo para mantener el vídeo fluido.
@@ -131,7 +131,7 @@ js-conn-reconnecting = Reconectando...
 js-conn-failed = Conexión perdida
 js-settings-save-error = No se pudo guardar. Inténtalo de nuevo.
 
-# LC-496: grabador de videoclips asincronos
+# grabador de videoclips asincronos
 js-clip-choose = Grabar un clip:
 js-clip-camera = Camara
 js-clip-screen = Pantalla
@@ -142,38 +142,38 @@ js-clip-start-failed = No se pudo iniciar la grabacion.
 js-clip-empty = La grabacion estaba vacia
 js-clip-uploading = Subiendo clip...
 
-# LC-611: huddle ring banner.
+# huddle ring banner.
 js-huddle-ring-started = inició una reunión rápida en
 js-huddle-ring-join = Unirse
 js-huddle-ring-ignore = Ignorar
 
-# LC-650: shown as a toast when an AI action fails (htmx does not swap the 4xx).
+# shown as a toast when an AI action fails (htmx does not swap the 4xx).
 js-ai-failed = La solicitud de IA falló. Inténtalo de nuevo.
-# LC-654: inline retry button on the AI summary error state.
+# inline retry button on the AI summary error state.
 js-ai-retry = Reintentar
-# LC-655: after Accepting a writing-assistant rewrite, an inline Undo restores the draft.
+# after Accepting a writing-assistant rewrite, an inline Undo restores the draft.
 js-compose-applied = Aplicado a tu mensaje
 js-compose-undo = Deshacer
-# LC-822: huddle en ventana aparte (huddle_popout.js): etiqueta del boton en
+# huddle en ventana aparte (huddle_popout.js): etiqueta del boton en
 # cada estado, el marcador que queda en la sala y la nota en el dock de otra sala.
 js-huddle-pop-out = Sacar
 js-huddle-bring-back = Traer de vuelta
 js-huddle-popped-out = El huddle esta en su propia ventana
 js-huddle-busy = Estas en un huddle en otra sala
-# LC-1058: floating-panel toolbar (huddle_popout.js).
+# floating-panel toolbar (huddle_popout.js).
 js-huddle-back-to-call = Volver a la llamada
 js-huddle-expand = Ampliar
 js-huddle-minimize = Minimizar
 js-huddle-restore = Restaurar
-# LC-825: anuncios para lectores de pantalla de las reacciones entrantes en una
+# anuncios para lectores de pantalla de las reacciones entrantes en una
 # llamada, agrupados y limitados por call_reactions.js.
 js-react-announce = %name% reacciono %emoji%
 js-react-announce-many = %name% y %n% mas reaccionaron %emoji%
-# LC-867: aviso cuando una navegacion (cambio de enclave/sala) se pierde por la
+# aviso cuando una navegacion (cambio de enclave/sala) se pierde por la
 # red (htmx:sendError / htmx:timeout), para que un clic fallido no sea un no-op
 # silencioso (nav.js).
 js-nav-failed = No se pudo cargar - problema de conexion. Intentalo de nuevo.
-# LC-866: aviso cuando la captura del microfono para transcripcion no abre tras
+# aviso cuando la captura del microfono para transcripcion no abre tras
 # cambiar el motor Rapido/Preciso (el motor del navegador aun no soltaba el
 # dispositivo), para que un cambio que detuvo la captura no sea silencioso.
 js-stt-mic-failed = No se pudo iniciar la transcripcion. Intentalo de nuevo.

@@ -24,7 +24,7 @@ pub struct ScheduledRow {
     pub failed_reason: Option<String>,
     pub attempt_count: i64,
     pub next_attempt_at: Option<String>,
-    /// LC-485: recurrence kind - `none` / `daily` / `weekly` / `weekdays`.
+    /// recurrence kind - `none` / `daily` / `weekly` / `weekdays`.
     /// A delivered row with `repeat != "none"` enqueues its next occurrence.
     pub repeat: String,
 }
@@ -77,7 +77,7 @@ pub async fn insert_scheduled(
     .await
 }
 
-/// LC-485: like [`insert_scheduled`] but with an explicit `repeat` kind. The
+/// like [`insert_scheduled`] but with an explicit `repeat` kind. The
 /// route's create path uses this; the 7-arg wrapper above keeps the one-shot
 /// call shape for everyone else.
 #[allow(clippy::too_many_arguments)]
@@ -110,7 +110,7 @@ pub async fn insert_scheduled_with_repeat(
     Ok(result.last_insert_rowid())
 }
 
-/// LC-485: enqueue the next occurrence of a recurring row, inside the caller's
+/// enqueue the next occurrence of a recurring row, inside the caller's
 /// claim transaction (`&mut SqliteConnection`) so it commits atomically with
 /// marking the current row delivered. The clone carries body + repeat only:
 /// attachments, parent, and quote are one-shot (they belong to the original

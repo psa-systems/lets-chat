@@ -1,4 +1,4 @@
--- LC-77: encrypted-at-rest IMAP-poll configuration for the email-ingress
+-- encrypted-at-rest IMAP-poll configuration for the email-ingress
 -- feature. Mirrors the VAPID singleton pattern (vapid_keypair, settings/0003):
 -- one row, id = 1, with sensitive credential bytes sealed via crypto::seal
 -- (AES-256-GCM keyed by LETS_CHAT_SECRET_KEY) and the public-shape fields
@@ -12,7 +12,7 @@
 --
 -- The SMTP password counterpart in `settings.smtp_pass` is currently stored
 -- plaintext. Migrating SMTP to this same sealed pattern is tracked as a
--- separate followup (LC-77-SMTP-SEAL); not in scope for LC-77 v1.
+-- separate followup (email-smtp-seal); not in scope for v1.
 CREATE TABLE IF NOT EXISTS imap_inbox_config (
     id                  INTEGER PRIMARY KEY CHECK (id = 1),
     host                TEXT    NOT NULL,

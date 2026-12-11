@@ -1,9 +1,9 @@
-{# LC-1118: one in-call diagnostics row, OOB-appended into the drawer's
+{# one in-call diagnostics row, OOB-appended into the drawer's
    #lc-call-diag-log for admins subscribed to call_diag:{room}. Mirrors the admin
    voice-log row: error/dropped get the danger badge, the rest are quiet. The row
    appearing is itself the "now" - the full timeline with timestamps lives at
    /admin/voice-log/call/{id}.
-   LC-1151: the row markup itself lives in call_diag_row_inner.html, shared with
+   the row markup itself lives in call_diag_row_inner.html, shared with
    voice/page.html's seed loop; this template only adds the OOB wrapper. #}
 <div id="lc-call-diag-log" hx-swap-oob="beforeend">
   {% include "ws/call_diag_row_inner.html" %}

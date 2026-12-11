@@ -1,4 +1,4 @@
-//! LC-1059: Discord-style welcome message when a user joins an enclave. Covers
+//! Discord-style welcome message when a user joins an enclave. Covers
 //! the three join triggers, the welcome-room resolution (default / configured /
 //! off / stale), the manager-gated settings POST, and the wave-button render.
 

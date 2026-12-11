@@ -1,4 +1,4 @@
-//! LC-932: the scheduled-send modal rebuilds its own `URLSearchParams`
+//! the scheduled-send modal rebuilds its own `URLSearchParams`
 //! instead of submitting the composer form (see scheduled_modal.html's
 //! header comment for why), so nothing at compile time keeps its posted
 //! field names in sync with `routes::scheduled::CreateForm`. `quote_id`

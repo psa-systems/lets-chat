@@ -1,4 +1,4 @@
-//! Activity feed (LC-82).
+//! Activity feed.
 //!
 //! On-demand UNION over the existing `mentions`, `message_reactions`,
 //! and `messages` (for replies) tables. No new tables; ship the cheap
@@ -54,12 +54,12 @@ pub async fn feed_for_user(
     tab: Option<ActivityKind>,
     limit: i64,
 ) -> Result<Vec<ActivityItem>, sqlx::Error> {
-    // LC-606: all three queries used `room_type = 'public' OR member`, with no
+    // all three queries used `room_type = 'public' OR member`, with no
     // enclave condition, so an item could surface from a room the viewer would
     // be refused (someone in another enclave @mentions you, or you were removed
     // from an enclave after posting and keep receiving replies/reactions).
     // Visibility now comes from the shared predicate that mirrors
-    // `is_room_accessible`, the same fix LC-604 applied to the unread queries.
+    // `is_room_accessible`, the same fix applied to the unread queries.
     let access = crate::db::chat::accessible_rooms_sql(is_admin);
     let access_binds = crate::db::chat::accessible_rooms_binds(is_admin);
     let mut out: Vec<ActivityItem> = Vec::new();

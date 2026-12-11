@@ -1,4 +1,4 @@
-//! LC-72: versioned JSON API (`/api/v1`) authenticated by scoped bearer
+//! versioned JSON API (`/api/v1`) authenticated by scoped bearer
 //! tokens (`ApiAuth`). These routes are merged AFTER the cookie / 2FA /
 //! maintenance middleware in `build_router`, so they bypass the browser
 //! session entirely and authenticate only via `Authorization: Bearer`.
@@ -24,13 +24,13 @@ use crate::state::AppState;
 pub const SCOPE_MESSAGES_READ: &str = "messages:read";
 pub const SCOPE_MESSAGES_WRITE: &str = "messages:write";
 pub const SCOPE_ROOMS_READ: &str = "rooms:read";
-/// LC-78: scope for `POST /api/v1/bridges/{id}/messages`. Strictly more
+/// scope for `POST /api/v1/bridges/{id}/messages`. Strictly more
 /// powerful than `messages:write` because it lets the caller post under an
 /// arbitrary foreign display name; a `messages:write`-only token cannot
 /// reach the bridge endpoint, and the bridge endpoint rejects calls that
 /// hold `messages:write` but lack this scope.
 pub const SCOPE_BRIDGE_POST: &str = "bridge:post";
-/// LC-78: scope for `POST /api/v1/bridges/{id}/heartbeat`. Separated from
+/// scope for `POST /api/v1/bridges/{id}/heartbeat`. Separated from
 /// `bridge:post` so a daemon's read/heartbeat token can be split off from
 /// its write token if an operator wants narrower scopes.
 pub const SCOPE_BRIDGE_HEARTBEAT: &str = "bridge:heartbeat";
@@ -135,11 +135,11 @@ async fn require_room_access(
     Ok(room)
 }
 
-/// LC-78: default page size for the paginated read. Matches the size most
+/// default page size for the paginated read. Matches the size most
 /// daemons (Matrix appservice initial-sync) request without an explicit
 /// limit; tuned to one screen of history.
 const PAGINATED_DEFAULT_LIMIT: i64 = 50;
-/// LC-78: hard cap on a single page so a caller cannot turn the bounded
+/// hard cap on a single page so a caller cannot turn the bounded
 /// read back into the previous "fetch every message in the room" shape.
 const PAGINATED_MAX_LIMIT: i64 = 200;
 
@@ -167,7 +167,7 @@ struct ApiMessagePage {
 /// GET /api/v1/rooms/{id}/messages - top-level messages in a room. Scope:
 /// `messages:read`.
 ///
-/// LC-78: paginated. Returns up to `limit` rows in `id DESC` order with a
+/// paginated. Returns up to `limit` rows in `id DESC` order with a
 /// `next_cursor` to walk older history. The bounded shape gives user and bot
 /// tokens a deterministic paging contract for initial-sync-style callers;
 /// `require_not_bridge` above refuses bridge-role tokens outright, so a
@@ -240,7 +240,7 @@ struct PostMessageBody {
 }
 
 /// POST /api/v1/rooms/{id}/messages - post a message. Scope:
-/// `messages:write`. LC-902: honors the exact same send gates as the web
+/// `messages:write`. honors the exact same send gates as the web
 /// composer (rate limit, per-enclave burst, enclave ban, posting policy,
 /// slowmode, new-member cooldown, DM block, link filter) in addition to
 /// room access and ban/mute, so a bearer token cannot let its owner post
@@ -260,13 +260,13 @@ async fn post_message(
     if body.is_empty() {
         return Err(AppError::BadRequest("message body cannot be empty".into()));
     }
-    // LC-153: same length cap as the web composer; the bearer-token API is
+    // same length cap as the web composer; the bearer-token API is
     // otherwise an unbounded-body amplification path.
     super::room::check_message_length(body)?;
     let room = require_room_access(&state, &auth, room_id).await?;
     let (_, new_member_enclave) = super::room::check_send_gates(&state, &auth.user, &room).await?;
 
-    // LC-902: the link filter needs the post-insert message id to
+    // the link filter needs the post-insert message id to
     // quarantine (see `routes::room::post_message`), which this endpoint
     // has no post-insert tail for; take the same up-front block decision
     // the web composer takes for `FilterAction::Block`, matching its
@@ -306,7 +306,7 @@ async fn post_message(
     }))
 }
 
-/// LC-78: per-bridge cap on the `bridge-messages` endpoint. Higher than the
+/// per-bridge cap on the `bridge-messages` endpoint. Higher than the
 /// human MESSAGE_RATE_PER_MIN because federated Matrix rooms can be bursty,
 /// but still bounds what one compromised daemon can flood into a room.
 const BRIDGE_MESSAGE_RATE_PER_MIN: u32 = 600;
@@ -315,7 +315,7 @@ const BRIDGE_MESSAGE_RATE_PER_MIN: u32 = 600;
 struct PostBridgeMessageBody {
     body: String,
     foreign_name: String,
-    /// LC-78-AVATAR-PROXY (v2): an absolute http(s) URL the server fetches
+    /// bridge-avatar-proxy (v2): an absolute http(s) URL the server fetches
     /// once and caches; viewers' browsers only ever hit the same-origin
     /// proxy URL. Validated at submit time (URL shape + SSRF re-resolve),
     /// rejected with 400 on failure. Set
@@ -325,13 +325,13 @@ struct PostBridgeMessageBody {
     foreign_avatar: Option<String>,
 }
 
-/// LC-78: POST /api/v1/bridges/{bridge_id}/messages - post a foreign-protocol
+/// POST /api/v1/bridges/{bridge_id}/messages - post a foreign-protocol
 /// message as a per-message synthetic actor. Scope: `bridge:post` (strictly
 /// more powerful than `messages:write` because the caller chooses the
 /// rendered display name; isolated to its own endpoint so a
 /// `messages:write`-only token cannot reach the override).
 ///
-/// The bridge daemon (LC-72 / LC-73) authenticates as the bot user that
+/// The bridge daemon authenticates as the bot user that
 /// owns the bridge row; the room is derived from the bridge, the kind is
 /// snapshotted from the bridge row, and the foreign name + body are
 /// snapshotted onto the message row so the render survives bridge-row
@@ -346,9 +346,9 @@ async fn post_bridge_message(
     if auth.user.is_banned || auth.user.mute_in_effect() {
         return Err(AppError::Forbidden);
     }
-    // LC-78-AVATAR-PROXY: validate + hash the foreign avatar URL up-front.
+    // bridge-avatar-proxy: validate + hash the foreign avatar URL up-front.
     // SSRF re-resolve happens here (submit time) AND in the fetch task
-    // (fetch time per LC-152's pattern). Failure is fail-loud 400, mirroring
+    // (fetch time per's pattern). Failure is fail-loud 400, mirroring
     // the v1 reject posture; operators flipping the gate off get the v1
     // policy back without changing the endpoint shape.
     let foreign_avatar_hash: Option<String> = match payload.foreign_avatar.as_deref() {
@@ -383,7 +383,7 @@ async fn post_bridge_message(
                     .await?;
             if inserted {
                 // Fire-and-forget. Errors land in the row's `failure_reason`;
-                // the render falls back to initials via <img onerror>. LC-152:
+                // the render falls back to initials via <img onerror>.:
                 // `fetch_and_cache` internally routes through
                 // `http_client::outbound_get`, which applies the two-layer
                 // SSRF guard. The submit-time pre-check above is the UX gate.
@@ -417,7 +417,7 @@ async fn post_bridge_message(
     super::room::check_message_length(body)?;
     // Bound foreign_name to a reasonable display-label length. The render
     // path treats it as text-only (escaped), but a multi-kilobyte name still
-    // bloats the message row and the LC-75 outgoing-webhook payload.
+    // bloats the message row and the outgoing-webhook payload.
     if foreign_name.len() > 256 {
         return Err(AppError::BadRequest("foreign_name too long".into()));
     }
@@ -492,7 +492,7 @@ struct HeartbeatAck {
 /// is verbose).
 const HEARTBEAT_ERROR_MAX_BYTES: usize = 4096;
 
-/// LC-78: POST /api/v1/bridges/{bridge_id}/heartbeat - record a daemon
+/// POST /api/v1/bridges/{bridge_id}/heartbeat - record a daemon
 /// liveness ping. Scope: `bridge:heartbeat`. The bridge daemon SHOULD POST
 /// this on its own interval (typical: 30s); the admin UI surfaces `stale`
 /// when the most-recent heartbeat is older than 3x interval (chunk 7).

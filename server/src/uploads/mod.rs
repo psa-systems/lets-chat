@@ -1,7 +1,7 @@
 pub mod pipeline;
 pub mod sweep;
 
-/// LC-904: the only raster image MIME types this app will ever serve back
+/// the only raster image MIME types this app will ever serve back
 /// from a foreign fetch, determined by sniffing bytes rather than trusting
 /// the foreign server's claimed Content-Type. Shared by `bridge_avatar` and
 /// `routes::unfurl` so the two foreign-image-fetch paths cannot drift apart
@@ -53,7 +53,7 @@ pub fn mime_for_storage_path(storage_name: &str) -> Option<&'static str> {
 /// any error, the partial file is cleaned up best-effort. Used by both the
 /// upload handler and the admin regenerate-thumbnails action.
 pub async fn write_atomic(final_path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
-    // LC-208: the staging name MUST be unique per write, not a fixed
+    // the staging name MUST be unique per write, not a fixed
     // `{final}.partial`. Content-addressed storage means two concurrent
     // uploads of identical bytes derive the same final path, and the dedup
     // check in `post_upload` is TOCTOU (both see "final absent", both write).

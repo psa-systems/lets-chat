@@ -1,4 +1,4 @@
-// LC-1063: unit tests for the pure duration formatter shared by the 1-1 call
+// unit tests for the pure duration formatter shared by the 1-1 call
 // summary (call.js) and exposed via call_sfx.js. Run with `just test-js`
 // (node --test). The audio surface is a no-op under Node (no window), so only
 // the pure helper is exercised here.

@@ -1,4 +1,4 @@
--- LC-66: polls / voting. A poll is anchored to a `messages` row: the
+-- polls / voting. A poll is anchored to a `messages` row: the
 -- message body holds the question (so search / quote-reply / pinning work),
 -- and the poll block renders the options + tallies beneath it.
 --

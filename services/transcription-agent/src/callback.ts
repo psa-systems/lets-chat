@@ -1,16 +1,16 @@
-// LC-815: post a captured clip back to lets-chat's trusted agent-clip ingest
-// (LC-813). The agent runs no STT itself; it hands lets-chat the audio bytes
+// post a captured clip back to lets-chat's trusted agent-clip ingest
+//. The agent runs no STT itself; it hands lets-chat the audio bytes
 // attributed to the track's participant, and lets-chat's existing pipeline
 // (rate caps, STT, storage, broadcast) does the rest.
 
-/** The LC-813 trusted-ingest URL for one transcript. */
+/** The trusted-ingest URL for one transcript. */
 export function clipUrl(baseUrl: string, transcriptId: number): string {
   const base = baseUrl.trim().replace(/\/+$/, '');
   return `${base}/call/transcript/${transcriptId}/agent-clip`;
 }
 
 /**
- * Headers for one clip POST. The bearer token is the LC-813 trust boundary;
+ * Headers for one clip POST. The bearer token is the trust boundary;
  * X-Speaker-Id is the track's LiveKit identity (== lets-chat user id), so
  * lets-chat attributes the segment to the participant, not the caller.
  */

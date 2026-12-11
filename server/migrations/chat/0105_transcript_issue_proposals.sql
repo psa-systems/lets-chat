@@ -1,4 +1,4 @@
--- LC-1135: proposed YouTrack issues drawn from a call transcript.
+-- proposed YouTrack issues drawn from a call transcript.
 --
 -- After a call, the LLM proposes issues (summary + a plain-text assignee name +
 -- the transcript source lines each came from) and they are stored here as
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS transcript_issue_proposals (
     source_lines      TEXT    NOT NULL DEFAULT '',
     -- 'proposed' | 'filed' | 'dismissed'
     status            TEXT    NOT NULL DEFAULT 'proposed',
-    -- The created issue's readable key (e.g. 'LC-1234'); set only when filed.
+    -- The created issue's readable key (e.g. 'PROJ-1234'); set only when filed.
     youtrack_issue_id TEXT,
     filed_by          TEXT,
     filed_at          TEXT,

@@ -1,4 +1,4 @@
-// LC-278: message forwarding. The picker (swapped into the singleton
+// message forwarding. The picker (swapped into the singleton
 // `#lc-forward-modal`) lists the viewer's post-able rooms + DMs; choosing one
 // POSTs the forward and the confirm fragment replaces the picker in the slot.
 #[allow(unused_imports)]

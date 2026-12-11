@@ -1,11 +1,11 @@
 #!/usr/bin/env nu
 
-# LC-987: workflow secrets stay out of argv and `${{ }}` stays out of script
+# workflow secrets stay out of argv and `${{ }}` stays out of script
 # source. A `--password <value>` argument is visible in the process list, and an
 # expression substituted into a `run:` body turns event-controlled text into
 # code. Values reach a script through `env:` and are read as `$env.NAME`.
 #
-# Scope: the publish workflows named in LC-987. Fails on a `--password` flag
+# Scope: the publish workflows named in. Fails on a `--password` flag
 # not followed by stdin form, and on any `${{` inside a `run: |` body.
 
 const FILES = [

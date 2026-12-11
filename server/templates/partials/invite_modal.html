@@ -1,4 +1,4 @@
-{# LC-1080: "Invite to the enclave" modal in the persistent shell, opened from
+{# "Invite to the enclave" modal in the persistent shell, opened from
    the Invite button beside the enclave gear (partials/sidebar.html). The enclave
    invite is an enclave-level action used often, so it lives at the enclave level
    rather than in every room header. A shell modal (not the #thread-panel drawer
@@ -10,7 +10,7 @@
    same endpoints the settings member search uses. window.__lcOpenInviteModal(id)
    retargets the search at the CURRENT enclave before opening, because the shell
    is not re-rendered on a boosted enclave switch (same reason as the add-room
-   modal, LC-1067). Gated identically to the opener (manage + enclave context). #}
+   modal,). Gated identically to the opener (manage + enclave context). #}
 {% if can_manage_sidebar_categories %}{% if let Some(eid) = sidebar_current_enclave %}
 <div data-lc-invite-modal class="hidden modal-backdrop" role="dialog" aria-modal="true"
      aria-labelledby="lc-invite-title" aria-hidden="true">
@@ -52,11 +52,11 @@
   modal.querySelector('[data-lc-invite-close]').addEventListener('click', close);
   modal.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !modal.classList.contains('hidden')) { e.preventDefault(); close(); } });
   modal.addEventListener('mousedown', function(e){ if (e.target === modal) close(); });
-  // LC-1080: retarget the search at the enclave being viewed NOW (the shell
+  // retarget the search at the enclave being viewed NOW (the shell
   // modal is not re-rendered on a boosted enclave switch); the live sidebar
   // Invite button passes the current enclave id.
   //
-  // LC-1084: same race as LC-1067/LC-1077's add-room fix (add_room_modal.html):
+  // same race as's add-room fix (add_room_modal.html):
   // the sidebar is swapped out-of-band over the WS, decoupled from the boosted
   // #main navigation that lands first, so the id the sidebar's Invite button
   // passes can still be the PREVIOUS enclave for a brief window.

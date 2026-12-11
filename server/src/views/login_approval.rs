@@ -1,8 +1,8 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
-/// LC-587: plain-text body of the "approve this sign-in" email carrying the
+/// plain-text body of the "approve this sign-in" email carrying the
 /// single-use 6-digit code.
 #[derive(Template)]
 #[template(path = "email/login_approval.txt", escape = "none")]
@@ -16,7 +16,7 @@ pub struct LoginApprovalText<'a> {
     pub settings_url: &'a str,
 }
 
-/// LC-587: HTML body of the "approve this sign-in" email.
+/// HTML body of the "approve this sign-in" email.
 #[derive(Template)]
 #[template(path = "email/login_approval.html")]
 pub struct LoginApprovalHtml<'a> {
@@ -29,7 +29,7 @@ pub struct LoginApprovalHtml<'a> {
     pub settings_url: &'a str,
 }
 
-/// LC-587: the interstitial page shown when a login is withheld pending
+/// the interstitial page shown when a login is withheld pending
 /// approval. It carries the opaque challenge `token` in a hidden field and
 /// prompts for the emailed code; `error` renders a banner on a wrong code.
 #[derive(Template)]

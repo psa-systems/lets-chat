@@ -1,4 +1,4 @@
-//! LC-77-REPLY commit 1b: dispatcher gate tests for
+//! email-reply commit 1b: dispatcher gate tests for
 //! `crate::email::notification::dispatch_mention_notification`.
 //!
 //! The tests exercise the gating order without requiring SMTP. Each test
@@ -72,7 +72,7 @@ async fn setup(with_mailer: bool, verified: bool, opted_in: bool) -> Fixture {
         .unwrap();
 
     let mailer = if with_mailer {
-        // LC-363: a Mailer pointing at an unreachable host (we never actually
+        // a Mailer pointing at an unreachable host (we never actually
         // send). Built without mutating the process-global LETS_CHAT_SMTP_* env
         // vars, which raced across parallel test threads - a concurrent
         // remove_var could make a sibling test's from_env() return None.

@@ -8,13 +8,13 @@
     {% let mute_mode = mute_mode.as_str() %}
     {% include "partials/dm_header.html" %}
     {{ pinned_strip_html|safe }}
-    {# LC-242: relative wrapper anchors the jump-to-latest pill to the
+    {# relative wrapper anchors the jump-to-latest pill to the
        bottom-right of the message viewport (above the composer). #}
     <div class="relative flex flex-1 flex-col min-h-0">
       {% include "room/messages.html" %}
       {% include "partials/jump_to_latest.html" %}
     </div>
-    {# LC-800: reserve one text-xs line so toggling the indicator does not
+    {# reserve one text-xs line so toggling the indicator does not
        resize #messages and re-trigger auto_scroll's ResizeObserver. #}
     <div id="typing" class="px-4 text-xs text-content-muted min-h-[1rem]"></div>
     {% include "room/composer.html" %}
@@ -23,7 +23,7 @@
   <aside id="history-panel" class="hidden"></aside>
 </div>
 
-{# LC-156: WS room subscription handled declaratively by live.js via the
+{# WS room subscription handled declaratively by live.js via the
    data-lc-live-room attribute on the page root above. #}
 {% include "partials/auto_scroll.html" %}
 {% endblock %}

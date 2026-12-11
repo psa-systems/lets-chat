@@ -69,7 +69,7 @@ pub(crate) async fn build_strip_fragment(
     pin_path: String,
     oob: bool,
 ) -> Result<PinnedStripFragmentOwned, AppError> {
-    // LC-903: pull every pin (not just the strip's top-N) so filtering out
+    // pull every pin (not just the strip's top-N) so filtering out
     // blocked authors below cannot leave the strip short of STRIP_TOP_N rows
     // just because a blocked author's pin sorted ahead of visible ones.
     let blocked = db::auth::list_blocked_ids_either_way(&state.auth, viewer_id).await?;
@@ -99,7 +99,7 @@ pub(crate) async fn build_strip_fragment(
         })
         .collect();
     let has_more = total_count > top_pins.len() as i64;
-    // LC-481: top_pins is ordered pinned_at DESC, so the first row is the most
+    // top_pins is ordered pinned_at DESC, so the first row is the most
     // recent pin; 0 when empty (the client treats 0 as "nothing to dismiss").
     let latest_pin_id = top_pins.first().map(|p| p.message_id).unwrap_or(0);
     Ok(PinnedStripFragmentOwned {
@@ -239,7 +239,7 @@ pub async fn post_pin(
         Err(e) => return Err(e.into()),
     }
 
-    // LC-783: resolve the viewer-independent render inputs once here instead
+    // resolve the viewer-independent render inputs once here instead
     // of once per connected recipient; see `routes::render_context`.
     if let Some(render) = super::render_context::EditedMessageContext::load_for_broadcast(
         &state,
@@ -276,7 +276,7 @@ pub async fn delete_pin(
 
     db::pinned::unpin_message(&state.chat, message_id).await?;
 
-    // LC-783: resolve the viewer-independent render inputs once here instead
+    // resolve the viewer-independent render inputs once here instead
     // of once per connected recipient; see `routes::render_context`.
     if let Some(render) = super::render_context::EditedMessageContext::load_for_broadcast(
         &state,
@@ -450,7 +450,7 @@ async fn render_pins_page(
 mod tests {
     use super::*;
 
-    // LC-918: the pinned strip is the highest-exposure spoiler surface (shown
+    // the pinned strip is the highest-exposure spoiler surface (shown
     // to every viewer at all times), so it must redact rather than print the
     // hidden text.
     #[test]

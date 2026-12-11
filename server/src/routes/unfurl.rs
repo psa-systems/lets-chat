@@ -1,5 +1,5 @@
 #[allow(unused_imports)]
-use crate::i18n::filters; // LC-188: in-scope for the |t/|tn template filters.
+use crate::i18n::filters; // in-scope for the |t/|tn template filters.
 use askama::Template;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
@@ -18,15 +18,15 @@ use crate::state::AppState;
 
 const PREVIEW_TTL_SECS: i64 = 24 * 60 * 60;
 const MAX_PREVIEW_BYTES: usize = 1024 * 1024;
-/// LC-857: a preview thumbnail is small; 5 MiB is generous headroom while
+/// a preview thumbnail is small; 5 MiB is generous headroom while
 /// bounding what one proxied fetch can pull into memory.
 const MAX_IMAGE_BYTES: usize = 5 * 1024 * 1024;
-/// LC-985: only thumbnails up to this size are written to `image_data`; larger
+/// only thumbnails up to this size are written to `image_data`; larger
 /// images are served uncached.
 const MAX_CACHED_IMAGE_BYTES: usize = 512 * 1024;
-/// LC-985: global cap on total cached image bytes across all rows.
+/// global cap on total cached image bytes across all rows.
 const MAX_CACHE_TOTAL_BYTES: i64 = 256 * 1024 * 1024;
-/// LC-985: per-user, per-minute cap on each unfurl route.
+/// per-user, per-minute cap on each unfurl route.
 const UNFURL_RATE_PER_MIN: u32 = 60;
 const UNFURL_IMAGE_RATE_PER_MIN: u32 = 120;
 
@@ -62,7 +62,7 @@ struct LinkPreviewFragment<'a> {
     url: &'a str,
     title: Option<&'a str>,
     description: Option<&'a str>,
-    /// LC-857: the preview's `url_hash`, present only when a usable image
+    /// the preview's `url_hash`, present only when a usable image
     /// exists. The template renders `/api/unfurl/image/{hash}` from it so the
     /// thumbnail is served same-origin (CSP `img-src 'self'`) instead of
     /// hotlinking the remote `og:image`, which the CSP blocks. The raw image
@@ -96,7 +96,7 @@ pub async fn get_unfurl(
     // Cache hit and not yet expired? Render directly.
     if let Some(row) = db::uploads::get_link_preview(&state.chat, &url_hash).await? {
         if !is_expired(&row.fetched_at) {
-            // LC-155: rows written before the og:image scheme guard (or by any
+            // rows written before the og:image scheme guard (or by any
             // future writer) are re-sanitized on read, so a stale row cannot
             // surface a non-http(s) image source. Resolve against the row's URL.
             let cached_image = row.image_url.as_deref().and_then(|raw| {
@@ -116,7 +116,7 @@ pub async fn get_unfurl(
         }
     }
 
-    // LC-152: every hop's URL goes through `http_client::outbound_get`, which
+    // every hop's URL goes through `http_client::outbound_get`, which
     // applies the two-layer SSRF guard:
     //
     //   - **URL-input validation**: parses, rejects non-`http(s)` schemes,
@@ -128,7 +128,7 @@ pub async fn get_unfurl(
     //     the hostname use-time TOCTOU. Each redirect connection re-invokes
     //     the resolver, so the per-hop guarantee applies per connection.
     //
-    // The manual redirect loop (LC-150) stays because the unfurl path
+    // The manual redirect loop stays because the unfurl path
     // needs the empty_preview() control-flow fallback on rejection; using
     // reqwest's redirect-following would lose that.
     let request_timeout = Duration::from_secs(FETCH_TIMEOUT_SECS);
@@ -209,7 +209,7 @@ pub async fn get_unfurl(
     };
     let parsed_meta = parse_meta(&html_str);
 
-    // LC-155: the `og:image` comes from the remote page and lands in an
+    // the `og:image` comes from the remote page and lands in an
     // `<img src>`. Resolve it against the final page URL and keep it only if
     // it is an absolute http/https URL, so a page cannot inject a
     // `javascript:` / `data:` (or other-scheme) image source. Dropped rather
@@ -238,7 +238,7 @@ pub async fn get_unfurl(
     Ok(axum::response::Html(frag.render().unwrap_or_default()).into_response())
 }
 
-/// `GET /api/unfurl/image/{url_hash}` - LC-857: serve a link preview's thumbnail
+/// `GET /api/unfurl/image/{url_hash}` - serve a link preview's thumbnail
 /// same-origin so it passes the CSP `img-src 'self'` (the remote `og:image` is
 /// blocked when hotlinked). AuthUser-gated like the unfurl endpoint. Not an open
 /// proxy: it fetches ONLY the `image_url` already stored on the `link_previews`
@@ -246,7 +246,7 @@ pub async fn get_unfurl(
 /// arbitrary caller-supplied URL. Any failure is a 404, never a 5xx, so a dead
 /// thumbnail reads as "no image" (and the template's onerror hides the box).
 ///
-/// LC-925: the fetched, sniffed bytes are cached on the row itself (keyed by
+/// the fetched, sniffed bytes are cached on the row itself (keyed by
 /// this same `url_hash`) so a second request within `PREVIEW_TTL_SECS`, from
 /// any viewer, is served from the DB instead of re-fetching the remote
 /// origin. `ETag: "<url_hash>"` lets a client's own revalidation short-circuit
@@ -317,7 +317,7 @@ pub async fn get_unfurl_image(
             ),
             (header::ETAG, etag),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
-            // LC-904: belt-and-suspenders alongside the sniffed-and-allowlisted
+            // belt-and-suspenders alongside the sniffed-and-allowlisted
             // Content-Type; even a browser that mis-handles the type header
             // is told this response is content to display, not to navigate to.
             (
@@ -358,8 +358,8 @@ fn not_modified(etag: &str) -> Response {
         .into_response()
 }
 
-/// LC-857: fetch a remote image through the SSRF-guarded client, following
-/// redirects, and capping the body. LC-904: the served Content-Type is
+/// fetch a remote image through the SSRF-guarded client, following
+/// redirects, and capping the body. the served Content-Type is
 /// determined by sniffing the downloaded bytes against
 /// `crate::uploads::ALLOWED_IMAGE_MIME`, never by trusting the remote
 /// server's claimed header (a remote can claim `image/png` for an SVG
@@ -439,7 +439,7 @@ async fn fetch_image(url: &str) -> Option<(&'static str, Vec<u8>)> {
     Some((content_type, body))
 }
 
-/// LC-904: sniff `body`'s magic bytes and return the served Content-Type only
+/// sniff `body`'s magic bytes and return the served Content-Type only
 /// if it is in the shared raster allowlist, independent of whatever the
 /// remote server's Content-Type header claimed. Returns `None` when the sniff
 /// yields nothing (unrecognized bytes) or a type outside the allowlist -
@@ -453,7 +453,7 @@ fn sniff_served_content_type(body: &[u8]) -> Option<&'static str> {
         .copied()
 }
 
-/// LC-857: a `url_hash` is a lowercase sha256 hex string (see `hash_url`).
+/// a `url_hash` is a lowercase sha256 hex string (see `hash_url`).
 /// Reject anything else so a malformed path can never reach the DB lookup.
 fn is_valid_hash(s: &str) -> bool {
     s.len() == 64
@@ -468,7 +468,7 @@ struct PageMeta {
     image_url: Option<String>,
 }
 
-/// LC-155: resolve an `og:image` against the page URL and accept it only if it
+/// resolve an `og:image` against the page URL and accept it only if it
 /// is an absolute http/https URL. Relative paths resolve against `base`;
 /// absolute non-http(s) schemes (`javascript:`, `data:`, ...) are rejected so
 /// they cannot reach an `<img src>`.
@@ -582,7 +582,7 @@ mod tests {
 
     #[test]
     fn svg_body_is_refused_regardless_of_claimed_header() {
-        // LC-904: the served type is a function of the BYTES, never of the
+        // the served type is a function of the BYTES, never of the
         // remote server's claimed Content-Type. An SVG document (which a
         // browser renders and scripts, not just displays) must be refused
         // whether the foreign server claimed `image/svg+xml` or lied and

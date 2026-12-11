@@ -1,4 +1,4 @@
-// LC-632: run with `just test-js` (node --test). devices.js is a browser IIFE
+// run with `just test-js` (node --test). devices.js is a browser IIFE
 // that touches window/document at load, so it cannot be required in Node; this
 // asserts on its source instead - a regression guard that the call-devices
 // picker keeps the dark-themed, icon-labelled treatment and never falls back to
@@ -26,7 +26,7 @@ test('device types render as icons with a chevron affordance', () => {
   assert.ok(/appearance-none/.test(src), 'the select drops its native arrow for the chevron');
 });
 
-// LC-768: background blur. devices.js is a browser IIFE (window/document at
+// background blur. devices.js is a browser IIFE (window/document at
 // load), so its behavior is guarded on source; the pure constraint logic it
 // delegates to is unit-tested in media_constraints.test.js.
 

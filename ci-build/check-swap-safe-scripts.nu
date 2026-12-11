@@ -1,8 +1,8 @@
 #!/usr/bin/env nu
 
-# Guard re-entrant inline page scripts (LC-835).
+# Guard re-entrant inline page scripts.
 #
-# Every in-app navigation is boosted (LC-837): htmx swaps <main id="main">
+# Every in-app navigation is boosted: htmx swaps <main id="main">
 # instead of loading a new document, so every inline script inside the swapped
 # region re-runs on every navigation instead of running exactly once. A script
 # that registers on a host
@@ -34,7 +34,7 @@
 # See docs/ui-conventions.md, "Inline scripts must survive a swap".
 
 # Templates whose inline scripts run exactly once per page load.
-#   base.html / layout.html   the shell itself; LC-837 targets #main, so
+#   base.html / layout.html   the shell itself; targets #main, so
 #                             everything outside <main> is never swapped.
 #   partials/theme_bootstrap  a <head> before-paint block, included by the shell.
 #   *_modal.html              included by layout.html AFTER </main> (line 270+),
@@ -239,7 +239,7 @@ def main [] {
     }
 
     if ($problems | is-not-empty) {
-        print --stderr "Inline scripts in swappable templates must declare how they survive a re-run (LC-835). See docs/ui-conventions.md, \"Inline scripts must survive a swap\":"
+        print --stderr "Inline scripts in swappable templates must declare how they survive a re-run. See docs/ui-conventions.md, \"Inline scripts must survive a swap\":"
         for p in $problems { print --stderr $"  ($p)" }
         exit 1
     }

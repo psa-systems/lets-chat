@@ -1,6 +1,6 @@
-//! LC-512: LiveKit SFU integration - the media transport for the LC-494 stage.
+//! LiveKit SFU integration - the media transport for the stage.
 //!
-//! The stage control plane (roles + request-to-speak) ships in LC-494; this
+//! The stage control plane (roles + request-to-speak) ships in; this
 //! adds the actual audio by routing it through a LiveKit SFU instead of the
 //! full mesh (which caps at ~4-6 peers). LiveKit is self-hostable; the operator
 //! runs a LiveKit server and points the three env vars at it - same "optional
@@ -82,11 +82,11 @@ struct Claims {
     video: VideoGrant,
 }
 
-/// LC-596/LC-610: the participant count at which mesh-for-2 would hand over to
+/// the participant count at which mesh-for-2 would hand over to
 /// the SFU. NOT enforced: the huddle token endpoint issues a token to any
 /// member of a configured room regardless of count.
 ///
-/// #569 gated on this so 2-peer huddles kept the cheaper direct mesh. LC-610
+/// #569 gated on this so 2-peer huddles kept the cheaper direct mesh.
 /// found that model incoherent without a mid-call mesh->SFU handover: a huddle
 /// grows one person at a time, so at the crossing point the earlier peers are
 /// already on the mesh and would be stranded there. Until that handover exists,
@@ -99,7 +99,7 @@ struct Claims {
 /// handover; one without the other is the incoherent state above.
 pub const SFU_MIN_PARTICIPANTS: usize = 3;
 
-/// LC-596: which real-time surface a LiveKit room belongs to.
+/// which real-time surface a LiveKit room belongs to.
 ///
 /// A lets-chat room can host a Stage and a huddle at the same time - they are
 /// independent features keyed off the same `room_id`, one by `stage_enabled`
@@ -129,7 +129,7 @@ pub fn room_name(surface: Surface, room_id: i64) -> String {
 /// Mint a LiveKit access token (JWT) for `identity` to join `surface` of
 /// `room_id`. `can_publish` is true for anyone allowed to send media - Stage
 /// speakers and hosts, every huddle participant - while everyone may subscribe.
-/// `can_publish_data` gates the LiveKit data channel: LC-854 rides huddle
+/// `can_publish_data` gates the LiveKit data channel: rides huddle
 /// remote-control input over it, so it is on only for huddle tokens while the
 /// workspace switch is on, and always off for Stage (no control there). The
 /// injector is fail-closed regardless (input without a live grant injects
@@ -165,18 +165,18 @@ pub fn mint_token(
     jsonwebtoken::encode(
         &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
         &claims,
-        // LC-1250: jsonwebtoken 12 made the key constructors fallible; the
+        // jsonwebtoken 12 made the key constructors fallible; the
         // borrowed temporary lives for the encode call, and the fn returns the
         // same error type, so `?` threads it through.
         &jsonwebtoken::EncodingKey::from_secret(cfg.api_secret.as_bytes())?,
     )
 }
 
-// ── LC-814 (LC-810 stage 2): dispatch the server-side transcription agent ────
+// ── ( stage 2): dispatch the server-side transcription agent ────
 //
 // When transcription starts on an SFU huddle and the operator has configured a
 // transcription agent, the server dispatches the sidecar agent into the LiveKit
-// room so it can subscribe to every participant's audio track (see the LC-810
+// room so it can subscribe to every participant's audio track (see the
 // design). Dispatch is a signed call to LiveKit's AgentDispatchService over
 // twirp - the ONE server-side LiveKit API surface beyond token minting. This
 // module builds the admin token, the endpoint URL, and the request body; the
@@ -202,11 +202,11 @@ pub fn transcribe_agent_name() -> String {
 }
 
 /// True when server-side transcription can be dispatched: LiveKit is
-/// configured, the agent callback token (LC-813) is set, AND server-side STT
+/// configured, the agent callback token is set, AND server-side STT
 /// is configured (`stt_configured`, threaded in from `AppState::stt_client` so
 /// this stays unit-testable without process env). The token is the trust
 /// boundary for the agent's clip callbacks, so without it the agent has
-/// nowhere to post and dispatch is pointless; LC-943 (F-N3 residual) adds the
+/// nowhere to post and dispatch is pointless; (F-N3 residual) adds the
 /// STT leg, matching the precondition the agent's own README already states -
 /// without STT the agent has nowhere for its audio to GO, so dispatching it
 /// anyway just joins LiveKit and encodes clips that are always rejected.
@@ -262,7 +262,7 @@ pub fn mint_admin_token(
     jsonwebtoken::encode(
         &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
         &claims,
-        // LC-1250: jsonwebtoken 12 made the key constructors fallible; the
+        // jsonwebtoken 12 made the key constructors fallible; the
         // borrowed temporary lives for the encode call, and the fn returns the
         // same error type, so `?` threads it through.
         &jsonwebtoken::EncodingKey::from_secret(cfg.api_secret.as_bytes())?,
@@ -448,7 +448,7 @@ mod tests {
         assert!(claims.video.can_subscribe);
     }
 
-    /// LC-596: a room can host a Stage and a huddle simultaneously - one gated
+    /// a room can host a Stage and a huddle simultaneously - one gated
     /// by `stage_enabled`, the other by live mesh membership - so the surface
     /// has to be part of the LiveKit room name. Without this the two sets of
     /// participants share one LiveKit room and hear each other.
@@ -485,7 +485,7 @@ mod tests {
         assert!(claims.video.can_subscribe);
     }
 
-    /// LC-854: the data channel (remote-control input transport) is granted
+    /// the data channel (remote-control input transport) is granted
     /// only when asked for - off by default, on when the caller passes it - so
     /// a huddle token minted with the switch off carries no publishData right.
     #[test]
@@ -517,7 +517,7 @@ mod tests {
         .is_err());
     }
 
-    // ── LC-814: agent dispatch ───────────────────────────────────────────────
+    // ── agent dispatch ───────────────────────────────────────────────
 
     fn decode_admin(token: &str, secret: &str) -> AdminClaims {
         let mut v = Validation::new(jsonwebtoken::Algorithm::HS256);
@@ -581,7 +581,7 @@ mod tests {
         assert_eq!(transcribe_agent_name(), "transcriber");
     }
 
-    /// LC-943 (F-N3 residual): `transcribe_dispatch_ready` guards the env
+    /// (F-N3 residual): `transcribe_dispatch_ready` guards the env
     /// mutations with a lock, since `cargo test` runs this file's tests on
     /// multiple threads sharing the same process env.
     static DISPATCH_READY_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -617,7 +617,7 @@ mod tests {
         assert!(!transcribe_dispatch_ready(true), "token unset -> not ready");
         unsafe { std::env::set_var("LETS_CHAT_TRANSCRIBE_AGENT_TOKEN", "t") };
 
-        // STT unset (LC-943: the precondition this issue adds).
+        // STT unset (the precondition this issue adds).
         assert!(!transcribe_dispatch_ready(false), "STT unset -> not ready");
 
         unsafe {

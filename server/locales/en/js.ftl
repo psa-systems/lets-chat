@@ -1,4 +1,4 @@
-# LC-361: strings used by client-side JS (calls, voice channels, uploads,
+# strings used by client-side JS (calls, voice channels, uploads,
 # offline outbox, reminders, device labels). Rendered into window.__lcI18n by
 # base.html; the JS reads them with an English fallback. en/js.ftl and
 # es/js.ftl must stay in lockstep (the i18n_catalog gate enforces parity).
@@ -23,21 +23,21 @@ js-call-declined-by = %name% declined the call
 js-call-missed-from = Missed call from %name%
 js-call-no-answer = No answer
 js-call-peer-left = %name% left the call
-# LC-1064: the callee is already in a voice call/huddle, so the incoming 1-1
+# the callee is already in a voice call/huddle, so the incoming 1-1
 # call auto-declines. Caller-facing (busy), and the recipient's own quiet toast.
 js-call-peer-busy = %name% is in a call
 js-call-missed-while-busy = Missed call from %name% (you were in a call)
 js-call-no-mic-camera = Could not access your microphone or camera.
 js-call-no-camera = Could not access your camera.
 js-call-no-mic = Could not access your microphone.
-# LC-764: shown when a mute/unmute toggle fails to change the mic track, so the
+# shown when a mute/unmute toggle fails to change the mic track, so the
 # user knows the change did not take rather than trusting a self-corrected button.
 js-call-mic-toggle-failed = Could not change your microphone. Try muting and unmuting again.
 js-call-no-screenshare = Screen sharing is not supported by your browser.
 js-call-no-screenshare-desktop = Screen sharing is not available in the desktop app on this version of macOS (it needs macOS 13 or newer). Open Let’s Chat in a web browser to share your screen.
-# LC-1173: %error% is the getDisplayMedia error name. On Linux the usual cause is missing GStreamer/PipeWire packages.
+# %error% is the getDisplayMedia error name. On Linux the usual cause is missing GStreamer/PipeWire packages.
 js-call-screenshare-failed = Screen sharing failed (%error%). On Linux, install the GStreamer and PipeWire packages listed under "Linux screen sharing prerequisites" in the features docs.
-# LC-1138: shown when a peer's shared screen stays black for this viewer even
+# shown when a peer's shared screen stays black for this viewer even
 # after the automatic recovery attempts (ICE restart, then a peer-connection
 # rebuild), so the last resort is to rejoin the call.
 js-call-screen-blackout = A shared screen is black for you. Leave and rejoin the call to fix it.
@@ -49,7 +49,7 @@ js-call-control-no-answer = Control request not answered
 js-call-control-denied = Control request denied
 js-call-control-unavailable = Remote control is not available in this call
 
-# LC-853: huddle remote-control consent flow (huddle_control.js)
+# huddle remote-control consent flow (huddle_control.js)
 js-huddle-control-granted = Control granted
 js-huddle-control-busy = Someone else already has control
 js-huddle-control-ended = Control ended
@@ -101,7 +101,7 @@ js-device-dialog-title = Call devices
 js-device-close = Close
 js-device-permission-hint = Allow microphone or camera access to see device names.
 js-device-show-names = Show device names
-# LC-768: background-blur toggle in the call devices picker, and the toast shown
+# background-blur toggle in the call devices picker, and the toast shown
 # when blur is dropped to protect frame rate.
 js-device-blur = Blur my background
 js-device-blur-slow = Background blur was turned off to keep your video smooth.
@@ -135,7 +135,7 @@ js-conn-reconnecting = Reconnecting...
 js-conn-failed = Connection lost
 js-settings-save-error = Could not save. Please try again.
 
-# LC-496: async video-clip recorder
+# async video-clip recorder
 js-clip-choose = Record a clip:
 js-clip-camera = Camera
 js-clip-screen = Screen
@@ -146,42 +146,42 @@ js-clip-start-failed = Could not start recording.
 js-clip-empty = Recording was empty
 js-clip-uploading = Uploading clip...
 
-# LC-611: huddle ring banner.
+# huddle ring banner.
 js-huddle-ring-started = started a huddle in
 js-huddle-ring-join = Join
 js-huddle-ring-ignore = Ignore
 
-# LC-650: shown as a toast when an AI action fails (htmx does not swap the 4xx).
+# shown as a toast when an AI action fails (htmx does not swap the 4xx).
 js-ai-failed = AI request failed. Please try again.
-# LC-654: inline retry button on the AI summary error state.
+# inline retry button on the AI summary error state.
 js-ai-retry = Retry
-# LC-655: after Accepting a writing-assistant rewrite, an inline Undo restores the draft.
+# after Accepting a writing-assistant rewrite, an inline Undo restores the draft.
 js-compose-applied = Applied to your message
 js-compose-undo = Undo
-# LC-822: huddle pop-out (huddle_popout.js): button label in each state, the
+# huddle pop-out (huddle_popout.js): button label in each state, the
 # placeholder left in the room, and the note on another room's dock.
 js-huddle-pop-out = Pop out
 js-huddle-bring-back = Bring back
 js-huddle-popped-out = Huddle is popped out
 js-huddle-busy = You are in a huddle in another room
-# LC-1058: floating-panel toolbar (huddle_popout.js).
+# floating-panel toolbar (huddle_popout.js).
 js-huddle-back-to-call = Back to call
 js-huddle-expand = Expand
 js-huddle-minimize = Minimize
 js-huddle-restore = Restore
-# LC-825: polite screen-reader announcements for incoming call reactions,
+# polite screen-reader announcements for incoming call reactions,
 # throttled and coalesced by call_reactions.js.
 js-react-announce = %name% reacted %emoji%
 js-react-announce-many = %name% and %n% others reacted %emoji%
-# LC-867: toast when a shell navigation (enclave/room switch) is dropped by the
+# toast when a shell navigation (enclave/room switch) is dropped by the
 # network (htmx:sendError / htmx:timeout), so a failed click is not a silent
 # no-op (nav.js).
 js-nav-failed = Could not load - connection issue. Try again.
-# LC-866: toast when the transcription mic tap cannot open after switching the
+# toast when the transcription mic tap cannot open after switching the
 # Fast/Accurate engine (the browser engine had not released the device yet), so
 # a switch that stopped capturing is not silent (transcribe.js).
 js-stt-mic-failed = Could not start transcription. Try again.
-# LC-888: the two remaining un-keyed transcribe.js alerts - unsupported browser
+# the two remaining un-keyed transcribe.js alerts - unsupported browser
 # engine, and the start-session request itself failing.
 js-stt-unsupported = Live transcription is not supported in this browser.
 js-stt-start-failed = Could not start transcription (error %status%).

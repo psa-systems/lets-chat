@@ -1,4 +1,4 @@
-//! LC-1057: status "Clear after" resets the whole status and survives a
+//! status "Clear after" resets the whole status and survives a
 //! re-save, the save response keeps the account menu, and the DM "Seen" time
 //! renders as a browser-localized `<time data-lc-ts>`.
 

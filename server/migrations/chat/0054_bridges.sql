@@ -1,12 +1,12 @@
--- LC-78: protocol bridge registration surface. Out-of-process daemons (Matrix,
+-- protocol bridge registration surface. Out-of-process daemons (Matrix,
 -- IRC, XMPP) translate between lets-chat and a foreign protocol; the server's
 -- job is just to track registered bridges, hold their sealed configuration,
 -- and surface health from periodic heartbeats. Daemons authenticate to the
--- API as a dedicated bot user (LC-73) with bridge-scoped tokens (LC-72).
+-- API as a dedicated bot user with bridge-scoped tokens.
 --
 -- config_encrypted + config_nonce hold the AES-256-GCM-sealed daemon config
 -- under LETS_CHAT_SECRET_KEY (same two-column convention as imap_inbox_config
--- in LC-77 and vapid_keys). A chat.db leak cannot reconstruct usable Matrix
+-- in and vapid_keys). A chat.db leak cannot reconstruct usable Matrix
 -- shared secrets. The plaintext is an opaque-to-the-server config blob (JSON
 -- in practice: homeserver URL, shared secret, etc.) shaped by the daemon.
 --

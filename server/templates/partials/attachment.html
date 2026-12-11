@@ -9,7 +9,7 @@
 </div>
 {% include "partials/transcript_block.html" %}
 {% else if a.is_video() %}
-{# LC-496: async video clip (Loom-style). Inline player; the serve route
+{# async video clip (Loom-style). Inline player; the serve route
    supports range requests so seeking works. preload=metadata keeps the timeline
    light until the user hits play. #}
 <div class="mt-1">
@@ -18,19 +18,19 @@
 </div>
 {% include "partials/transcript_block.html" %}
 {% else if a.is_image() %}
-{# LC-660: the image and its alt-text control share a `position: relative` box so
+{# the image and its alt-text control share a `position: relative` box so
    the alt badge can anchor to the image corner instead of floating below it. #}
 <div class="mt-1 lc-img-attach">
-  {# LC-262: data-lc-lightbox opens the full image in the in-app lightbox
+  {# data-lc-lightbox opens the full image in the in-app lightbox
      (lightbox_modal.html); href + target stay as the no-JS fallback (open the
      raw file in a new tab). #}
   <a href="{{ a.url }}" data-lc-lightbox target="_blank" rel="noopener noreferrer" class="block">
-    {# LC-507: GIFs serve the animated original so they autoplay inline; the
+    {# GIFs serve the animated original so they autoplay inline; the
        still first-frame preview rendition is for non-animated images only.
-       LC-537: alt is the author's text when set, else the filename.
-       LC-660: when real alt text exists, also expose it as a hover `title` so
+       alt is the author's text when set, else the filename.
+       when real alt text exists, also expose it as a hover `title` so
        sighted users benefit, not just screen readers. #}
-    {# LC-781 F7: lazy-load timeline images so an unbounded room does not fire
+    {# F7: lazy-load timeline images so an unbounded room does not fire
        one request per image on open. Above-fold images still load eagerly (the
        browser only defers offscreen lazy images). The box is capped by
        max-w-sm/max-h-96 but has no stored intrinsic size, so exact width/height
@@ -44,7 +44,7 @@
          loading="lazy" class="block max-w-sm max-h-96 rounded border border-border">
     {% endif %}
   </a>
-  {# LC-660: alt-text state badge on the image corner. Editors get a details-based
+  {# alt-text state badge on the image corner. Editors get a details-based
      popover editor (no-JS friendly: the details/form still submit without JS);
      the badge is muted/outlined when alt is MISSING (kept visible as a nudge) and
      filled/checked when PRESENT (revealed on hover/focus). Non-editors see a
@@ -70,7 +70,7 @@
         <div class="lc-alt-pop-foot">
           <span class="lc-alt-count"><span data-lc-alt-count>{% if let Some(t) = a.alt_text.as_ref() %}{{ t.chars().count() }}{% else %}0{% endif %}</span>/1000</span>
           <div class="lc-alt-actions">
-            {# LC-667: draft the alt text with the operator's vision model. Shown
+            {# draft the alt text with the operator's vision model. Shown
                only when a vision endpoint is configured ([data-lc-vision] page
                root). Fills the textarea on success; the uploader still edits +
                Saves, so nothing is applied without their click. #}
@@ -94,7 +94,7 @@
   {% endif %}
 </div>
 {% else %}
-{# LC-500: clean download card (icon + truncated name + human size), matching
+{# clean download card (icon + truncated name + human size), matching
    the composer attachment chip, instead of a plain bordered link. #}
 <a href="{{ a.url }}" class="lc-filecard mt-1" target="_blank" rel="noopener noreferrer" download title="{{ a.filename }}">
   <span class="lc-filecard-icon">

@@ -1,4 +1,4 @@
-//! LC-77-MID-DEDUP commit 2: integration tests for the wired dedup
+//! email-message-id-dedup commit 2: integration tests for the wired dedup
 //! defense in `process_polled_message`.
 //!
 //! The dedup is keyed on the RFC 5322 Message-ID header, hashed under

@@ -1,4 +1,4 @@
-//! LC-278: message forwarding. A message can be reposted into another room the
+//! message forwarding. A message can be reposted into another room the
 //! viewer can post to, gated end to end; the picker lists destinations.
 
 use axum::body::{to_bytes, Body};

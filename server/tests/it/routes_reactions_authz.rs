@@ -1,4 +1,4 @@
-//! LC-149: reaction handlers must enforce room access. A non-member must not
+//! reaction handlers must enforce room access. A non-member must not
 //! be able to toggle a reaction on, or open the emoji picker for, a message in
 //! a room they cannot see; and the `{emoji}` path segment must be bounded.
 
@@ -41,7 +41,7 @@ async fn picker(app: &Router, sess: &str, message_id: i64) -> StatusCode {
     app.clone().oneshot(req).await.unwrap().status()
 }
 
-// LC-282: the raw-markdown endpoint behind the "Copy text" hover action.
+// the raw-markdown endpoint behind the "Copy text" hover action.
 async fn raw(app: &Router, sess: &str, message_id: i64) -> (StatusCode, String) {
     let req = Request::builder()
         .method(Method::GET)
@@ -57,7 +57,7 @@ async fn raw(app: &Router, sess: &str, message_id: i64) -> (StatusCode, String) 
     (status, String::from_utf8_lossy(&bytes).into_owned())
 }
 
-// LC-274: the picker returns a filterable fragment; capture its body.
+// the picker returns a filterable fragment; capture its body.
 async fn picker_body(app: &Router, sess: &str, message_id: i64) -> (StatusCode, String) {
     let req = Request::builder()
         .method(Method::GET)
@@ -73,7 +73,7 @@ async fn picker_body(app: &Router, sess: &str, message_id: i64) -> (StatusCode, 
     (status, String::from_utf8_lossy(&bytes).into_owned())
 }
 
-// LC-266: the reaction toggle returns the re-rendered bar; capture its body.
+// the reaction toggle returns the re-rendered bar; capture its body.
 async fn react_body(
     app: &Router,
     sess: &str,
@@ -202,7 +202,7 @@ async fn non_member_cannot_open_picker_in_private_room() {
     );
 }
 
-// LC-282: GET /messages/{id}/raw returns the stored body, access-gated.
+// GET /messages/{id}/raw returns the stored body, access-gated.
 #[tokio::test]
 async fn raw_returns_body_for_accessible_message() {
     let s = setup().await;
@@ -225,7 +225,7 @@ async fn raw_not_found_for_missing_message() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-// LC-274: the picker ships a filter input and per-button searchable name tokens.
+// the picker ships a filter input and per-button searchable name tokens.
 #[tokio::test]
 async fn picker_ships_filter_and_name_tokens() {
     let s = setup().await;
@@ -239,7 +239,7 @@ async fn picker_ships_filter_and_name_tokens() {
         body.contains("data-lc-emoji-name="),
         "picker buttons must carry searchable name tokens: {body}"
     );
-    // LC-623: the picker no longer carries its own recent-emoji row - the hover
+    // the picker no longer carries its own recent-emoji row - the hover
     // quick-react bar already surfaces the MRU one click away, so repeating it
     // here made the picker a longer copy of the hover bar.
     assert!(
@@ -248,7 +248,7 @@ async fn picker_ships_filter_and_name_tokens() {
     );
 }
 
-// LC-266 / LC-651: the reaction pill lists who reacted via the app tooltip
+// the reaction pill lists who reacted via the app tooltip
 // (data-lc-tip) with the reactor list also as the accessible name, replacing the
 // raw native `title`.
 #[tokio::test]

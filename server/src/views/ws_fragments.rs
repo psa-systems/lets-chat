@@ -1,6 +1,6 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::models::User;
 use crate::views::layout::{SidebarPeer, SidebarRoom};
@@ -11,13 +11,13 @@ use crate::ws::events::ChatEvent;
 #[template(path = "ws/new_message.html")]
 pub struct NewMessageFragment<'a> {
     pub message: &'a MessageView,
-    /// LC-230: optimistic-echo dedupe id, rendered as `data-lc-client-id` on
+    /// optimistic-echo dedupe id, rendered as `data-lc-client-id` on
     /// the OOB wrapper. `Some(...)` only on the author's own connections; the
     /// attribute lives on the wrapper (discarded by the beforeend swap), so
     /// it never reaches the persistent DOM - live.js reads it from the
     /// incoming fragment in `htmx:oobBeforeSwap` to remove the placeholder.
     pub client_id: Option<&'a str>,
-    /// LC-1214: a voice room's chat list carries a room-scoped id
+    /// a voice room's chat list carries a room-scoped id
     /// (`lc-call-messages-{room}`) instead of the generic `messages`, so the
     /// floating/pop-out call dock can never collide its OOB append with the
     /// `#messages` of a room the user has navigated to. Mirrors the branch in
@@ -58,7 +58,7 @@ pub struct TypingFragment<'a> {
 #[template(path = "ws/stopped_typing.html")]
 pub struct StoppedTypingFragment;
 
-/// LC-1066: the "wave to say hi" animation. OOB-appends a floating 👋 into the
+/// the "wave to say hi" animation. OOB-appends a floating 👋 into the
 /// shell's `#lc-wave-layer` and announces the waver politely. Recipient-
 /// independent, like typing.
 #[derive(Template)]
@@ -67,7 +67,7 @@ pub struct WaveFragment<'a> {
     pub username: &'a str,
 }
 
-/// LC-498: "X is editing the wiki" presence banner (mirrors the typing
+/// "X is editing the wiki" presence banner (mirrors the typing
 /// fragment). Recipient-independent, so like typing it renders one shared
 /// string for all viewers.
 #[derive(Template)]
@@ -80,19 +80,19 @@ pub struct WikiEditingFragment<'a> {
 #[template(path = "ws/wiki_stopped_editing.html")]
 pub struct WikiStoppedEditingFragment;
 
-/// LC-179: OOB reveal of the /inbox "new unread - refresh" bar
+/// OOB reveal of the /inbox "new unread - refresh" bar
 /// (`#lc-inbox-refresh`). Dropped on connections not on /inbox.
 #[derive(Template)]
 #[template(path = "ws/inbox_refresh.html")]
 pub struct InboxRefreshFragment;
 
-/// LC-179: OOB reveal of the /activity "new activity - refresh" bar
+/// OOB reveal of the /activity "new activity - refresh" bar
 /// (`#lc-activity-refresh`). Dropped on connections not on /activity.
 #[derive(Template)]
 #[template(path = "ws/activity_refresh.html")]
 pub struct ActivityRefreshFragment;
 
-/// LC-490: out-of-band swap of the ack bar (`#ack-{message_id}`) for one
+/// out-of-band swap of the ack bar (`#ack-{message_id}`) for one
 /// recipient after an acknowledge. `ack: None` renders an empty region (the
 /// requirement was cleared); `Some(_)` re-renders the roster + the viewer's
 /// Acknowledge / acknowledged state.
@@ -121,7 +121,7 @@ pub struct UnreadBadgeFragment<'a> {
     pub mute_mode: &'a str,
 }
 
-/// LC-239: OOB swap of one sidebar conversation's draft indicator
+/// OOB swap of one sidebar conversation's draft indicator
 /// (`#lc-draft-{room_id}`) when the viewer saves or clears a draft.
 /// Rendered per recipient in the WS send task, gated to the draft owner
 /// (the event is `broadcast_to_user`), so `render_event` returns `None`.
@@ -140,11 +140,11 @@ pub struct DraftBadgeFragment {
 #[template(path = "ws/seen_indicator.html")]
 pub struct SeenIndicatorFragment {
     pub message_id: i64,
-    /// LC-1057: ISO UTC read time for `<time data-lc-ts>`; None clears the slot.
+    /// ISO UTC read time for `<time data-lc-ts>`; None clears the slot.
     pub seen_at_iso: Option<String>,
     /// UTC `HH:MM` no-JS fallback text.
     pub seen_at_hhmm: String,
-    /// LC-1062: full raw read time for the `title` tooltip, matching the
+    /// full raw read time for the `title` tooltip, matching the
     /// `title="{{ message.created_at }}"` convention on every other
     /// `data-lc-ts` timestamp.
     pub seen_at_title: String,
@@ -156,7 +156,7 @@ pub struct SeenIndicatorFragment {
 #[derive(Template)]
 #[template(path = "ws/sidebar_update.html")]
 pub struct SidebarUpdateFragment<'a> {
-    /// LC-1060: `true` for the WS push (an OOB swap onto `#sidebar`), `false`
+    /// `true` for the WS push (an OOB swap onto `#sidebar`), `false`
     /// for an HTTP response to a sidebar control (`hx-target="#sidebar"`). The
     /// HTTP shape must NOT be OOB: the same mutation also pushes a WS nav swap
     /// that can land first and detach the control that sent the request, and
@@ -173,14 +173,14 @@ pub struct SidebarUpdateFragment<'a> {
     pub sidebar_current_enclave: Option<i64>,
     pub sidebar_rooms: &'a [SidebarRoom],
     pub sidebar_peers: &'a [SidebarPeer],
-    // LC-576: the sidebar's org row reads the current enclave's display name off
+    // the sidebar's org row reads the current enclave's display name off
     // the switcher list (the page structs already carry it; this fragment renders
     // the same partial, so it needs it too).
     pub switcher: &'a [crate::views::layout::SwitcherEntry],
 }
 
-/// LC-865: OOB re-render of the enclave rail (`#switcher`). The rail sits
-/// OUTSIDE both `#main` (the boosted nav swap) and `#sidebar` (the LC-836
+/// OOB re-render of the enclave rail (`#switcher`). The rail sits
+/// OUTSIDE both `#main` (the boosted nav swap) and `#sidebar` (the
 /// sidebar OOB), so a cross-enclave move left its active tile lit on the
 /// previous enclave. `render_sidebar` emits this alongside the sidebar OOB so
 /// the active enclave tile follows the move. Shares `partials/enclave_switcher.html`
@@ -192,7 +192,7 @@ pub struct SwitcherUpdateFragment<'a> {
     pub switcher: &'a [crate::views::layout::SwitcherEntry],
 }
 
-/// LC-173: OOB swap of the sidebar self block (`#sidebar-self`) when the user
+/// OOB swap of the sidebar self block (`#sidebar-self`) when the user
 /// edits their own profile, so the avatar / display name / custom status
 /// refresh in every one of their tabs. Shares `partials/sidebar_self.html`
 /// with the sidebar so the page and the live update render identically.
@@ -202,7 +202,7 @@ pub struct OwnProfileLiveFragment<'a> {
     pub user: &'a User,
 }
 
-/// LC-174: OOB swap of the enclave-keyed sidebar nav (`#sidebar-nav-{enclave_id}`)
+/// OOB swap of the enclave-keyed sidebar nav (`#sidebar-nav-{enclave_id}`)
 /// when a room is added to / removed from that enclave, so members currently
 /// viewing it (its landing, settings, or one of its rooms) see the room list
 /// change without a reload. Rendered per recipient (unread / mention / active
@@ -262,7 +262,7 @@ pub struct MentionedFragment<'a> {
     pub target_path: &'a str,
 }
 
-/// LC-63: OOB-appended reminder toast. Same `#lc-notify-bus` mechanism as
+/// OOB-appended reminder toast. Same `#lc-notify-bus` mechanism as
 /// `MentionedFragment` but tagged `data-event="reminder"` so the client
 /// fires a banner/notification without bumping unread-mention counts.
 #[derive(Template)]
@@ -308,7 +308,7 @@ pub struct CallSignalFragment<'a> {
     pub room_id: i64,
     pub from_user_id: &'a str,
     pub from_name: &'a str,
-    /// LC-784: the caller's avatar version token, so call.js builds the remote
+    /// the caller's avatar version token, so call.js builds the remote
     /// avatar as `/avatars/{from_user_id}?v={token}` (immutable) instead of the
     /// bare, per-navigation-revalidating URL. Empty when not applicable.
     pub from_avatar_version: &'a str,
@@ -316,10 +316,10 @@ pub struct CallSignalFragment<'a> {
     pub payload: Option<&'a str>,
 }
 
-/// LC-183: OOB-appended remote-control consent signal. The client's
+/// OOB-appended remote-control consent signal. The client's
 /// `#lc-control-bus` MutationObserver consumes the `kind`
 /// (request/grant/deny/revoke) to drive the consent UI. No payload - the input
-/// stream is a separate data channel (LC-184).
+/// stream is a separate data channel.
 #[derive(Template)]
 #[template(path = "ws/control_signal.html")]
 pub struct ControlSignalFragment<'a> {
@@ -341,18 +341,18 @@ pub struct VoiceEventFragment<'a> {
     pub kind: &'a str,
     pub user_id: &'a str,
     pub username: &'a str,
-    /// LC-784: this user's avatar version token for the `joined` kind, so
+    /// this user's avatar version token for the `joined` kind, so
     /// voice.js builds their tile avatar as `/avatars/{user_id}?v={token}`
     /// (immutable). The `roster` kind carries a version per peer inside
     /// `peers_json` instead; every other kind leaves this empty.
     pub avatar_version: &'a str,
     /// `roster` payload: a JSON array of `[user_id, username, avatar_version]`
-    /// triples (LC-784 added the third element).
+    /// triples ( added the third element).
     pub peers_json: &'a str,
     pub payload: Option<&'a str>,
 }
 
-/// LC-393: OOB-appended transcription control event (started / ended). The
+/// OOB-appended transcription control event (started / ended). The
 /// client's `#lc-transcript-bus` MutationObserver consumes `kind` to show or
 /// hide the consent banner + caption panel and to start/stop its local mic
 /// capture, posting segments to `transcript_id`.
@@ -364,7 +364,7 @@ pub struct TranscriptControlFragment<'a> {
     pub started_by_name: &'a str,
 }
 
-/// LC-393: one live caption line, OOB-appended straight into the visible
+/// one live caption line, OOB-appended straight into the visible
 /// `#lc-caption-log` panel (no client JS needed to display it).
 #[derive(Template)]
 #[template(path = "ws/transcript_segment.html")]
@@ -373,7 +373,7 @@ pub struct TranscriptSegmentFragment<'a> {
     pub text: &'a str,
 }
 
-/// LC-1118: one voice-event row appended live into the in-call diagnostics
+/// one voice-event row appended live into the in-call diagnostics
 /// drawer (`#lc-call-diag-log`). Shares the admin voice-log row shape; the
 /// error/dropped kinds get the danger badge.
 #[derive(Template)]
@@ -426,9 +426,9 @@ pub fn render_event(event: &ChatEvent) -> Option<String> {
         ChatEvent::NewMessage { .. }
         | ChatEvent::MessageEdited { .. }
         | ChatEvent::MessageRegrouped { .. }
-        // LC-483: rendered per recipient in the WS send task (re-render message).
+        // rendered per recipient in the WS send task (re-render message).
         | ChatEvent::VoiceTranscribed { .. }
-        // LC-537: same - re-render the whole message for the alt-text change.
+        // same - re-render the whole message for the alt-text change.
         | ChatEvent::AttachmentAltChanged { .. }
         | ChatEvent::ReactionAdded { .. }
         | ChatEvent::ReactionRemoved { .. }
@@ -449,24 +449,24 @@ pub fn render_event(event: &ChatEvent) -> Option<String> {
         | ChatEvent::SidebarCategoriesChanged { .. }
         | ChatEvent::EnclaveInvitationCreated { .. }
         | ChatEvent::EnclaveInvitationResolved { .. }
-        // LC-175/177: rendered per recipient in the WS send task (admin row OOB).
+        // rendered per recipient in the WS send task (admin row OOB).
         | ChatEvent::AdminUserChanged { .. }
         | ChatEvent::AdminRoomChanged { .. }
-        // LC-334: rendered per recipient in the WS send task (report queue OOB);
+        // rendered per recipient in the WS send task (report queue OOB);
         // in saas the event never fires, so the None here is the saas behavior.
         | ChatEvent::AdminReportChanged
-        // LC-714: rendered per recipient in the WS send task (admin support queue OOB).
+        // rendered per recipient in the WS send task (admin support queue OOB).
         | ChatEvent::AdminSupportChanged
-        // LC-859: rendered in the WS send task (admin voice-log OOB, standalone-only).
+        // rendered in the WS send task (admin voice-log OOB, standalone-only).
         | ChatEvent::AdminVoiceLogChanged
-        // LC-719: rendered per recipient in the WS send task (support panel OOB).
+        // rendered per recipient in the WS send task (support panel OOB).
         | ChatEvent::SupportThreadChanged { .. }
-        // LC-178: rendered per recipient in the WS send task (/saved list OOB).
+        // rendered per recipient in the WS send task (/saved list OOB).
         | ChatEvent::SavedChanged { .. }
-        // LC-239: rendered per recipient in the WS send task (sidebar draft
+        // rendered per recipient in the WS send task (sidebar draft
         // badge OOB), so the recipient-independent path emits nothing.
         | ChatEvent::DraftChanged { .. }
-        // LC-250: rendered per recipient in the WS send task (sidebar OOB).
+        // rendered per recipient in the WS send task (sidebar OOB).
         | ChatEvent::ReadAllChanged { .. }
         | ChatEvent::Mentioned { .. }
         | ChatEvent::Reminder { .. }
@@ -478,44 +478,44 @@ pub fn render_event(event: &ChatEvent) -> Option<String> {
         | ChatEvent::MessagePinned { .. }
         | ChatEvent::MessageUnpinned { .. }
         | ChatEvent::CallSignal { .. }
-        // LC-183: rendered per recipient in the WS send task (#lc-control-bus).
+        // rendered per recipient in the WS send task (#lc-control-bus).
         | ChatEvent::RemoteControlSignal { .. }
         | ChatEvent::VoiceJoined { .. }
         | ChatEvent::VoiceLeft { .. }
         | ChatEvent::VoiceRoster { .. }
-        // LC-611: addressed to one member (to_user_id), rendered in the send
+        // addressed to one member (to_user_id), rendered in the send
         // task like the call signals - the recipient-independent path emits
         // nothing for it.
         | ChatEvent::HuddleStarted { .. }
-        // LC-612: likewise addressed per member; rendered in the send task.
+        // likewise addressed per member; rendered in the send task.
         | ChatEvent::HuddlePresence { .. }
         | ChatEvent::VoiceSignal { .. }
         | ChatEvent::VoiceMuteChanged { .. }
         | ChatEvent::VoiceScreenChanged { .. }
         | ChatEvent::VoiceHandChanged { .. }
-        // LC-1246: host force-mute + unmute-request, rendered onto the voice bus in the send task.
+        // host force-mute + unmute-request, rendered onto the voice bus in the send task.
         | ChatEvent::VoiceForceMuteChanged { .. }
         | ChatEvent::VoiceUnmuteRequested { .. }
-        // LC-855: control-active label, rendered onto the voice bus in the send task.
+        // control-active label, rendered onto the voice bus in the send task.
         | ChatEvent::VoiceControlChanged { .. }
-        // LC-825: ephemeral reaction, rendered onto the voice bus in the send task.
+        // ephemeral reaction, rendered onto the voice bus in the send task.
         | ChatEvent::VoiceReaction { .. }
-        // LC-494: stage roster re-rendered per recipient in the WS send task.
+        // stage roster re-rendered per recipient in the WS send task.
         | ChatEvent::StageChanged { .. }
-        // LC-393: transcription control + captions are rendered per recipient
+        // transcription control + captions are rendered per recipient
         // in the WS send task (to_user_id targeting), like the call signals.
         | ChatEvent::TranscriptStarted { .. }
         | ChatEvent::TranscriptSegment { .. }
         | ChatEvent::TranscriptEnded { .. }
-        // LC-859: agent-active stand-down, rendered per recipient in the send task.
+        // agent-active stand-down, rendered per recipient in the send task.
         | ChatEvent::TranscriptAgentActive { .. }
-        // LC-173: rendered per recipient in the WS send task (own sidebar
+        // rendered per recipient in the WS send task (own sidebar
         // self block), so the recipient-independent path emits nothing.
         | ChatEvent::UserProfileChanged { .. }
-        // LC-836: rendered per recipient in the WS send task (sidebar OOB for
+        // rendered per recipient in the WS send task (sidebar OOB for
         // the page that one connection moved to).
         | ChatEvent::PageChanged { .. }
-        // LC-1118: in-call diagnostics row, rendered in the WS send task for the
+        // in-call diagnostics row, rendered in the WS send task for the
         // call_diag:{room} subscribers (admins); the generic path emits nothing.
         | ChatEvent::CallDiag { .. } => None,
         ChatEvent::UserStatusChanged {
@@ -532,7 +532,7 @@ pub fn render_event(event: &ChatEvent) -> Option<String> {
     }
 }
 
-/// LC-611: a huddle just started in a room this member belongs to. OOB-appended
+/// a huddle just started in a room this member belongs to. OOB-appended
 /// into `#lc-huddle-ring-bus`, where `huddle_ring.js` turns it into a dismissible
 /// banner offering Join.
 ///
@@ -548,7 +548,7 @@ pub struct HuddleRingFragment<'a> {
     pub starter_name: &'a str,
 }
 
-/// LC-612: OOB swap of one room's sidebar in-call indicator
+/// OOB swap of one room's sidebar in-call indicator
 /// (`#incall-room-{room_id}`) when its huddle roster changes size. Rendered per
 /// recipient in the WS send task (the event is `broadcast_to_user` over the
 /// room's membership), so `render_event` returns `None` for it.
@@ -563,7 +563,7 @@ pub struct InCallBadgeFragment {
 mod tests {
     use super::*;
 
-    // LC-784: the call/voice avatar URLs are built in JS from these frames, so
+    // the call/voice avatar URLs are built in JS from these frames, so
     // the version token must survive into the rendered `data-*` attributes -
     // otherwise the JS has nothing to append and silently falls back to a bare,
     // per-navigation-revalidating `/avatars/{id}`.
@@ -662,7 +662,7 @@ mod tests {
         }
     }
 
-    // LC-865: the enclave rail sits outside #sidebar, so render_sidebar re-renders
+    // the enclave rail sits outside #sidebar, so render_sidebar re-renders
     // it OOB. The fragment must (a) carry hx-swap-oob so it actually replaces the
     // live rail, and (b) light the tile for the enclave the move landed in - the
     // whole point, since a cross-enclave move used to leave the old tile lit.

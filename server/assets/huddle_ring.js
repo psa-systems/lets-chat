@@ -1,4 +1,4 @@
-// LC-611: huddle ring.
+// huddle ring.
 //
 // Starting a huddle used to broadcast only `VoiceJoined`, which goes to the
 // room topic - so the only people told were the ones already looking at the
@@ -76,7 +76,7 @@
       var n = nodes[i];
       var roomId = n.getAttribute('data-room-id');
       // Already in this room's huddle, or viewing it: no point ringing.
-      // LC-613: __lcVoiceRoom folded into the shared __lcSessionRoom. A DM call
+      // __lcVoiceRoom folded into the shared __lcSessionRoom. A DM call
       // never raises a huddle ring, so the shared global cannot false-match here.
       if (String(window.__lcSessionRoom || '') !== roomId) {
         render({
@@ -107,7 +107,7 @@
   if (bus) new MutationObserver(drain).observe(bus, { childList: true });
   document.body.addEventListener('htmx:wsAfterMessage', drain);
 
-  // A ring for the room we are already in is stale once we join it. LC-613: the
+  // A ring for the room we are already in is stale once we join it. the
   // started event is now shared with the 1:1 call, so guard on the voice surface
   // to keep the exact prior trigger (joining a DM call must not drop a huddle
   // ring for some other room).

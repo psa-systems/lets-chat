@@ -1,6 +1,6 @@
-//! LC-549: optional text-embeddings client for semantic / related-message search.
+//! optional text-embeddings client for semantic / related-message search.
 //!
-//! Same operator-config posture as the LLM client (`crate::llm`, LC-396): when an
+//! Same operator-config posture as the LLM client (`crate::llm`,): when an
 //! operator points `LETS_CHAT_EMBEDDINGS_URL` at an OpenAI-compatible
 //! `/v1/embeddings` endpoint, new messages are embedded in the background and two
 //! features light up: a per-message "Find related" action and an opt-in semantic
@@ -78,7 +78,7 @@ pub trait EmbeddingClient: Send + Sync {
     /// The configured model identity. Stored alongside every vector
     /// (`doc_chunks.model` / `message_embeddings.model`) as a second cache key
     /// so a model swap - same dimension or not - is detected on the next
-    /// comparison instead of silently degrading ranking (LC-911).
+    /// comparison instead of silently degrading ranking.
     fn model_name(&self) -> &str;
 }
 

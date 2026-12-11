@@ -1,7 +1,7 @@
-// LC-494: stage control plane. Tiny delegated click -> WS frame bridge.
+// stage control plane. Tiny delegated click -> WS frame bridge.
 // The roster panel itself is server-rendered and live-swapped on StageChanged;
 // this only sends the intent frames over the shared chat socket (window.__lcWS,
-// set by voice.js on htmx:wsOpen). No media here - audio is the LC-512 SFU work.
+// set by voice.js on htmx:wsOpen). No media here - audio is the SFU work.
 (function () {
   'use strict';
 

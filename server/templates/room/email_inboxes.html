@@ -54,7 +54,7 @@
   {% if inboxes.is_empty() %}
   {% let empty_text_key = "room-inboxes-empty" %}
   {% if available %}
-  {# LC-744: the empty state carries the action, pointing at the create form
+  {# the empty state carries the action, pointing at the create form
      above; with no inbound-email setting configured there is no form. #}
   {% let empty_action_href = "#room-inboxes-create" %}
   {% let empty_action_key = "room-inboxes-create-button" %}

@@ -14,6 +14,7 @@ Notification emails themselves are the outbound side; the IMAP loop only handles
 One mailbox for the whole deployment. Lets chat polls `INBOX`, processes each new message, and moves the processed message to a `Processed/` folder on the IMAP side (so reprocessing on crash does not duplicate).
 
 Create a mailbox for this on your mail server. It needs:
+
 - IMAP enabled, TLS on, standard authentication.
 - A folder `Processed` (lets chat creates it on first use if the IMAP server allows).
 - A sensible mailbox quota; a backlog of hundreds of unprocessed emails behaves badly in the loop timings.

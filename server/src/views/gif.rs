@@ -1,4 +1,4 @@
-//! LC-488: GIF picker result grid fragment.
+//! GIF picker result grid fragment.
 
 use crate::gif::GifResult;
 use crate::i18n::filters; // in-scope for the |t template filter.

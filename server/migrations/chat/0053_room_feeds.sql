@@ -1,4 +1,4 @@
--- LC-102: per-room read-only RSS/Atom + iCal feeds, gated by a per-feed token.
+-- per-room read-only RSS/Atom + iCal feeds, gated by a per-feed token.
 --
 -- The token in the feed URL is the only credential (no session cookie). Only
 -- the HMAC of the token is stored (mirrors incoming_webhooks; see

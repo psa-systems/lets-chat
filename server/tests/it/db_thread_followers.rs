@@ -1,4 +1,4 @@
-//! LC-310: thread_followers db layer - follow/unfollow/is_following/followers
+//! thread_followers db layer - follow/unfollow/is_following/followers
 //! and FK cascade when the thread root is deleted.
 
 use lets_chat::db;

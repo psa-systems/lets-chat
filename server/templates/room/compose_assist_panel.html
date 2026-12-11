@@ -1,4 +1,4 @@
-{# LC-532 / LC-655: composer AI writing-assistant result panel. Swapped into
+{# composer AI writing-assistant result panel. Swapped into
    #composer-ai-panel (inside the composer card, above the textarea). The
    suggestion is a PREVIEW - it is never auto-applied to the draft; the user
    Accepts (replaces the draft, with an Undo), Regenerates (re-runs the same
@@ -18,7 +18,7 @@
     <div class="mt-2 flex items-center gap-2">
       <button type="button" data-lc-ai-apply class="btn btn-primary btn-sm">{{ "compose-assist-accept"|t }}</button>
       {# Regenerate: re-run the SAME mode on the current draft (still in the
-         composer, since nothing was accepted). Shows the LC-654 writing skeleton. #}
+         composer, since nothing was accepted). Shows the writing skeleton. #}
       <button type="button"
               hx-post="/room/{{ room_id }}/compose-assist"
               hx-vals='{"action":"{{ active_action }}"}'

@@ -5,6 +5,7 @@ How lets chat is released, and how an operator moves a running deployment from o
 ## Release cadence
 
 Lets chat ships two artifacts for each release:
+
 - A tagged container image at `dev.a8n.run/psa-systems-private/lets-chat:vX.Y.Z` (and `:latest` on a merge to main).
 - Desktop binaries per platform, published to the operator's own download host (the signed release manifest the desktop update check reads).
 

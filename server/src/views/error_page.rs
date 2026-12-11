@@ -1,12 +1,12 @@
-//! LC-220: standalone themed error page. Extends `base.html`, not
+//! standalone themed error page. Extends `base.html`, not
 //! `layout.html`, so the page renders without sidebar chrome (which would
 //! require a DB query the `AppError::IntoResponse` path does not have access
 //! to). The user can still navigate via the `back_url` link or, on mobile,
-//! the LC-199 nav drawer that already exists on every page.
+//! the nav drawer that already exists on every page.
 
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 #[derive(Template)]
 #[template(path = "error.html")]
@@ -16,11 +16,11 @@ pub struct ErrorPage<'a> {
     /// Localized status heading (e.g. "Not found", "Forbidden", "Server
     /// error"). Plain text, no markup.
     pub status_heading: &'a str,
-    /// LC-552: friendly, localized description of what happened, keyed by the
+    /// friendly, localized description of what happened, keyed by the
     /// error variant. Always present, so even a bare 404 / 403 reads as human
     /// copy rather than an empty heading.
     pub description: &'a str,
-    /// LC-552: the caller's specific, curated reason (e.g. "Pin cap reached
+    /// the caller's specific, curated reason (e.g. "Pin cap reached
     /// (max 50)"), shown as a secondary line when present. `None` for the
     /// no-detail variants and, crucially, for `Internal` - so sqlx / askama /
     /// panic text never reaches the client. HTML-escaped by Askama; clamped by

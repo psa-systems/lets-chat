@@ -1,4 +1,4 @@
-// LC-610: huddle media over a LiveKit SFU.
+// huddle media over a LiveKit SFU.
 //
 // A huddle's transport is fixed by server config: when LiveKit is configured
 // (`data-lc-huddle-sfu="1"` on the voice root) a huddle runs entirely over the
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  // LC-776: /assets/* answers a `?v=` URL with a one-year immutable
+  // /assets/* answers a `?v=` URL with a one-year immutable
   // Cache-Control, so a URL built here has to carry the page's asset version
   // or a rebuilt bundle is never picked up. base.html publishes it on <html>.
   var ASSET_V = document.documentElement.getAttribute('data-lc-asset-version') || 'dev';
@@ -30,12 +30,12 @@
   // Live session, or null. hooks are voice.js's tile callbacks.
   var session = null;
 
-  // LC-854: huddle_control.js registers a callback here to receive inbound
+  // huddle_control.js registers a callback here to receive inbound
   // remote-control frames (it is the controlled side). One at a time; cleared
   // when control ends. cb(fromIdentity, text).
   var controlDataCb = null;
 
-  // LC-764: opt-in call diagnostics. Set `window.__lcCallDebug = true` in the
+  // opt-in call diagnostics. Set `window.__lcCallDebug = true` in the
   // console before reproducing to log the local mic track state on both sides of
   // a mute toggle - the state acceptance criterion one asks to record. Off by
   // default, so a normal call logs nothing.
@@ -44,12 +44,12 @@
     try { console.log.apply(console, ['[lc-call sfu]'].concat([].slice.call(arguments))); } catch (e) {}
   }
 
-  // LC-869: report a browser-observed SFU connection error (LiveKit connection
+  // report a browser-observed SFU connection error (LiveKit connection
   // reaching 'failed', a mic getUserMedia/publish error) over the chat socket so
   // it lands in voice_events (/admin/voice-log) alongside the mesh path. The
   // server gates on room participation and length-bounds the detail; a missing
   // socket is a silent no-op (we are tearing down anyway).
-  // LC-1114/LC-1117: `level` is 'diag' for an informational signal (the ICE
+  // `level` is 'diag' for an informational signal (the ICE
   // route), or omitted for a failure (the server defaults absent to kind error).
   function sfuDiag(roomId, detail, level) {
     var ws = window.__lcWS;
@@ -61,8 +61,8 @@
     } catch (e) { /* socket reconnecting */ }
   }
 
-  // LC-1117: report the selected ICE route (host / srflx / relay) once a LiveKit
-  // connection is up, the SFU counterpart to the mesh route diag (LC-1114).
+  // report the selected ICE route (host / srflx / relay) once a LiveKit
+  // connection is up, the SFU counterpart to the mesh route diag.
   // `relay` means TURN carried it; its absence on a failing SFU call is the
   // no-TURN signal. There is no public getStats on the Room, so reach the
   // subscriber RTCPeerConnection through LiveKit internals defensively (the
@@ -158,8 +158,8 @@
   // `sub`), so tiles key on the same id the mesh path uses.
   function idOf(participant) { return participant && participant.identity; }
 
-  // LC-814: the server may dispatch a hidden transcription agent into the SFU
-  // room (see the LC-810 design). It joins only to subscribe to audio and must
+  // the server may dispatch a hidden transcription agent into the SFU
+  // room (see the design). It joins only to subscribe to audio and must
   // never appear in the roster, so identities under the reserved `agent-` prefix
   // (livekit::AGENT_IDENTITY_PREFIX) get no tile. Kept distinct from user ids.
   function isAgent(id) { return typeof id === 'string' && id.indexOf('agent-') === 0; }
@@ -173,7 +173,7 @@
       // ever handles remote audio - no echo.
       var el = track.attach();
       el.autoplay = true;
-      // LC-1245: tag the sink element with its participant so voice.js's
+      // tag the sink element with its participant so voice.js's
       // per-listener volume / mute-for-me control can find and gate it, then
       // apply this viewer's saved preference to the freshly-attached audio.
       el.setAttribute('data-lc-audio-uid', uid);
@@ -211,10 +211,10 @@
     }
 
     var room = new LK.Room({ adaptiveStream: true, dynacast: true });
-    sfuRouteReported = false; // LC-1117: a fresh session reports its route again
+    sfuRouteReported = false; // a fresh session reports its route again
     session = { roomId: cfg.roomId, room: room, hooks: hooks, sharing: false };
 
-    // LC-840: the SFU ended the session under us (server shutdown or restart,
+    // the SFU ended the session under us (server shutdown or restart,
     // the room closed, this participant removed, the network past LiveKit's
     // reconnect window). stop() clears `session` BEFORE it disconnects, so a
     // disconnect we asked for finds a different (or no) session here and is
@@ -230,7 +230,7 @@
       if (hooks.onDisconnected) hooks.onDisconnected(reason);
     });
 
-    // LC-869: the LiveKit connection reached a terminal 'failed' state (ICE
+    // the LiveKit connection reached a terminal 'failed' state (ICE
     // could not be (re)established). Report it to the voice log; the separate
     // Disconnected handler above already tells voice.js to tear the dock down.
     room.on(LK.RoomEvent.ConnectionStateChanged, function (st) {
@@ -238,10 +238,10 @@
         sfuDiag(cfg.roomId, 'sfu ice failed');
         sfuRouteReported = false; // a recovery should re-report its route
       } else if (st === LK.ConnectionState.Connected) {
-        reportSfuRoute(room); // LC-1117: report host/srflx/relay once up
+        reportSfuRoute(room); // report host/srflx/relay once up
       }
     });
-    // LC-869: a getUserMedia/device error surfaced by LiveKit outside our own
+    // a getUserMedia/device error surfaced by LiveKit outside our own
     // setMicrophoneEnabled call (e.g. the mic vanished mid-call).
     room.on(LK.RoomEvent.MediaDevicesError, function (e) {
       sfuDiag(cfg.roomId, 'sfu media: ' + (e && e.name ? e.name : (e && e.message) || 'error'));
@@ -269,7 +269,7 @@
       speakers.forEach(function (p) { loud[idOf(p)] = true; });
       hooks.setSpeaking(loud);
     });
-    // LC-853: the browser's own "Stop sharing" chrome ends the screen track
+    // the browser's own "Stop sharing" chrome ends the screen track
     // without going through toggleScreen(); LiveKit auto-unpublishes it and
     // fires this. Sync our sharing state and tell voice.js, so the WS
     // announcement (remote tile pins + the server's sharer tracking, which
@@ -283,7 +283,7 @@
       attachSelfVideo(mine);
       if (hooks.screenEnded) hooks.screenEnded();
     });
-    // LC-854: inbound remote-control data. Frames ride LiveKit's data channel
+    // inbound remote-control data. Frames ride LiveKit's data channel
     // on the reserved `lc-control` topic, addressed to a single recipient; hand
     // each to huddle_control.js, which is the controlled side and forwards to
     // the native injector. The topic keeps this off any other data use.
@@ -306,7 +306,7 @@
       await room.connect(info.url, info.token);
     } catch (e) {
       if (window.console) console.warn('huddle sfu connect:', e && e.message);
-      // LC-869: connect never came up (ICE/token/network). Report before we
+      // connect never came up (ICE/token/network). Report before we
       // drop the session so it lands in the voice log.
       sfuDiag(cfg.roomId, 'sfu connect: ' + ((e && e.message) || 'error'));
       session = null;
@@ -331,7 +331,7 @@
         // which also proceeds when getUserMedia fails for video but here the
         // user can still hear others.
         if (window.console) console.warn('huddle sfu mic:', e && e.message);
-        // LC-869: a getUserMedia/publish failure the server cannot see - report
+        // a getUserMedia/publish failure the server cannot see - report
         // it so an admin can tell this participant joined muted involuntarily.
         sfuDiag(cfg.roomId, 'sfu mic: ' + (e && e.name ? e.name : (e && e.message) || 'error'));
       }
@@ -371,7 +371,7 @@
     var after = lp.isMicrophoneEnabled;
     var r = window.LetsChatMute.nextState(before, after, ok);
     dbg('toggle: after', micTrackState(lp), 'failed', r.failed);
-    // LC-764: a failed re-enable used to be swallowed (the button silently
+    // a failed re-enable used to be swallowed (the button silently
     // corrected itself). Surface it so the caller knows their unmute did not
     // take and peers are not hearing them.
     if (r.failed && session.hooks.micError) session.hooks.micError();
@@ -429,7 +429,7 @@
     var on = !session.sharing;
     try { await lp.setScreenShareEnabled(on); } catch (e) {
       // User-cancel from the picker (NotAllowedError/AbortError) is not a fault;
-      // swallow it and leave the state unchanged. LC-1166: anything else is a
+      // swallow it and leave the state unchanged. anything else is a
       // real failure (e.g. Linux missing GStreamer/PipeWire) and used to vanish
       // here with no toast and no voice-log entry - rethrow so voice.js surfaces it.
       var name = e && e.name ? e.name : '';
@@ -444,7 +444,7 @@
     return on;
   }
 
-  // LC-1226: change the shared source mid-share without stopping. Prefer
+  // change the shared source mid-share without stopping. Prefer
   // LiveKit's LocalVideoTrack.replaceTrack on the published screen track - no
   // unpublish/republish, so viewers see the new source seamlessly. If the
   // publication or replaceTrack is not available (older SDK), fall back to
@@ -488,7 +488,7 @@
     return true;
   }
 
-  // LC-854: send one remote-control frame to a single peer over the data
+  // send one remote-control frame to a single peer over the data
   // channel. `text` is the JSON frame; `toIdentity` the sharer's user id;
   // `reliable` false for movement (drop-old is fine), true for clicks/keys.
   // No-op unless a session is live and the token granted publishData.

@@ -65,7 +65,7 @@ pub async fn soft_delete_message(
     Ok(())
 }
 
-/// LC-339: soft-delete all of `user_id`'s last-24h, not-already-deleted
+/// soft-delete all of `user_id`'s last-24h, not-already-deleted
 /// messages in rooms belonging to `enclave_id`. Returns the (message_id,
 /// room_id) of each newly-deleted row so the caller can broadcast a
 /// `MessageDeleted` tombstone per room. Reversible (sets deleted_at), unlike

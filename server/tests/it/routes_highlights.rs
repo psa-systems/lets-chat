@@ -125,7 +125,7 @@ async fn get(app: &Router, sess: &str, uri: &str) -> (StatusCode, String) {
     (status, body)
 }
 
-// LC-903: a highlighted message authored by a blocked peer must not surface
+// a highlighted message authored by a blocked peer must not surface
 // on the room's highlights recap, mirroring the room timeline.
 #[tokio::test]
 async fn blocked_author_message_absent_from_highlights() {

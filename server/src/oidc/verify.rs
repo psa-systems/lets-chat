@@ -1,4 +1,4 @@
-//! LC-22: ID-token verification.
+//! ID-token verification.
 //!
 //! We verify EdDSA-only (bunyip mints with EdDSA). The token is verified
 //! against the JWKS cache the client holds; an unknown `kid` triggers a
@@ -23,7 +23,7 @@ pub struct IdTokenClaims {
     pub name: Option<String>,
     #[serde(default)]
     pub email_verified: Option<bool>,
-    /// LC-413: Bunyip's platform role (`admin` or `subscriber`). We mirror
+    /// Bunyip's platform role (`admin` or `subscriber`). We mirror
     /// `admin` into the lets-chat `users.role` column so a Bunyip admin is
     /// also a lets-chat admin without a manual promotion step. Optional so a
     /// pre-claim Bunyip id_token still verifies.
@@ -60,7 +60,7 @@ impl AudClaim {
 /// `ring::signature::UnparsedPublicKey::new(ED25519, ..)` call expects raw
 /// 32-byte key material - NOT the SPKI-wrapped DER the function's name
 /// implies. Passing 44-byte SPKI here used to silently signature-fail every
-/// id_token until LC-22 burn-in caught it.
+/// id_token until burn-in caught it.
 pub fn verify_id_token(
     token: &str,
     jwk_raw: &[u8],

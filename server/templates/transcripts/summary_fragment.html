@@ -1,11 +1,11 @@
-{# LC-396: rendered transcript summary + a regenerate button. Swapped into
+{# rendered transcript summary + a regenerate button. Swapped into
    #lc-transcript-summary after POST /transcripts/{id}/summary, and also included
    by the transcript page when a cached summary already exists.
-   LC-659: match the room "Catch me up" summary - `.lc-ai-enter` fade on the
+   match the room "Catch me up" summary - `.lc-ai-enter` fade on the
    result, a disclaimer footer, and an icon Regenerate that shows the summary
    skeleton + staged status on re-run (data-lc-ai-*). #}
 <div class="lc-ai-enter lc-md text-content text-sm break-words">{{ summary_html|safe }}</div>
-{# LC-527: turn the action items into a trackable checklist posted to the room. #}
+{# turn the action items into a trackable checklist posted to the room. #}
 <div id="lc-transcript-followups">
   {% if has_action_items %}
   <button type="button"

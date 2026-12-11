@@ -1,4 +1,4 @@
-//! LC-714/716: AI help desk support-ticket flow through the HTTP surface.
+//! AI help desk support-ticket flow through the HTTP surface.
 //! - `/human` with no admin available files a ticket into the queue.
 //! - Resolving a ticket in the admin queue notifies the requester by a bot DM.
 //! - Claiming a ticket opens a dedicated support channel joining the requester,
@@ -69,10 +69,10 @@ fn state_with_embeddings(
     }
 }
 
-// LC-1020: `/support` and `/human` are the escalation-to-a-person surface, not
+// `/support` and `/human` are the escalation-to-a-person surface, not
 // per-room AI content generation, so a room's own AI toggle (defaulting off)
 // must not block either - only the global flag applies. Regression for the
-// LC-941 fold-in that widened `require_llm_in_room`'s room-toggle check onto
+// fold-in that widened `require_llm_in_room`'s room-toggle check onto
 // both handlers.
 #[tokio::test]
 async fn support_and_human_ignore_the_room_ai_toggle() {
@@ -108,7 +108,7 @@ async fn support_and_human_ignore_the_room_ai_toggle() {
         settings.clone(),
     ));
 
-    // LC-675: a slash-command gate failure is not a raw 4xx - `try_dispatch`
+    // a slash-command gate failure is not a raw 4xx - `try_dispatch`
     // turns it into a 200 carrying an ephemeral `SlashError` body, marked with
     // the `x-lc-slash-error` header, so the composer shows the real reason
     // instead of htmx's generic "could not send" banner. So the gate check
@@ -142,7 +142,7 @@ async fn support_and_human_ignore_the_room_ai_toggle() {
     );
 }
 
-// LC-1020: dropping the room-toggle check must not also drop the global flag
+// dropping the room-toggle check must not also drop the global flag
 // check - with the flag off, /support and /human still refuse exactly as
 // before.
 #[tokio::test]
@@ -223,7 +223,7 @@ async fn human_with_no_admin_files_a_ticket() {
     db::enclave::backfill_general_membership(&auth, &chat)
         .await
         .unwrap();
-    // LC-941: this test exercises the /human escalation flow, not the room AI
+    // this test exercises the /human escalation flow, not the room AI
     // toggle, so opt General (room 1) in (the toggle defaults off).
     db::chat::set_room_assistant_enabled(&chat, 1, true)
         .await
@@ -260,7 +260,7 @@ async fn human_with_no_admin_files_a_ticket() {
     );
 }
 
-// LC-785: the /admin/support queue is standalone-only (the router gates the
+// the /admin/support queue is standalone-only (the router gates the
 // admin area behind `#[cfg(feature = "standalone")]`), so these admin cases 404
 // under saas. Filing a ticket via /human above is build-agnostic and stays.
 #[cfg(feature = "standalone")]
@@ -326,7 +326,7 @@ async fn resolving_a_ticket_notifies_the_requester() {
     );
 }
 
-// LC-785: standalone-only /admin/support surface (see the note above).
+// standalone-only /admin/support surface (see the note above).
 #[cfg(feature = "standalone")]
 #[tokio::test]
 async fn claiming_a_ticket_opens_a_shared_channel() {
@@ -387,7 +387,7 @@ async fn claiming_a_ticket_opens_a_shared_channel() {
             .await
             .expect("support room created");
     assert_eq!(room_type, "private", "support room is private");
-    // LC-725: the claim response redirects the acting admin into that new channel.
+    // the claim response redirects the acting admin into that new channel.
     assert_eq!(
         res.headers()
             .get("HX-Redirect")
@@ -439,8 +439,8 @@ async fn claiming_a_ticket_opens_a_shared_channel() {
     assert_eq!(support_rooms, 1, "claim is idempotent; no duplicate room");
 }
 
-// LC-910: a claim must still succeed for a requester whose account was deleted
-// while the ticket sat in the queue (LC-908 does not purge support_tickets).
+// a claim must still succeed for a requester whose account was deleted
+// while the ticket sat in the queue ( does not purge support_tickets).
 #[cfg(feature = "standalone")]
 #[tokio::test]
 async fn claiming_a_ticket_tolerates_a_deleted_requester() {
@@ -492,7 +492,7 @@ async fn claiming_a_ticket_tolerates_a_deleted_requester() {
     assert_eq!(ticket.status, "claimed");
 }
 
-// LC-910: a failure while building the support channel must leave the ticket
+// a failure while building the support channel must leave the ticket
 // exactly as it was: still open, still in the queue, no audit row written.
 #[cfg(feature = "standalone")]
 #[tokio::test]
@@ -560,7 +560,7 @@ async fn failed_channel_creation_leaves_the_ticket_open() {
     assert_eq!(audit_rows, 0, "no audit row for a failed claim");
 }
 
-// LC-910: two admins racing to claim the same ticket must produce exactly one
+// two admins racing to claim the same ticket must produce exactly one
 // channel-creating winner, and the loser must not see an error page.
 #[cfg(feature = "standalone")]
 #[tokio::test]
@@ -608,7 +608,7 @@ async fn concurrent_claims_have_exactly_one_winner() {
     let (res1, res2) = tokio::join!(claim(admin_session), claim(admin2_session));
 
     // Neither admin sees an error page: the loser gets the queue OOB refresh
-    // (LC-910 builds the channel before flipping status, so both attempts may
+    // ( builds the channel before flipping status, so both attempts may
     // successfully create their own room; only one becomes the ticket's
     // official channel, and the other is logged as orphaned).
     assert_eq!(res1.status(), StatusCode::OK);
@@ -635,12 +635,12 @@ async fn concurrent_claims_have_exactly_one_winner() {
     );
 }
 
-// LC-726: pending support requests surface outside the admin section - an
+// pending support requests surface outside the admin section - an
 // admin-only rail tile (every page) and a Home dashboard card - so an admin does
 // not have to be in /admin to see the queue. A non-admin sees neither.
-// LC-785: the admin-home pending-support card is standalone-only (see above).
-// LC-1085: the Home card is also AI-gated like the rail tile and admin nav tab
-// (LC-1079), so with the AI help desk off the card renders no ticket content.
+// the admin-home pending-support card is standalone-only (see above).
+// the Home card is also AI-gated like the rail tile and admin nav tab
+//, so with the AI help desk off the card renders no ticket content.
 #[cfg(feature = "standalone")]
 #[tokio::test]
 async fn pending_support_surfaces_on_home_for_admins_only() {
@@ -685,8 +685,8 @@ async fn pending_support_surfaces_on_home_for_admins_only() {
     };
 
     // Admin, AI help desk off (unconfigured in this test): rail tile + admin nav
-    // tab are hidden via the injected branding style (LC-1079), and the Home
-    // dashboard card now renders no ticket content either (LC-1085), matching.
+    // tab are hidden via the injected branding style, and the Home
+    // dashboard card now renders no ticket content either, matching.
     let admin_home = home(admin_session).await;
     assert!(
         admin_home.contains(".lc-rail-support,.lc-admin-support-tab{display:none}"),
@@ -713,7 +713,7 @@ async fn pending_support_surfaces_on_home_for_admins_only() {
     );
 }
 
-// LC-1085: with the AI help desk on, the Home dashboard card renders exactly
+// with the AI help desk on, the Home dashboard card renders exactly
 // as it did before the gate - the pending ticket is visible to the admin.
 #[cfg(feature = "standalone")]
 #[tokio::test]

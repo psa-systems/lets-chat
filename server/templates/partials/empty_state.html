@@ -1,9 +1,9 @@
-{# LC-454: shared empty-state treatment (icon + muted text), one look across
+{# shared empty-state treatment (icon + muted text), one look across
    every surface that renders an empty collection. Caller binds the i18n key
    before including:
      {% let empty_text_key = "room-description-empty" %}
      {% include "partials/empty_state.html" %}
-   LC-744: for an empty state that carries a call to action, bind the two extra
+   for an empty state that carries a call to action, bind the two extra
    keys and include the block directly instead:
      {% let empty_action_href = "#room-webhooks-create" %}
      {% let empty_action_key = "room-webhooks-create-button" %}

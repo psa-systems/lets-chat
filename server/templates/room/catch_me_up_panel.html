@@ -1,9 +1,9 @@
-{# LC-484: the "Catch me up" panel. Occupies the shared right-side
+{# the "Catch me up" panel. Occupies the shared right-side
    #thread-panel slot (one drawer at a time), so it reuses the thread panel's
    close affordance (DELETE /thread-panel). The body holds a Generate button
    that POSTs /room/{id}/summary and swaps the rendered summary into
    #room-summary-body in place. #}
-{# LC-652: use the shared `.lc-panel` card like the thread/related panels rather
+{# use the shared `.lc-panel` card like the thread/related panels rather
    than a hand-rolled `w-96 border-l` aside. The old fixed width (24rem) was
    wider than the 22.5rem `.lc-rightcol` it lives in, so the panel overflowed its
    column and the header + close X were clipped, needing a horizontal scroll.
@@ -26,7 +26,7 @@
   </header>
   <div class="flex-1 min-w-0 overflow-y-auto p-3">
     {# min-w-0 + break-words so a long token in the AI summary wraps instead of
-       forcing the panel wider than its column (LC-652). #}
+       forcing the panel wider than its column. #}
     <div id="room-summary-body" class="min-w-0 break-words">
       <button type="button"
               hx-post="/room/{{ room_id }}/summary"

@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard the shared data-table component (LC-745).
+# Guard the shared data-table component.
 #
 # A record list is `<div class="card lc-table-wrap"><table class="lc-table">`
 # with bare `<th>` / `<td>`; `.lc-table` (main.css) owns the cell padding, the
@@ -13,7 +13,7 @@
 #   2. No `<th>` / `<td>` inside a `.lc-table` carries a padding utility.
 #
 # Email templates are excluded (inline-styled layout tables in a mail client).
-# Nothing else is exempt: LC-756 moved the last two one-offs (the cohort
+# Nothing else is exempt: moved the last two one-offs (the cohort
 # retention grid and the IMAP drop log) onto the component, so every table
 # under server/templates/ is checked.
 

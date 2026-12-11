@@ -12,7 +12,7 @@ pub async fn get_general_id(pool: &SqlitePool) -> Result<Option<i64>, sqlx::Erro
     Ok(row.map(|r| r.get::<i64, _>("id")))
 }
 
-/// LC-621: idempotently add `user_id` to the General enclave (`general_id`) as a
+/// idempotently add `user_id` to the General enclave (`general_id`) as a
 /// `trusted` member. General is everyone's default home, never a gated
 /// community, so the new-member posting cooldown never applies there. Shared by
 /// the signup-time auto-join (`routes::bunyip_sso::resolve_or_provision_user`)
@@ -129,7 +129,7 @@ pub async fn remove_member(
     Ok(())
 }
 
-/// LC-160: is `user_id` a member of `enclave_id`? Used to authorize an
+/// is `user_id` a member of `enclave_id`? Used to authorize an
 /// `enclave:{id}` WebSocket topic subscription before the connection is added
 /// to that topic's fan-out set.
 pub async fn is_enclave_member(
@@ -198,7 +198,7 @@ pub async fn backfill_general_membership(
         } else {
             EnclaveRole::Member
         };
-        // LC-551 / LC-621: the general enclave is everyone's default home, not a
+        // the general enclave is everyone's default home, not a
         // gated community, so members join `trusted` (the new-member posting
         // cooldown never applies here). The "new" trust level is earned when
         // JOINING a community enclave via invite code / discover (see
@@ -254,7 +254,7 @@ pub async fn set_share_emojis_globally(
     Ok(())
 }
 
-/// LC-217: set the per-enclave message send rate-limit burst (per minute).
+/// set the per-enclave message send rate-limit burst (per minute).
 /// `0` clears the override and falls back to the global cap.
 pub async fn set_msg_rate_limit_burst(
     pool: &SqlitePool,
@@ -269,7 +269,7 @@ pub async fn set_msg_rate_limit_burst(
     Ok(())
 }
 
-/// LC-342: toggle the "shame tag" community-moderation prototype for an enclave.
+/// toggle the "shame tag" community-moderation prototype for an enclave.
 pub async fn set_shame_tags_enabled(
     pool: &SqlitePool,
     id: i64,
@@ -283,7 +283,7 @@ pub async fn set_shame_tags_enabled(
     Ok(())
 }
 
-/// LC-342: is shame-tagging enabled for the enclave that owns `room_id`?
+/// is shame-tagging enabled for the enclave that owns `room_id`?
 /// `false` for DMs, missing rooms, or enclaves with the prototype off.
 pub async fn shame_tags_enabled_for_room(
     pool: &SqlitePool,
@@ -299,7 +299,7 @@ pub async fn shame_tags_enabled_for_room(
     Ok(row.map(|r| r.get::<i64, _>("st") != 0).unwrap_or(false))
 }
 
-/// LC-339: toggle "Coyote Mode" anti-spam for an enclave.
+/// toggle "Coyote Mode" anti-spam for an enclave.
 pub async fn set_coyote_mode(pool: &SqlitePool, id: i64, enabled: bool) -> Result<(), sqlx::Error> {
     sqlx::query("UPDATE enclaves SET coyote_mode=? WHERE id=?")
         .bind(if enabled { 1_i64 } else { 0_i64 })
@@ -309,7 +309,7 @@ pub async fn set_coyote_mode(pool: &SqlitePool, id: i64, enabled: bool) -> Resul
     Ok(())
 }
 
-/// LC-339: cheap helper for the burst-detection gate. Resolves the room's
+/// cheap helper for the burst-detection gate. Resolves the room's
 /// enclave and its `coyote_mode` flag in one JOIN. Returns `None` for a DM
 /// (`rooms.enclave_id IS NULL`) or a missing row; `Some((enclave_id, false))`
 /// when the room is in an enclave with the mode off.
@@ -331,7 +331,7 @@ pub async fn get_coyote_mode_for_room(
     }))
 }
 
-/// LC-339: count how many DISTINCT rooms of `enclave_id` the user has posted a
+/// count how many DISTINCT rooms of `enclave_id` the user has posted a
 /// (non-deleted) message in within the last `secs` seconds. The just-inserted
 /// message counts. `>= 3` over a 3 s window is the bot signal.
 pub async fn count_distinct_rooms_posted_recently(
@@ -354,7 +354,7 @@ pub async fn count_distinct_rooms_posted_recently(
     Ok(n)
 }
 
-/// LC-339: ban a user from an enclave (kick + ban-list so they cannot rejoin).
+/// ban a user from an enclave (kick + ban-list so they cannot rejoin).
 /// Idempotent on the ban row; always removes membership.
 pub async fn ban_from_enclave(
     pool: &SqlitePool,
@@ -380,7 +380,7 @@ pub async fn ban_from_enclave(
     Ok(())
 }
 
-/// LC-339: is this user on the enclave's ban-list?
+/// is this user on the enclave's ban-list?
 pub async fn is_enclave_banned(
     pool: &SqlitePool,
     enclave_id: i64,
@@ -394,7 +394,7 @@ pub async fn is_enclave_banned(
     Ok(row.is_some())
 }
 
-/// LC-340: a row of the enclave ban-list, newest first. `user_id` is raw; the
+/// a row of the enclave ban-list, newest first. `user_id` is raw; the
 /// caller resolves a display label.
 pub struct EnclaveBanRow {
     pub user_id: String,
@@ -402,7 +402,7 @@ pub struct EnclaveBanRow {
     pub banned_at: String,
 }
 
-/// LC-340: list an enclave's bans for the settings UI, newest first.
+/// list an enclave's bans for the settings UI, newest first.
 pub async fn list_enclave_bans(
     pool: &SqlitePool,
     enclave_id: i64,
@@ -424,7 +424,7 @@ pub async fn list_enclave_bans(
         .collect())
 }
 
-/// LC-340: lift an enclave ban. After this the user may rejoin and post again.
+/// lift an enclave ban. After this the user may rejoin and post again.
 pub async fn unban_from_enclave(
     pool: &SqlitePool,
     enclave_id: i64,
@@ -438,7 +438,7 @@ pub async fn unban_from_enclave(
     Ok(())
 }
 
-/// LC-217: cheap helper for `post_message`'s rate-limit gate. JOINs
+/// cheap helper for `post_message`'s rate-limit gate. JOINs
 /// `rooms` -> `enclaves` so the caller does not need a separate
 /// "what enclave is this room in" query. Returns `0` when the room is a
 /// DM (`rooms.enclave_id IS NULL`), the row is missing, or the column is
@@ -571,7 +571,7 @@ pub async fn list_invitations_for_user(
         .collect())
 }
 
-/// LC-772: pending invitations for a user, each carrying the enclave name,
+/// pending invitations for a user, each carrying the enclave name,
 /// description, and live member count so the invitations page renders an
 /// informative card in a single query per user (no N+1 member counting). The
 /// inviter id is returned raw; the route resolves it to a name/avatar against
@@ -788,13 +788,13 @@ pub async fn list_members(
     Ok(out)
 }
 
-/// LC-551: minimum seconds between posts for a "new" (ungraduated) member.
+/// minimum seconds between posts for a "new" (ungraduated) member.
 pub const NEW_MEMBER_COOLDOWN_SECS: u32 = 15;
-/// LC-551: a new member graduates to "trusted" once they have posted at least
+/// a new member graduates to "trusted" once they have posted at least
 /// this many (non-deleted) messages anywhere in the enclave.
 pub const GRADUATE_AFTER_POSTS: i64 = 5;
 
-/// LC-551: true when `user_id` is a `member` (not owner/admin) of `enclave_id`
+/// true when `user_id` is a `member` (not owner/admin) of `enclave_id`
 /// whose trust is still `new`. Owners/admins and non-members are never "new".
 /// Drives the new-member posting cooldown and the graduation check.
 pub async fn is_new_member(
@@ -813,7 +813,7 @@ pub async fn is_new_member(
     Ok(row.is_some())
 }
 
-/// LC-551: set a member's trust to `trusted` (true) or `new` (false).
+/// set a member's trust to `trusted` (true) or `new` (false).
 pub async fn set_trust(
     pool: &SqlitePool,
     enclave_id: i64,
@@ -830,7 +830,7 @@ pub async fn set_trust(
     Ok(())
 }
 
-/// LC-551: `user_id -> trust` for every member of `enclave_id`, for the member
+/// `user_id -> trust` for every member of `enclave_id`, for the member
 /// management list (avoids a per-row query).
 pub async fn trust_map(
     pool: &SqlitePool,
@@ -846,7 +846,7 @@ pub async fn trust_map(
         .collect())
 }
 
-/// LC-551: count a user's non-deleted messages across all rooms in an enclave.
+/// count a user's non-deleted messages across all rooms in an enclave.
 /// The graduation threshold is measured against this.
 pub async fn count_enclave_messages_by_user(
     pool: &SqlitePool,
@@ -864,7 +864,7 @@ pub async fn count_enclave_messages_by_user(
     Ok(n)
 }
 
-/// LC-551: graduate a new member to `trusted` once they have posted enough.
+/// graduate a new member to `trusted` once they have posted enough.
 /// Returns `true` if this call performed the promotion (so the caller can
 /// broadcast a member-list re-render). A no-op for non-new members or members
 /// still below [`GRADUATE_AFTER_POSTS`].
@@ -923,7 +923,7 @@ pub async fn get_membership(
     }))
 }
 
-/// LC-143: record the room a user last opened in an enclave (upsert).
+/// record the room a user last opened in an enclave (upsert).
 pub async fn set_last_room(
     pool: &SqlitePool,
     user_id: &str,
@@ -944,7 +944,7 @@ pub async fn set_last_room(
     Ok(())
 }
 
-/// LC-143: the room a user last opened in an enclave, if any. The caller
+/// the room a user last opened in an enclave, if any. The caller
 /// validates it is still accessible before redirecting.
 pub async fn get_last_room(
     pool: &SqlitePool,

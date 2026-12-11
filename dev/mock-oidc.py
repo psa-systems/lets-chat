@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Minimal mock OIDC OP for LOCAL DEV ONLY.
 
-Since the LC-22 cutover, lets-chat-server refuses to start unless a Bunyip SSO
+Since the cutover, lets-chat-server refuses to start unless a Bunyip SSO
 OP answers discovery + JWKS at boot (server/src/main.rs, server/src/oidc). That
 makes `just dev-web-local` unbootable without the full bunyip dev-sso stack,
 which blocks pure-UI work.
 
-LC-577: this now implements a real authorization-code flow, so the mock stack
+this now implements a real authorization-code flow, so the mock stack
 can complete a login and every AUTHENTICATED page (room view, /settings, the
 home dashboard, the thread and details panels) renders and can be screenshotted
 without bunyip. It previously served only discovery + JWKS with a dummy key and
@@ -23,7 +23,7 @@ single fixed identity (override with MOCK_SSO_SUB / MOCK_SSO_EMAIL /
 MOCK_SSO_USERNAME / MOCK_SSO_ROLE). The `sub` is stable across restarts so
 repeated boots reuse the same account instead of provisioning a new one each
 time, and the identity claims `bunyip_role: admin` so it lands on (and keeps)
-the DEV-300 SETUP_DEFAULT_ADMIN account.
+the SETUP_DEFAULT_ADMIN account.
 
 PKCE: the client sends code_challenge/code_challenge_method=S256. The mock
 accepts and does NOT verify the verifier - it is a local-dev stub, not a
@@ -51,7 +51,7 @@ KID = "mock-dev-1"
 SUB = os.environ.get("MOCK_SSO_SUB", "mock-dev-user-1")
 EMAIL = os.environ.get("MOCK_SSO_EMAIL", "dev@example.test")
 USERNAME = os.environ.get("MOCK_SSO_USERNAME", "devuser")
-# DEV-300: the `bunyip_role` claim. mirror_bunyip_admin_role (LC-413) makes the
+# the `bunyip_role` claim. mirror_bunyip_admin_role makes the
 # OP the source of truth for the lets-chat role on EVERY login, so without an
 # `admin` claim here the SETUP_DEFAULT_ADMIN seed is demoted the moment it is
 # adopted. The primary identity is the dev admin; cookie-seeded extras below

@@ -3,6 +3,9 @@
   "extends": [
     "local>psa-systems/common:renovate-default"
   ],
+  "baseBranches": [
+    "develop"
+  ],
   "gitAuthor": "renovate-bot <renovate-bot@users.noreply.dev.a8n.run>",
   "osvVulnerabilityAlerts": true,
   "packageRules": [

@@ -1,4 +1,4 @@
-//! LC-547: ephemeral / self-destruct messages. The unconditional sweep hard-
+//! ephemeral / self-destruct messages. The unconditional sweep hard-
 //! deletes only messages whose expires_at is in the past, and post_message
 //! stamps expires_at from the composer's TTL token (and only from the closed
 //! allowlist).

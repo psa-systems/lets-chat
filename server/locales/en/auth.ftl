@@ -1,4 +1,4 @@
-# LC-188: Auth flow chrome (login extras, register, forgot, reset, email
+# Auth flow chrome (login extras, register, forgot, reset, email
 # verification). Message ids are kebab-case, area-prefixed; Fluent ids cannot
 # contain ".". Keep this file in sync with es/auth.ftl (CI checks coverage).
 # Core login keys (login-title/username/password/submit/register-link) live in
@@ -56,7 +56,7 @@ verify-email-title = Email verification
 verify-email-open-link = Open Let's Chat
 verify-email-signin-link = Sign in
 
-## Login SSO errors (LC-951)
+## Login SSO errors
 login-sso-error-dance = Sign-in could not be completed. Please try again.
 login-sso-error-op = Bunyip rejected the sign-in attempt.
 login-sso-error-banned = Your account is suspended.

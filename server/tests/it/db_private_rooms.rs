@@ -4,7 +4,7 @@ async fn setup_pool() -> sqlx::SqlitePool {
     common::chat_pool().await
 }
 
-/// LC-606: a private channel inside an enclave `user_id` belongs to.
+/// a private channel inside an enclave `user_id` belongs to.
 ///
 /// `list_rooms` is now filtered by the shared visibility predicate, which
 /// mirrors `is_room_accessible`: enclave membership is checked *before* room
@@ -41,7 +41,7 @@ async fn private_room_in_enclave(pool: &sqlx::SqlitePool, user_id: &str) -> i64 
 async fn test_list_rooms_excludes_private_for_non_member() {
     let pool = setup_pool().await;
 
-    // LC-606: the viewer is a member of the *enclave* but not of the private
+    // the viewer is a member of the *enclave* but not of the private
     // room. Without the enclave membership this assertion would hold trivially
     // (nothing is visible), so it would pass while testing nothing.
     let room_id = private_room_in_enclave(&pool, "owner-1").await;

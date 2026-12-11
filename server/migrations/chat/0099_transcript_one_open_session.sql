@@ -1,4 +1,4 @@
--- LC-914: enforce at most one open (status = 'active') transcript session per
+-- enforce at most one open (status = 'active') transcript session per
 -- room. The 0066 index was a plain, non-unique index despite the comment
 -- above it claiming "one open session per room", so nothing actually stopped
 -- two participants starting within milliseconds of each other from both

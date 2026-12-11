@@ -1,0 +1,13 @@
+{
+  "extends": "common/dprint-base.json",
+  "excludes": [
+    "common/**",
+    "docs/specification.md",
+    "server/assets/vendor/**",
+    "**/*.min.js",
+    "**/*.min.css",
+    "**/*.min.mjs",
+    "target/**",
+    "node_modules/**"
+  ]
+}

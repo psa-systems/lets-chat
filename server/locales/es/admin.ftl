@@ -1,4 +1,4 @@
-# LC-188: Cadenas de la interfaz de administracion (locale es). Las claves son
+# Cadenas de la interfaz de administracion (locale es). Las claves son
 # kebab-case, con prefijo "admin-", sin puntos. Agrupadas por area de plantilla.
 
 ## Analytics
@@ -55,7 +55,7 @@ admin-backup-create-4 = y
 admin-backup-create-5 = . Cada entrada se hace sha256 en un
 admin-backup-create-6 = para que una restauracion posterior pueda verificar la integridad. El servidor sigue sirviendo mientras se ejecuta la instantanea. Los despliegues grandes pueden tardar uno o dos minutos; la respuesta empieza a transmitirse en cuanto el archivo termina de construirse en disco.
 admin-backup-download = Descargar copia de seguridad
-# LC-740: selector del archivo de restauracion (forma compartida).
+# selector del archivo de restauracion (forma compartida).
 admin-backup-archive-choose = Elegir archivo
 admin-backup-no-file = Ningun archivo seleccionado
 admin-backup-archive-err-type = Usa un archivo .zip generado por "Descargar copia de seguridad".
@@ -130,7 +130,7 @@ admin-branding-intro-1 = Los colores se propagan a cada pagina mediante variable
 admin-branding-intro-2 = El encabezado y el cuerpo del inicio de sesion se renderizan a traves de un pipeline de markdown restringido: se permiten negrita, cursiva, enlaces, listas y parrafos; el HTML en bruto y los bloques de codigo se eliminan.
 admin-branding-primary-color = Color primario
 admin-branding-accent-color = Color de acento
-# LC-740: copia compartida de los selectores de logotipo y favicon.
+# copia compartida de los selectores de logotipo y favicon.
 admin-branding-choose = Elegir imagen
 admin-branding-no-file = Ningun archivo seleccionado
 admin-branding-logo-err-type = Usa una imagen PNG, JPEG, WebP o GIF.
@@ -203,7 +203,7 @@ admin-linkfilter-th-added = Anadido
 admin-linkfilter-th-actions = Acciones
 admin-linkfilter-delete = Eliminar
 admin-linkfilter-empty = No hay reglas. Anade una arriba para empezar a filtrar.
-# LC-510: confirmacion de eliminar regla
+# confirmacion de eliminar regla
 admin-linkfilter-delete-confirm = Eliminar esta regla de filtro de enlaces?
 
 ## Mod log
@@ -216,7 +216,7 @@ admin-modlog-th-reason = Motivo
 admin-modlog-th-when = Cuando
 admin-modlog-empty = Aun no hay acciones de moderacion registradas.
 
-# LC-855: auditoria de consentimiento de control remoto
+# auditoria de consentimiento de control remoto
 admin-rc-title = Auditoria de control remoto
 admin-rc-note = Cada evento de consentimiento de control remoto (solicitud, concesion, denegacion, revocacion) en llamadas directas y huddles. Se muestran los 500 mas recientes.
 admin-rc-empty = Aun no hay eventos de control remoto registrados.
@@ -226,7 +226,7 @@ admin-rc-th-target = Destino
 admin-rc-th-room = Sala
 admin-rc-th-when = Cuando
 
-# LC-859: registro de observabilidad de llamadas de voz
+# registro de observabilidad de llamadas de voz
 admin-voice-log-title = Registro de voz
 admin-voice-log-intro = Eventos del ciclo de vida de llamadas de audio (conexion, reconexion, salida, caida, silencio, activacion) con sala y participante. Se actualiza en vivo durante una reunion; se muestran los 200 mas recientes, conservados por 24 horas.
 admin-voice-log-empty = Aun no hay eventos de llamadas de voz registrados.
@@ -316,7 +316,7 @@ admin-quarantine-reject-confirm = Rechazar este mensaje? Se descartara permanent
 admin-quarantine-empty = No hay nada en la cola.
 
 ## Room row
-# LC-750 (F25): visible labels for the two room-row forms, which were
+# (F25): visible labels for the two room-row forms, which were
 # placeholder-only and so had no place to hang a required marker.
 admin-roomrow-name-label = Nombre de la sala
 admin-roomrow-topic-placeholder = Tema
@@ -348,8 +348,8 @@ admin-settings-maintenance-enable-note = Los no administradores ven una pagina 5
 admin-settings-maintenance-message-label = Mensaje mostrado a los usuarios
 admin-settings-maintenance-message-placeholder = De vuelta a las 17:00 UTC; actualizando la base de datos.
 admin-settings-maintenance-save = Guardar modo de mantenimiento
-# LC-679: interruptor de las funciones de IA (LLM).
-# LC-853: interruptor de control remoto del espacio de trabajo
+# interruptor de las funciones de IA (LLM).
+# interruptor de control remoto del espacio de trabajo
 admin-settings-rc-heading = Control remoto de pantallas compartidas
 admin-settings-rc-note = Permite a un participante de una llamada pedir el control de una pantalla compartida; quien comparte aprueba cada solicitud de forma explicita. Un solo interruptor para toda la superficie: llamadas 1:1 y huddles por igual. Desactivado por defecto.
 admin-settings-rc-enable-note = Surte efecto de inmediato, sin reiniciar. Las sesiones ya concedidas se pueden revocar aunque este desactivado.
@@ -367,7 +367,7 @@ admin-settings-llm-audience-staff-note = Limitar a administradores del sitio, pr
 admin-settings-llm-save = Guardar ajuste de IA
 admin-settings-llm-unconfigured-title = No hay endpoint de LLM configurado.
 admin-settings-llm-unconfigured-body = El interruptor no tiene efecto hasta configurar un endpoint de LLM mediante
-# LC-712: base de conocimiento de documentacion de la mesa de ayuda con IA.
+# base de conocimiento de documentacion de la mesa de ayuda con IA.
 admin-settings-helpdocs-heading = Mesa de ayuda con IA (documentacion)
 admin-settings-helpdocs-unconfigured-title = No hay endpoint de embeddings configurado.
 admin-settings-helpdocs-unconfigured-body = La busqueda de documentacion queda vacia hasta configurar un endpoint de embeddings mediante
@@ -410,7 +410,7 @@ admin-settings-imap-dead-letter-note-2 = en el origen. Debes crear la carpeta en
 admin-settings-imap-enable = Activar el sondeo IMAP
 admin-settings-imap-enable-note = Desactivado hasta que hayas verificado la configuracion. El bucle de sondeo se niega a arrancar si faltan campos; revisa los registros del servidor tras reiniciar.
 admin-settings-imap-save = Guardar ajustes de IMAP
-# LC-1065: configuración del selector de GIF (Giphy).
+# configuración del selector de GIF (Giphy).
 admin-settings-giphy-heading = Selector de GIF (Giphy)
 admin-settings-giphy-intro = Activa el botón de GIF del redactor guardando una clave de API de Giphy. Guardada aquí surte efecto de inmediato, sin volver a desplegar; una clave guardada tiene prioridad sobre la variable de entorno LETS_CHAT_GIPHY_API_KEY.
 admin-settings-giphy-saved = Ajustes de Giphy guardados.
@@ -428,7 +428,7 @@ admin-settings-giphy-save = Guardar ajustes de Giphy
 admin-settings-uploads-heading = Subidas
 admin-settings-uploads-generated-prefix = Generadas
 admin-settings-uploads-generated-suffix = vista(s) previa(s).
-# LC-510: avisos de guardado en linea (ruta htmx)
+# avisos de guardado en linea (ruta htmx)
 admin-saved = Guardado
 admin-uploads-regenerated = Vistas previas regeneradas
 admin-uploads-purged = Huerfanos purgados
@@ -444,7 +444,7 @@ admin-settings-defaults-digest = Los nuevos usuarios empiezan con el resumen por
 admin-settings-defaults-digest-note = Desactivado por defecto por privacidad. Solo afecta a futuros registros; los usuarios existentes no cambian. El resumen por correo tambien requiere SMTP configurado mediante variables de entorno.
 admin-settings-defaults-save = Guardar valor predeterminado
 
-# LC-207-OBSERVABILITY (#278): salud del sondeo de ingreso de correo + registro de descartes.
+# ingress-observability (#278): salud del sondeo de ingreso de correo + registro de descartes.
 admin-settings-ingress-health-heading = Salud del ingreso de correo
 admin-settings-ingress-last-poll = Ultimo sondeo
 admin-settings-ingress-last-ok = Ultimo sondeo correcto
@@ -458,7 +458,7 @@ admin-settings-ingress-drop-reason = Motivo
 admin-settings-ingress-drop-uid = UID
 admin-settings-ingress-drop-detail = Detalle
 
-# LC-207-OBSERVABILITY (#278): estado del barrido de retencion.
+# ingress-observability (#278): estado del barrido de retencion.
 admin-settings-retention-heading = Barrido de retencion de mensajes
 admin-settings-retention-enabled = Habilitado mediante LETS_CHAT_RETENTION_SWEEP_ENABLED.
 admin-settings-retention-disabled = Deshabilitado. Define LETS_CHAT_RETENTION_SWEEP_ENABLED=1 y reinicia para habilitar el barrido de borrado definitivo por sala.
@@ -513,16 +513,16 @@ admin-userrow-ban = Banear
 admin-userrow-unmute = Quitar silencio
 admin-userrow-mute = Silenciar
 admin-userrow-delete = Eliminar
-# LC-698: borra el sujeto SSO vinculado para que el proximo inicio de sesion lo revincule.
+# borra el sujeto SSO vinculado para que el proximo inicio de sesion lo revincule.
 admin-userrow-unlink-sso = Desvincular SSO
 admin-userrow-unlink-sso-confirm = Desvincular la identidad SSO de este usuario? Se cerraran todas sus sesiones y el proximo inicio de sesion vinculara la identidad que presente su correo verificado.
 admin-userrow-action-failed = No se pudo completar esa accion. Recarga la pagina e intentalo de nuevo.
 admin-userrow-delete-confirm-prefix = Eliminar permanentemente a
 admin-userrow-delete-confirm-suffix = Esto no se puede deshacer.
-# LC-510: confirmaciones de acciones destructivas + estados vacios de tablas
+# confirmaciones de acciones destructivas + estados vacios de tablas
 admin-userrow-ban-confirm = Banear a este usuario? No podra iniciar sesion ni publicar.
 admin-userrow-mute-confirm = Silenciar a este usuario? No podra publicar.
-# LC-535: presets de duracion de silencio temporal + etiqueta de expiracion
+# presets de duracion de silencio temporal + etiqueta de expiracion
 admin-userrow-mute-15m = 15 minutos
 admin-userrow-mute-1h = 1 hora
 admin-userrow-mute-8h = 8 horas
@@ -546,7 +546,7 @@ admin-users-th-status = Estado
 admin-users-th-storage = Almacenamiento (usado / cuota MiB)
 admin-users-th-actions = Acciones
 
-# LC-207: panel de diagnostico de la cache de avatares de puente
+# panel de diagnostico de la cache de avatares de puente
 admin-bridges-avatars-link = Cache de avatares
 admin-bridge-avatars-title = Cache de avatares de puente
 admin-bridge-avatars-heading = Cache de avatares de puente
@@ -567,7 +567,7 @@ admin-bridge-avatars-th-type = Tipo
 admin-bridge-avatars-th-last-seen = Ultima referencia
 admin-bridge-avatars-empty = No hay descargas de avatar de puente fallidas.
 
-# LC-1056: pestaña Administración > Funciones experimentales.
+# pestaña Administración > Funciones experimentales.
 admin-feature-flags-intro = Interruptores en tiempo de ejecución para funciones nuevas o aún en pruebas. Los cambios surten efecto en la siguiente solicitud, sin reiniciar.
 admin-flag-rollout-label = Quién puede usarlo
 admin-flag-rollout-off = Desactivado
@@ -588,7 +588,7 @@ admin-settings-call-diag-note = Muestra un panel de diagnóstico en vivo dentro 
 admin-settings-call-diag-admins-note = Solo para administradores, elijas lo que elijas aquí: el panel, su feed en vivo y su historial nunca se muestran a quienes no son administradores. Activado muestra el panel a cada administrador en una llamada; Solo administradores es equivalente. Desactivado lo oculta.
 admin-settings-call-diag-save = Guardar ajuste de diagnóstico en llamada
 
-# LC-1135: conexión con YouTrack (ajustes) + la bandera de incidencias de transcripción.
+# conexión con YouTrack (ajustes) + la bandera de incidencias de transcripción.
 admin-settings-youtrack-heading = Conexión con YouTrack
 admin-settings-youtrack-intro = Conecta un YouTrack para toda la organización para que un revisor pueda crear incidencias a partir de los puntos de acción de una transcripción. El token se cifra en el servidor y no se vuelve a mostrar.
 admin-settings-youtrack-saved = Ajustes de YouTrack guardados.

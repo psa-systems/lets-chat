@@ -132,7 +132,7 @@ pub fn cookie(token: &str) -> String {
     format!("session={token}")
 }
 
-/// LC-143: clicking an enclave now redirects to a room; the room page's
+/// clicking an enclave now redirects to a room; the room page's
 /// sidebar lists every room in the enclave. Follow the redirect and return
 /// that room page's body so tests can grep the enclave's room list.
 async fn enclave_room_list_body(app: &Router, sess: &str, enclave_id: i64) -> String {
@@ -364,7 +364,7 @@ async fn create_enclave_with_code(app: &Router, sess: &str, name: &str) -> (i64,
     (id, code)
 }
 
-// LC-544: an invalid / revoked / expired code no longer shows a raw 400. It
+// an invalid / revoked / expired code no longer shows a raw 400. It
 // redirects (303) back to the discover page with a friendly, actionable
 // banner. These three tests cover the invalid, revoked, and valid paths.
 
@@ -557,7 +557,7 @@ async fn invite_then_accept_creates_membership() {
         s.contains("alices-place"),
         "invitations page must show enclave name"
     );
-    // LC-772: the inviter must resolve to a friendly name, never the raw id.
+    // the inviter must resolve to a friendly name, never the raw id.
     assert!(
         s.contains("Invited by alice"),
         "invitations page must resolve the inviter to a name"
@@ -595,7 +595,7 @@ async fn invite_then_accept_creates_membership() {
     assert_eq!(res.status(), StatusCode::OK);
 }
 
-// LC-772: declining from the invitations page is an htmx request; the handler
+// declining from the invitations page is an htmx request; the handler
 // answers with the OOB #lc-invitations fragment so the card disappears and the
 // "(N)" count drops in place, rather than a full-page redirect.
 #[tokio::test]
@@ -677,7 +677,7 @@ async fn invitation_decline_via_htmx_returns_fragment() {
     );
 }
 
-// LC-767: the "Invite people" drawer opened from the room header and the member
+// the "Invite people" drawer opened from the room header and the member
 // panel is the existing invite search behind the same manage gate as the invite
 // endpoints. A manager gets the drawer (wired to the real search endpoint); a
 // non-member is refused, so the added entry points cannot bypass the gate.
@@ -752,7 +752,7 @@ async fn invite_panel_refused_for_non_manager() {
     assert_eq!(res.status(), StatusCode::FORBIDDEN);
 }
 
-// LC-769: an invited user must see a labeled invitations indicator in the
+// an invited user must see a labeled invitations indicator in the
 // sidebar (present on every page), not only on the invitations page or blended
 // into the Home rail badge. Before any invite Bob's sidebar has no banner;
 // after Alice invites him it appears, pointing at /invitations.
@@ -1104,7 +1104,7 @@ async fn post_enclaves_requires_auth() {
 
 #[tokio::test]
 async fn cannot_demote_enclave_owner() {
-    // LC-351: a role change targeting the owner must be refused. The owner can
+    // a role change targeting the owner must be refused. The owner can
     // manage admins (so it clears the permission gate), but demoting the owner
     // would leave the enclave with zero owners and no way to transfer/delete it.
     let (app, sess, owner_id) = app_with_named_user("user", "owner").await;
@@ -1137,7 +1137,7 @@ async fn cannot_demote_enclave_owner() {
     assert_eq!(res.status(), StatusCode::BAD_REQUEST);
 }
 
-// LC-1080: a PRIVATE room gets a room-member picker drawer, and its member
+// a PRIVATE room gets a room-member picker drawer, and its member
 // search marks who is already in the room. (A public room needs none.)
 #[tokio::test]
 async fn private_room_member_picker_renders_and_search_marks_members() {
@@ -1211,7 +1211,7 @@ async fn private_room_member_picker_renders_and_search_marks_members() {
     assert_eq!(res.status(), StatusCode::OK);
 }
 
-// LC-1080: adding an enclave member to a private room returns the picker's
+// adding an enclave member to a private room returns the picker's
 // "Added" row fragment (not a redirect), so the typeahead swaps the row.
 #[tokio::test]
 async fn adding_a_non_enclave_user_to_a_room_returns_the_error_row() {
@@ -1275,7 +1275,7 @@ async fn adding_a_non_enclave_user_to_a_room_returns_the_error_row() {
     );
 }
 
-// LC-1087: the room-member-add routes are a private-room feature; the client
+// the room-member-add routes are a private-room feature; the client
 // only ever offers the entry point for `room_type == "private"`, and that
 // constraint must hold server-side too, not just because the client happens
 // to respect it.
@@ -1345,7 +1345,7 @@ async fn room_member_routes_reject_a_public_room() {
     assert_eq!(res.status(), StatusCode::BAD_REQUEST);
 }
 
-// LC-1095: post_remove_room_member must reject a public room too, matching
+// post_remove_room_member must reject a public room too, matching
 // its three sibling room-member routes above.
 #[tokio::test]
 async fn removing_a_room_member_rejects_a_public_room() {

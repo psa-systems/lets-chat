@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  LC-134: macOS getUserMedia permission hook (WKWebView slice).
+  macOS getUserMedia permission hook (WKWebView slice).
 
   This file is auto-merged into the bundle's generated Info.plist by
   tauri-bundler at `cargo tauri build` time (it looks for an `Info.plist`
   next to tauri.conf.json). It takes effect on the macOS build path, which
-  LC-1157 brings up as a local unsigned .app/.dmg (`just build-desktop-mac`);
+ brings up as a local unsigned .app/.dmg (`just build-desktop-mac`);
   on Linux/Windows builds the file is ignored. Signing + notarization + a Mac
   CI runner remain deferred (Phase 3).
 
@@ -31,13 +31,13 @@
     unless the host bundle declares a usage-description string. With these keys
     present, macOS shows exactly ONE prompt the first time a 1:1 call requests
     camera/mic and remembers the choice in the TCC database across launches,
-    satisfying the LC-134 acceptance criteria ("exactly ONE OS-level permission
+    satisfying the acceptance criteria ("exactly ONE OS-level permission
     prompt, never a silent denial" + "remembered across app launches").
 
   The matching hardened-runtime entitlements (com.apple.security.device.camera
   and com.apple.security.device.audio-input) live in lets-chat.entitlements,
   referenced from tauri.conf.json's bundle.macOS.entitlements; they are applied
-  by the codesign step owned by LC-126.
+  by the codesign step owned by.
 -->
 <plist version="1.0">
 <dict>

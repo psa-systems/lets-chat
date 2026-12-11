@@ -81,30 +81,30 @@ If the test message does not post within ~5-10 minutes:
 
 Every dropped message logs at `WARN` with `target: "email_ingress::drop"`. The `reason` field is one of:
 
-| `reason` | What it means | Operator action |
-|---|---|---|
-| `parse_fail` | mail-parser returned no message OR the body + subject were empty and there were no attachments. | Almost always a malformed sender. Check `detail` for parser hints. |
-| `address_no_match` | The token in none of Delivered-To / X-Original-To / To / Cc matched a known inbox secret. | Check `detail` for the list of tried addresses. Usually a forwarder dropped the header that carried the original recipient. |
-| `revoked_inbox` | The token matched, but the inbox has been revoked by an admin. | Tell the sender to use a fresh inbox (created via the per-room admin page). |
-| `loop_detected` | The message looked machine-generated (Auto-Submitted, Precedence: bulk/list/junk, X-Autoreply, X-Autorespond, or List-Id). | This is a deliberate drop. **`List-Id`-tagged mail is dropped even when the sender is a legitimate automated tool that happens to tag itself as a list** - that's the v1 posture; if your monitoring tool tags itself with `List-Id`, see the "Not supported" section below. |
-| `rate_limited` | Inbox exceeded 60 messages per minute. | The sender is misbehaving; throttle at the source. |
-| `reply_expired` | A `reply-<token>@<ingress-domain>` reply matched no live reply token: the 7-day TTL elapsed, or the token was already consumed by an earlier reply (one-shot). | The user replied too late, or replied twice to the same notification. They can post a fresh message or reply to a newer notification. |
-| `duplicate` | The message's RFC 5322 `Message-ID:` was already processed (exactly-once dedup); nothing is posted. | Normal on a wire-identical replay (e.g. a crash between post and `\Seen`). No action - the dedup is working as designed. |
-| `internal_error` | Catch-all (DB, disk, IMAP transport). | Check `detail`; usually a transient. If persistent, investigate the lets-chat data dir or the IMAP provider. |
+| `reason`           | What it means                                                                                                                                                  | Operator action                                                                                                                                                                                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parse_fail`       | mail-parser returned no message OR the body + subject were empty and there were no attachments.                                                                | Almost always a malformed sender. Check `detail` for parser hints.                                                                                                                                                                                                           |
+| `address_no_match` | The token in none of Delivered-To / X-Original-To / To / Cc matched a known inbox secret.                                                                      | Check `detail` for the list of tried addresses. Usually a forwarder dropped the header that carried the original recipient.                                                                                                                                                  |
+| `revoked_inbox`    | The token matched, but the inbox has been revoked by an admin.                                                                                                 | Tell the sender to use a fresh inbox (created via the per-room admin page).                                                                                                                                                                                                  |
+| `loop_detected`    | The message looked machine-generated (Auto-Submitted, Precedence: bulk/list/junk, X-Autoreply, X-Autorespond, or List-Id).                                     | This is a deliberate drop. **`List-Id`-tagged mail is dropped even when the sender is a legitimate automated tool that happens to tag itself as a list** - that's the v1 posture; if your monitoring tool tags itself with `List-Id`, see the "Not supported" section below. |
+| `rate_limited`     | Inbox exceeded 60 messages per minute.                                                                                                                         | The sender is misbehaving; throttle at the source.                                                                                                                                                                                                                           |
+| `reply_expired`    | A `reply-<token>@<ingress-domain>` reply matched no live reply token: the 7-day TTL elapsed, or the token was already consumed by an earlier reply (one-shot). | The user replied too late, or replied twice to the same notification. They can post a fresh message or reply to a newer notification.                                                                                                                                        |
+| `duplicate`        | The message's RFC 5322 `Message-ID:` was already processed (exactly-once dedup); nothing is posted.                                                            | Normal on a wire-identical replay (e.g. a crash between post and `\Seen`). No action - the dedup is working as designed.                                                                                                                                                     |
+| `internal_error`   | Catch-all (DB, disk, IMAP transport).                                                                                                                          | Check `detail`; usually a transient. If persistent, investigate the lets-chat data dir or the IMAP provider.                                                                                                                                                                 |
 
 Attachment drops are logged separately at `INFO` with `target: "email_ingress::attachment_drop"` and `reason` ∈ {`over_size`, `disallowed_mime`, `sniff_failed`, `image_pipeline`, `io`, `db`}. The parent message still posts; the bad attachment is the only thing dropped.
 
 ## Limits
 
-| Limit | Value | Adjustable? |
-|---|---|---|
-| Poll interval | 5 minutes | Hardcoded |
-| Per-inbox rate | 60 messages / minute | Hardcoded |
-| Raw RFC 822 size (per polled message) | 5 MiB | Hardcoded |
-| Chat-body size (subject + body, truncated with `_[truncated]_` marker over) | 64 KiB | Hardcoded |
-| Attachments per message | 4 | Hardcoded |
-| Per-attachment size | 10 MiB | Set via admin settings `max_upload_bytes` (same setting web uploads use) |
-| Attachment MIME allowlist | jpg / png / gif / webp / pdf | Hardcoded |
+| Limit                                                                       | Value                        | Adjustable?                                                              |
+| --------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| Poll interval                                                               | 5 minutes                    | Hardcoded                                                                |
+| Per-inbox rate                                                              | 60 messages / minute         | Hardcoded                                                                |
+| Raw RFC 822 size (per polled message)                                       | 5 MiB                        | Hardcoded                                                                |
+| Chat-body size (subject + body, truncated with `_[truncated]_` marker over) | 64 KiB                       | Hardcoded                                                                |
+| Attachments per message                                                     | 4                            | Hardcoded                                                                |
+| Per-attachment size                                                         | 10 MiB                       | Set via admin settings `max_upload_bytes` (same setting web uploads use) |
+| Attachment MIME allowlist                                                   | jpg / png / gif / webp / pdf | Hardcoded                                                                |
 
 "Hardcoded" means: changing requires a code change + release. The admin UI does not expose these. If you need a different value, file a followup.
 
