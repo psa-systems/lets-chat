@@ -74,21 +74,15 @@ pub async fn get_switcher(
     // The viewer's DM conversations. Track every DM peer id (even ones the
     // query filtered out) so the people group below never re-lists a peer the
     // viewer already DMs - both rows would point at the same `/dm/{id}`.
-    let dm_rooms = db::chat::list_user_dm_rooms(&state.chat, &user.id).await?;
+    let dm_rows = super::dm_peer_rows(&state, &user.id).await?;
     let mut dm_peer_ids: HashSet<String> = HashSet::new();
     let mut dm_shown = 0usize;
-    for (_room, peer_id) in &dm_rooms {
-        if db::auth::is_blocked_either_way(&state.auth, &user.id, peer_id).await? {
-            continue;
-        }
-        dm_peer_ids.insert(peer_id.clone());
+    for (_room, rec) in &dm_rows {
+        dm_peer_ids.insert(rec.id.clone());
         if dm_shown >= PER_GROUP {
             continue;
         }
-        let Some(rec) = db::auth::find_user_by_id(&state.auth, peer_id).await? else {
-            continue;
-        };
-        let label = label_for(&rec);
+        let label = label_for(rec);
         if has_q
             && !label.to_lowercase().contains(&needle)
             && !rec.username.to_lowercase().contains(&needle)
@@ -112,22 +106,21 @@ pub async fn get_switcher(
         let people =
             db::auth::search_users(&state.auth, query.trim(), &user.id, (PER_GROUP as i64) * 2)
                 .await?;
+        let people_ids: Vec<&str> = people.iter().map(|r| r.id.as_str()).collect();
+        let blocked = db::auth::blocked_peer_ids(&state.auth, &user.id, &people_ids).await?;
         let mut shown = 0usize;
-        for rec in people {
+        for rec in &people {
             if shown >= PER_GROUP {
                 break;
             }
-            if rec.id == user.id || dm_peer_ids.contains(&rec.id) {
-                continue;
-            }
-            if db::auth::is_blocked_either_way(&state.auth, &user.id, &rec.id).await? {
+            if rec.id == user.id || dm_peer_ids.contains(&rec.id) || blocked.contains(&rec.id) {
                 continue;
             }
             let opt_id = format!("lc-switch-opt-{}", items.len());
             items.push(SwitcherItem {
                 href: format!("/dm/{}", rec.id),
                 glyph: "@".into(),
-                label: label_for(&rec),
+                label: label_for(rec),
                 sublabel: format!("@{}", rec.username),
                 opt_id,
             });
