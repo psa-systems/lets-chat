@@ -3993,7 +3993,10 @@ pub async fn handle_voice_join(
     // receiver silences those targets from the first frame (mesh enforcement is
     // receiver-side). `by` is empty on a seed - it only drives the target's own
     // "muted by <name>" banner, and a force-muted user's own flag is cleared
-    // when they leave, so a joiner is never seeding their own force-mute.
+    // when they leave, so a joiner is never seeding their own force-mute. That
+    // invariant now holds for real, because `handle_voice_force_mute` only
+    // ever mutes a current voice-room participant, so every entry here was set
+    // on someone still connected (or already cleared by their own leave).
     for muted_user in state.hub.voice_force_muted(room_id) {
         state.hub.broadcast_to_user(
             &user.id,
