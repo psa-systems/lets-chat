@@ -3125,6 +3125,9 @@ async fn relay_huddle_control_signal(
             if sharer == &user.id {
                 return;
             }
+            // LC-935: the pairwise eligibility gate applies only to `request` and
+            // `grant`. `deny`/`revoke` skip it so a session can always be ended
+            // after a block or unverify lands mid-session (as on the 1:1 path, LC-953).
             if !remote_control_allowed(&state.auth, &user.id, sharer).await {
                 echo("unavailable", "not_allowed");
                 return;

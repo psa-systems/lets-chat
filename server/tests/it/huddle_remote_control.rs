@@ -686,3 +686,91 @@ async fn dm_revoke_closes_session_even_after_pair_becomes_ineligible() {
         "the audit row is closed now, not left open for the disconnect backstop"
     );
 }
+
+// LC-935: the huddle path mirrors LC-953. Pairwise eligibility gates only
+// request/grant; deny and revoke must still relay and close out after the pair
+// becomes ineligible mid-session.
+#[tokio::test]
+async fn huddle_revoke_closes_session_even_after_pair_becomes_ineligible() {
+    let s = setup().await;
+    enable(&s).await;
+    let mut alice_rx = join(&s, &s.alice, true);
+    let mut bob_rx = join(&s, &s.bob, false);
+
+    relay_control_signal(&s.state, &s.bob, "Bob", s.room, "request").await;
+    drain(&mut alice_rx).await;
+    relay_control_signal(&s.state, &s.alice, "Alice", s.room, "grant").await;
+    assert_eq!(
+        control_kinds_to(&drain(&mut bob_rx).await, &s.bob.id),
+        vec!["grant"]
+    );
+    assert_eq!(open_session_count(&s.chat, s.room).await, 1);
+
+    // A block lands mid-session: the pair is now ineligible in every build
+    // (the email-verified half is a no-op outside standalone).
+    db::auth::block_user(&s.state.auth, &s.bob.id, &s.alice.id)
+        .await
+        .unwrap();
+
+    relay_control_signal(&s.state, &s.alice, "Alice", s.room, "revoke").await;
+    assert_eq!(
+        control_kinds_to(&drain(&mut bob_rx).await, &s.bob.id),
+        vec!["revoke"],
+        "the controller is told about the revoke even though the pair is now ineligible"
+    );
+    assert_eq!(
+        open_session_count(&s.chat, s.room).await,
+        0,
+        "the audit row closes now, not at the disconnect backstop"
+    );
+}
+
+#[tokio::test]
+async fn huddle_deny_relays_even_after_pair_becomes_ineligible() {
+    let s = setup().await;
+    enable(&s).await;
+    let mut alice_rx = join(&s, &s.alice, true);
+    let mut bob_rx = join(&s, &s.bob, false);
+
+    relay_control_signal(&s.state, &s.bob, "Bob", s.room, "request").await;
+    drain(&mut alice_rx).await;
+
+    // Bob blocks alice after asking, before she answers.
+    db::auth::block_user(&s.state.auth, &s.bob.id, &s.alice.id)
+        .await
+        .unwrap();
+
+    relay_control_signal(&s.state, &s.alice, "Alice", s.room, "deny").await;
+    assert_eq!(
+        control_kinds_to(&drain(&mut bob_rx).await, &s.bob.id),
+        vec!["deny"],
+        "the requester is told the request was denied"
+    );
+    assert!(
+        control_kinds_to(&drain(&mut alice_rx).await, &s.alice.id).is_empty(),
+        "the sharer's deny is not answered as unavailable"
+    );
+    assert_eq!(open_session_count(&s.chat, s.room).await, 0);
+}
+
+#[tokio::test]
+async fn huddle_request_from_an_ineligible_pair_is_refused() {
+    let s = setup().await;
+    enable(&s).await;
+    let mut alice_rx = join(&s, &s.alice, true);
+    let mut bob_rx = join(&s, &s.bob, false);
+
+    db::auth::block_user(&s.state.auth, &s.alice.id, &s.bob.id)
+        .await
+        .unwrap();
+
+    relay_control_signal(&s.state, &s.bob, "Bob", s.room, "request").await;
+    assert_eq!(
+        control_kinds_to(&drain(&mut bob_rx).await, &s.bob.id),
+        vec!["unavailable"]
+    );
+    assert!(
+        control_kinds_to(&drain(&mut alice_rx).await, &s.alice.id).is_empty(),
+        "the sharer is never prompted by an ineligible requester"
+    );
+}
