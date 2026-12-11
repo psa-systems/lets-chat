@@ -1788,6 +1788,43 @@ pub async fn blocked_peer_ids(
         .collect())
 }
 
+/// Batched form of [`list_blocked_ids_either_way`]: each viewer's either-way
+/// blocked set, in one query per 500 viewers. Every viewer is present in the
+/// result, with an empty set when nothing blocks them.
+pub async fn blocked_ids_either_way_for_viewers(
+    pool: &SqlitePool,
+    viewer_ids: &[String],
+) -> Result<std::collections::HashMap<String, HashSet<String>>, sqlx::Error> {
+    let mut out: std::collections::HashMap<String, HashSet<String>> = viewer_ids
+        .iter()
+        .map(|id| (id.clone(), HashSet::new()))
+        .collect();
+    for chunk in viewer_ids.chunks(500) {
+        let placeholders = std::iter::repeat_n("?", chunk.len())
+            .collect::<Vec<_>>()
+            .join(",");
+        let sql = format!(
+            "SELECT blocker_id, blocked_id FROM user_blocks \
+             WHERE blocker_id IN ({placeholders}) OR blocked_id IN ({placeholders})"
+        );
+        let mut q = sqlx::query(&sql);
+        for id in chunk.iter().chain(chunk.iter()) {
+            q = q.bind(id);
+        }
+        for r in q.fetch_all(pool).await? {
+            let blocker: String = r.get("blocker_id");
+            let blocked: String = r.get("blocked_id");
+            if let Some(set) = out.get_mut(&blocker) {
+                set.insert(blocked.clone());
+            }
+            if let Some(set) = out.get_mut(&blocked) {
+                set.insert(blocker);
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// the row that owns `email` (case-insensitive), with the flags the SSO
 /// resolver needs to classify it. `users.email` is uniquely indexed, so at most
 /// one row can match.

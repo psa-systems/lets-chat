@@ -1874,6 +1874,47 @@ pub async fn get_unread_count(
     Ok(row.get("unread"))
 }
 
+/// Batched form of [`get_unread_count`] for many viewers of one room: each
+/// member's unread top-level messages grouped by author, so the caller applies
+/// each viewer's own blocked set without one query per viewer.
+pub async fn unread_by_author_for_members(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    member_ids: &[String],
+) -> Result<std::collections::HashMap<String, Vec<(String, i64)>>, sqlx::Error> {
+    let mut out: std::collections::HashMap<String, Vec<(String, i64)>> =
+        std::collections::HashMap::new();
+    // Chunked to stay well under SQLite's bound-parameter limit.
+    for chunk in member_ids.chunks(500) {
+        let values = std::iter::repeat_n("(?)", chunk.len())
+            .collect::<Vec<_>>()
+            .join(",");
+        let sql = format!(
+            "WITH mem(user_id) AS (VALUES {values}) \
+             SELECT mem.user_id AS viewer, m.user_id AS author, COUNT(m.id) AS unread \
+             FROM mem \
+             LEFT JOIN dm_read_state s ON s.room_id = ? AND s.user_id = mem.user_id \
+             JOIN messages m ON m.room_id = ? \
+               AND m.user_id != mem.user_id \
+               AND m.deleted_at IS NULL AND m.quarantined = 0 \
+               AND m.parent_id IS NULL \
+               AND m.id > COALESCE(s.last_read_message_id, 0) \
+             GROUP BY mem.user_id, m.user_id"
+        );
+        let mut q = sqlx::query(&sql);
+        for id in chunk {
+            q = q.bind(id);
+        }
+        let rows = q.bind(room_id).bind(room_id).fetch_all(pool).await?;
+        for r in rows {
+            out.entry(r.get::<String, _>("viewer"))
+                .or_default()
+                .push((r.get::<String, _>("author"), r.get::<i64, _>("unread")));
+        }
+    }
+    Ok(out)
+}
+
 /// Find the highest own-authored message id in a DM that the peer has read,
 /// along with the peer's read timestamp. Used to render the "Seen" caption
 /// under the most recent own message that the peer has acknowledged. Returns

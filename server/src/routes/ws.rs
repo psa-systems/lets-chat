@@ -820,12 +820,12 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 // is never broadcast and falls through to
                                 // render_event (None).
                                 #[cfg(feature = "standalone")]
-                                ChatEvent::AdminReportChanged => {
-                                    render_admin_reports(&send_state).await
+                                ChatEvent::AdminReportChanged { render } => {
+                                    render.get_or_render(|| render_admin_reports(&send_state)).await
                                 }
                                 #[cfg(feature = "standalone")]
-                                ChatEvent::AdminSupportChanged => {
-                                    render_admin_support(&send_state).await
+                                ChatEvent::AdminSupportChanged { render } => {
+                                    render.get_or_render(|| render_admin_support(&send_state)).await
                                 }
                                 // a voice-call event was logged. Re-query
                                 // + render the log list OOB for every admin (same
@@ -834,8 +834,8 @@ async fn handle_socket(socket: WebSocket, state: AppState, user: User) {
                                 // never rendered and falls through to
                                 // render_event (None).
                                 #[cfg(feature = "standalone")]
-                                ChatEvent::AdminVoiceLogChanged => {
-                                    render_admin_voice_log(&send_state).await
+                                ChatEvent::AdminVoiceLogChanged { render } => {
+                                    render.get_or_render(|| render_admin_voice_log(&send_state)).await
                                 }
                                 // support-bubble panel push. Rendered per
                                 // recipient (only the addressed user's connections
@@ -1671,6 +1671,16 @@ async fn render_unread_badge(
         room_id = room.id,
         "get_unread_count failed"
     )?;
+    render_unread_badge_with(state, viewer, room, unread).await
+}
+
+/// The unread badge fragment for an already known `unread` count.
+async fn render_unread_badge_with(
+    state: &AppState,
+    viewer: &User,
+    room: &models::Room,
+    unread: i64,
+) -> Option<String> {
     if room.room_type == "dm" {
         let peer_id = log_db_opt!(
             db::chat::get_dm_peer(&state.chat, room.id, &viewer.id).await,
@@ -1933,9 +1943,13 @@ pub async fn render_new_message_or_bump(
     // a new unread arrived for a background recipient. Emit the sidebar
     // unread badge AND reveal the /inbox refresh bar. The bar's #lc-inbox-refresh
     // id exists only on the /inbox page, so connections elsewhere drop it.
-    let mut out = render_unread_badge(state, viewer, &ctx.room)
-        .await
-        .unwrap_or_default();
+    // the count comes from one batched load shared by every background
+    // recipient; a viewer outside the connected membership falls back to its own.
+    let badge = match ctx.unread_for(state, &message.user_id, &viewer.id).await {
+        Some(unread) => render_unread_badge_with(state, viewer, &ctx.room, unread).await,
+        None => render_unread_badge(state, viewer, &ctx.room).await,
+    };
+    let mut out = badge.unwrap_or_default();
     if let Ok(bar) = crate::views::ws_fragments::InboxRefreshFragment.render() {
         out.push_str(&bar);
     }
@@ -3779,9 +3793,12 @@ pub(crate) async fn record_voice_event(
         detail = detail.unwrap_or(""),
         "voice call event"
     );
-    state
-        .hub
-        .broadcast_to_topic("admin", &ChatEvent::AdminVoiceLogChanged);
+    state.hub.broadcast_to_topic(
+        "admin",
+        &ChatEvent::AdminVoiceLogChanged {
+            render: Default::default(),
+        },
+    );
     // also push the row live to the in-call diagnostics drawer. Only
     // when the flag is on, and only to call_diag:{room} subscribers, which
     // topic_subscribe_allowed restricts to admins - so no other participant

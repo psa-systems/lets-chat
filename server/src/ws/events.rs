@@ -3,7 +3,9 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::models::Message;
-use crate::routes::render_context::{EditedMessageContext, NewMessageContext, ThreadReplyContext};
+use crate::routes::render_context::{
+    EditedMessageContext, NewMessageContext, SharedRender, ThreadReplyContext,
+};
 
 /// Events fanned out to connected sockets. Recipients render them to HTML; the
 /// enum is never serialised, which is what lets the render-context variants
@@ -275,15 +277,19 @@ pub enum ChatEvent {
     /// and renders the `#admin-reports-list` + `#admin-reports-badge` OOB
     /// fragment for each admin. Standalone-only on the render side (the admin
     /// queue is `#[cfg(standalone)]`); in saas it falls through to `render_event`
-    /// (None).
-    AdminReportChanged,
+    /// (None). `render` holds the fragment, built once for every admin.
+    AdminReportChanged {
+        render: SharedRender,
+    },
     /// the open support-ticket set changed (a ticket was filed by the AI
     /// help desk or resolved by an admin). Broadcast on the `admin` topic; the WS
     /// send task re-queries and renders the `#admin-support-list` +
     /// `#admin-support-badge` OOB fragment for each admin. Standalone-only on the
     /// render side (the queue is `#[cfg(standalone)]`); in saas it falls through
     /// to `render_event` (None), mirroring `AdminReportChanged`.
-    AdminSupportChanged,
+    AdminSupportChanged {
+        render: SharedRender,
+    },
     /// a voice-call lifecycle event was logged (connect / reconnect /
     /// left / dropped / mute / unmute). Broadcast on the `admin` topic; the WS
     /// send task re-queries and renders the `#admin-voice-log-list` OOB fragment
@@ -292,7 +298,9 @@ pub enum ChatEvent {
     /// the recent window), mirroring `AdminReportChanged`. Standalone-only on the
     /// render side (the admin page is `#[cfg(standalone)]`); in saas it falls
     /// through to `render_event` (None).
-    AdminVoiceLogChanged,
+    AdminVoiceLogChanged {
+        render: SharedRender,
+    },
     /// one voice-event row pushed live to the in-call diagnostics
     /// drawer. Broadcast to `call_diag:{room}` - only admins with the
     /// call-diagnostics flag on subscribe - so the send task appends it to
