@@ -1,4 +1,4 @@
-//! LC-63: message reminders. Mirrors the scheduled-messages shape: a row
+//! message reminders. Mirrors the scheduled-messages shape: a row
 //! is pending while `fired_at IS NULL`; the dispatcher claims it by
 //! flipping `fired_at` to now, and a dispatch failure leaves it NULL so
 //! the next tick retries. The `message_id` FK cascades, so deleting a

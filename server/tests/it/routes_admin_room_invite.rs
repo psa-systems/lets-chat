@@ -1,6 +1,6 @@
 #![cfg(feature = "standalone")]
-//! LC-1096: POST /admin/rooms/{id}/invite is private-rooms-only on the server,
-//! matching the enclave member routes (LC-1087/LC-1095). The template already
+//! POST /admin/rooms/{id}/invite is private-rooms-only on the server,
+//! matching the enclave member routes. The template already
 //! hid the invite form for non-private rooms, but a hand-crafted POST naming a
 //! public room inserted a useless room_members row, and a missing room fell
 //! through to the insert instead of a 404. Standalone-only because

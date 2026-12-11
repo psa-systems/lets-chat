@@ -1,4 +1,4 @@
-//! HTMX endpoints for per-user starred rooms (LC-80).
+//! HTMX endpoints for per-user starred rooms.
 //!
 //! `POST /rooms/{room_id}/star` toggles the star. The accessibility
 //! check (`is_room_accessible`) keeps the endpoint from disclosing

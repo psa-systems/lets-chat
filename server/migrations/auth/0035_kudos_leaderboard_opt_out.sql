@@ -1,4 +1,4 @@
--- LC-526 follow-up: per-user opt-out of the public kudos leaderboard. When set,
+-- follow-up: per-user opt-out of the public kudos leaderboard. When set,
 -- the user is hidden from the /kudos leaderboard (both the "most appreciated"
 -- and "most generous" lists). It does NOT stop them from giving or receiving
 -- kudos - the recognition message still posts and still notifies; only the

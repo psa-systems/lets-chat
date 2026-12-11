@@ -1,9 +1,9 @@
-//! LC-782: the switcher (F6) and the Inbox/Activity list pages (F10) used to
+//! the switcher (F6) and the Inbox/Activity list pages (F10) used to
 //! resolve one branding/membership row per enclave, and one author/room/DM-peer
 //! row per list item, in a loop - so their query cost scaled with the enclave
 //! count / page size instead of staying fixed. These tests pin the fixed-cost
 //! shape with a `tracing::Subscriber` that captures every `sqlx::query` event
-//! (LC-911's `CapturingSubscriber`, reused from `tests/common/mod.rs`), so a
+//! ('s `CapturingSubscriber`, reused from `tests/common/mod.rs`), so a
 //! regression back to a per-row loop shows up as a growing match count rather
 //! than only a slower page.
 use axum::body::{to_bytes, Body};

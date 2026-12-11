@@ -1,4 +1,4 @@
--- LC-84: per-room role overrides. A row here elevates `user_id` to the
+-- per-room role overrides. A row here elevates `user_id` to the
 -- named role inside `room_id` only; the user's org-wide role (auth.db
 -- users.role) still applies everywhere else. Storing only Moderator/
 -- Admin keeps the override path elevation-only: removing an override

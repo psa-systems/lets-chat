@@ -1,4 +1,4 @@
-{# LC-489: group-room "Seen by" avatar stack. Pinned below the message list for
+{# group-room "Seen by" avatar stack. Pinned below the message list for
    small rooms only; empty (and so invisible) when nobody is caught up, when the
    viewer has read receipts off, or in large rooms. The id-keyed region is swapped
    live (ws/render_room_seen_bar) on read + new-message events; a connection not
@@ -7,7 +7,7 @@
   {% if !members.is_empty() %}
   <span class="mr-1">{{ "room-seen-by"|t }}</span>
   {% for m in members %}
-  {# LC-781 F7: fixed 20x20 box (h-5 w-5); exact dims + lazy. #}
+  {# F7: fixed 20x20 box (h-5 w-5); exact dims + lazy. #}
   <img src="{{ m.user_id|avatar_url }}" alt="{{ m.label }}" title="{{ m.label }}" loading="lazy" width="20" height="20" class="h-5 w-5 rounded-full object-cover ring-1 ring-surface-elevated -ml-1 first:ml-0">
   {% endfor %}
   {% endif %}

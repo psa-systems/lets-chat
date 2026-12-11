@@ -1,4 +1,4 @@
-{# LC-491: singleton "create event" modal, in the persistent shell so its JS
+{# singleton "create event" modal, in the persistent shell so its JS
    survives composer swaps. Opened by the composer button via
    window.__lcOpenEventModal(); reads the current composer's data-room-id at
    open time. Submits to POST /room/{id}/event and closes on 2xx. The

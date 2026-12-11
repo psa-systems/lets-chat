@@ -50,7 +50,7 @@ fn markdown_cache_key(
         e.shortcode.hash(&mut hasher);
         e.id.hash(&mut hasher);
     }
-    // LC-323: channels participate in the rewrite, so they must key the cache
+    // channels participate in the rewrite, so they must key the cache
     // or a body rendered in one enclave could serve a stale link in another.
     for c in channels {
         c.name.hash(&mut hasher);
@@ -69,7 +69,7 @@ pub fn render(body: &str, mentions: &[MentionRef], emojis: &[EmojiRef]) -> Strin
     render_with_channels(body, mentions, emojis, &[])
 }
 
-/// LC-323: like `render`, but also rewrites `#name` tokens into links to rooms
+/// like `render`, but also rewrites `#name` tokens into links to rooms
 /// in `channels`. Used by the message-body path (`MessageView::body_html`);
 /// the wiki / description / scheduled / edit-history surfaces call the 3-arg
 /// `render` (empty channel set) so their behavior is unchanged.
@@ -98,7 +98,7 @@ pub fn render_with_channels(
     rendered
 }
 
-/// LC-154: is a markdown link/image destination safe to emit as an `href` /
+/// is a markdown link/image destination safe to emit as an `href` /
 /// `src`? Allows relative URLs (fragment, query, path, or scheme-less) and the
 /// `http`/`https`/`mailto` schemes; rejects `javascript:`, `data:`, `vbscript:`
 /// and anything else that could execute on click.
@@ -132,7 +132,7 @@ enum SpoilerPart<'a> {
     Spoiler(&'a str),
 }
 
-/// LC-290 / LC-918: the single scanner for `||...||` pairs, shared by
+/// the single scanner for `||...||` pairs, shared by
 /// [`render_with_spoilers`] and [`redact_spoilers`] so the two surfaces can
 /// never disagree about what counts as a spoiler. An unterminated `||` (no
 /// closer, or an empty `||||`) is reported as a literal `Plain("||")` and
@@ -164,7 +164,7 @@ fn scan_spoilers<'a>(text: &'a str, mut emit: impl FnMut(SpoilerPart<'a>)) {
     }
 }
 
-/// LC-290: spoiler pass. Runs every non-spoiler segment AND each spoiler's
+/// spoiler pass. Runs every non-spoiler segment AND each spoiler's
 /// inner text through the normal `render_math_in_text` pipeline (so
 /// math/mentions/emoji/links work inside and around a spoiler), and wraps
 /// each spoiler's inner HTML in a click-to-reveal box. No locale-dependent
@@ -194,7 +194,7 @@ fn render_with_spoilers(
     out
 }
 
-/// LC-918: redact spoilers for preview/notification surfaces that show a
+/// redact spoilers for preview/notification surfaces that show a
 /// shortened, out-of-context slice of a body (dashboard cards, `/inbox`, the
 /// pinned strip, room highlights, email digests, and push/WS notification
 /// snippets). Driven by the same [`scan_spoilers`] scanner as
@@ -228,7 +228,7 @@ fn render_inner(
 
     let parser = Parser::new_ext(body, options);
 
-    // LC-59: merge consecutive `Event::Text` events into a single one
+    // merge consecutive `Event::Text` events into a single one
     // before the inline-rewrite passes run. pulldown_cmark splits a text
     // run at backslash-escape boundaries (e.g. `$$\int_0^1 f(x)\,dx$$`
     // is emitted as two text events because `\,` ends one and starts the
@@ -299,7 +299,7 @@ fn render_inner(
         }
         Event::End(TagEnd::CodeBlock) => {
             let lang = in_code_block.take().unwrap_or_default();
-            // LC-550: a ```mermaid fence renders as a client-side diagram (the
+            // a ```mermaid fence renders as a client-side diagram (the
             // vendored mermaid.js enhancement finds the container and swaps in an
             // SVG), NOT syntax-highlighted code. The `info string` may carry
             // attributes after the language (e.g. "mermaid foo"), so match the
@@ -326,7 +326,7 @@ fn render_inner(
             id,
         }) => {
             link_depth += 1;
-            // LC-154: pulldown_cmark writes the destination into `href`
+            // pulldown_cmark writes the destination into `href`
             // verbatim, so `[x](javascript:alert(1))` would render a
             // click-to-execute XSS anchor. Neutralize any destination whose
             // scheme is not on the allowlist by pointing it at `#`.
@@ -389,7 +389,7 @@ fn render_inner(
                 emojify_and_escape(t.as_ref(), &emoji_map, &mut buf);
                 buf
             } else {
-                // LC-59: route text through the math pass before the
+                // route text through the math pass before the
                 // existing mention/emoji/linkify pipeline. The math pass
                 // owns chunks inside `$...$` and `$$...$$`; the rest of
                 // the text flows through `render_body` unchanged. Code
@@ -411,7 +411,7 @@ fn render_inner(
 }
 
 /// Render a markdown string for a low-trust surface (currently the
-/// login-page heading body, LC-96). Strips raw HTML and code blocks
+/// login-page heading body,). Strips raw HTML and code blocks
 /// entirely so the renderer never has to load syntect for a page
 /// that mostly renders once per visitor. Mentions and custom emojis
 /// are intentionally NOT processed - the login page has neither
@@ -434,7 +434,7 @@ pub fn render_login_body(body: &str) -> String {
             None
         }
         _ if in_code_block => None,
-        // LC-154: same link/image scheme allowlist as the message renderer, so
+        // same link/image scheme allowlist as the message renderer, so
         // an admin-set login body cannot smuggle a `javascript:` link to every
         // pre-auth visitor.
         Event::Start(Tag::Link {
@@ -480,7 +480,7 @@ pub fn render_login_body(body: &str) -> String {
     out
 }
 
-/// LC-703: collapse a markdown body to a single clean plain-text line suitable
+/// collapse a markdown body to a single clean plain-text line suitable
 /// for a preview (dashboard cards, and any other "one-line summary of a message"
 /// surface). Runs the real parser and keeps only the human-readable text - a
 /// `[label](url)` link becomes its `label`, emphasis / heading / code markers
@@ -562,7 +562,7 @@ fn highlight_code(code: &str, lang: &str) -> String {
     wrap_code_block(&inner)
 }
 
-/// LC-550: render a `mermaid` fenced block as a progressive-enhancement
+/// render a `mermaid` fenced block as a progressive-enhancement
 /// container. The diagram source is emitted HTML-escaped inside a `<pre>`; the
 /// vendored `mermaid.js` loader reads it via `textContent` (which decodes the
 /// entities back to the raw source), renders an SVG, and replaces the container.
@@ -578,7 +578,7 @@ fn mermaid_block(code: &str) -> String {
     )
 }
 
-/// LC-329: wrap a rendered `<pre>` code block with a copy affordance. The
+/// wrap a rendered `<pre>` code block with a copy affordance. The
 /// button is ICON-ONLY and carries no localized text, so the content-keyed
 /// markdown cache (keyed on body/mentions/emojis, NOT locale) stays correct
 /// across locales - `layout.html` applies the accessible name/tooltip and
@@ -606,7 +606,7 @@ mod tests {
         assert!(out.contains("<em>italic</em>"), "no italic: {out}");
     }
 
-    // LC-550: a ```mermaid fence becomes a client-render container, not a
+    // a ```mermaid fence becomes a client-render container, not a
     // syntax-highlighted code block.
     #[test]
     fn mermaid_fence_becomes_diagram_container() {
@@ -676,7 +676,7 @@ mod tests {
         assert!(out.contains("hello"), "body lost: {out}");
     }
 
-    // LC-329: copy affordance on fenced code blocks.
+    // copy affordance on fenced code blocks.
     #[test]
     fn fenced_code_block_gets_copy_affordance() {
         let out = render("```rust\nfn main() {}\n```", &[], &[]);
@@ -874,7 +874,7 @@ mod tests {
         assert!(out.contains("<li>one"), "no li: {out}");
     }
 
-    // LC-300: the composer toolbar's strike/quote buttons emit `~~...~~` and
+    // the composer toolbar's strike/quote buttons emit `~~...~~` and
     // `> ...`; pin that those render as expected (list is covered above).
     #[test]
     fn strikethrough_renders() {
@@ -889,7 +889,7 @@ mod tests {
         assert!(out.contains("quoted"), "quote text lost: {out}");
     }
 
-    // ---------- LC-59: math integration through the markdown pipeline ----------
+    // ---------- math integration through the markdown pipeline ----------
 
     #[test]
     fn math_inline_typesets_in_paragraph() {
@@ -952,7 +952,7 @@ mod tests {
 
     #[test]
     fn math_inside_markdown_link_label_is_not_typeset() {
-        // LC-59 v1: math detection is intentionally skipped inside link
+        // v1: math detection is intentionally skipped inside link
         // labels (link_depth > 0). The `$x^2$` in the label survives as
         // literal text. Documented limitation; revisit if user feedback
         // demands math-inside-link-labels.
@@ -979,7 +979,7 @@ mod tests {
         );
     }
 
-    // ---------- LC-59: Text-event-merge shared-behavior pinning ----------
+    // ---------- Text-event-merge shared-behavior pinning ----------
     //
     // The merge in `render_inner` was added to fix math-span fragmentation
     // around backslash-escapes, but it also changes how mention / emoji /
@@ -1047,7 +1047,7 @@ mod tests {
         );
     }
 
-    // LC-290: `||text||` becomes a click-to-reveal spoiler span.
+    // `||text||` becomes a click-to-reveal spoiler span.
     #[test]
     fn renders_spoiler() {
         let out = render("a ||secret|| b", &[], &[]);
@@ -1056,7 +1056,7 @@ mod tests {
         assert!(out.contains("secret"), "inner text lost: {out}");
     }
 
-    // LC-290: `||` inside inline code stays literal (code never reaches the
+    // `||` inside inline code stays literal (code never reaches the
     // text branch where the spoiler pass runs).
     #[test]
     fn spoiler_marker_in_code_is_literal() {
@@ -1065,7 +1065,7 @@ mod tests {
         assert!(!out.contains("lc-spoiler"), "code wrongly spoilered: {out}");
     }
 
-    // LC-290: an unterminated `||` is emitted literally, not eaten.
+    // an unterminated `||` is emitted literally, not eaten.
     #[test]
     fn unterminated_spoiler_marker_is_literal() {
         let out = render("a || b without close", &[], &[]);
@@ -1073,7 +1073,7 @@ mod tests {
         assert!(out.contains("||"), "literal marker dropped: {out}");
     }
 
-    // LC-918: redact_spoilers replaces a spoiler pair with the placeholder
+    // redact_spoilers replaces a spoiler pair with the placeholder
     // and drops the inner text entirely.
     #[test]
     fn redact_spoilers_replaces_pair() {
@@ -1082,7 +1082,7 @@ mod tests {
         assert!(!out.contains("secret"), "inner text leaked: {out}");
     }
 
-    // LC-918: matches the renderer's rule that an unterminated `||` is left
+    // matches the renderer's rule that an unterminated `||` is left
     // literal rather than swallowed.
     #[test]
     fn redact_spoilers_leaves_unterminated_marker_literal() {
@@ -1090,7 +1090,7 @@ mod tests {
         assert_eq!(out, "a || b without close");
     }
 
-    // LC-918: plain_line (dashboard / Catch up row / /inbox previews) redacts
+    // plain_line (dashboard / Catch up row / /inbox previews) redacts
     // before it truncates, so the placeholder survives and the secret never
     // does.
     #[test]
@@ -1100,7 +1100,7 @@ mod tests {
         assert!(!out.contains("secret"), "secret leaked: {out}");
     }
 
-    // LC-703: a markdown link collapses to its label text (the dashboard bug -
+    // a markdown link collapses to its label text (the dashboard bug -
     // `[📝 Call transcript saved](/transcripts/49)` showed literally before).
     #[test]
     fn plain_line_link_becomes_label_text() {
@@ -1116,7 +1116,7 @@ mod tests {
         );
     }
 
-    // LC-703: emphasis, heading and code markers are dropped; text survives.
+    // emphasis, heading and code markers are dropped; text survives.
     #[test]
     fn plain_line_strips_formatting_markers() {
         let out = plain_line("# Heading\n\n**bold** and `code` and _italic_", 120);
@@ -1125,14 +1125,14 @@ mod tests {
         assert!(out.contains("bold") && out.contains("code") && out.contains("italic"));
     }
 
-    // LC-703: multi-line / multi-block bodies collapse to one whitespace-run line.
+    // multi-line / multi-block bodies collapse to one whitespace-run line.
     #[test]
     fn plain_line_collapses_to_single_line() {
         let out = plain_line("line one\n\nline two   with    gaps", 120);
         assert_eq!(out, "line one line two with gaps");
     }
 
-    // LC-703: over-long bodies truncate at a char boundary with an ellipsis.
+    // over-long bodies truncate at a char boundary with an ellipsis.
     #[test]
     fn plain_line_truncates_with_ellipsis() {
         let out = plain_line(&"a ".repeat(200), 10);
@@ -1140,7 +1140,7 @@ mod tests {
         assert!(out.ends_with('\u{2026}'), "no ellipsis: {out}");
     }
 
-    // LC-703: an attachment-only message (no text) yields empty, so the caller
+    // an attachment-only message (no text) yields empty, so the caller
     // can substitute a "📎 Attachment" label instead of a blank preview.
     #[test]
     fn plain_line_empty_for_bodyless_message() {

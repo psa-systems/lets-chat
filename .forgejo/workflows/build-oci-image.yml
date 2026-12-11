@@ -67,10 +67,10 @@ jobs:
           fetch-depth: 0
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
 
       - name: Build parallelism from the runner
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
 
       - name: Verify Docker availability
         run: |
@@ -78,7 +78,7 @@ jobs:
           docker buildx version
 
       - name: Set up buildx builder
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/setup-buildx@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/setup-buildx@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
         with:
           name: build-oci-image
 
@@ -113,7 +113,7 @@ jobs:
           # (push :latest only), a manual run -> dry-run. A release commit fires
           # BOTH the main-push and the tag-push events; resolving disjoint tags
           # per trigger is what stops the two runs from racing to overwrite the
-          # same :latest tag (governance GOV-13).
+          # same :latest tag (governance).
           let event = $env.EVENT_NAME
           let ref_type = $env.REF_TYPE
           let ref_name = $env.REF_NAME
@@ -165,7 +165,7 @@ jobs:
           let push_args = if $dry_run { [--load] } else { [--push --cache-to $cache_to] }
           # The runner owns cargo parallelism (build-parallelism step above).
           let jobs = $env.CARGO_BUILD_JOBS
-          # LC-214: inject build provenance. The Dockerfile ARG defaults are
+          # inject build provenance. The Dockerfile ARG defaults are
           # `unknown`; without these --build-args the compiled binary would
           # bake "unknown" into version::banner and the admin nav badge.
           # `.dockerignore` excludes `.git/`, so build.rs's fallback to
@@ -209,4 +209,4 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main

@@ -1,4 +1,4 @@
--- LC-22: hard cut. Every pre-cutover user has an empty bunyip_sub (the
+-- hard cut. Every pre-cutover user has an empty bunyip_sub (the
 -- DEFAULT '' added by 0029); deleting them retires the password-auth path in
 -- one stroke. Sessions / messages / memberships authored by those users are
 -- left as orphan rows; if a pre-cutover user comes back via Bunyip the

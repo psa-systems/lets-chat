@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { clipHeaders, clipUrl, postClip } from '../src/callback.js';
 
-test('clipUrl targets the LC-813 agent-clip route and trims trailing slashes', () => {
+test('clipUrl targets the agent-clip route and trims trailing slashes', () => {
   expect(clipUrl('https://chat.example.com', 42)).toBe(
     'https://chat.example.com/call/transcript/42/agent-clip',
   );

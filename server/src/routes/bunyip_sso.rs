@@ -1,4 +1,4 @@
-//! LC-22: pure-RP "Sign in with Bunyip" SSO routes.
+//! pure-RP "Sign in with Bunyip" SSO routes.
 //!
 //! The cutover deletes lets-chat's local password path entirely; Bunyip is the
 //! sole sign-in surface. Only two handlers exist here:
@@ -50,7 +50,7 @@ fn err_op(reason: &str) -> Response {
 /// pair + nonce + state, persists them in `oidc_pending`, then 302s the
 /// browser to the bunyip authorize endpoint.
 pub async fn get_start(State(state): State<AppState>) -> Response {
-    // LC-826: under the development-only LETS_CHAT_DEV_NO_SSO opt-out there is
+    // under the development-only LETS_CHAT_DEV_NO_SSO opt-out there is
     // no RP; answer with a login-page error instead of the accessor's panic.
     let Some(client) = state.bunyip_sso.clone() else {
         return Redirect::to("/login?sso_error=unconfigured").into_response();
@@ -88,7 +88,7 @@ pub async fn get_callback(
     let (Some(code), Some(state_token)) = (params.code, params.state) else {
         return err_dance("callback missing code/state");
     };
-    // LC-826: under the development-only LETS_CHAT_DEV_NO_SSO opt-out there is
+    // under the development-only LETS_CHAT_DEV_NO_SSO opt-out there is
     // no RP; answer with a login-page error instead of the accessor's panic.
     let Some(client) = state.bunyip_sso.clone() else {
         return Redirect::to("/login?sso_error=unconfigured").into_response();
@@ -134,7 +134,7 @@ pub async fn get_callback(
         tracing::warn!(target: "bunyip_sso", id_sub = %id_claims.sub, ui_sub = %userinfo.sub, "userinfo sub mismatch");
         return err_dance("userinfo sub mismatch");
     }
-    // LC-698: an empty subject is the UNLINKED marker in `users.bunyip_sub`, so
+    // an empty subject is the UNLINKED marker in `users.bunyip_sub`, so
     // accepting one would resolve the login to an arbitrary unlinked account.
     if id_claims.sub.trim().is_empty() {
         return err_dance("empty sub claim");
@@ -159,7 +159,7 @@ pub async fn get_callback(
         }
     };
 
-    // LC-733: keep this login's access token so the desktop updater can pull
+    // keep this login's access token so the desktop updater can pull
     // the membership-gated binaries as this user (see routes::desktop_update).
     // Stored before the suspicious-login gate below because both completion
     // paths need it; an entry with no session behind it is unreachable, since
@@ -173,13 +173,13 @@ pub async fn get_callback(
         return Redirect::to("/login?sso_error=internal").into_response();
     }
 
-    // LC-627: bunyip is the authority for identity, so a bunyip-verified email
+    // bunyip is the authority for identity, so a bunyip-verified email
     // counts as verified here too. Provisioning never stamped `email_verified_at`,
     // which left every SSO user "unverified" to the features gated on it (notably
     // the remote-control consent gate, which then silently refused every request).
     // Stamp it now, idempotently, so new AND already-provisioned users are fixed on
     // their next login. Best-effort: a failure here must not block a valid login.
-    // LC-698: only when the row's stored address IS the one bunyip vouched for -
+    // only when the row's stored address IS the one bunyip vouched for -
     // otherwise a self-service profile email would stamp itself verified and
     // become an adoption target for the next login on that address.
     if userinfo.email_verified == Some(true) {
@@ -197,7 +197,7 @@ pub async fn get_callback(
         }
     }
 
-    // LC-762: bunyip is the authority for identity (see the role mirror and the
+    // bunyip is the authority for identity (see the role mirror and the
     // email stamp above), so refresh the stored display name from the fresh
     // `name` claim on every login. The resolver returns an existing linked row
     // untouched, so a name changed at the IdP after the account was provisioned
@@ -219,12 +219,12 @@ pub async fn get_callback(
     let trust_proxy = crate::auth::proxy_headers_trusted(&state.settings).await;
     let (ua, ip) = crate::auth::extract_session_origin(&headers, trust_proxy);
 
-    // LC-587: when the suspicious-login gate is enabled, assess the login
+    // when the suspicious-login gate is enabled, assess the login
     // BEFORE minting a session. A suspicious login (new country and/or new
     // device) is withheld: a single-use code is emailed and an interstitial
     // asks the user to approve it. A cleared login falls through, mints the
     // session, and records its country/device as the new baseline. The gate is
-    // opt-in (LOGIN_APPROVAL_ENABLED); when off, the original LC-580 alert-only
+    // opt-in (LOGIN_APPROVAL_ENABLED); when off, the original alert-only
     // behaviour below runs unchanged.
     if state.login_approval_enabled {
         let device_id = read_device_id(&jar);
@@ -258,7 +258,7 @@ pub async fn get_callback(
         }
     }
 
-    // Gate off (LC-580 path): mint the session and fire the detached,
+    // Gate off ( path): mint the session and fire the detached,
     // best-effort new-login-location alert so the geoip lookup + any SMTP send
     // never add latency to the login redirect.
     let token = match db::auth::create_session_with_origin(
@@ -298,7 +298,7 @@ pub async fn get_callback(
 enum ResolveError {
     Banned,
     BotConflict,
-    /// LC-618 + LC-698: the verified email is owned by a row this login must not
+    /// The verified email is owned by a row this login must not
     /// adopt (already linked to a different subject, a bot row, or a banned
     /// row), so adopting would be a takeover and provisioning would collide on
     /// `UNIQUE(users.email)`. Surfaced to the user as an actionable message
@@ -333,7 +333,7 @@ impl From<AppError> for ResolveError {
     }
 }
 
-/// LC-618: true when a sqlx error is a UNIQUE violation on `users.email`
+/// true when a sqlx error is a UNIQUE violation on `users.email`
 /// specifically (not `username` or `bunyip_sub`), so the provision path can map
 /// an email collision to an actionable identity conflict instead of an opaque
 /// internal error.
@@ -365,13 +365,13 @@ async fn resolve_or_provision_user(
         return Ok(id);
     }
 
-    // LC-588 + LC-698: the sub did not match above, but a users row may already
+    // + the sub did not match above, but a users row may already
     // own the same VERIFIED email. Exactly one shape is adoptable: an UNLINKED,
-    // verified-email, non-bot, non-banned row (LC-588's pre-SSO password user).
+    // verified-email, non-bot, non-banned row ('s pre-SSO password user).
     // Every other shape is refused, because the local email is a self-service
     // string and must never re-point an identity at someone else's account.
-    // LC-618 briefly relinked a row whose bunyip_sub had ROTATED; that silent
-    // relink was the takeover primitive LC-698 removes, so a rotated sub is now
+    // briefly relinked a row whose bunyip_sub had ROTATED; that silent
+    // relink was the takeover primitive removes, so a rotated sub is now
     // an explicit conflict that an admin resolves by unlinking the row.
     if userinfo.email_verified == Some(true) {
         if let Some(email) = userinfo
@@ -426,7 +426,7 @@ async fn resolve_or_provision_user(
     // still owned by a row we did not adopt above (an unverified email on the
     // OP side whose address a local row holds), the INSERT collides on
     // UNIQUE(users.email). Surface that as an actionable identity conflict
-    // rather than an opaque sso_error=internal (LC-618).
+    // rather than an opaque sso_error=internal.
     let username = pick_username(state, userinfo).await?;
     let display_name = userinfo
         .name
@@ -444,7 +444,7 @@ async fn resolve_or_provision_user(
         };
 
     promote_if_first_user(&state.auth, &id).await?;
-    // LC-621: every user is a member of the General default enclave from the
+    // every user is a member of the General default enclave from the
     // moment they exist, not only after the next boot-time backfill. Best-effort
     // (the backfill is the safety net), so a transient failure here never 500s
     // the SSO callback.
@@ -484,13 +484,13 @@ async fn pick_username(
         .unwrap_or("user")
         .to_string();
     let base = sanitize_username(&base);
-    // LC-913: no account exists yet, so pass an id no live user can ever have;
+    // no account exists yet, so pass an id no live user can ever have;
     // a standing reservation on `base` is then treated exactly like a taken
     // handle and the suffix loop below moves past it.
     if db::auth::handle_available_for(&state.auth, &base, "").await? {
         return Ok(base);
     }
-    // LC-1050/LC-1011: `_` not `-` so the suffixed handle passes `validate_handle`,
+    // `_` not `-` so the suffixed handle passes `validate_handle`,
     // and `collision_candidate` trims `base` so `_N` still fits the length cap.
     for n in 2..=5u32 {
         let candidate = crate::models::user::collision_candidate(&base, n);
@@ -504,13 +504,13 @@ async fn pick_username(
 }
 
 fn sanitize_username(s: &str) -> String {
-    // LC-766: the provisioning sanitizer and the user-facing handle editor now
+    // the provisioning sanitizer and the user-facing handle editor now
     // share one definition of a valid handle so a derived handle can never be
     // something the editor would later reject.
     crate::models::user::sanitize_handle(s)
 }
 
-/// LC-413: mirror Bunyip's platform role onto the lets-chat row.
+/// mirror Bunyip's platform role onto the lets-chat row.
 ///
 /// Bunyip is the source of truth for the top role. The Bunyip
 /// `admin` claim grants the lets-chat `admin` role; the
@@ -558,9 +558,9 @@ async fn mirror_bunyip_admin_role(
                     .hub
                     .unsubscribe_user_from_non_member_rooms(user_id, &state.chat)
                     .await;
-                // LC-1177: also drop every call_diag:{room} subscription on
+                // also drop every call_diag:{room} subscription on
                 // the SSO-driven demotion path, mirroring post_role's
-                // LC-1147 fix for the admin-UI demotion path.
+                // fix for the admin-UI demotion path.
                 state
                     .hub
                     .unsubscribe_user_from_topic_prefix(user_id, "call_diag:");
@@ -591,7 +591,7 @@ async fn promote_if_first_user(
     Ok(promoted)
 }
 
-// ── LC-587: suspicious-login approval ──────────────────────────────────────
+// ── suspicious-login approval ──────────────────────────────────────
 
 const DEVICE_COOKIE: &str = "device_id";
 
@@ -602,7 +602,7 @@ pub struct ApproveForm {
 }
 
 /// `POST /auth/bunyip/approve` - finish a login that was withheld as suspicious
-/// (LC-587) by submitting the emailed 6-digit code. Public (no session yet),
+/// by submitting the emailed 6-digit code. Public (no session yet),
 /// mirroring the callback.
 pub async fn post_approve(
     State(state): State<AppState>,
@@ -736,7 +736,7 @@ async fn complete_login(
 
 #[cfg(test)]
 mod tests {
-    //! LC-698: the resolver decides which local row an incoming Bunyip identity
+    //! the resolver decides which local row an incoming Bunyip identity
     //! binds to, so its refusals are exercised here directly rather than through
     //! the full OIDC dance (which would need a live OP).
     use super::*;
@@ -833,9 +833,9 @@ mod tests {
             .unwrap()
     }
 
-    // LC-698 AC4: a rotated sub (the verified email matches a row linked to a
+    // AC4: a rotated sub (the verified email matches a row linked to a
     // DIFFERENT subject) is an explicit identity conflict. Not a 500, and above
-    // all not the silent relink LC-618 shipped.
+    // all not the silent relink shipped.
     #[tokio::test]
     async fn rotated_sub_conflicts_instead_of_relinking() {
         let state = test_state().await;
@@ -855,7 +855,7 @@ mod tests {
         assert_eq!(stored_sub(&state, &alice).await, "sub-old");
     }
 
-    // LC-698 AC1 (the exploit from the issue): Mallory sets her profile email to
+    // AC1 (the exploit from the issue): Mallory sets her profile email to
     // the new hire's address, unverified. The new hire's first login must not
     // land in her account.
     #[tokio::test]
@@ -897,7 +897,7 @@ mod tests {
         );
     }
 
-    // LC-588 must not regress (AC2): an UNLINKED row with a verified email is
+    // must not regress (AC2): an UNLINKED row with a verified email is
     // still adopted, so a pre-SSO account is claimed by its owner's first login.
     #[tokio::test]
     async fn unlinked_verified_row_is_still_adopted() {
@@ -920,7 +920,7 @@ mod tests {
         assert_eq!(stored_sub(&state, &alice).await, "sub-new");
     }
 
-    // LC-698: an unverified assertion from the OP is not an adoption signal at
+    // an unverified assertion from the OP is not an adoption signal at
     // all, so the address stays with the row that holds it and the login fails
     // loudly on the email collision rather than binding to that row.
     #[tokio::test]
@@ -946,7 +946,7 @@ mod tests {
         );
     }
 
-    // LC-913 AC2: a handle released by a rename stays reserved for 30 days, so
+    // AC2: a handle released by a rename stays reserved for 30 days, so
     // provisioning a brand-new SSO user must not hand it straight back out.
     #[tokio::test]
     async fn provisioning_skips_a_reserved_handle() {
@@ -980,7 +980,7 @@ mod tests {
         );
     }
 
-    // LC-913 AC5: an expired reservation must not block provisioning from
+    // AC5: an expired reservation must not block provisioning from
     // deriving the handle it once covered.
     #[tokio::test]
     async fn provisioning_ignores_an_expired_reservation() {
@@ -1016,7 +1016,7 @@ mod tests {
         assert_eq!(username, "carol", "an expired reservation blocks nothing");
     }
 
-    // LC-1148: a Bunyip-driven demotion (the subscriber claim overriding a
+    // a Bunyip-driven demotion (the subscriber claim overriding a
     // stale local admin) must drop the same god-mode subscriptions `post_role`
     // drops, since this is the other site-wide path that can revoke the admin
     // role. Without this, an admin demoted by Bunyip SSO (rather than through
@@ -1061,8 +1061,8 @@ mod tests {
             rx.try_recv().is_err(),
             "demoted user must stop receiving the admin topic"
         );
-        // LC-1177: the SSO-driven demotion path must also drop call_diag:*
-        // subscriptions, mirroring post_role's LC-1147 fix.
+        // the SSO-driven demotion path must also drop call_diag:*
+        // subscriptions, mirroring post_role's fix.
         let call_diag_evt = ChatEvent::CallDiag {
             room_id: 7,
             user_label: "someone-else".into(),

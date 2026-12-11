@@ -7,6 +7,7 @@ How lets chat organizes people and rooms above the single-room level.
 An enclave is a workspace: a bounded set of rooms, a default room, a member list, and a settings page. Lets chat supports multiple enclaves per deployment; a user may belong to several.
 
 Each enclave has its own:
+
 - Default room (where new members land on first visit)
 - Welcome behavior: an automatic message (with an animated wave) posted when a new member joins. Enclave Settings > General chooses where it posts - the default room, a specific room, or off; the wave itself has no separate setting
 - Member list with invite and remove actions

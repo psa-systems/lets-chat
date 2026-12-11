@@ -1,4 +1,4 @@
-{# LC-262: image lightbox, singleton in the persistent shell. A delegated click
+{# image lightbox, singleton in the persistent shell. A delegated click
    on any `a[data-lc-lightbox]` (set on image attachments in
    partials/attachment.html) opens the full image here instead of navigating to
    the raw file. ArrowLeft/Right page through every such anchor on the page;
@@ -15,7 +15,7 @@
           class="shrink-0 text-white text-3xl leading-none px-2">&lsaquo;</button>
   <figure class="flex flex-col items-center gap-2 min-w-0">
     <img data-lc-lightbox-img src="" alt="" class="lc-lightbox-img rounded">
-    {# LC-557: the caption sits on the permanently-dark lightbox scrim (bg-black/60,
+    {# the caption sits on the permanently-dark lightbox scrim (bg-black/60,
        theme-independent by design so the image reads on any theme), so it uses a
        muted light `text-white/70` rather than a theme-adaptive `--content` token,
        which would go dark-on-black under the light theme. Same reason the close /

@@ -1,4 +1,4 @@
-//! LC-611: telling a room's members that a huddle started.
+//! telling a room's members that a huddle started.
 //!
 //! Starting a huddle used to broadcast one `ChatEvent::VoiceJoined` over
 //! `broadcast_to_room`, which reaches only sockets already subscribed to that
@@ -73,7 +73,7 @@ pub async fn ring_members(
     }
 }
 
-/// LC-612: fan the room's current huddle size out to every member's sidebar, so
+/// fan the room's current huddle size out to every member's sidebar, so
 /// an ongoing call is visible without opening the room. Call this AFTER the hub
 /// roster has been mutated (join or leave), since it reads the post-change
 /// count.
@@ -85,7 +85,7 @@ pub async fn ring_members(
 /// on every join and leave, not just the first, because the count changes each
 /// time.
 ///
-/// LC-1068: voice channels are covered too, so the sidebar shows which voice
+/// voice channels are covered too, so the sidebar shows which voice
 /// room is active (Discord-style). Their membership is enclave-scoped rather
 /// than in `room_members`, so the fan-out reaches every enclave member (the
 /// audience that can see the room) instead of per-room rows. A member who

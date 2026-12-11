@@ -1,5 +1,5 @@
 #[allow(unused_imports)]
-use crate::i18n::filters; // LC-188: in-scope for the |t/|tn template filters.
+use crate::i18n::filters; // in-scope for the |t/|tn template filters.
 use askama::Template;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
@@ -17,13 +17,13 @@ use crate::ws::events::ChatEvent;
 struct PickerFragment<'a> {
     current_status: &'a str,
     current_custom: Option<&'a str>,
-    /// LC-319: absolute ISO expiry of the current status, if scheduled. LC-1057:
+    /// absolute ISO expiry of the current status, if scheduled.:
     /// when present the `clear_after` select preselects "Keep current", so
     /// saving again (e.g. only editing the text) does not wipe the timer.
     current_expires_at: Option<String>,
 }
 
-/// LC-319: map a `clear_after` preset to a SQLite relative-time modifier for
+/// map a `clear_after` preset to a SQLite relative-time modifier for
 /// `datetime('now', ?)`. The output is a fixed allowlist string, never raw
 /// user input, so it is safe to interpolate into the time function. Anything
 /// unrecognized (including the empty "never" choice) yields `None` = no expiry.
@@ -43,7 +43,7 @@ pub async fn get_picker(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Html, AppError> {
-    // LC-1057: the expiry covers the whole status, so it is shown whenever set.
+    // the expiry covers the whole status, so it is shown whenever set.
     let current_expires_at = db::auth::get_custom_status_expiry(&state.auth, &user.id)
         .await?
         .map(|ts| crate::views::room::to_iso_utc(&ts));
@@ -65,8 +65,8 @@ pub struct StatusForm {
     status: String,
     #[serde(default)]
     custom_status: String,
-    /// LC-319: auto-clear preset (`30m`/`1h`/`4h`/`1d`/`1w`); empty / absent =
-    /// never expire; LC-1057: `keep` leaves a running timer as it is. Ignored
+    /// auto-clear preset (`30m`/`1h`/`4h`/`1d`/`1w`); empty / absent =
+    /// never expire; `keep` leaves a running timer as it is. Ignored
     /// for plain Online with no custom text, which has nothing to clear.
     #[serde(default)]
     clear_after: String,
@@ -75,7 +75,7 @@ pub struct StatusForm {
 /// POST /status - persist the caller's status + custom text and broadcast the
 /// change so other viewers' avatars refresh. Returns an empty body for the
 /// `#status-picker` slot (closing the dialog) plus an OOB refresh of the
-/// caller's own `#sidebar-self` block (LC-1057: the full account-menu partial,
+/// caller's own `#sidebar-self` block (the full account-menu partial,
 /// the same fragment a profile edit pushes, so the menu keeps working).
 pub async fn post_status(
     State(state): State<AppState>,
@@ -89,7 +89,7 @@ pub async fn post_status(
         Some(custom_trimmed)
     };
 
-    // LC-1057: "Clear after" resets the whole status (Away / DND back to
+    // "Clear after" resets the whole status (Away / DND back to
     // Online, custom text cleared), so it applies whenever there is something
     // to reset: a non-Online status or custom text.
     let resettable = form.status != db::auth::STATUS_ACTIVE || custom_opt.is_some();

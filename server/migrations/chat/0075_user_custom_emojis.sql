@@ -1,4 +1,4 @@
--- LC-482: user-level (personal) custom emoji alongside enclave emoji.
+-- user-level (personal) custom emoji alongside enclave emoji.
 --
 -- The custom_emojis table was enclave-only (enclave_id NOT NULL). A personal
 -- emoji has no enclave, so we make enclave_id nullable and add a user_id scope:

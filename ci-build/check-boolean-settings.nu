@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard the one boolean-setting control (LC-747).
+# Guard the one boolean-setting control.
 #
 # A "turn this on" setting renders one of two ways, and both must announce as a
 # switch:
@@ -20,7 +20,7 @@
 # switches and correctly stay checkboxes inside a fieldset+legend; they carry no
 # `.lc-toggle` class, so this guard leaves them alone.
 #
-# LC-751 added the second half: the `.lc-toggle` row markup itself lives once, in
+# added the second half: the `.lc-toggle` row markup itself lives once, in
 # templates/partials/toggle_row.html, so a new call site cannot omit the track or
 # nest the text spans differently. Only the two rows named in EXEMPT_ROWS may
 # still spell it out.

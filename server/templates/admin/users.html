@@ -3,7 +3,7 @@
 {% block title %}{{ "admin-users-title"|t }} - Admin - Let's Chat{% endblock %}
 
 {% block admin_main %}
-{# LC-510: standardized admin table (card-wrapped, .lc-table). The page header
+{# standardized admin table (card-wrapped, .lc-table). The page header
    is rendered by the shell from `section`, so no per-page page title. #}
 {% if users.is_empty() %}
 {% let empty_text_key = "admin-users-empty" %}
@@ -21,7 +21,7 @@
       </tr>
     </thead>
     <tbody>
-      {# LC-175: page-render rows are not OOB; the live update sets oob=true. #}
+      {# page-render rows are not OOB; the live update sets oob=true. #}
       {% let oob = false %}
       {% for u in users %}
       {% include "admin/user_row.html" %}
@@ -30,12 +30,12 @@
   </table>
 </div>
 {% endif %}
-{# LC-698: never-silent guarantee for the row actions. htmx does not swap a
+{# never-silent guarantee for the row actions. htmx does not swap a
    non-2xx body, so a rejected action (e.g. unlinking a row that is already
    unlinked) would leave the table looking unchanged. Toast it instead. #}
 <script data-lc-guard="flag">
 (function () {
-  // LC-835: document.body outlives a #main swap, so register once; a second
+  // document.body outlives a #main swap, so register once; a second
   // listener would toast twice for one failure.
   if (window.__lcAdminUsersErrToastWired) return;
   window.__lcAdminUsersErrToastWired = true;

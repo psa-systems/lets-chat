@@ -1,4 +1,4 @@
--- LC-925: cache the fetched, sniffed, size-capped thumbnail bytes alongside
+-- cache the fetched, sniffed, size-capped thumbnail bytes alongside
 -- the link preview row they belong to, keyed by the same url_hash. Before
 -- this, get_unfurl_image re-fetched the remote origin on every request for a
 -- url_hash, even seconds apart from a different viewer, because

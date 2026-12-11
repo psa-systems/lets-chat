@@ -1,4 +1,4 @@
-//! Admin backup / restore (LC-95).
+//! Admin backup / restore.
 //!
 //! Two halves to this module:
 //!

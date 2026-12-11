@@ -1,4 +1,4 @@
-//! LC-77-MID-DEDUP (#202): exactly-once dedup for the IMAP poll loop.
+//! email-message-id-dedup (#202): exactly-once dedup for the IMAP poll loop.
 //!
 //! v1's poll posture is at-least-once with `\Seen`-after-attempt: a
 //! crash between (process) and (STORE +Seen) on the same UID

@@ -1,4 +1,4 @@
-//! LC-733: hand the desktop app a registry credential for the signed-in user.
+//! hand the desktop app a registry credential for the signed-in user.
 //!
 //! Let's Chat desktop binaries are membership-gated, so the self-updater has to
 //! prove membership to pull them. The user already proved it at sign-in: the

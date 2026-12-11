@@ -480,7 +480,7 @@ async fn send_message_with_attachment_renders_inline_image() {
     assert_eq!(
         resp.status(),
         StatusCode::NO_CONTENT,
-        "send message returned non-204 (LC-228)"
+        "send message returned non-204"
     );
 
     // Re-render the room and assert the image partial is in the HTML.

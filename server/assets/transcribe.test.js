@@ -1,10 +1,10 @@
-// LC-843: run with `just test-js` (node --test). transcribe.js is a browser
+// run with `just test-js` (node --test). transcribe.js is a browser
 // IIFE; it is evaluated in a VM sandbox with just enough DOM/fetch stubbed for
 // its load-time wiring, then the exported pure engine decision is pinned. The
 // matrix is the contract: the Accurate preference only wins when the server
 // engine is really available, the Fast preference only wins when SR exists, a
 // dead browser engine (serverFallback) beats any preference, and clients that
-// never touch the control keep the pre-LC-843 automatic behavior.
+// never touch the control keep the pre- automatic behavior.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -43,13 +43,13 @@ function load() {
 test('the engine decision matrix', () => {
   const choose = load().window.LetsChatTranscribe.chooseEngine;
   // (pref, hasSR, hasMR, sttServer, serverFallback)
-  // Automatic (no preference): the pre-LC-843 behavior, unchanged.
+  // Automatic (no preference): the pre- behavior, unchanged.
   assert.equal(choose(null, true, true, true, false), 'browser', 'auto prefers the fast path');
   assert.equal(choose(null, true, true, false, false), 'browser');
   assert.equal(choose(null, false, true, true, false), 'server', 'no SR + operator STT = server');
   assert.equal(choose(null, false, true, false, false), 'browser', 'nothing available degrades like before');
   // Accurate preference: honored only when the server engine really exists.
-  assert.equal(choose('accurate', true, true, true, false), 'server', 'the LC-843 switch');
+  assert.equal(choose('accurate', true, true, true, false), 'server', 'the switch');
   assert.equal(choose('accurate', true, true, false, false), 'browser', 'no operator STT: pref cannot conjure it');
   assert.equal(choose('accurate', true, false, true, false), 'browser', 'no MediaRecorder: pref cannot conjure it');
   // Fast preference: honored only when SR exists.
@@ -70,13 +70,13 @@ test('a stored preference is read at load and only valid values count', () => {
   assert.equal(t.window.LetsChatTranscribe.chooseEngine('garbage', true, true, true, false), 'browser');
 });
 
-test('nearBottom and why auto-follow cannot be derived from it post-insert (LC-847)', () => {
+test('nearBottom and why auto-follow cannot be derived from it post-insert', () => {
   const near = load().window.LetsChatTranscribe.nearBottom;
   // Pinned to the bottom: inside the 48px band.
   assert.equal(near({ scrollHeight: 1000, scrollTop: 700, clientHeight: 300 }), true);
   assert.equal(near({ scrollHeight: 1000, scrollTop: 660, clientHeight: 300 }), true, '40px off still counts as bottom');
   assert.equal(near({ scrollHeight: 1000, scrollTop: 640, clientHeight: 300 }), false, '60px off is scrolled up');
-  // The LC-847 regression: the view sat AT the bottom, then one Accurate-mode
+  // The regression: the view sat AT the bottom, then one Accurate-mode
   // 5s clip appended a 120px batch. Measured after the insert (the only moment
   // the MutationObserver can run), the view is now 120px off the bottom, so a
   // nearBottom-gated auto-scroll refuses to follow - which is why onNewCaptions
@@ -84,7 +84,7 @@ test('nearBottom and why auto-follow cannot be derived from it post-insert (LC-8
   assert.equal(near({ scrollHeight: 1120, scrollTop: 700, clientHeight: 300 }), false);
 });
 
-// LC-859: the server-side agent yields. A late joiner adopts an open session via
+// the server-side agent yields. A late joiner adopts an open session via
 // GET .../transcript/active; when that reports agent_active, the client must NOT
 // open its own per-client clip capture (the agent already transcribes every
 // track). This drives the real adopt path and asserts on whether getUserMedia -
@@ -123,10 +123,10 @@ function loadRich(opts) {
     );
   }
   const toasts = [];
-  // LC-1129: diagnostics ride window.__lcWS (the shared chat socket); collect the
+  // diagnostics ride window.__lcWS (the shared chat socket); collect the
   // frames so a test can assert the voice_diag the admin voice log would render.
   const frames = [];
-  // LC-1129: an optional Web Speech recognizer. When opts.withSR is set, SR is
+  // an optional Web Speech recognizer. When opts.withSR is set, SR is
   // present so chooseEngine picks the browser engine, and each instance is
   // captured so a test can fire its onresult / onerror the way the browser does.
   const recogInstances = [];
@@ -153,7 +153,7 @@ function loadRich(opts) {
     __lcNotify: (kind, msg) => { toasts.push([kind, msg]); },
     __lcS: (_k, fb) => fb,
   };
-  // PMS-1632: track clears of the caption log so a test can assert a new call
+  // track clears of the caption log so a test can assert a new call
   // starts fresh. querySelectorAll is here because the decoration setup reaches
   // for it (guarded by MutationObserver, absent in this sandbox).
   const captionLog = { clears: 0, replaceChildren() { this.clears += 1; }, querySelectorAll: () => [] };
@@ -182,7 +182,7 @@ function loadRich(opts) {
     // getUserMedia behaviour is opts-driven. `gumFailures` unset (the default)
     // rejects every call - the adopt tests only care that it is REACHED, never
     // that it resolves. A number rejects that many leading calls, then resolves,
-    // so LC-866's retry-after-Web-Speech-release can be exercised deterministically.
+    // so's retry-after-Web-Speech-release can be exercised deterministically.
     mediaDevices: {
       getUserMedia: () => {
         gum.n += 1;
@@ -193,7 +193,7 @@ function loadRich(opts) {
       },
     },
   };
-  // Controllable timers: transcribe.js schedules the LC-866 retry (250ms) and the
+  // Controllable timers: transcribe.js schedules the retry (250ms) and the
   // clip cadence (5s) via setTimeout. Collect them so a test fires the retry on
   // demand and no real timer outlives the test.
   const timers = [];
@@ -213,7 +213,7 @@ function loadRich(opts) {
   return { fireDoc, flush, gum, toasts, runTimers, captionLog, frames, recogInstances };
 }
 
-test('LC-859: a late joiner adopting an agent-covered session does not open its own capture', async () => {
+test('a late joiner adopting an agent-covered session does not open its own capture', async () => {
   const t = loadRich({ agentActive: true });
   await t.flush(); // let loadConfig() resolve sttServer=true
   t.fireDoc('lc:rtc-session-started', { room: 7 });
@@ -222,7 +222,7 @@ test('LC-859: a late joiner adopting an agent-covered session does not open its 
   assert.equal(t.gum.n, 0, 'the server-clip capture is suppressed while the agent covers the room');
 });
 
-test('LC-859: without an agent, adopting an open session still opens per-client capture', async () => {
+test('without an agent, adopting an open session still opens per-client capture', async () => {
   const t = loadRich({ agentActive: false });
   await t.flush();
   t.fireDoc('lc:rtc-session-started', { room: 7 });
@@ -231,7 +231,7 @@ test('LC-859: without an agent, adopting an open session still opens per-client 
   assert.ok(t.gum.n >= 1, 'no agent -> the client captures its own clips as before');
 });
 
-test('PMS-1632: adopting a call session clears the stale caption log; re-adopting the same one does not', async () => {
+test('adopting a call session clears the stale caption log; re-adopting the same one does not', async () => {
   const t = loadRich({ agentActive: false });
   await t.flush();
   assert.equal(t.captionLog.clears, 0, 'nothing cleared before a session is active');
@@ -248,7 +248,7 @@ test('PMS-1632: adopting a call session clears the stale caption log; re-adoptin
   assert.equal(t.captionLog.clears, 1, 'the same active session does not re-clear');
 });
 
-test('LC-866: a mic acquire that fails right after the switch is retried, not swallowed', async () => {
+test('a mic acquire that fails right after the switch is retried, not swallowed', async () => {
   // gumFailures: 1 = the first getUserMedia rejects (Web Speech has not released
   // the device yet on a Fast -> Accurate switch), the retry succeeds.
   const t = loadRich({ agentActive: false, gumFailures: 1 });
@@ -264,7 +264,7 @@ test('LC-866: a mic acquire that fails right after the switch is retried, not sw
   assert.deepEqual(t.toasts, [], 'the retry succeeded, so nothing is surfaced');
 });
 
-test('LC-866: a mic that stays busy surfaces a toast instead of stopping silently', async () => {
+test('a mic that stays busy surfaces a toast instead of stopping silently', async () => {
   const t = loadRich({ agentActive: false, gumFailures: 99 });
   await t.flush();
   t.fireDoc('lc:rtc-session-started', { room: 7 });
@@ -278,12 +278,12 @@ test('LC-866: a mic that stays busy surfaces a toast instead of stopping silentl
   assert.match(t.toasts[0][1], /transcription/i);
 });
 
-// LC-1129/LC-1227: a browser-engine 'network' speech error (the recognizer's
+// a browser-engine 'network' speech error (the recognizer's
 // cloud is unreachable) is logged to the voice_events log, in addition to the
 // unchanged server-engine fallback. Since a server engine IS configured here, the
 // fallback recovers it, so it is a diag - not a scary error for a condition we
 // auto-handle.
-test('LC-1227: a recoverable browser speech error (network, with a server engine) is a diag', async () => {
+test('a recoverable browser speech error (network, with a server engine) is a diag', async () => {
   const t = loadRich({ agentActive: false, withSR: true });
   await t.flush(); // loadConfig -> sttServer=true
   t.fireDoc('lc:rtc-session-started', { room: 7 });
@@ -297,12 +297,12 @@ test('LC-1227: a recoverable browser speech error (network, with a server engine
   assert.equal(errs[0].level, 'diag', 'recovered by the server fallback, so a diag, not an error');
 });
 
-// LC-1244: 'not-allowed' blocks the browser recognizer, but the call mic is
+// 'not-allowed' blocks the browser recognizer, but the call mic is
 // already granted, so the server engine recovers it. With a server engine
 // configured it falls back and logs ONE diag - even though the browser re-fires
 // the same error on every restart (the not-allowed storm), the sticky latch
 // de-dups it to a single line and stops the restart loop.
-test('LC-1244: not-allowed with a server engine falls back and logs once (diag, no storm)', async () => {
+test('not-allowed with a server engine falls back and logs once (diag, no storm)', async () => {
   const t = loadRich({ agentActive: false, withSR: true });
   await t.flush();
   t.fireDoc('lc:rtc-session-started', { room: 7 });
@@ -320,10 +320,10 @@ test('LC-1244: not-allowed with a server engine falls back and logs once (diag, 
   assert.equal(logs[0].level, 'diag', 'recovered by the server fallback, so a diag, not an error');
 });
 
-// LC-1244: 'audio-capture' means no working input device, so the server engine
+// 'audio-capture' means no working input device, so the server engine
 // cannot help either - a genuine fault that stays an error. It is still logged
 // just once and does not restart-loop.
-test('LC-1244: audio-capture is a genuine fault with no fallback - one error, no storm', async () => {
+test('audio-capture is a genuine fault with no fallback - one error, no storm', async () => {
   const t = loadRich({ agentActive: false, withSR: true });
   await t.flush();
   t.fireDoc('lc:rtc-session-started', { room: 7 });
@@ -340,10 +340,10 @@ test('LC-1244: audio-capture is a genuine fault with no fallback - one error, no
   assert.equal(errs[0].level, 'error', 'no input device is a real fault');
 });
 
-// LC-1129/LC-1227: the "talking but not picked up" watchdog. With the browser
+// the "talking but not picked up" watchdog. With the browser
 // engine capturing and the mic live, a window with no caption logs exactly one
 // diag line, and does not re-arm until the next caption arrives.
-test('LC-1129: the silence watchdog fires once while the mic is live, then waits for a caption', async () => {
+test('the silence watchdog fires once while the mic is live, then waits for a caption', async () => {
   const t = loadRich({ agentActive: false, withSR: true });
   await t.flush();
   t.fireDoc('lc:rtc-session-started', { room: 7 });
@@ -353,7 +353,7 @@ test('LC-1129: the silence watchdog fires once while the mic is live, then waits
   await t.flush();
   const silence = t.frames.filter((f) => f.detail === 'transcribe: no captions in 60s (mic live)');
   assert.equal(silence.length, 1, 'one silence line');
-  assert.equal(silence[0].level, 'diag', 'LC-1227: a quiet mic is a diag breadcrumb, not an error');
+  assert.equal(silence[0].level, 'diag', 'a quiet mic is a diag breadcrumb, not an error');
 
   // No caption yet, so it must NOT re-arm: another elapse logs nothing more.
   t.runTimers();
@@ -370,13 +370,13 @@ test('LC-1129: the silence watchdog fires once while the mic is live, then waits
     'after a caption, the next silent window trips it again');
 });
 
-// LC-1131: the pure bleed-through gate. A browser Web Speech caption is dropped
+// the pure bleed-through gate. A browser Web Speech caption is dropped
 // (not mis-attributed) when the local-mic VAD is active but our own echo-
 // cancelled mic has not shown speech within the window - that caption came from
 // another participant bleeding into the raw mic the Web Speech engine taps
 // (e.g. a Firefox user whose own browser cannot transcribe). Fails open when the
 // VAD is inactive so a surface with no working VAD never silences real speech.
-test('LC-1131: bleedGateDrops matrix', () => {
+test('bleedGateDrops matrix', () => {
   const drops = load().window.LetsChatTranscribe.bleedGateDrops;
   const now = 100000;
   // VAD inactive: never drop, whatever the timestamp (fail open).
@@ -391,10 +391,10 @@ test('LC-1131: bleedGateDrops matrix', () => {
   assert.equal(drops(true, 0, now, 3000), true, 'never spoke this session -> drop');
 });
 
-// LC-1133: the live transcript search helpers. capLineMatches decides which
+// the live transcript search helpers. capLineMatches decides which
 // lines survive the filter; highlightHtml renders a line with the matched text
 // wrapped in <mark>, escaping everything so a caption can never inject markup.
-test('LC-1133: capLineMatches is a case-insensitive contains, empty = all', () => {
+test('capLineMatches is a case-insensitive contains, empty = all', () => {
   const m = load().window.LetsChatTranscribe.capLineMatches;
   assert.equal(m('the Budget review', 'budget'), true, 'case-insensitive');
   assert.equal(m('the Budget review', 'BUDG'), true);
@@ -402,7 +402,7 @@ test('LC-1133: capLineMatches is a case-insensitive contains, empty = all', () =
   assert.equal(m('anything', ''), true, 'empty query matches every line');
 });
 
-test('LC-1133: highlightHtml wraps matches and escapes all text', () => {
+test('highlightHtml wraps matches and escapes all text', () => {
   const h = load().window.LetsChatTranscribe.highlightHtml;
   // Empty query: escaped text, no marks.
   assert.equal(h('a < b & c', ''), 'a &lt; b &amp; c');

@@ -109,7 +109,7 @@ async fn empty_activity_renders_empty_state() {
     assert!(body.contains("Nothing to see here"), "{body}");
 }
 
-// LC-179: the activity page carries the hidden refresh bar the WS reveal
+// the activity page carries the hidden refresh bar the WS reveal
 // targets when a new mention arrives (the reveal preserves the active tab by
 // reloading the current URL, so the server never re-renders the filtered list).
 #[tokio::test]
@@ -136,7 +136,7 @@ async fn peer_mention_appears_in_activity() {
         .body(Body::from(body))
         .unwrap();
     let resp = t.app.clone().oneshot(req).await.unwrap();
-    // LC-228: post_message returns 204 NO_CONTENT (form is hx-swap="none";
+    // post_message returns 204 NO_CONTENT (form is hx-swap="none";
     // the WS broadcast does the user-visible work).
     assert_eq!(resp.status(), StatusCode::NO_CONTENT);
 

@@ -1,4 +1,4 @@
-//! LC-592: cost/load control for server-side STT - operator gating, rate
+//! cost/load control for server-side STT - operator gating, rate
 //! limiting, and bounded concurrency.
 //!
 //! This lives in its OWN test binary on purpose. The gating tests mutate
@@ -43,7 +43,7 @@ async fn setup(stt: Arc<dyn lets_chat::stt::SttClient>) -> Setup {
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-1056: transcription is a runtime rollout, default off.
+    // transcription is a runtime rollout, default off.
     db::settings::set_setting(&settings, "transcription_enabled", "true")
         .await
         .unwrap();
@@ -202,7 +202,7 @@ async fn scope_clips_and_none_gate_the_other_directions() {
     assert_eq!(transcript_of(&s, c2).await, None);
 }
 
-/// With no scope set, both kinds transcribe - the pre-LC-592 behaviour is the
+/// With no scope set, both kinds transcribe - the pre- behaviour is the
 /// default, so upgrading does not silently switch anything off.
 #[tokio::test]
 async fn default_scope_transcribes_both_kinds() {
@@ -231,7 +231,7 @@ async fn default_scope_transcribes_both_kinds() {
 }
 
 /// Submissions past the per-room cap are refused, and refused VISIBLY: the
-/// upload is marked failed so its author gets the LC-590 Retry control once the
+/// upload is marked failed so its author gets the Retry control once the
 /// window rolls over, rather than the transcript quietly never appearing.
 #[tokio::test]
 async fn over_cap_submissions_are_refused_and_marked_failed() {
@@ -344,8 +344,8 @@ async fn concurrent_burst_is_bounded_and_drains() {
     );
 }
 
-/// LC-1056: the transcription rollout gates voice messages by uploader. Off, and
-/// "Admins only" for a plain-member uploader (bob), skip like the LC-592 scope:
+/// the transcription rollout gates voice messages by uploader. Off, and
+/// "Admins only" for a plain-member uploader (bob), skip like the scope:
 /// no transcript and no status, so no Retry control. "Everyone" transcribes.
 #[tokio::test]
 async fn transcription_rollout_gates_voice_messages_by_uploader() {

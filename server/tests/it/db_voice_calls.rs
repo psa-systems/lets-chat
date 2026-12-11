@@ -1,4 +1,4 @@
-//! LC-1113: voice_calls groups the voice-event log into per-call spans.
+//! voice_calls groups the voice-event log into per-call spans.
 use lets_chat::db::{voice_calls, voice_events};
 
 use crate::common;
@@ -62,7 +62,7 @@ async fn open_close_one_open_invariant_and_grouping() {
     assert_eq!(recent[0].id, c2, "newest call first");
 }
 
-/// LC-1122: `close` with an explicit `call_id` must scope the close to that
+/// `close` with an explicit `call_id` must scope the close to that
 /// exact row, not just to `room_id`. A caller holding a stale id (resolved
 /// before a new call opened) must not be able to end the newer call.
 #[tokio::test]

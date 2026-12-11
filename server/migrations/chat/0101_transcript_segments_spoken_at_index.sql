@@ -1,4 +1,4 @@
--- LC-928: `recent_texts_by_others` filters transcript_segments by
+-- `recent_texts_by_others` filters transcript_segments by
 -- (transcript_id, spoken_at >= cutoff) but the only existing index is
 -- (transcript_id, id), which is useless for the spoken_at predicate. SQLite
 -- was walking the id-ordered index backward evaluating spoken_at row by row;

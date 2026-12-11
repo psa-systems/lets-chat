@@ -1,5 +1,5 @@
 <header id="lc-room-header" data-lc-density-tight="header" class="lc-header">
-  {# LC-871: the single sidebar collapse/expand control, in its one fixed home at
+  {# the single sidebar collapse/expand control, in its one fixed home at
      the far left of the room header - the same position in both states, so it
      never has to be re-found (it replaced a bare chevron in the sidebar head plus
      a floating rail ribbon that each lived elsewhere). aria-expanded and the
@@ -19,7 +19,7 @@
     </svg>
   </button>
   <div class="min-w-0 flex-1">
-    {# LC-576: title row - hash, name, then the favorite star, as in the
+    {# title row - hash, name, then the favorite star, as in the
        prototype. The star posts to the same /rooms/{id}/star endpoint the
        sidebar row's star uses and swaps the same #sidebar target, so both stay
        in step; it was previously reachable only by hovering the sidebar row. #}
@@ -42,9 +42,9 @@
     {% endif %}
   </div>
   <div class="lc-header-actions">
-    {# LC-553: member avatar stack + overflow count (prototype). For public rooms
+    {# member avatar stack + overflow count (prototype). For public rooms
        these are enclave members; the count and ids come from the RoomPage view
-       (header_members / member_count). LC-683: clicking it now opens the members
+       (header_members / member_count). clicking it now opens the members
        roster in the shared #thread-panel slot (who's-here), instead of
        navigating to the room Info settings page - which had no member list and
        read as "open room settings," not "who's in this room." Room settings stay
@@ -64,7 +64,7 @@
       {% endif %}
     </button>
     {% endif %}
-    {# LC-1080: the enclave "Invite people" control moved out of the room header
+    {# the enclave "Invite people" control moved out of the room header
        to beside the enclave gear (partials/sidebar.html), since it is an
        enclave-level action, not room-specific. For a PRIVATE room, add a
        room-specific "Add people to this room" picker instead: it adds existing
@@ -84,12 +84,12 @@
       </svg>
     </button>
     {% endif %}{% endif %}{% endif %}
-    {# LC-268: search scoped to THIS room. Reuses /search (room_id filter) +
+    {# search scoped to THIS room. Reuses /search (room_id filter) +
        search.js combobox nav; results are jump links to #msg-{id} in-room. #}
-    {# LC-388: search field aligned to the .lc-header-action height (h-8) with a
+    {# search field aligned to the .lc-header-action height (h-8) with a
        leading magnifier + token focus ring, so it sits on one baseline with the
        icon actions and the notify pill. #}
-    {# LC-576: the prototype's header carries a search ICON, not a persistent
+    {# the prototype's header carries a search ICON, not a persistent
        384px field. A native <details> turns the icon into the trigger and
        reveals the SAME input on open - the combobox, its hx-* wiring and
        search.js keyboard nav are untouched, so this is purely presentational. #}
@@ -123,7 +123,7 @@
           aria-controls="lc-room-search-results"
           aria-autocomplete="list"
           class="lc-search-input">
-        {# LC-699: clear the query and collapse the popover. CSS hides it while the
+        {# clear the query and collapse the popover. CSS hides it while the
            field is empty (:placeholder-shown), so it appears only once typing. #}
         <button type="button" class="lc-search-clear" aria-label="{{ "search-clear"|t }}"
                 onclick="var f=this.closest('form');var i=f.querySelector('input[name=q]');i.value='';i.focus();var r=document.getElementById('lc-room-search-results');if(r)r.innerHTML='';">
@@ -131,19 +131,19 @@
             <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/>
           </svg>
         </button>
-        {# LC-699: in-flight indicator (htmx-indicator). Especially useful for
+        {# in-flight indicator (htmx-indicator). Especially useful for
            semantic search, which hits the embedding model. #}
         <span id="lc-search-indicator-{{ room.id }}" class="lc-search-indicator htmx-indicator" role="status" aria-live="polite">
           {{ "search-searching"|t }}
         </span>
       </div>
-      {# LC-549: opt-in semantic (embedding) search. CSS-hidden unless an operator
+      {# opt-in semantic (embedding) search. CSS-hidden unless an operator
          embeddings endpoint is configured AND the AI toggle is on
          ([data-lc-embeddings] page root; see routes::room embeddings_available).
          Toggling it re-runs the current query in semantic mode; the server
          degrades to FTS if embeddings are unavailable. #}
       <label class="lc-semantic-toggle">
-        {# LC-701: hx-include MUST target this room's search input by id, not the
+        {# hx-include MUST target this room's search input by id, not the
            global `[name='q']` selector. A room page has several inputs named
            "q" (the sidebar message search, people search, modals), so the
            global selector sent `q=&q=&q=` - duplicate keys that axum's
@@ -164,7 +164,7 @@
       <div id="lc-room-search-results" class="absolute right-0 top-full mt-1 z-40 w-72 empty:hidden"></div>
       </form>
     </details>
-    {# LC-493: start/join an ad-hoc huddle in this group room. data-lc-voice-join
+    {# start/join an ad-hoc huddle in this group room. data-lc-voice-join
        is the same delegated trigger voice.js uses; it drives the hidden huddle
        root mounted above the composer. DMs (1:1 call path) and voice channels
        (already the mesh) don't show it. #}
@@ -176,7 +176,7 @@
       <span>{{ "huddle-label"|t }}</span>
     </button>
     {% endif %}
-    {# LC-325: jump-to-date. The full room history is already in #messages, so
+    {# jump-to-date. The full room history is already in #messages, so
        this is a client-side scroll-to (auto_scroll.html wires it up). #}
     <div class="relative" data-lc-jumpdate-root>
       <button type="button"
@@ -193,7 +193,7 @@
           <line x1="3" y1="10" x2="21" y2="10"></line>
         </svg>
       </button>
-      {# LC-386: a custom month-grid calendar (built by auto_scroll.html) replaces
+      {# a custom month-grid calendar (built by auto_scroll.html) replaces
          the native <input type="date">, whose browser picker mis-positioned and
          clashed with the room search. Anchored under the icon, token border /
          shadow, real Today / Clear buttons. #}
@@ -205,8 +205,8 @@
         <p data-lc-jumpdate-empty hidden class="mt-1 text-xs text-danger">{{ "partials-room-jumpdate-none"|t }}</p>
       </div>
     </div>
-    {# LC-484: "Catch me up" opens the AI summary drawer in the shared
-       #thread-panel slot. Gated on an operator-configured LLM. LC-506: when
+    {# "Catch me up" opens the AI summary drawer in the shared
+       #thread-panel slot. Gated on an operator-configured LLM. when
        unconfigured, site admins still see it - disabled, with a tooltip telling
        them which env to set (discoverability); regular members see nothing. #}
     {% if llm_available %}
@@ -231,7 +231,7 @@
       <span>{{ "summary-catch-up-heading"|t }}</span>
     </button>
     {% endif %}
-    {# LC-553: the info icon TOGGLES the inline Details panel (open/close), rather
+    {# the info icon TOGGLES the inline Details panel (open/close), rather
        than linking away to the full-page room info. The room name / topic /
        member stack still link to the full /info deep-dive; this is the quick
        glance. Paired with the X inside the Details panel, both driven by
@@ -246,7 +246,7 @@
       </svg>
       <span>{{ "partials-room-info"|t }}</span>
     </button>
-    {# LC-529: reaction highlights recap for this room. #}
+    {# reaction highlights recap for this room. #}
     <a href="/room/{{ room.id }}/highlights"
        class="lc-header-action"
        data-lc-tip="{{ "partials-room-highlights-title"|t }}" data-lc-tip-pos="bottom">
@@ -266,7 +266,7 @@
     </a>
     {% endif %}
     {% include "room/notify_dropdown.html" %}
-    {# LC-553: the right-column collapse control moved OUT of the header to an
+    {# the right-column collapse control moved OUT of the header to an
        edge chevron on the column itself, with a thin re-open rail when collapsed
        (see room/page.html). Same __lcToggleDetails / data-lc-details plumbing. #}
   </div>

@@ -1,4 +1,4 @@
-//! LC-207-OBSERVABILITY (#278): runtime status of the message retention sweep.
+//! ingress-observability (#278): runtime status of the message retention sweep.
 //!
 //! `spawn_message_retention_sweeper` writes a singleton row (`id = 1`) on every
 //! tick so an operator who enabled the destructive

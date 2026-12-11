@@ -1,4 +1,4 @@
-{# LC-683: the room members panel. Occupies the shared right-side #thread-panel
+{# the room members panel. Occupies the shared right-side #thread-panel
    slot (one drawer at a time), so it reuses the thread panel's close affordance
    (DELETE /thread-panel), exactly like the catch-me-up panel. Opened from the
    header member-avatar cluster instead of navigating to the room Info page.
@@ -38,10 +38,10 @@
         var rows = list.querySelectorAll('[data-lc-member-key]');
         for (var i = 0; i < rows.length; i++) {
           var k = rows[i].getAttribute('data-lc-member-key') || '';
-          /* LC-689: toggle style.display, NOT the hidden attribute - the row
+          /* toggle style.display, NOT the hidden attribute - the row
              carries Tailwind's `flex` class and `.flex` (author CSS) beats
              `[hidden]` (UA CSS), so `hidden` was inert and the filter did
-             nothing (same cascade trap as LC-678/LC-686). */
+             nothing (same cascade trap as). */
           rows[i].style.display = (q !== '' && k.indexOf(q) === -1) ? 'none' : '';
         }
       ">
@@ -49,7 +49,7 @@
 
   <div id="lc-members-list" class="flex-1 min-w-0 overflow-y-auto p-1">
     {% for m in members %}
-    {# LC-689: the viewer's own row is not a DM link (you cannot DM yourself -
+    {# the viewer's own row is not a DM link (you cannot DM yourself -
        /dm/{self} 404s); it renders as a plain row marked "You". Everyone else
        links to the DM and carries the profile hovercard. An <a> with no href is
        valid and simply does not navigate, so the two share one element. #}
@@ -82,9 +82,9 @@
     {% endfor %}
   </div>
 
-  {# LC-683: management stays gated and reuses the existing manage page rather
+  {# management stays gated and reuses the existing manage page rather
      than reimplementing promote/kick inline. Hidden for members who can't manage.
-     LC-767: the same footer also offers "Invite people", opening the invite
+     the same footer also offers "Invite people", opening the invite
      search in this same #thread-panel slot - so the panel that lists who is here
      also offers to add someone, instead of sending people hunting for the
      sidebar control. Both are gated on can_manage (the invite endpoints enforce

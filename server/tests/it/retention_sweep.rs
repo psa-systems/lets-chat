@@ -189,7 +189,7 @@ async fn message_exactly_at_cutoff_survives_strict_less_than() {
     // this assertion and is something a reviewer should consciously sign
     // off on.
     //
-    // LC-793: capture ONE reference instant and stamp the message exactly at
+    // capture ONE reference instant and stamp the message exactly at
     // the 30-day cutoff for it, then sweep from that same instant via
     // `sweep_once_at`. created_at and the cutoff then reference the identical
     // moment, so the strict `<` keeps the message deterministically. The old

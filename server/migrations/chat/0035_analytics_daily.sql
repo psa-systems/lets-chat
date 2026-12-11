@@ -1,4 +1,4 @@
--- LC-97: pre-aggregated daily analytics so the admin dashboard renders
+-- pre-aggregated daily analytics so the admin dashboard renders
 -- fast (a handful of indexed reads) instead of scanning the messages
 -- table on every page load. One row per (date, scope, metric); the
 -- background aggregator upserts these once a day and on demand.

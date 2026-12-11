@@ -1,4 +1,4 @@
-//! LC-492: in-channel AI assistant (`/ask`). A RAG question-answerer that
+//! in-channel AI assistant (`/ask`). A RAG question-answerer that
 //! retrieves context from the room (FTS over messages + the room wiki /
 //! description) and answers with the operator-configured LLM
 //! (`crate::llm`), posting the reply as the `assistant` bot user.
@@ -33,12 +33,12 @@ const ASK_RATE_PER_MIN: u32 = 10;
 /// has been chosen on the admin Bots page, and as the lazily-created fallback.
 const ASSISTANT_USERNAME: &str = "assistant";
 
-/// LC-693: settings key naming the bot the AI assistant posts as. An admin picks
+/// settings key naming the bot the AI assistant posts as. An admin picks
 /// it on the Bots page from the existing bot accounts; unset (or a stale /
 /// disabled choice) falls back to [`ASSISTANT_USERNAME`].
 pub(crate) const ASSISTANT_BOT_KEY: &str = "assistant_bot_username";
 
-/// LC-695: settings key prefix for a bot's custom `/ask` persona (the personality
+/// settings key prefix for a bot's custom `/ask` persona (the personality
 /// half of its system prompt), keyed by the bot's username. Empty/absent means
 /// the default persona. Stored in the settings KV, like [`ASSISTANT_BOT_KEY`].
 pub(crate) const BOT_PERSONA_KEY_PREFIX: &str = "bot_persona:";
@@ -48,18 +48,18 @@ pub(crate) fn bot_persona_key(username: &str) -> String {
     format!("{BOT_PERSONA_KEY_PREFIX}{username}")
 }
 
-/// LC-695: the persona (role / personality) half of the `/ask` system prompt.
+/// the persona (role / personality) half of the `/ask` system prompt.
 /// An admin can override this per assistant bot; the invariant [`ASSISTANT_RULES`]
 /// half is always appended, so a custom persona can shape tone and role but can
 /// never remove the safety refusal or the "answer from context" contract.
 const DEFAULT_PERSONA: &str = "You are a helpful assistant inside a team chat room.";
 
-// LC-676: keep the RAG contract (answer from the room's context) but (a) make a
+// keep the RAG contract (answer from the room's context) but (a) make a
 // no-context outcome helpful instead of a terse dead-end, and (b) refuse a
 // harmful request on SAFETY grounds rather than phrasing it as a retrieval miss
 // ("could not find information on making bombs in this room" implied it would
 // answer if the room had it).
-// LC-695: this is the INVARIANT half of the prompt - always applied, whether the
+// this is the INVARIANT half of the prompt - always applied, whether the
 // persona is the default or a bot's custom one, so safety + the retrieval
 // contract cannot be prompted away.
 const ASSISTANT_RULES: &str = "Answer the user's \
@@ -71,7 +71,7 @@ If the question asks for harmful, dangerous, illegal, or otherwise unsafe inform
 and plainly on safety grounds, regardless of the context, and never phrase such a refusal as a \
 retrieval miss. Be concise and use Markdown. Do not invent facts, links, or quotes.";
 
-/// LC-695: compose the effective `/ask` system prompt. A non-empty `persona`
+/// compose the effective `/ask` system prompt. A non-empty `persona`
 /// (a bot's custom instructions) replaces the default personality; the invariant
 /// [`ASSISTANT_RULES`] envelope (safety + retrieval contract + formatting) is
 /// always appended and cannot be overridden. A blank persona falls back to the
@@ -84,16 +84,16 @@ fn effective_system_prompt(persona: Option<&str>) -> String {
     format!("{persona}\n\n{ASSISTANT_RULES}")
 }
 
-/// LC-676: placeholder shown the instant an /ask is sent, then replaced in place
+/// placeholder shown the instant an /ask is sent, then replaced in place
 /// by the answer. Italic so it reads as a transient status, not a real answer.
 const THINKING_BODY: &str = "_The assistant is thinking\u{2026}_";
 
 /// Resolve (or lazily create) the shared `assistant` bot user and return it as
-/// a `User` suitable for `finalize_message_send`. LC-662: also used by
+/// a `User` suitable for `finalize_message_send`. also used by
 /// `routes::transcripts`'s post-call "transcript saved" notice, which posts as
 /// the same bot.
 pub(crate) async fn assistant_bot(state: &AppState) -> Result<User, AppError> {
-    // LC-693: an admin can choose which bot the AI assistant posts as (settings
+    // an admin can choose which bot the AI assistant posts as (settings
     // `assistant_bot_username`, set from the admin Bots page). Honor it only when
     // it names an existing, active bot; an unset, renamed, or disabled choice
     // falls through to the built-in `assistant` identity below, so /ask and the
@@ -128,7 +128,7 @@ pub(crate) async fn assistant_bot(state: &AppState) -> Result<User, AppError> {
     }
 }
 
-/// LC-695: the username of the bot the assistant currently posts as, WITHOUT
+/// the username of the bot the assistant currently posts as, WITHOUT
 /// lazily creating the built-in `assistant` (unlike [`assistant_bot`]) - so
 /// merely rendering the admin Bots page does not conjure the bot. Mirrors the
 /// same selection logic: the chosen active bot, else `assistant`. Used to key a
@@ -171,7 +171,7 @@ async fn build_context(state: &AppState, room: &Room, question: &str) -> Result<
         }
     }
 
-    // FTS over the room's messages. LC-676: a natural-language question needs
+    // FTS over the room's messages. a natural-language question needs
     // ANY-term (OR) retrieval, not the search box's AND, or "who is david?"
     // matches nothing even when the room is full of David. A query that
     // sanitizes to nothing (only stop-symbols) just yields no message context;
@@ -236,7 +236,7 @@ pub(crate) async fn handle_ask(
             "The AI assistant is not configured on this server.".into(),
         ));
     };
-    // LC-679: runtime flag + role gate. 403 for an unprivileged/flag-off caller
+    // runtime flag + role gate. 403 for an unprivileged/flag-off caller
     // so /ask is refused on the server, not merely hidden from the slash menu.
     super::ai_gate::require_llm_in_room(state, room.id, asker).await?;
     if !db::chat::get_room_assistant_enabled(&state.chat, room.id).await? {
@@ -263,7 +263,7 @@ pub(crate) async fn handle_ask(
         ));
     }
 
-    // LC-676 #3: a quiet, compact attribution line (a reply-style quote) that
+    // #3: a quiet, compact attribution line (a reply-style quote) that
     // stays subordinate to the answer, instead of a heavy bold blockquote.
     let asker_label = match asker.display_name.as_deref() {
         Some(n) if !n.trim().is_empty() => n,
@@ -271,10 +271,10 @@ pub(crate) async fn handle_ask(
     };
     let header = format!("> {asker_label}: {question}");
 
-    // LC-676 #1: post a "thinking..." placeholder as the bot and broadcast it
+    // #1: post a "thinking..." placeholder as the bot and broadcast it
     // immediately, so the asker sees the assistant working right away.
     let bot = assistant_bot(state).await?;
-    // LC-695: the active bot's custom persona (if any) shapes the /ask system
+    // the active bot's custom persona (if any) shapes the /ask system
     // prompt; the safety envelope is always applied by effective_system_prompt.
     let persona =
         db::settings::get_setting(&state.settings, &bot_persona_key(&bot.username)).await?;
@@ -320,7 +320,7 @@ pub(crate) async fn handle_ask(
     Ok(())
 }
 
-/// LC-676: retrieve context, ask the LLM, and format the final answer body
+/// retrieve context, ask the LLM, and format the final answer body
 /// (keeping the quiet `header` attribution line). Returns a friendly, italic
 /// error body on any failure so the "thinking..." placeholder always resolves.
 async fn build_ask_answer(
@@ -358,11 +358,11 @@ mod tests {
     #[test]
     fn ask_prompt_is_helpful_on_no_context_and_refuses_unsafe() {
         let lo = effective_system_prompt(None).to_lowercase();
-        // LC-676 #2a: a no-context outcome is helpful, not a terse dead-end, and
+        // #2a: a no-context outcome is helpful, not a terse dead-end, and
         // does not imply it would have answered.
         assert!(lo.contains("does not contain the answer"));
         assert!(lo.contains("do not imply"));
-        // LC-676 #2b: an explicit safety refusal, never phrased as a retrieval miss.
+        // #2b: an explicit safety refusal, never phrased as a retrieval miss.
         assert!(lo.contains("safety grounds"));
         assert!(lo.contains("never phrase such a refusal as a retrieval miss"));
         // Still RAG-grounded + no hallucination.
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn custom_persona_shapes_role_but_cannot_drop_the_safety_envelope() {
-        // LC-695: a custom persona replaces the personality opener...
+        // a custom persona replaces the personality opener...
         let p = effective_system_prompt(Some("You are a terse pirate stand-up bot."));
         let lo = p.to_lowercase();
         assert!(lo.contains("pirate")); // persona applied

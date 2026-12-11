@@ -1,5 +1,5 @@
--- LC-855: per-room off switch for remote control, layered under the
--- workspace-wide `settings.remote_control_enabled` (LC-853). The workspace
+-- per-room off switch for remote control, layered under the
+-- workspace-wide `settings.remote_control_enabled`. The workspace
 -- switch is the master: control is available in a huddle only when the
 -- workspace switch is ON *and* the room has not set this flag. A room can only
 -- further restrict, never enable something the workspace disabled.

@@ -1,4 +1,4 @@
-//! LC-611: a huddle now rings the room's members.
+//! a huddle now rings the room's members.
 //!
 //! `VoiceJoined` is broadcast to the room topic, so it only reaches sockets that
 //! already have the room open - the people who least need telling. These tests
@@ -234,7 +234,7 @@ fn presence_count(e: &ChatEvent) -> i64 {
     }
 }
 
-/// LC-612: the sidebar in-call indicator reaches a member who does NOT have the
+/// the sidebar in-call indicator reaches a member who does NOT have the
 /// room open (that is the whole point), carries the post-change count, and
 /// fires on every join/leave rather than just the first.
 #[tokio::test]
@@ -284,7 +284,7 @@ async fn presence_fans_out_to_members_with_the_current_count() {
     );
 }
 
-/// LC-1068: a voice channel's presence reaches every ENCLAVE member (voice
+/// a voice channel's presence reaches every ENCLAVE member (voice
 /// membership is enclave-scoped, not `room_members`), so the sidebar in-call
 /// indicator lights up for members who are not in the room - the Discord-style
 /// "which voice room is active" signal. A huddle, by contrast, fans out over
@@ -338,7 +338,7 @@ async fn voice_channel_presence_fans_out_to_enclave_members() {
     );
 }
 
-/// LC-612: unlike the ring, the indicator ignores mute - it is passive presence,
+/// unlike the ring, the indicator ignores mute - it is passive presence,
 /// not an interruption, so a member who muted the room still sees the dot.
 #[tokio::test]
 async fn presence_ignores_mute() {
@@ -361,7 +361,7 @@ async fn presence_ignores_mute() {
     );
 }
 
-/// LC-612: a persistent voice channel does not drive the huddle indicator (its
+/// a persistent voice channel does not drive the huddle indicator (its
 /// membership is enclave-scoped, and it is not the ad-hoc huddle this is for).
 #[tokio::test]
 async fn presence_skips_voice_channels() {

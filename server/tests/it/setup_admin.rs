@@ -1,4 +1,4 @@
-//! DEV-300: the dev-only `SETUP_DEFAULT_ADMIN` bootstrap.
+//! the dev-only `SETUP_DEFAULT_ADMIN` bootstrap.
 
 use sqlx::SqlitePool;
 

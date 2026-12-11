@@ -1,4 +1,4 @@
-//! LC-22: scratch table for in-flight bunyip OIDC dances.
+//! scratch table for in-flight bunyip OIDC dances.
 //!
 //! Created at `GET /auth/bunyip/start` and consumed (deleted) at
 //! `GET /auth/bunyip/callback`. Rows older than 5 minutes are rejected on

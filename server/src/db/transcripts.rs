@@ -1,4 +1,4 @@
-//! LC-393: persistence for call transcription sessions (Phase 1, 1:1 DM calls).
+//! persistence for call transcription sessions (Phase 1, 1:1 DM calls).
 //!
 //! A session is opened when a call participant turns transcription on and
 //! closed on hangup (or by the WS-disconnect backstop). Segments are appended
@@ -10,10 +10,10 @@ use sqlx::{Row, SqlitePool};
 /// Hard cap on a single segment's text. A speech result is a sentence or two;
 /// 4 KiB is generous headroom while bounding what a client can push per POST
 /// (the body is stored and later rendered as PLAIN TEXT, not markdown, so this
-/// is the only length bound needed - cf. the LC-153 markdown caps).
+/// is the only length bound needed - cf. the markdown caps).
 pub const MAX_SEGMENT_CHARS: usize = 4_000;
 
-/// LC-752: `started_at` / `spoken_at` written with millisecond precision. The
+/// `started_at` / `spoken_at` written with millisecond precision. The
 /// columns default to `datetime('now')` (whole seconds), which quantized the
 /// exported VTT cue offset (`spoken_at - started_at`) to whole seconds, so a
 /// segment 1.4s into a call exported as if it were at 1.0s. Milliseconds match
@@ -26,12 +26,12 @@ pub struct Transcript {
     pub id: i64,
     pub room_id: i64,
     pub started_by: String,
-    /// `YYYY-MM-DD HH:MM:SS.mmm` (LC-752); rows written before that are
+    /// `YYYY-MM-DD HH:MM:SS.mmm`; rows written before that are
     /// whole-second `YYYY-MM-DD HH:MM:SS`.
     pub started_at: String,
     pub ended_at: Option<String>,
     pub status: String,
-    /// LC-396: cached LLM summary (markdown), `None` until generated.
+    /// cached LLM summary (markdown), `None` until generated.
     pub summary: Option<String>,
 }
 
@@ -44,14 +44,14 @@ pub struct Segment {
     /// The recognized caption, stored verbatim. This is what the live caption
     /// and the saved page show.
     pub text: String,
-    /// Legacy second copy of the recognition, set only by the removed LC-629
+    /// Legacy second copy of the recognition, set only by the removed
     /// live-correction pass (the original when correction changed the display).
     /// `None` for every segment written since; retained so transcripts recorded
     /// while correction existed still expose their raw recognition.
     pub raw_text: Option<String>,
-    /// Same format as [`Transcript::started_at`] (LC-752).
+    /// Same format as [`Transcript::started_at`].
     pub spoken_at: String,
-    /// LC-591: real spoken length in ms from the engine's segment timings, or 0
+    /// real spoken length in ms from the engine's segment timings, or 0
     /// when unknown (browser Web Speech, or a non-verbose_json engine).
     pub duration_ms: i64,
 }
@@ -97,7 +97,7 @@ pub async fn open_session_for_room(
 /// than forking a duplicate. Returns `(session, created)`, where `created` is
 /// true only for the call that actually inserted the row: this INSERTs first
 /// and falls back to the existing session on the `idx_call_transcripts_one_open`
-/// unique violation (LC-914), instead of reading-then-inserting, so two
+/// unique violation, instead of reading-then-inserting, so two
 /// concurrent starts for the same room can never both see "no session yet".
 /// The caller derives the agent-dispatch decision from `created` rather than a
 /// separate read of its own.
@@ -158,8 +158,8 @@ pub async fn get(pool: &SqlitePool, id: i64) -> sqlx::Result<Option<Transcript>>
     Ok(row.as_ref().map(map_transcript))
 }
 
-/// LC-396: cap on a stored summary. It is rendered through the markdown
-/// pipeline (LC-153), so the input must be bounded on the write path.
+/// cap on a stored summary. It is rendered through the markdown
+/// pipeline, so the input must be bounded on the write path.
 pub const MAX_SUMMARY_CHARS: usize = 16_000;
 
 /// Store (or replace) a transcript's LLM summary, truncated to the cap.
@@ -175,7 +175,7 @@ pub async fn set_summary(pool: &SqlitePool, id: i64, summary: &str) -> sqlx::Res
 
 /// Append a final speech result. `text` is the recognized caption, stored
 /// verbatim. `raw_text` is a legacy second copy of the recognition (retained for
-/// transcripts written while the LC-629 live-correction pass existed); new
+/// transcripts written while the live-correction pass existed); new
 /// segments always pass `None`, leaving the column NULL. Both are truncated to
 /// [`MAX_SEGMENT_CHARS`] on the char boundary. Returns the new segment id.
 pub async fn append_segment(
@@ -234,7 +234,7 @@ pub async fn list_segments(pool: &SqlitePool, transcript_id: i64) -> sqlx::Resul
 /// client's speakers into its mic. `spoken_at` is lexically ordered text in
 /// [`NOW_MS`] format, so the cutoff compares as a string.
 ///
-/// LC-928: ordered by `spoken_at` (not `id`) so this matches the
+/// ordered by `spoken_at` (not `id`) so this matches the
 /// `(transcript_id, spoken_at)` index left-to-right - the equality, the range,
 /// and the ordering all come from the same index, so SQLite seeks straight to
 /// the cutoff and walks at most `within_secs` worth of rows instead of the
@@ -274,12 +274,12 @@ pub struct TranscriptListRow {
     pub segment_count: i64,
 }
 
-/// LC-394: the most recent transcripts across all rooms (newest first), joined
+/// the most recent transcripts across all rooms (newest first), joined
 /// with the room + a segment count. The caller filters by per-room access (the
 /// archive page gates each row with `is_room_accessible`), so this stays a
 /// simple bounded scan rather than encoding the access rules in SQL.
 ///
-/// LC-395: when `query` is `Some`, restrict to transcripts containing a segment
+/// when `query` is `Some`, restrict to transcripts containing a segment
 /// matching it (case-insensitive, LIKE-escaped) - the archive search.
 pub async fn list_recent(
     pool: &SqlitePool,
@@ -327,7 +327,7 @@ pub async fn list_recent(
         .collect())
 }
 
-/// LC-441: delete a transcript and its segments. Done in one transaction and
+/// delete a transcript and its segments. Done in one transaction and
 /// deleting both tables explicitly so it works regardless of the connection's
 /// `foreign_keys` pragma (the `ON DELETE CASCADE` on `transcript_segments` only
 /// fires when foreign keys are enabled). Returns `true` if a row was removed.
@@ -398,7 +398,7 @@ mod tests {
         pool
     }
 
-    /// LC-928 AC: the echo-dedupe query's cost must not scale with total call
+    /// AC: the echo-dedupe query's cost must not scale with total call
     /// length, only with the configured time window. Before the
     /// `(transcript_id, spoken_at)` index, the only index covering this table
     /// was `(transcript_id, id)`, which cannot serve the `spoken_at` predicate

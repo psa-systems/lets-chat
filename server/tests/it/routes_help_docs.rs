@@ -1,4 +1,4 @@
-//! LC-712: AI help desk, Phase 1. Covers the docs-RAG answer path
+//! AI help desk, Phase 1. Covers the docs-RAG answer path
 //! (`help_docs::build_support_answer`): a seeded documentation chunk that shares
 //! vocabulary with the question is retrieved, fed to the (mock) LLM, and the
 //! answer carries a real `Sources` citation; a question with nothing relevant
@@ -183,7 +183,7 @@ async fn support_answer_is_honest_when_nothing_relevant_is_indexed() {
     );
 }
 
-// LC-715: an empty knowledge base is a distinct state from a real no-match. When
+// an empty knowledge base is a distinct state from a real no-match. When
 // no docs are indexed at all, the reply must say the help desk is not configured
 // (not the generic "couldn't find anything") and be role-aware: admins get a link
 // to the settings panel, regular users do not.
@@ -244,7 +244,7 @@ async fn support_answer_flags_unconfigured_knowledge_base_role_aware() {
     );
 }
 
-// LC-911: a chunk embedded at one dimension (a stale vector left behind by a
+// a chunk embedded at one dimension (a stale vector left behind by a
 // prior embedding model) cannot be compared to a query embedded at another
 // (the current model). Before this fix `cosine_similarity` silently scored
 // the pair `0.0` and it vanished below the relevance floor with no signal, so
@@ -312,7 +312,7 @@ async fn support_answer_logs_a_dimension_mismatch_instead_of_silently_dropping()
     );
 }
 
-// LC-911: `source_content_hash` is the exact mechanism `index_page` consults
+// `source_content_hash` is the exact mechanism `index_page` consults
 // to decide whether a page's content is "unchanged" and can be skipped
 // without re-embedding. It now takes the configured model name as a second
 // cache key, so a stored chunk from a retired model must not satisfy a lookup
@@ -445,7 +445,7 @@ async fn human_escalation_dms_all_admins_and_reports_availability() {
 
 #[tokio::test]
 async fn human_escalation_from_the_bubble_points_admins_at_the_support_queue() {
-    // LC-721: a /human raised from the support bubble originates in the requester's
+    // a /human raised from the support bubble originates in the requester's
     // private assistant-bot DM. An admin is not a member of that DM, so linking it
     // (the old behaviour) gave the admin a 403 when they clicked "Reply in that
     // channel". For a DM origin the escalation must point at the support queue,

@@ -1,4 +1,4 @@
-//! LC-298: GET /users/{id}/hovercard returns the profile popover fragment.
+//! GET /users/{id}/hovercard returns the profile popover fragment.
 //! Auth-gated; bio is shown for public profiles (or to self / admin) and hidden
 //! otherwise; the Message link is gated on DM-permission. Mirrors the
 //! routes_reactions_authz harness (admin promote + backfill + totp_enabled).
@@ -76,7 +76,7 @@ async fn setup() -> Setup {
     db::auth::set_profile_public(&auth, &private_id, false)
         .await
         .unwrap();
-    // LC-533: both carry the profile extras so the card + privacy-gate paths
+    // both carry the profile extras so the card + privacy-gate paths
     // can be asserted.
     sqlx::query(
         "UPDATE users SET display_name='Pub Lic', bio='hello from public bio', \
@@ -146,7 +146,7 @@ async fn public_card_shows_name_username_and_bio() {
         body.contains("hello from public bio"),
         "bio missing: {body}"
     );
-    // LC-533: public profile extras are visible.
+    // public profile extras are visible.
     assert!(body.contains("they/them"), "pronouns missing: {body}");
     assert!(
         body.contains("https://pub.example"),
@@ -177,7 +177,7 @@ async fn private_bio_hidden_from_other_member() {
         !body.contains("secret private bio"),
         "private bio leaked to non-admin non-self: {body}"
     );
-    // LC-533: the extras share the bio gate, so none leak to a stranger.
+    // the extras share the bio gate, so none leak to a stranger.
     assert!(!body.contains("she/her"), "private pronouns leaked: {body}");
     assert!(
         !body.contains("https://priv.example"),
@@ -215,7 +215,7 @@ async fn own_card_has_no_message_link() {
 
 #[tokio::test]
 async fn own_card_offers_edit_profile_link() {
-    // LC-809: the display-name control is reachable straight from your own
+    // the display-name control is reachable straight from your own
     // name/avatar in the main UI. The self card swaps Message for Edit profile.
     let s = setup().await;
     let (status, body) = hovercard(&s.app, Some(&s.member_session), &s.member_id).await;
@@ -228,7 +228,7 @@ async fn own_card_offers_edit_profile_link() {
 
 #[tokio::test]
 async fn other_card_has_no_edit_profile_link() {
-    // LC-809: only your own card offers the edit-profile shortcut.
+    // only your own card offers the edit-profile shortcut.
     let s = setup().await;
     let (status, body) = hovercard(&s.app, Some(&s.member_session), &s.public_id).await;
     assert_eq!(status, StatusCode::OK, "body: {body}");

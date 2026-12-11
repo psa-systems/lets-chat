@@ -132,14 +132,13 @@ pub async fn get_autocomplete(
 
 /// GET /rooms/:room_id/emoji-picker
 ///
-/// The composer's browse-and-click emoji panel. LC-389: the full `emojis`-crate
+/// The composer's browse-and-click emoji panel. the full `emojis`-crate
 /// set organized into the eight standard categories (browsable via the tab
 /// strip + scroll) plus the room's custom emojis, matching the reaction picker
 /// (the grouping is shared via `crate::emoji_catalog`). Access-gated like the
-/// autocomplete. Filtering is client-side (LC-274 + the LC-389 section
+/// autocomplete. Filtering is client-side ( + the section
 /// collapse); insertion at the textarea cursor is client-side too. Search-by-
-/// typing across the set is also served by the `:shortcode:` autocomplete
-/// (LC-296).
+/// typing across the set is also served by the `:shortcode:` autocomplete.
 pub async fn get_picker(
     State(state): State<AppState>,
     AuthUser(viewer): AuthUser,
@@ -158,7 +157,7 @@ pub async fn get_picker(
             .emojis()
             .map(|e| {
                 // Keyword string (name + every shortcode) goes in `name` so the
-                // LC-274 filter searches the whole set; the first shortcode is
+                // filter searches the whole set; the first shortcode is
                 // the `:title:`. Insert is the literal glyph (no pipeline step).
                 let primary = e.shortcodes().next().unwrap_or_default();
                 EmojiSuggestion::unicode(

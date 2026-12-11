@@ -265,7 +265,7 @@ async fn muting_room_excludes_its_mentions_from_eligibility_floor_check() {
 
 #[tokio::test]
 async fn except_mentions_keeps_mention_in_digest_set() {
-    // Symmetric to the muted-all test (LC-90): 'except_mentions' must NOT
+    // Symmetric to the muted-all test: 'except_mentions' must NOT
     // exclude the mention. The digest filter only drops 'all', so a user who
     // muted plain chatter still receives their @mentions in the digest.
     let h = build_harness().await;

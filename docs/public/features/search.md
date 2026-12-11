@@ -7,6 +7,7 @@ Two kinds of search in one box: lexical by default, semantic when the operator w
 Every message you can read is indexed for full-text search as it posts. The search box at the top of the sidebar queries that index.
 
 Supported syntax:
+
 - `word` matches the word. Several words all have to match. Quotes are not a phrase operator: `"two words"` matches the two words separately, in any order, not as an exact phrase.
 - `from:alice` scopes to one author by handle, with no `@`.
 - `before:YYYY-MM-DD` and `after:YYYY-MM-DD` scope by date.

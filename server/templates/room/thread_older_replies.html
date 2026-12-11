@@ -1,9 +1,9 @@
-{# LC-797: one older page of thread replies. Replaces the sentinel that fetched
+{# one older page of thread replies. Replaces the sentinel that fetched
    it (hx-swap="outerHTML"), so the next sentinel comes FIRST and the page's
    replies follow in ascending order, landing directly above the rows already on
    screen.
 
-   LC-806: rows group against the row above them, so the page's LAST reply
+   rows group against the row above them, so the page's LAST reply
    becomes the predecessor of the row that was the oldest on screen. That row
    is re-rendered here against its new predecessor and swapped in out of band
    (its `threadrow-{id}` wrapper, `row_oob`), the way the timeline's older-page

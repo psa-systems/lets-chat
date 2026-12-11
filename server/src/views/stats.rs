@@ -1,9 +1,9 @@
-//! LC-536: personal member-stats ("wrapped") page. A self-service recap of the
+//! personal member-stats ("wrapped") page. A self-service recap of the
 //! viewer's own activity; never shows another user's numbers.
 
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::db::stats::TopRoom;
 use crate::models::User;

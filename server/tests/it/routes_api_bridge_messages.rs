@@ -1,4 +1,4 @@
-//! LC-78: POST /api/v1/bridges/{bridge_id}/messages
+//! POST /api/v1/bridges/{bridge_id}/messages
 //!
 //! Covers the bridge-post endpoint's scope isolation (separate from
 //! messages:write so the per-message actor override can't be reached by a
@@ -195,7 +195,7 @@ async fn bridge_post_from_wrong_bot_is_403() {
 
 #[tokio::test]
 async fn bridge_post_with_invalid_foreign_avatar_url_is_400() {
-    // LC-78-AVATAR-PROXY (v2): foreign_avatar is now accepted when the
+    // bridge-avatar-proxy (v2): foreign_avatar is now accepted when the
     // operator gate is on (default), but invalid URLs / non-http(s) schemes
     // / private-resolving hosts are still rejected with 400.
     let t = app().await;
@@ -217,7 +217,7 @@ async fn bridge_post_with_invalid_foreign_avatar_url_is_400() {
 #[tokio::test]
 async fn bridge_post_with_private_resolving_foreign_avatar_is_400() {
     // SSRF re-resolve at submit time rejects loopback (`localhost` resolves
-    // to 127.0.0.1). The fetch task does its own re-resolve too (LC-152
+    // to 127.0.0.1). The fetch task does its own re-resolve too (
     // shape), but failing at submit time means the row never lands in the
     // proxy cache for a private target.
     let t = app().await;
@@ -238,7 +238,7 @@ async fn bridge_post_with_private_resolving_foreign_avatar_is_400() {
 
 #[tokio::test]
 async fn bridge_post_with_foreign_avatar_stores_hash_v2() {
-    // LC-78-AVATAR-PROXY (v2) happy path: accepts a valid public URL, stores
+    // bridge-avatar-proxy (v2) happy path: accepts a valid public URL, stores
     // the sha256 hash on the message row, upserts a `pending` row in
     // bridge_avatar_proxies. The fetch task is fire-and-forget; this test
     // does NOT wait for it to complete (would require a local HTTP receiver

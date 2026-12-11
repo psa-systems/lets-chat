@@ -1,4 +1,4 @@
-// LC-616: machinery shared by the real-time-call clients (call.js, voice.js).
+// machinery shared by the real-time-call clients (call.js, voice.js).
 //
 // call.js (1:1) and voice.js (huddle) each open a WebSocket "bus" that the
 // server pushes OOB fragments into, and each binds one delegated click listener
@@ -9,7 +9,7 @@
 //
 // NOT here: the media operations (mute/camera/screen) and the signaling frames,
 // which are genuinely different between a single RTCPeerConnection, a mesh, and
-// the SFU - see LC-613 for why forcing those together would be worse.
+// the SFU - see for why forcing those together would be worse.
 (function () {
   'use strict';
 
@@ -37,7 +37,7 @@
     }).observe(bus, { childList: true });
   }
 
-  // LC-875: control buttons are icon + .lc-cbtn-label; set the label span so
+  // control buttons are icon + .lc-cbtn-label; set the label span so
   // the leading icon survives (fall back to the button for plain-text ones),
   // and keep aria-label and the tooltip in step with it, since aria-label
   // overrides text content for the accessible name and a stale one silently
@@ -57,7 +57,7 @@
   // read data-attributes off `el`). Insertion order is the match order.
   function bindControls(map) {
     var selectors = Object.keys(map);
-    // LC-822: via the shared delegation so the handler also fires inside a
+    // via the shared delegation so the handler also fires inside a
     // pop-out window the huddle dock has been moved into.
     var reg = window.LetsChatDelegate
       ? window.LetsChatDelegate.onClick
@@ -75,12 +75,12 @@
     });
   }
 
-  // ---- remote-control input capture (LC-854) ------------------------
+  // ---- remote-control input capture ------------------------
   // The controller-side capture + coordinate mapping + key policy, shared by
   // the 1:1 call (call.js, over the RTCDataChannel) and the huddle
   // (huddle_control.js, over the LiveKit data channel). Only the transport
   // differs; the frames on the wire and the key policy are identical, so the
-  // desktop injector (LC-185) parses one format from either surface.
+  // desktop injector parses one format from either surface.
 
   // Map a viewport point on an object-contain <video> to normalized [0,1]
   // surface coordinates, or null for a point in the letterbox bars (so a bogus
@@ -108,8 +108,8 @@
     return (e.ctrlKey ? 1 : 0) | (e.shiftKey ? 2 : 0) | (e.altKey ? 4 : 0) | (e.metaKey ? 8 : 0);
   }
 
-  // LC-931: the four DOM events that bridge a controlled surface to the
-  // desktop native injector (LC-185/186/854). Named once here so call.js and
+  // the four DOM events that bridge a controlled surface to the
+  // desktop native injector. Named once here so call.js and
   // huddle_control.js dispatch/listen for the identical strings desktop/src/
   // inject.rs's module comment names as the contract's other side; a third
   // surface that half-implements the set is caught by
@@ -121,11 +121,11 @@
     KILL: 'lc:control-kill',
   };
 
-  // Key policy (LC-854). Every key is preventDefault'd locally while a session
+  // Key policy. Every key is preventDefault'd locally while a session
   // is active (so a browser shortcut like Ctrl+W never fires on the
   // controller's own machine); this decides which are additionally FORWARDED to
   // the controlled peer. Blocked:
-  //   - the kill hotkey (Ctrl/Cmd+Alt+F9, LC-186): forwarding it would inject
+  //   - the kill hotkey (Ctrl/Cmd+Alt+F9,): forwarding it would inject
   //     the sharer's own panic combo; it must only ever fire locally on the
   //     sharer, never be driven from the controller.
   //   - the OS secure-attention / lock combos the injector cannot synthesize

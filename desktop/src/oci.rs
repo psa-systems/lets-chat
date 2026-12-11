@@ -1,4 +1,4 @@
-//! LC-733: the slice of the OCI distribution API the self-updater needs.
+//! the slice of the OCI distribution API the self-updater needs.
 //!
 //! Let's Chat binaries are membership-gated. The updater therefore pulls them
 //! from an OCI registry (Bunyip, which proxies the Forgejo Generic Packages the
@@ -102,7 +102,7 @@ impl OciError {
         matches!(self, OciError::Unauthorized { .. })
     }
 
-    /// True when the registry holds nothing at this coordinate. LC-831: a tag
+    /// True when the registry holds nothing at this coordinate. a tag
     /// no release publishes answers 404 on every check, so this is as permanent
     /// as an entitlement refusal and gets the same treatment by the caller.
     pub fn is_not_found(&self) -> bool {
@@ -453,7 +453,7 @@ mod tests {
         assert!(!classify("https://x/y", GuardError::HttpStatus(404)).is_unauthorized());
     }
 
-    /// LC-831: a 404 is the tag-was-never-published case. It must be
+    /// a 404 is the tag-was-never-published case. It must be
     /// distinguishable from an outage, because the caller escalates it to the
     /// user instead of retrying it quietly on every launch.
     #[test]

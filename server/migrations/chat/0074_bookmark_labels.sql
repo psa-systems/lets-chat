@@ -1,4 +1,4 @@
--- LC-479: optional per-bookmark label ("folder"), e.g. follow-up / read-later.
+-- optional per-bookmark label ("folder"), e.g. follow-up / read-later.
 --
 -- A nullable free-text label on each saved-message row, private to the owning
 -- user (the bookmarks table is already user-scoped via its composite PK). NULL

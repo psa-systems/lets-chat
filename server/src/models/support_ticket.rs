@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// LC-714: a support ticket filed by the AI help desk when a user asked for a
+/// a support ticket filed by the AI help desk when a user asked for a
 /// human (`/human`) and no admin was available. Persisted in `chat.db`
 /// (`support_tickets`). `requester_id` / `handled_by` are auth-db user ids.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -1,6 +1,6 @@
 // Self-update support for lets-chat-desktop.
 //
-// LC-733: the release artifact is pulled from an OCI registry, authenticated as
+// the release artifact is pulled from an OCI registry, authenticated as
 // the user whose Bunyip login already granted them access to Let's Chat. The
 // binaries are membership-gated and are not public, so the previous
 // unauthenticated fetch of a Generic Packages URL could never have worked for a
@@ -23,19 +23,19 @@
 // `LETS_CHAT_UPDATE_TOKEN` overrides it for a build or a CI check that has no
 // GUI session.
 //
-// LC-210: every fetch goes through `net_guard`, which validates each redirect
+// every fetch goes through `net_guard`, which validates each redirect
 // hop against the public-IP filter (an injected redirect to an internal host is
-// refused) and, since LC-733, strips the bearer on a cross-origin redirect.
+// refused) and, since, strips the bearer on a cross-origin redirect.
 // `LETS_CHAT_UPDATE_URL_ALLOW_PRIVATE=1` exempts ONLY the initial URL from the
 // IP filter, for an operator running a private internal registry mirror;
 // redirect targets are still validated.
 //
-// LC-709: nothing signs the artifact. Distribution is membership-gated and
+// nothing signs the artifact. Distribution is membership-gated and
 // authenticated, so the fetch itself is what makes the source trustworthy; the
 // digest check catches a corrupt or truncated download and a manifest that has
 // drifted from the blob it names. See `update_verify`.
 //
-// LC-831: the publisher half of the above landed late. `publish-release.yml`
+// the publisher half of the above landed late. `publish-release.yml`
 // now pushes each binary as an OCI artifact under the tags in
 // `PUBLISHED_PLATFORM_TAGS` and compiles the coordinates it pushed to into the
 // binary, so client and release cannot name different places. The tests at the
@@ -49,16 +49,16 @@ use std::time::Duration;
 
 /// Registry root the updater pulls from when the operator sets nothing.
 ///
-/// LC-594 lesson, still applying: the compiled-in default must not drift from
+/// lesson, still applying: the compiled-in default must not drift from
 /// where releases actually land, so it is injectable at build time rather than
-/// only hardcoded. LC-831 made that injection real: `publish-release.yml`
+/// only hardcoded. made that injection real: `publish-release.yml`
 /// derives this value from the host it pushes the release artifacts to and
 /// passes it as a build arg, so publisher and client cannot disagree.
 ///
 /// The literal below is the fallback for a build with no injection
 /// (`dev.a8n.run`, the Forgejo host that serves the membership-gated packages
 /// and exposes the OCI endpoint under `/v2/`). Bunyip's OCI proxy is the
-/// intended shipped default once that endpoint is published (LC-733's merge
+/// intended shipped default once that endpoint is published ('s merge
 /// gate, still open); an operator points anywhere else with the same env var.
 pub const DEFAULT_REGISTRY_URL: &str = match option_env!("LETS_CHAT_UPDATE_REGISTRY_URL") {
     Some(u) if !u.is_empty() => u,
@@ -77,7 +77,7 @@ pub const DEFAULT_REPOSITORY: &str = match option_env!("LETS_CHAT_UPDATE_REPOSIT
 // (which need a literal) and at run time by `registry_ref`. `publish-release.yml`
 // must inject exactly these: a name nothing injects ships the fallback, and an
 // injection nothing reads is dead plumbing that still looks like a safeguard.
-// LC-831 was both at once; the tests below reject either direction.
+// was both at once; the tests below reject either direction.
 const REGISTRY_URL_VAR: &str = "LETS_CHAT_UPDATE_REGISTRY_URL";
 const REPOSITORY_VAR: &str = "LETS_CHAT_UPDATE_REPOSITORY";
 
@@ -99,7 +99,7 @@ pub enum UpdateError {
     Registry(OciError),
     Verify(update_verify::VerifyError),
     Io(String),
-    /// The registry URL is not `https` (LC-980).
+    /// The registry URL is not `https`.
     InsecureRegistry(String),
 }
 
@@ -135,7 +135,7 @@ impl UpdateError {
     }
 
     /// True when the registry has no artifact at the coordinate this build was
-    /// compiled to poll. LC-831: that is a misconfiguration, not an outage - it
+    /// compiled to poll. that is a misconfiguration, not an outage - it
     /// answers 404 on every check for the life of the binary - so the GUI raises
     /// it on the same grounds as an entitlement refusal.
     pub fn is_not_found(&self) -> bool {
@@ -152,7 +152,7 @@ fn env_non_empty(name: &str) -> Option<String> {
 
 /// Every tag the release publishes, as `(os, arch, tag)`. This is a contract
 /// with `publish-release.yml`, which pushes an OCI artifact under each of these
-/// names; LC-831: the client asked for tags no release step created, so every
+/// names; the client asked for tags no release step created, so every
 /// update check 404'd. The table is the single list both sides are checked
 /// against, so adding a platform here without publishing its tag fails the
 /// build rather than shipping a binary that polls nothing.
@@ -170,7 +170,7 @@ fn platform_tag() -> Option<&'static str> {
         .map(|(_, _, tag)| *tag)
 }
 
-/// LC-980: the updater only talks to an `https` registry. The single exception
+/// the updater only talks to an `https` registry. The single exception
 /// is a loopback host with the dev flag, and `allow_insecure` is always false in
 /// release builds (the flag is read only under `debug_assertions`).
 fn require_https(registry: &str, allow_insecure: bool) -> Result<(), UpdateError> {
@@ -214,7 +214,7 @@ fn registry_token() -> Option<String> {
     env_non_empty("LETS_CHAT_UPDATE_TOKEN").or_else(config::registry_token)
 }
 
-// LC-210: opt-out for the initial-URL public-IP filter only (redirect hops
+// opt-out for the initial-URL public-IP filter only (redirect hops
 // are always validated). Lets an operator point the updater at a private
 // internal mirror without disabling redirect-target protection.
 fn allow_private_initial() -> bool {
@@ -352,7 +352,7 @@ pub fn apply() -> Result<ApplyOutcome, UpdateError> {
 // Fire-and-forget background check used at GUI startup. Matches all three arms
 // of `check()` so no outcome can be silently dropped.
 //
-// LC-710: an update is announced through a native OS notification as well as
+// an update is announced through a native OS notification as well as
 // stderr. A GUI launched from a desktop icon has no readable stderr, so the
 // stderr line alone left the result invisible in the launch path that matters.
 pub fn spawn_startup_check(app: tauri::AppHandle) {
@@ -368,7 +368,7 @@ pub fn spawn_startup_check(app: tauri::AppHandle) {
         // Already on the latest version: announcing that on every launch is
         // noise on both channels.
         Ok(None) => {}
-        // LC-733: an entitlement refusal is not transient and does not clear
+        // an entitlement refusal is not transient and does not clear
         // itself, so it is raised where the user is looking rather than left on
         // an stderr nobody reads. The check runs at startup, possibly before
         // the user has signed in, so the message says what to do about it.
@@ -381,7 +381,7 @@ pub fn spawn_startup_check(app: tauri::AppHandle) {
                  Sign in to Let's Chat in the app window, then try again.",
             );
         }
-        // LC-831: the registry answered 404, so this build is polling a
+        // the registry answered 404, so this build is polling a
         // coordinate that holds no artifact for its platform. That is as
         // permanent as an entitlement refusal - it cannot clear itself, and no
         // amount of waiting publishes the tag - so it is raised rather than
@@ -436,7 +436,7 @@ fn notify(app: &tauri::AppHandle, title: &str, body: &str) {
 mod tests {
     use super::*;
 
-    /// LC-594: the default update source outlived the org it named. The repo
+    /// the default update source outlived the org it named. The repo
     /// moved off `a8n-tools` and the constant stayed behind, so a shipped
     /// binary would have polled an owner CI no longer publishes under - a dead
     /// self-updater, discoverable only by users, and unfixable for them
@@ -525,7 +525,7 @@ mod tests {
             .collect()
     }
 
-    /// LC-831 replaces `platform_tag_is_published_for_supported_targets`, which
+    /// replaces `platform_tag_is_published_for_supported_targets`, which
     /// asserted only that a hardcoded match returned `Some`. It could not fail
     /// while this file had an arm for the target, so it passed for the entire
     /// life of a client that resolved `latest-linux-x86_64` and
@@ -562,16 +562,16 @@ mod tests {
         }
     }
 
-    /// LC-594's safeguard, made real. The workflow injected
+    ///'s safeguard, made real. The workflow injected
     /// `LETS_CHAT_UPDATE_BASE_URL` end to end - workflow arg, Dockerfile `ARG`,
-    /// Dockerfile `ENV` - while no Rust source had read that name since LC-733,
+    /// Dockerfile `ENV` - while no Rust source had read that name since,
     /// so every release shipped the hardcoded fallback and the plumbing still
     /// read like a live guard.
     ///
     /// Both directions again: a name a Rust source reads that nothing injects
     /// silently ships the fallback, and an injected name nothing reads is the
     /// dead plumbing above. The read set spans the crate, not just this module:
-    /// REGISTRY/REPOSITORY are read here, and LC-1163's DEFAULT_SERVER_URL is
+    /// REGISTRY/REPOSITORY are read here, and's DEFAULT_SERVER_URL is
     /// read by config.rs, so a release server-URL default is covered too.
     #[test]
     fn release_build_injects_exactly_the_overrides_this_module_reads() {

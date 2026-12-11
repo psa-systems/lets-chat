@@ -1,4 +1,4 @@
-//! LC-77: IMAP-poll configuration stored at rest with the password
+//! IMAP-poll configuration stored at rest with the password
 //! AES-256-GCM-sealed under the process secret key. Mirrors the
 //! `crate::db::vapid` persistence pattern: singleton row at `id = 1`,
 //! sealed BLOB + nonce columns, plaintext config fields alongside.
@@ -28,7 +28,7 @@ pub struct ImapConfig {
     pub folder: String,
     pub ingress_domain: Option<String>,
     pub enabled: bool,
-    /// LC-77-DEAD-LETTER (#203): IMAP folder to UID COPY dropped
+    /// email-dead-letter (#203): IMAP folder to UID COPY dropped
     /// messages into before marking `\Seen` on the source UID.
     /// `None` keeps the v1 always-`\Seen` posture; structured drop logs
     /// remain the only diagnostic.

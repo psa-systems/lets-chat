@@ -1,4 +1,4 @@
-{# LC-684: read-only attachment render for the Saved page. Mirrors the timeline's
+{# read-only attachment render for the Saved page. Mirrors the timeline's
    partials/attachment.html (same lc-voice / lc-img-attach / lc-filecard classes
    and the data-lc-voice / data-lc-lightbox hooks, so players + lightbox work
    with no new JS) but drops the author-only editing chrome - alt-text editor and
@@ -34,7 +34,7 @@
 {% else if a.is_image() %}
 <div class="mt-1 lc-img-attach">
   <a href="{{ a.url }}" data-lc-lightbox target="_blank" rel="noopener noreferrer" class="block">
-    {# LC-781 F7: lazy-load saved-media images (same rationale as the timeline
+    {# F7: lazy-load saved-media images (same rationale as the timeline
        attachment partial). No stored intrinsic size, so no exact width/height. #}
     {% if a.is_gif() %}
     <img src="{{ a.url }}" alt="{{ a.alt() }}"{% if a.has_alt() %} title="{{ a.alt() }}"{% endif %}

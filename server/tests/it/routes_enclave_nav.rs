@@ -1,4 +1,4 @@
-//! LC-143: clicking an enclave opens the last-/default room; settings via a
+//! clicking an enclave opens the last-/default room; settings via a
 //! gear (manager-only). Covers the redirect, last-room persistence, the
 //! no-rooms landing fallback, and the gear's RBAC.
 
@@ -191,7 +191,7 @@ async fn settings_gear_visible_to_manager_only() {
     );
 }
 
-// LC-174: a room page in an enclave subscribes to that enclave's topic and its
+// a room page in an enclave subscribes to that enclave's topic and its
 // sidebar nav carries the enclave-keyed id, so a room add/remove in the enclave
 // OOB-swaps the nav for members sitting in one of its rooms (not just on the
 // landing). The enclave-keyed id is what makes the swap land only on viewers of
@@ -212,9 +212,9 @@ async fn room_page_subscribes_to_enclave_topic_and_keys_sidebar_nav() {
     );
 }
 
-// LC-172: the settings page subscribes to the enclave topic and renders the
+// the settings page subscribes to the enclave topic and renders the
 // member list inside the swappable #lc-enclave-settings-members region, so
-// joins/kicks/role-changes update it live (the broadcasts landed in LC-170).
+// joins/kicks/role-changes update it live (the broadcasts landed in).
 #[tokio::test]
 async fn settings_page_is_wired_for_live_member_updates() {
     let t = app().await;

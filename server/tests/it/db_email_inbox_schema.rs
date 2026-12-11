@@ -1,4 +1,4 @@
-//! LC-77 commit 2: schema round-trip for the three new migrations.
+//! commit 2: schema round-trip for the three new migrations.
 //!
 //! Asserts:
 //! - `settings.imap_inbox_config` table exists with the expected column set.
@@ -120,7 +120,7 @@ async fn email_inboxes_schema_round_trip() {
     }
 
     // Create a room to satisfy the FK, then insert an inbox, then read back
-    // via the public identity helper. Mirrors the LC-74 webhook insert path.
+    // via the public identity helper. Mirrors the webhook insert path.
     let room_id = db::chat::create_room(&chat, "ops", None, "public", None, None)
         .await
         .unwrap();
@@ -148,7 +148,7 @@ async fn email_inboxes_schema_round_trip() {
     );
 
     // Verify the room FK cascades: dropping the room removes the inbox row,
-    // matching the LC-74 webhook table's ON DELETE CASCADE.
+    // matching the webhook table's ON DELETE CASCADE.
     sqlx::query("DELETE FROM rooms WHERE id = ?")
         .bind(room_id)
         .execute(&chat)

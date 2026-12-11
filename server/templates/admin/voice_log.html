@@ -3,7 +3,7 @@
 {% block title %}{{ "admin-voice-log-title"|t }} - Admin - Let's Chat{% endblock %}
 
 {% block admin_main %}
-{# LC-859 + LC-1113: a "recent calls" list (each links to its own timeline)
+{# + a "recent calls" list (each links to its own timeline)
    above the flat, live-updating lifecycle-event log. The page header (title) is
    rendered by the admin shell from `section`. #}
 <p class="text-sm text-content-muted mb-3">{{ "admin-voice-log-intro"|t }}</p>
@@ -54,7 +54,7 @@
 </div>
 {% endif %}
 
-{# LC-859: id-keyed live region. The AdminVoiceLogOob fragment swaps this
+{# id-keyed live region. The AdminVoiceLogOob fragment swaps this
    innerHTML on the `admin` topic as call events are logged, so an admin watching
    this page sees connect / drop / rejoin / mute entries arrive during a live
    meeting without reloading. #}

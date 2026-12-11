@@ -1,4 +1,4 @@
-//! LC-526: kudos leaderboard (db layer).
+//! kudos leaderboard (db layer).
 
 use lets_chat::db::kudos::{record, top_givers, top_receivers};
 

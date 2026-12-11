@@ -1,4 +1,4 @@
--- LC-207-OBSERVABILITY (#278): operator-visible retention-sweep status.
+-- ingress-observability (#278): operator-visible retention-sweep status.
 -- Singleton row (id = 1) updated by spawn_message_retention_sweeper on every
 -- tick (including zero-delete ticks) so an operator who enabled the
 -- destructive LETS_CHAT_RETENTION_SWEEP_ENABLED can confirm from the admin

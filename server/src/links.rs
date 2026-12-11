@@ -1,4 +1,4 @@
-//! URL extraction and link-filter pattern matching (LC-94).
+//! URL extraction and link-filter pattern matching.
 //!
 //! Two responsibilities split into two free functions so the
 //! message-send handler and the link-filter unit tests can use them

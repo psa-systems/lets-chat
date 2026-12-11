@@ -21,7 +21,7 @@ use crate::views::room::SingleMessageFragment;
 use crate::views::{html, Html};
 use crate::ws::events::ChatEvent;
 
-/// LC-537: cap on author-provided image alt text. Matches the composer input's
+/// cap on author-provided image alt text. Matches the composer input's
 /// `maxlength`; alt is rendered as an attribute, so this bounds it on write.
 const MAX_ALT_CHARS: usize = 1000;
 
@@ -34,7 +34,7 @@ pub struct AltForm {
 /// Default upload cap when settings.max_upload_bytes is missing or unparseable.
 const DEFAULT_MAX_UPLOAD_BYTES: i64 = 10 * 1024 * 1024;
 
-/// LC-496: floor for video-clip uploads. Clips are recorded in-browser and are
+/// floor for video-clip uploads. Clips are recorded in-browser and are
 /// far larger than images, so they get their own cap (the larger of this floor
 /// and the operator's `max_upload_bytes`) rather than the image-sized default.
 /// The per-user storage quota still applies on top.
@@ -42,7 +42,7 @@ const CLIP_MAX_BYTES: i64 = 64 * 1024 * 1024;
 
 /// Resolve max upload size from settings.db, falling back to 10 MiB.
 async fn max_upload_bytes(state: &AppState) -> i64 {
-    // LC-1026: a settings-read error logs a WARN before falling back, instead of
+    // a settings-read error logs a WARN before falling back, instead of
     // silently accepting/rejecting uploads against the default when the operator
     // set a different cap. Kept separate from the db::settings and email-ingress
     // resolvers on purpose (each documents its own cap).
@@ -91,7 +91,7 @@ fn allowed_voice_mime(sniffed: &str) -> Option<(&'static str, &'static str)> {
     }
 }
 
-/// LC-496: when the client flags an upload as a recorded video clip
+/// when the client flags an upload as a recorded video clip
 /// (`kind=clip`), the sniffed type is the container the browser's
 /// `MediaRecorder` produced from a camera or screen-share stream - WebM
 /// (Chrome/Firefox) or MP4/QuickTime (Safari). Map the recognised video
@@ -184,7 +184,7 @@ pub async fn post_upload(
             _ => continue,
         }
         let is_voice = upload_kind.as_deref() == Some("voice");
-        // LC-496: video clips get a larger cap (see CLIP_MAX_BYTES).
+        // video clips get a larger cap (see CLIP_MAX_BYTES).
         let is_clip = upload_kind.as_deref() == Some("clip");
         let effective_max = if is_clip {
             CLIP_MAX_BYTES.max(max_bytes)
@@ -240,7 +240,7 @@ pub async fn post_upload(
                 .into_response());
         }
 
-        // LC-93: per-user quota check. We use the post-stream `total` as
+        // per-user quota check. We use the post-stream `total` as
         // the upload's size estimate; the image re-encode below may
         // shrink it slightly but never grows the recognized formats,
         // so an under-cap upload will not be falsely rejected here. Run
@@ -329,10 +329,10 @@ pub async fn post_upload(
                 .await
                 .expect("thumbnail semaphore never closed");
 
-            // LC-206: decode + re-encode runs through the shared safe helper
+            // decode + re-encode runs through the shared safe helper
             // (spawn_blocking off the async runtime + JoinError panic
             // boundary). A bad image still 400s; a panic or any other
-            // failure 500s, same as the pre-LC-206 inline spawn_blocking.
+            // failure 500s, same as the pre- inline spawn_blocking.
             let processed =
                 match pipeline::process_image_safely(tmp_path.clone(), mime_type.clone()).await {
                     Ok(p) => p,
@@ -520,7 +520,7 @@ pub async fn get_file(
         sanitize_disposition_filename(&row.filename)
     );
 
-    // LC-496: honor a single-range `Range: bytes=...` request with a 206 so
+    // honor a single-range `Range: bytes=...` request with a 206 so
     // inline <video> playback can seek (Safari's MP4 player requires this; WebM
     // works without it but benefits too). A missing/unsatisfiable/multi-range
     // header falls through to the full 200 below. `Accept-Ranges: bytes` is
@@ -610,7 +610,7 @@ fn parse_range(headers: &HeaderMap, total: u64) -> Option<(u64, u64)> {
     Some((start, end))
 }
 
-// LC-77 commit 5: sha256_bytes + sha256_file moved to `crate::uploads`
+// commit 5: sha256_bytes + sha256_file moved to `crate::uploads`
 // so the email-ingress attachment pipeline can share them. Behavior is
 // byte-identical; this surface lives via the re-export below.
 use crate::uploads::{sha256_bytes, sha256_file};
@@ -705,11 +705,11 @@ pub async fn post_file_alt(
     })
 }
 
-/// LC-992: alt-draft requests allowed per user per minute (matches the assistant).
+/// alt-draft requests allowed per user per minute (matches the assistant).
 const ALT_DRAFT_RATE_PER_MIN: u32 = 10;
 
-/// `POST /api/files/{id}/alt-draft` - LC-667: draft alt text for an image with
-/// the operator's vision model, returned as plain text for the LC-660 alt editor
+/// `POST /api/files/{id}/alt-draft` - draft alt text for an image with
+/// the operator's vision model, returned as plain text for the alt editor
 /// to fill in (the uploader still accepts/edits it). Uploader-only, images only,
 /// and only when a vision endpoint is configured (the button is CSS-hidden
 /// otherwise via `[data-lc-vision]`, so a viewer is never offered a control that
@@ -732,7 +732,7 @@ pub async fn post_file_alt_draft(
         return Err(AppError::BadRequest("attachment is not posted yet".into()));
     };
 
-    // LC-941/LC-1028: honor the upload's room's own AI toggle and audience,
+    // honor the upload's room's own AI toggle and audience,
     // same contract as every other room-scoped LLM entry point, and share the
     // assistant's per-user bucket so a burst can't hammer the operator's
     // vision endpoint.
@@ -780,12 +780,12 @@ pub async fn post_file_alt_draft(
     }
 }
 
-/// `POST /api/files/{id}/retranscribe` - LC-590: re-run a failed server-side
+/// `POST /api/files/{id}/retranscribe` - re-run a failed server-side
 /// transcription. Uploader-only, matching the control's visibility in
 /// `attachment.html` (`message.can_edit`), so the gate and the affordance agree
 /// and no viewer is offered a button that 403s.
 ///
-/// The work is spawned rather than awaited: with the LC-590 retry policy a
+/// The work is spawned rather than awaited: with the retry policy a
 /// worst-case attempt is three tries against a duration-scaled timeout, which is
 /// far too long to hold a request open. Instead the row is marked `pending`
 /// immediately and the message re-renders; `maybe_transcribe_voice_message`
@@ -801,7 +801,7 @@ pub async fn post_file_retranscribe(
     if upload.uploader_id != user.id {
         return Err(AppError::Forbidden);
     }
-    // LC-1056: retrying is transcription, so it follows the same rollout.
+    // retrying is transcription, so it follows the same rollout.
     if !super::feature_flags::allows(&state, &super::feature_flags::TRANSCRIPTION, &user).await {
         return Err(AppError::Forbidden);
     }

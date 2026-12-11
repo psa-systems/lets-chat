@@ -1,9 +1,9 @@
-//! LC-1034: the switcher (`load_switcher` in `routes/mod.rs`) must agree with
+//! the switcher (`load_switcher` in `routes/mod.rs`) must agree with
 //! `has_icon` on the enclave settings page (`routes/enclave.rs`) about whether
 //! an enclave has its own logo. Both go through `db::branding::resolve`'s
 //! row-level contract: an enclave with no branding row falls back to the
 //! global logo, but an enclave with a branding row whose `logo_upload_id` is
-//! `NULL` (colors customized, no logo uploaded) has no logo at all. LC-782's
+//! `NULL` (colors customized, no logo uploaded) has no logo at all.'s
 //! batched `logo_ids_for_enclaves` used to conflate "no row" with "row with a
 //! null logo" via `.flatten()`, silently substituting the global logo for the
 //! null-logo case too. These tests render `/inbox` (which includes the

@@ -6,10 +6,10 @@ use crate::models::invite::InviteCode;
 use crate::models::user::UserRecord;
 
 /// Legacy test-only helper: writes a `users` row with a synthesized unique
-/// `bunyip_sub` placeholder so the LC-22 unique constraint stays satisfied.
+/// `bunyip_sub` placeholder so the unique constraint stays satisfied.
 /// Production code paths use `create_user_from_bunyip` with a real Bunyip sub.
 ///
-/// LC-22 cutover: the password-path `post_register` handler is gone. This
+/// cutover: the password-path `post_register` handler is gone. This
 /// helper survives because ~20 test files construct users via this signature;
 /// rewriting every call site is mechanical follow-up work. The
 /// `password_hash` argument is ignored at runtime (the column is set to an
@@ -23,7 +23,7 @@ pub async fn create_user(
     // Synthesize a unique bunyip_sub placeholder so multiple test users in
     // one pool do not collide on the UNIQUE constraint added in 0031.
     let placeholder = format!("test-{id}");
-    // LC-766: this is the legacy/test provisioning path; unlike the SSO path
+    // this is the legacy/test provisioning path; unlike the SSO path
     // (`create_user_from_bunyip`), the users it makes stand in for established
     // accounts, so stamp the handle as confirmed. Leaving it NULL would trip the
     // first-entry handle gate on every fixture user.
@@ -39,7 +39,7 @@ pub async fn create_user(
     Ok(id)
 }
 
-/// LC-1027: `create_bot`'s error, distinguished from a bare DB error so
+/// `create_bot`'s error, distinguished from a bare DB error so
 /// callers can show the same "handle unavailable" message a human
 /// provisioning path would, instead of the generic "already taken" text a
 /// unique-constraint violation would otherwise produce.
@@ -56,10 +56,10 @@ impl From<sqlx::Error> for CreateBotError {
     }
 }
 
-/// LC-73: create a bot user. `is_bot = 1`, empty password hash (login refuses
+/// create a bot user. `is_bot = 1`, empty password hash (login refuses
 /// it: bots authenticate only via API tokens). Returns the new user id.
 ///
-/// LC-1027: rejects `RESERVED_BOT_HANDLES` before the insert, matching
+/// rejects `RESERVED_BOT_HANDLES` before the insert, matching
 /// `handle_available_for`'s rule for human handles. The two admin-facing
 /// callers (`/admin/bots`, `/admin/bridges`) go through here; the built-in
 /// assistant/automation bots, whose usernames *are* the reserved handles, are
@@ -74,7 +74,7 @@ pub async fn create_bot(pool: &SqlitePool, username: &str) -> Result<String, Cre
     Ok(insert_bot(pool, username).await?)
 }
 
-/// LC-978/LC-1027: lazily create one of the two built-in bots (`assistant`,
+/// lazily create one of the two built-in bots (`assistant`,
 /// `automation`). Bypasses `create_bot`'s reserved-handle check, since
 /// `username` here is always one of `RESERVED_BOT_HANDLES` itself.
 pub async fn create_reserved_bot(pool: &SqlitePool, username: &str) -> Result<String, sqlx::Error> {
@@ -98,7 +98,7 @@ async fn insert_bot(pool: &SqlitePool, username: &str) -> Result<String, sqlx::E
     Ok(id)
 }
 
-/// LC-73: bot users, newest first.
+/// bot users, newest first.
 pub async fn list_bots(pool: &SqlitePool) -> Result<Vec<UserRecord>, sqlx::Error> {
     let rows = sqlx::query(
         "SELECT id, username, display_name, password_hash, role, \
@@ -281,12 +281,12 @@ pub const STATUS_IDLE: &str = "idle";
 pub const STATUS_AWAY: &str = "away";
 pub const STATUS_DND: &str = "dnd";
 
-/// LC-78: role tier for a protocol-bridge bot user. Strictly narrower than
+/// role tier for a protocol-bridge bot user. Strictly narrower than
 /// `user`: handlers outside the /api/v1/bridges/* surface use
 /// `ApiAuth::require_not_bridge` to reject this role, so the daemon's
 /// blast radius is exactly bridge-post + heartbeat even if an operator
 /// mistakenly grants it `messages:write` / `messages:read` / `rooms:read`.
-/// The role gate is defense in depth on top of scope gating + the LC-73
+/// The role gate is defense in depth on top of scope gating + the
 /// cookie-login-rejects-bots posture.
 pub const ROLE_BRIDGE: &str = "bridge";
 pub const MAX_CUSTOM_STATUS_CHARS: usize = 50;
@@ -305,12 +305,12 @@ pub enum SetStatusError {
     Db(#[from] sqlx::Error),
 }
 
-/// LC-1057: `expires_modifier` value that leaves an existing expiry as it is,
+/// `expires_modifier` value that leaves an existing expiry as it is,
 /// so re-saving the picker ("Keep current") does not wipe a running timer.
 pub const KEEP_STATUS_EXPIRY: &str = "keep";
 
-/// LC-319: persist a user's status + custom text, optionally scheduling the
-/// status to auto-clear (LC-1057: the whole status, see
+/// persist a user's status + custom text, optionally scheduling the
+/// status to auto-clear (the whole status, see
 /// `clear_expired_custom_statuses`).
 ///
 /// `expires_modifier` is a SQLite relative-time modifier (e.g. `"+1 hours"`)
@@ -360,7 +360,7 @@ pub async fn set_user_status(
     Ok(())
 }
 
-/// LC-319: the absolute ISO expiry of a user's custom status, if one is
+/// the absolute ISO expiry of a user's custom status, if one is
 /// scheduled. Read only by the status picker to render the "auto-clears" hint;
 /// kept out of `row_to_user_record` so the shared `User`/`UserRecord` model and
 /// its read sites stay untouched.
@@ -375,9 +375,9 @@ pub async fn get_custom_status_expiry(
     Ok(row.and_then(|r| r.get::<Option<String>, _>("custom_status_expires_at")))
 }
 
-/// LC-319: clear every status whose `custom_status_expires_at` has passed,
+/// clear every status whose `custom_status_expires_at` has passed,
 /// returning `(user_id, status)` for each so the caller can broadcast a
-/// `UserStatusChanged`. LC-1057: the expiry is the "Clear after" of the whole
+/// `UserStatusChanged`. the expiry is the "Clear after" of the whole
 /// chosen status (Discord-style), so a manual `away` / `dnd` reverts to
 /// `active` alongside nulling the custom text. `last_active_at` is left alone,
 /// so someone who is not actually there idles on the next scan. Mirrors
@@ -474,7 +474,7 @@ pub struct DigestCandidate {
     /// it as the lower bound on "missed" mention/DM created_at, AND as
     /// the comparison point for `last_digest_sent_at`.
     pub activity_floor: String,
-    /// LC-88: DND schedule + manual pause, carried so the digest tick can
+    /// DND schedule + manual pause, carried so the digest tick can
     /// hold a send while the recipient is in a quiet window.
     pub dnd_schedule_json: Option<String>,
     pub dnd_paused_until: Option<String>,
@@ -538,7 +538,7 @@ pub async fn set_last_digest_sent_at(pool: &SqlitePool, user_id: &str) -> Result
     Ok(())
 }
 
-/// LC-671: real (non-bot) users who are due for a weekly recap - active in the
+/// real (non-bot) users who are due for a weekly recap - active in the
 /// last 7 days and not recapped in the last 7 days. Returns user ids; the caller
 /// fetches each one's weekly figures from the chat db and skips those with
 /// nothing to celebrate.
@@ -554,7 +554,7 @@ pub async fn weekly_recap_candidates(pool: &SqlitePool) -> Result<Vec<String>, s
     .await
 }
 
-/// LC-671: mark a user's weekly recap as just handled (dedupe marker). Bumped on
+/// mark a user's weekly recap as just handled (dedupe marker). Bumped on
 /// every evaluation, whether or not a recap was actually sent, so a user with a
 /// quiet week is not re-evaluated until the next 7-day window.
 pub async fn set_last_weekly_recap_at(pool: &SqlitePool, user_id: &str) -> Result<(), sqlx::Error> {
@@ -619,7 +619,7 @@ pub async fn set_user_role(
     Ok(())
 }
 
-/// LC-352: true if an active (role=admin, not banned) admin OTHER than
+/// true if an active (role=admin, not banned) admin OTHER than
 /// `excluding_user_id` exists. Used to refuse the demote / ban / delete that
 /// would otherwise drop the active-admin count to zero and lock everyone out
 /// of the admin surface.
@@ -637,7 +637,7 @@ pub async fn other_active_admin_exists(
     Ok(exists)
 }
 
-/// LC-713: every active (role=admin, not banned) admin as `(id, username)`,
+/// every active (role=admin, not banned) admin as `(id, username)`,
 /// ordered by id. Drives the AI help desk human-escalation fan-out (all admins
 /// are notified so even an offline one gets the push/email/inbox when they
 /// return). Separate from `other_active_admin_exists`, which only needs a
@@ -655,7 +655,7 @@ pub async fn list_admins(pool: &SqlitePool) -> Result<Vec<(String, String)>, sql
         .collect())
 }
 
-/// LC-713: true when at least one active admin has interacted within the last
+/// true when at least one active admin has interacted within the last
 /// `minutes` (via HTTP `last_active_at` or a live WS `last_ws_seen_at`). This is
 /// the help desk's "is a human available right now" signal: it only changes the
 /// message shown to the user (available now vs notified-and-will-follow-up); the
@@ -690,14 +690,14 @@ pub async fn create_session_with_origin(
     ip: Option<&str>,
 ) -> Result<String, sqlx::Error> {
     use rand::Rng;
-    // LC-155: explicit OS CSPRNG for the session token (see generate_api_token).
+    // explicit OS CSPRNG for the session token (see generate_api_token).
     let token: String = rand::rngs::OsRng
         .sample_iter(&rand::distributions::Alphanumeric)
         .take(64)
         .map(char::from)
         .collect();
 
-    // LC-514: store SHA-256(token) as `sessions.id` so a read-only DB
+    // store SHA-256(token) as `sessions.id` so a read-only DB
     // compromise yields no usable cookies. The plaintext is returned to
     // the caller and lands in the browser's session cookie; every
     // subsequent lookup re-hashes the presented value and matches by
@@ -717,7 +717,7 @@ pub async fn create_session_with_origin(
     Ok(token)
 }
 
-/// LC-514: SHA-256 hex of the raw cookie token. Stored as `sessions.id`
+/// SHA-256 hex of the raw cookie token. Stored as `sessions.id`
 /// so a DB compromise yields no usable sessions. Lookups MUST re-hash
 /// the presented cookie value before comparing.
 ///
@@ -735,7 +735,7 @@ pub fn hash_session_token(token: &str) -> String {
     hex::encode(bytes)
 }
 
-/// LC-514: whether `s` matches the SHA-256 hex shape (64 lowercase hex
+/// whether `s` matches the SHA-256 hex shape (64 lowercase hex
 /// chars). Used by the in-place backfill to skip rows that have already
 /// been re-hashed by a previous server start.
 fn is_sha256_hex(s: &str) -> bool {
@@ -744,7 +744,7 @@ fn is_sha256_hex(s: &str) -> bool {
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
-/// LC-514: in-place re-hash of pre-migration session rows.
+/// in-place re-hash of pre-migration session rows.
 ///
 /// Runs at most once per database (gated by the
 /// `sessions_hash_migration_marker` table). Walks every row whose `id`
@@ -793,7 +793,7 @@ pub async fn backfill_sessions_hashed_at_rest(pool: &SqlitePool) -> Result<(), s
     tracing::info!(
         target: "auth",
         migrated,
-        "LC-514: sessions table re-hashed at rest"
+        "sessions table re-hashed at rest"
     );
     Ok(())
 }
@@ -802,7 +802,7 @@ pub async fn backfill_sessions_hashed_at_rest(pool: &SqlitePool) -> Result<(), s
 /// every authed request; throttled by `LAST_SEEN_REFRESH_SECONDS` so the write
 /// rate stays well below the read rate.
 ///
-/// LC-514: `session_id` is the raw cookie value; hash it to find the row.
+/// `session_id` is the raw cookie value; hash it to find the row.
 pub async fn touch_session_last_seen(
     pool: &SqlitePool,
     session_id: &str,
@@ -856,7 +856,7 @@ pub async fn list_sessions_for_user(
 /// Delete a single session, scoped to the owning user. Returns `true` if a
 /// row was actually removed. The user-scope guard prevents one user from
 /// revoking another user's session by guessing or replaying a session ID.
-/// LC-514: caller may pass either the raw cookie or the already-hashed
+/// caller may pass either the raw cookie or the already-hashed
 /// row id (e.g. from `list_sessions_for_user`, which returns the stored
 /// `id` which is itself the hash). We always re-hash if the value looks
 /// like a raw token (NOT already a 64-char hex); already-hashed inputs
@@ -912,7 +912,7 @@ pub async fn get_user_by_session(
     Ok(row.map(row_to_user_record))
 }
 
-/// LC-100: set (or clear, with `None`) a user's preferred UI locale.
+/// set (or clear, with `None`) a user's preferred UI locale.
 pub async fn set_user_locale(
     pool: &SqlitePool,
     user_id: &str,
@@ -926,7 +926,7 @@ pub async fn set_user_locale(
     Ok(())
 }
 
-/// LC-194: set (or clear, with `None`) a user's preferred UI density.
+/// set (or clear, with `None`) a user's preferred UI density.
 pub async fn set_user_density(
     pool: &SqlitePool,
     user_id: &str,
@@ -940,7 +940,7 @@ pub async fn set_user_density(
     Ok(())
 }
 
-/// LC-541: set (or clear, with `None`) a user's preferred UI mode.
+/// set (or clear, with `None`) a user's preferred UI mode.
 pub async fn set_user_theme_mode(
     pool: &SqlitePool,
     user_id: &str,
@@ -954,7 +954,7 @@ pub async fn set_user_theme_mode(
     Ok(())
 }
 
-/// LC-541: set (or clear, with `None`) a user's preferred palette.
+/// set (or clear, with `None`) a user's preferred palette.
 pub async fn set_user_theme_palette(
     pool: &SqlitePool,
     user_id: &str,
@@ -968,7 +968,7 @@ pub async fn set_user_theme_palette(
     Ok(())
 }
 
-/// LC-569: set (or clear, with `None`) a user's preferred UI scale.
+/// set (or clear, with `None`) a user's preferred UI scale.
 pub async fn set_user_theme_scale(
     pool: &SqlitePool,
     user_id: &str,
@@ -982,7 +982,7 @@ pub async fn set_user_theme_scale(
     Ok(())
 }
 
-/// LC-575: set (or clear, with `None`) a user's "Open on" landing preference.
+/// set (or clear, with `None`) a user's "Open on" landing preference.
 pub async fn set_user_home_landing(
     pool: &SqlitePool,
     user_id: &str,
@@ -1199,7 +1199,7 @@ pub async fn unmute_user(pool: &SqlitePool, user_id: &str) -> Result<(), sqlx::E
     Ok(())
 }
 
-/// LC-535: null out every timed mute whose `muted_until` has passed, so the
+/// null out every timed mute whose `muted_until` has passed, so the
 /// admin table and exports stop reporting an expired mute. A NULL
 /// `muted_until` is a permanent mute and is never touched. Both the stored
 /// value and `datetime('now')` are UTC `YYYY-MM-DD HH:MM:SS` strings, so the
@@ -1223,7 +1223,7 @@ pub async fn update_user_profile(
     user_id: &str,
     display_name: Option<&str>,
     bio: Option<&str>,
-    // LC-533: profile extras, already validated + normalised by the caller.
+    // profile extras, already validated + normalised by the caller.
     pronouns: Option<&str>,
     profile_links: Option<&str>,
     timezone: Option<&str>,
@@ -1313,7 +1313,7 @@ pub async fn set_notify_login_alerts_enabled(
     Ok(())
 }
 
-/// LC-580: the ISO 3166-1 alpha-2 country the user last logged in from, or
+/// the ISO 3166-1 alpha-2 country the user last logged in from, or
 /// `None` until the first geolocatable login. Compared at the SSO callback to
 /// detect a significant location change.
 pub async fn get_last_login_country(
@@ -1328,7 +1328,7 @@ pub async fn get_last_login_country(
     Ok(row.flatten())
 }
 
-/// LC-580: record the ISO 3166-1 alpha-2 country of the user's most recent
+/// record the ISO 3166-1 alpha-2 country of the user's most recent
 /// geolocatable login, for the next login's change comparison.
 pub async fn set_last_login_country(
     pool: &SqlitePool,
@@ -1345,7 +1345,7 @@ pub async fn set_last_login_country(
     Ok(())
 }
 
-/// LC-88: persist a user's DND schedule. `schedule_json` is `None` to clear
+/// persist a user's DND schedule. `schedule_json` is `None` to clear
 /// the schedule (no quiet hours). The caller is responsible for validating
 /// the JSON shape before storing.
 pub async fn set_dnd_schedule(
@@ -1363,7 +1363,7 @@ pub async fn set_dnd_schedule(
     Ok(())
 }
 
-/// LC-88: set or clear the manual pause instant. `paused_until` is an
+/// set or clear the manual pause instant. `paused_until` is an
 /// ISO-8601 UTC string, or `None` to resume immediately.
 pub async fn set_dnd_pause(
     pool: &SqlitePool,
@@ -1397,7 +1397,7 @@ pub async fn set_notify_email_digest_enabled(
     Ok(())
 }
 
-/// LC-77-REPLY: toggle the per-message mention + DM email opt-in. Separate
+/// email-reply: toggle the per-message mention + DM email opt-in. Separate
 /// from `set_notification_prefs` so the existing 4-arg bulk-update signature
 /// stays unchanged for callers that only care about the original notification
 /// toggles.
@@ -1416,7 +1416,7 @@ pub async fn set_notify_email_activity_enabled(
     Ok(())
 }
 
-/// LC-526 follow-up: whether the user has opted out of the public kudos
+/// follow-up: whether the user has opted out of the public kudos
 /// leaderboard. Queried on demand (settings render); not carried on the User
 /// projection since it is needed in only two places.
 pub async fn get_kudos_opt_out(pool: &SqlitePool, user_id: &str) -> Result<bool, sqlx::Error> {
@@ -1428,7 +1428,7 @@ pub async fn get_kudos_opt_out(pool: &SqlitePool, user_id: &str) -> Result<bool,
     Ok(v.unwrap_or(0) != 0)
 }
 
-/// LC-526 follow-up: set the kudos-leaderboard opt-out flag.
+/// follow-up: set the kudos-leaderboard opt-out flag.
 pub async fn set_kudos_opt_out(
     pool: &SqlitePool,
     user_id: &str,
@@ -1444,7 +1444,7 @@ pub async fn set_kudos_opt_out(
     Ok(())
 }
 
-/// LC-526 follow-up: ids of all users who opted out of the kudos leaderboard,
+/// follow-up: ids of all users who opted out of the kudos leaderboard,
 /// for excluding them from the aggregate (the leaderboard lives in a different
 /// db, so the exclusion is applied as a NOT IN list rather than a join).
 pub async fn kudos_opted_out_ids(pool: &SqlitePool) -> Result<Vec<String>, sqlx::Error> {
@@ -1458,7 +1458,7 @@ pub async fn kudos_opted_out_ids(pool: &SqlitePool) -> Result<Vec<String>, sqlx:
 /// Bulk-resolve display fields for a set of user ids in a single query.
 /// Returns a map keyed by user id with `(username, display_name)`.
 /// Missing ids are absent from the map; callers fall back to the raw id
-/// LC-489: the subset of `ids` whose owner has `read_receipts_enabled = 1`.
+/// the subset of `ids` whose owner has `read_receipts_enabled = 1`.
 /// Used to filter a room's caught-up members down to those who consented to
 /// broadcasting their read status before showing them in a "Seen by" stack.
 pub async fn read_receipts_enabled_ids(
@@ -1510,7 +1510,7 @@ pub async fn display_names_for_ids(
     Ok(map)
 }
 
-/// LC-772: id -> identity (username, display name, avatar extension) for a set
+/// id -> identity (username, display name, avatar extension) for a set
 /// of user ids. Like `display_names_for_ids` but also returns `avatar_ext` so
 /// the caller can render a real avatar, not just a name. Used to resolve
 /// invitation inviters to a friendly card without an N+1 across the auth pool.
@@ -1753,24 +1753,24 @@ pub async fn list_blocked_ids_either_way(
         .collect())
 }
 
-/// LC-698: the row that owns `email` (case-insensitive), with the flags the SSO
+/// the row that owns `email` (case-insensitive), with the flags the SSO
 /// resolver needs to classify it. `users.email` is uniquely indexed, so at most
 /// one row can match.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EmailOwner {
     pub id: String,
     /// The subject this row is already linked to, or `None` when unlinked
-    /// (NULL or the empty string, both of which LC-588 treated as unlinked).
+    /// (NULL or the empty string, both of which treated as unlinked).
     pub bunyip_sub: Option<String>,
     pub is_bot: bool,
     pub is_banned: bool,
     /// `email_verified_at IS NOT NULL`: the stored address was verified by an
-    /// authority. A self-service profile email is never verified (LC-22 retired
+    /// authority. A self-service profile email is never verified ( retired
     /// verification mail and `set_user_email` clears the stamp on change).
     pub email_verified: bool,
 }
 
-/// LC-698: the subject a row is linked to, or `None` when it is unlinked (the
+/// the subject a row is linked to, or `None` when it is unlinked (the
 /// empty-string marker) or the user is gone. Drives the admin row's "Unlink SSO"
 /// affordance, which is only offered when there is a subject to clear.
 pub async fn get_bunyip_sub(
@@ -1784,7 +1784,7 @@ pub async fn get_bunyip_sub(
     Ok(sub.filter(|s| !s.trim().is_empty()))
 }
 
-/// LC-698: look up the row owning `email`, whatever its state. Replaces
+/// look up the row owning `email`, whatever its state. Replaces
 /// `find_user_id_by_email`, which filtered banned rows and returned only an id:
 /// the SSO resolver must see `bunyip_sub`, `is_bot` and the verified stamp to
 /// tell an adoptable row from one it has to refuse.
@@ -1812,14 +1812,14 @@ pub async fn find_email_owner(
     }))
 }
 
-/// LC-588 (restored by LC-698): link an UNLINKED local account to a bunyip
+/// (restored by): link an UNLINKED local account to a bunyip
 /// subject, matched by verified email. Returns whether a row was linked.
 ///
 /// The `bunyip_sub IS NULL OR ''` guard is the takeover guard: a row already
 /// claimed by some other subject can never be re-pointed here, so an email
 /// string (which any user can set on their own profile, unverified) cannot bind
-/// an incoming identity onto someone else's account. LC-618 deleted the clause
-/// to auto-relink a ROTATED sub; that silent relink is the vulnerability LC-698
+/// an incoming identity onto someone else's account. deleted the clause
+/// to auto-relink a ROTATED sub; that silent relink is the vulnerability
 /// closes. A rotated sub is now an explicit identity conflict, recoverable by an
 /// admin through `clear_bunyip_sub`.
 ///
@@ -1852,7 +1852,7 @@ pub async fn link_bunyip_sub(
     Ok(true)
 }
 
-/// LC-698: unlink a user from its bunyip subject, so the next SSO login for
+/// unlink a user from its bunyip subject, so the next SSO login for
 /// that verified email re-links the row through `link_bunyip_sub`. This is the
 /// deliberate admin path out of an identity conflict (the OP rotated the sub).
 /// Returns whether a row changed; bot rows and already-unlinked rows report
@@ -1956,12 +1956,12 @@ pub async fn mark_email_verified(
     Ok(res.rows_affected())
 }
 
-/// LC-627: stamp `email_verified_at` when it is not already set. Used by the SSO
+/// stamp `email_verified_at` when it is not already set. Used by the SSO
 /// callback: the identity provider (bunyip) is the authority for whether an
 /// address is verified. `IS NULL` keeps it idempotent - the first verified SSO
 /// login sets it, later logins are no-ops (no `updated_at` churn).
 ///
-/// LC-698 adds the `email` guard: the stamp asserts that THIS address was
+/// adds the `email` guard: the stamp asserts that THIS address was
 /// verified, so it may only be written when the stored address is the one the OP
 /// vouched for. Without it a user could set an arbitrary unverified profile
 /// email, log in, and have their own login stamp that stranger's address as
@@ -1982,7 +1982,7 @@ pub async fn mark_email_verified_if_unset(
     Ok(res.rows_affected())
 }
 
-/// LC-762: refresh a Bunyip/OIDC user's stored display name from the fresh
+/// refresh a Bunyip/OIDC user's stored display name from the fresh
 /// `name` claim on login. Bunyip is the authority for identity (the SSO callback
 /// already mirrors the admin role and stamps email-verified the same way), so
 /// the IdP name wins: a login mirrors the current claim, overwriting any local
@@ -2055,13 +2055,13 @@ pub async fn list_blocked_users(
 }
 
 // =====================================================================
-// LC-22: Bunyip SSO resolver helpers (pure-RP cutover).
+// Bunyip SSO resolver helpers (pure-RP cutover).
 // =====================================================================
 
 /// Returns the lets-chat `users.id` whose `bunyip_sub` column matches the
 /// supplied verified `sub` claim. `None` on no match.
 ///
-/// LC-698: `bunyip_sub <> ''` because the empty string is the UNLINKED marker,
+/// `bunyip_sub <> ''` because the empty string is the UNLINKED marker,
 /// not a subject. Without it an empty `sub` would resolve to an arbitrary
 /// unlinked account.
 pub async fn find_user_id_by_bunyip_sub(
@@ -2076,10 +2076,10 @@ pub async fn find_user_id_by_bunyip_sub(
     .await
 }
 
-/// LC-22: lookup by id with the moderation flags the callback resolver
+/// lookup by id with the moderation flags the callback resolver
 /// needs. Returns banned + bot booleans alongside the id, so the callback
 /// can short-circuit a banned account or refuse to attach a sub to a bot.
-/// LC-698: the empty string never matches (see `find_user_id_by_bunyip_sub`).
+/// the empty string never matches (see `find_user_id_by_bunyip_sub`).
 pub async fn get_user_auth_flags_by_bunyip_sub(
     pool: &SqlitePool,
     sub: &str,
@@ -2094,7 +2094,7 @@ pub async fn get_user_auth_flags_by_bunyip_sub(
     Ok(row.map(|(id, banned, bot)| (id, banned != 0, bot != 0)))
 }
 
-/// LC-413: read the current `users.role` for an SSO-resolved user so the
+/// read the current `users.role` for an SSO-resolved user so the
 /// callback can skip a no-op UPDATE (and avoid a log line) when the Bunyip
 /// admin claim already matches the local row.
 pub async fn get_user_role(
@@ -2107,10 +2107,10 @@ pub async fn get_user_role(
         .await
 }
 
-/// LC-414: read the `bunyip_sub` stamped on a user row so the per-request
+/// read the `bunyip_sub` stamped on a user row so the per-request
 /// identity-swap check can compare it against the `sub` claim of any
 /// Bunyip `access_token` cookie that rides the request. A `NULL` return
-/// is a leftover pre-cutover row; post-LC-22 the column is `NOT NULL`,
+/// is a leftover pre-cutover row; post- the column is `NOT NULL`,
 /// so the swap check just no-ops on that row.
 pub async fn get_user_bunyip_sub(
     pool: &SqlitePool,
@@ -2123,7 +2123,7 @@ pub async fn get_user_bunyip_sub(
         .map(|opt: Option<Option<String>>| opt.flatten())
 }
 
-/// LC-22: create a fresh lets-chat user row from a verified Bunyip identity.
+/// create a fresh lets-chat user row from a verified Bunyip identity.
 ///
 /// `password_hash` is written as the empty string (the cutover sentinel - see
 /// migration 0032). `bunyip_sub` is NOT NULL UNIQUE post-cutover.
@@ -2153,7 +2153,7 @@ pub async fn create_user_from_bunyip(
     Ok(id)
 }
 
-/// DEV-300: seed the `SETUP_DEFAULT_ADMIN` row, but only while the deployment
+/// seed the `SETUP_DEFAULT_ADMIN` row, but only while the deployment
 /// has no admin at all. Returns the new user id, or `None` when an admin
 /// already existed - which is what makes a second boot a no-op rather than a
 /// duplicate or an error.
@@ -2189,7 +2189,7 @@ pub async fn create_default_admin(
     Ok(Some(id))
 }
 
-/// LC-22: returns true when the username is already taken (case-insensitive
+/// returns true when the username is already taken (case-insensitive
 /// per the `users.username COLLATE NOCASE` unique constraint).
 pub async fn username_exists(pool: &SqlitePool, username: &str) -> Result<bool, sqlx::Error> {
     let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE username = ? COLLATE NOCASE")
@@ -2199,11 +2199,11 @@ pub async fn username_exists(pool: &SqlitePool, username: &str) -> Result<bool, 
     Ok(n > 0)
 }
 
-/// LC-978: handles of the built-in bots. No human account may hold them, so the
+/// handles of the built-in bots. No human account may hold them, so the
 /// lazily-created bot rows can never be pre-empted by a claimed handle.
 pub const RESERVED_BOT_HANDLES: [&str; 2] = ["assistant", "automation"];
 
-/// LC-978: look up an active bot by username. A human or banned row holding the
+/// look up an active bot by username. A human or banned row holding the
 /// name is never returned, so callers never treat it as the bot.
 pub async fn find_bot_by_username(
     pool: &SqlitePool,
@@ -2214,7 +2214,7 @@ pub async fn find_bot_by_username(
         .filter(|r| r.is_bot && !r.is_banned))
 }
 
-/// LC-913: the one availability predicate for a handle, shared by every path
+/// the one availability predicate for a handle, shared by every path
 /// that assigns one: provisioning (`pick_username`), the welcome prompt's
 /// accept-unchanged branch, and `change_username`. A handle is unavailable to
 /// `user_id` when a live `users` row other than `user_id` already holds it,
@@ -2253,7 +2253,7 @@ where
     Ok(available)
 }
 
-// ── LC-766: deliberate chat handles ────────────────────────────────────────
+// ── deliberate chat handles ────────────────────────────────────────
 
 /// A released handle stays reserved for its previous owner for this many days,
 /// so a mention or link against the old handle cannot resolve to someone else.
@@ -2290,7 +2290,7 @@ impl From<sqlx::Error> for ChangeHandleError {
     }
 }
 
-/// LC-766: record that the user has confirmed their handle (accepted the
+/// record that the user has confirmed their handle (accepted the
 /// derived value or picked one), so the first-entry prompt stops firing. Idempotent:
 /// only stamps the first confirmation, leaving an existing timestamp untouched.
 pub async fn confirm_username(pool: &SqlitePool, user_id: &str) -> Result<(), sqlx::Error> {
@@ -2305,7 +2305,7 @@ pub async fn confirm_username(pool: &SqlitePool, user_id: &str) -> Result<(), sq
     Ok(())
 }
 
-/// LC-766: the date (YYYY-MM-DD HH:MM:SS) on which this account may next change
+/// the date (YYYY-MM-DD HH:MM:SS) on which this account may next change
 /// its handle, or None when it is free to change now. Admins are never on
 /// cooldown; the caller passes `admin_exempt` for that.
 pub async fn handle_change_available_on(
@@ -2332,7 +2332,7 @@ pub async fn handle_change_available_on(
     Ok(until)
 }
 
-/// LC-766: change a user's handle, atomically enforcing availability, the
+/// change a user's handle, atomically enforcing availability, the
 /// per-account cooldown, and the reservation of the released handle.
 ///
 /// - `reserve_old` reserves the previous handle for this user for
@@ -2459,7 +2459,7 @@ pub async fn change_username(
     })
 }
 
-// ── LC-587: suspicious-login approval + known-device tracking ──────────────
+// ── suspicious-login approval + known-device tracking ──────────────
 
 /// A pending suspicious-login approval challenge, read back for verification.
 #[derive(Debug, Clone)]
@@ -2471,7 +2471,7 @@ pub struct LoginApproval {
     pub attempts: i64,
 }
 
-/// LC-587: insert a pending approval. `token` is the opaque single-use lookup
+/// insert a pending approval. `token` is the opaque single-use lookup
 /// key (also handed to the browser); `code_hash` is SHA-256(6-digit code). The
 /// row expires in 15 minutes and is single-use (`consumed_at`).
 #[allow(clippy::too_many_arguments)]
@@ -2502,14 +2502,14 @@ pub async fn insert_login_approval(
     Ok(())
 }
 
-/// LC-587: atomically claim one guess against a challenge and return the row.
+/// atomically claim one guess against a challenge and return the row.
 ///
 /// The single statement is both the validity check and the attempt counter, so
 /// the number of codes that ever get compared is bounded by `max_attempts` no
 /// matter how many submissions arrive at once. The previous read-then-compare
 /// -then-bump sequence did not bound anything: concurrent submissions all read
 /// `attempts` before any of them incremented it, so a burst of 40 requests got
-/// 40 comparisons against a cap of 5. Same read-then-act shape LC-601 closed on
+/// 40 comparisons against a cap of 5. Same read-then-act shape closed on
 /// the consume path.
 ///
 /// Returns `None` when the token is unknown, expired, already consumed, or has
@@ -2545,13 +2545,12 @@ pub async fn claim_login_approval_attempt(
     }))
 }
 
-/// LC-587: mark a challenge consumed so it can never be replayed (on success,
+/// mark a challenge consumed so it can never be replayed (on success,
 /// or when the attempt cap is hit).
 /// Returns the number of rows consumed: 1 for the caller that won, 0 if the
 /// challenge was already consumed. The `consumed_at IS NULL` guard makes this
 /// the atomic single-use gate - `verify` mints a session only when it consumed
-/// the row itself, so two concurrent correct-code submits cannot both succeed
-/// (LC-601).
+/// the row itself, so two concurrent correct-code submits cannot both succeed.
 pub async fn consume_login_approval(pool: &SqlitePool, token: &str) -> Result<u64, sqlx::Error> {
     let res =
         sqlx::query("UPDATE login_approvals SET consumed_at = datetime('now') WHERE id = ? AND consumed_at IS NULL")
@@ -2561,7 +2560,7 @@ pub async fn consume_login_approval(pool: &SqlitePool, token: &str) -> Result<u6
     Ok(res.rows_affected())
 }
 
-/// LC-587: does the user have at least one known login device? Used to keep the
+/// does the user have at least one known login device? Used to keep the
 /// first device (or first-ever login) a silent baseline rather than a
 /// new-device signal.
 pub async fn has_known_device(pool: &SqlitePool, user_id: &str) -> Result<bool, sqlx::Error> {
@@ -2572,7 +2571,7 @@ pub async fn has_known_device(pool: &SqlitePool, user_id: &str) -> Result<bool, 
     Ok(n > 0)
 }
 
-/// LC-587: is this exact device hash already known for the user?
+/// is this exact device hash already known for the user?
 pub async fn is_known_device(
     pool: &SqlitePool,
     user_id: &str,
@@ -2588,7 +2587,7 @@ pub async fn is_known_device(
     Ok(n > 0)
 }
 
-/// LC-587: record (or refresh) a known device for the user. Idempotent on the
+/// record (or refresh) a known device for the user. Idempotent on the
 /// `(user_id, device_hash)` unique key: a repeat login refreshes `last_seen_at`
 /// and the user agent.
 pub async fn record_known_device(

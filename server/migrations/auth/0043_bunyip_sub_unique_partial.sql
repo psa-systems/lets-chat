@@ -1,4 +1,4 @@
--- LC-698: allow more than one UNLINKED row.
+-- allow more than one UNLINKED row.
 --
 -- `bunyip_sub` is NOT NULL DEFAULT '' (0029), so an unlinked account is one
 -- holding the empty string. The 0031 index was unconditional, which made ''

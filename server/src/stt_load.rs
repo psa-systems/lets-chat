@@ -1,4 +1,4 @@
-//! LC-592: cost and load control for server-side speech-to-text.
+//! cost and load control for server-side speech-to-text.
 //!
 //! Enabling STT (`stt.rs`) sends every voice message, every video clip, AND all
 //! call audio to the operator's endpoint. On a metered engine that is a bill; on
@@ -41,12 +41,12 @@ pub const DEFAULT_GLOBAL_PER_MINUTE: u32 = 30;
 /// under the global cap so one busy room cannot starve every other room.
 pub const DEFAULT_ROOM_PER_MINUTE: u32 = 10;
 
-/// LC-592: which categories of audio the operator wants transcribed. Video
+/// which categories of audio the operator wants transcribed. Video
 /// clips are the expensive path (minutes of audio per send, versus seconds for
 /// a voice note), so they get their own switch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SttScope {
-    /// Voice messages and video clips. The default, and the pre-LC-592
+    /// Voice messages and video clips. The default, and the pre-
     /// behaviour.
     #[default]
     Both,
@@ -97,7 +97,7 @@ where
 }
 
 /// The operator's `LETS_CHAT_STT_SCOPE`. An unrecognized value falls back to
-/// `both` (the pre-LC-592 behaviour) rather than failing startup, matching how
+/// `both` (the pre- behaviour) rather than failing startup, matching how
 /// `LETS_CHAT_STT_PROVIDER` treats a typo.
 pub fn scope() -> SttScope {
     std::env::var("LETS_CHAT_STT_SCOPE")
@@ -131,7 +131,7 @@ pub fn permits() -> &'static Semaphore {
         .get_or_init(|| Semaphore::new(env_positive("LETS_CHAT_STT_WORKERS", DEFAULT_STT_WORKERS)))
 }
 
-/// LC-592: spend one submission against both the server-wide and the per-room
+/// spend one submission against both the server-wide and the per-room
 /// rate cap. `true` means the caller may transcribe.
 ///
 /// Both counters are checked, and the global one FIRST, so that a server already
@@ -178,7 +178,7 @@ mod tests {
         let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         // SAFETY: single-threaded under ENV_LOCK; vars removed at the end.
         unsafe { std::env::remove_var("LETS_CHAT_STT_SCOPE") };
-        assert_eq!(scope(), SttScope::Both, "unset -> pre-LC-592 behaviour");
+        assert_eq!(scope(), SttScope::Both, "unset -> pre- behaviour");
         unsafe { std::env::set_var("LETS_CHAT_STT_SCOPE", "clips") };
         assert_eq!(scope(), SttScope::Clips);
         // A typo must not silently disable transcription.
