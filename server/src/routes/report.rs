@@ -123,12 +123,15 @@ pub async fn post_report(
     html(&ReportSubmitted)
 }
 
-/// Broadcast the report-set-changed signal to the `admin` topic. The WS send
-/// task re-queries and renders the OOB fragment per admin.
+/// Broadcast the report-set-changed signal to the `admin` topic. The first
+/// admin's WS send task renders the OOB fragment; the others reuse it.
 pub(crate) fn broadcast_reports_changed(state: &AppState) {
-    state
-        .hub
-        .broadcast_to_topic("admin", &ChatEvent::AdminReportChanged);
+    state.hub.broadcast_to_topic(
+        "admin",
+        &ChatEvent::AdminReportChanged {
+            render: Default::default(),
+        },
+    );
 }
 
 /// Build the enriched open-report rows for the queue: reporter + author display

@@ -28,12 +28,15 @@ fn label_for(rec: &crate::models::user::UserRecord) -> String {
     }
 }
 
-/// Broadcast the ticket-set-changed signal to the `admin` topic. The WS send
-/// task re-queries and renders the OOB fragment per admin.
+/// Broadcast the ticket-set-changed signal to the `admin` topic. The first
+/// admin's WS send task renders the OOB fragment; the others reuse it.
 pub(crate) fn broadcast_support_changed(state: &AppState) {
-    state
-        .hub
-        .broadcast_to_topic("admin", &ChatEvent::AdminSupportChanged);
+    state.hub.broadcast_to_topic(
+        "admin",
+        &ChatEvent::AdminSupportChanged {
+            render: Default::default(),
+        },
+    );
 }
 
 /// Build the enriched open-ticket rows for the queue: the requester display
