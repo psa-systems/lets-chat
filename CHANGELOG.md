@@ -8,6 +8,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+## [v0.22.0] - 2026-12-10
+
 ### Security
 
 - Updated `lettre` to 0.11.26 to clear five advisories against 0.11.24: path traversal in `FileTransport::read` (RUSTSEC-2026-0665), CR/LF header injection (RUSTSEC-2026-0668), SMTP command injection via line breaks in command arguments (RUSTSEC-2026-0669), quadratic line-ending conversion DoS (RUSTSEC-2026-0666), and predictable MIME boundaries (RUSTSEC-2026-0667). lets-chat sends outbound email (notifications, email-ingress replies) through `lettre`, so deploy promptly; no operator action beyond deploying.

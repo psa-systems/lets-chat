@@ -48,6 +48,10 @@ pre_commit_extra_paths := "server/templates/ server/assets/ server/migrations/ c
 # [workspace.package] version, so create-release edits it there.
 release_layout := "virtual-workspace"
 
+# The cspell version the check-spelling recipe and the specification-push
+# pre-push hook run; must match the version the CI check-spelling action pins.
+cspell_version := "10.5.2"
+
 # Let this repo's own recipes (check, test, run, build, dev-clean, ...) override
 # the same-named ones common.just also defines. Required for the local `default`
 # too, since it collides with common's.
