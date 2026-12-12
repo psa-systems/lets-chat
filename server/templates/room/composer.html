@@ -673,6 +673,19 @@
     else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); insert(sel); }
     else if (e.key === 'Escape')    { e.preventDefault(); e.stopPropagation(); close(); }
   }, true);
+  // Mouse insert: one persistent delegated listener on the slot. The popover's
+  // <li>s are replaced on every htmx swap but the slot element is stable, so a
+  // single delegated mousedown survives every re-render. (A per-swap
+  // `{ once: true }` listener added inside onAfterSwap was the old bug: it was
+  // consumed by the first stray mousedown - a miss or a scroll - and only
+  // re-armed on the next swap, so clicking a suggestion silently did nothing
+  // while keyboard Enter/Tab still worked.) mousedown (not click) fires before
+  // the textarea blur that closes the popover, and preventDefault keeps focus
+  // on the textarea.
+  slot.addEventListener('mousedown', function(ev){
+    var li = ev.target.closest('li[role="option"]');
+    if (li) { ev.preventDefault(); insert(li); }
+  });
   function onAfterSwap(e){
     if (e.target && e.target.id === 'lc-mention-popover') {
       var firstLi = slot.querySelector('li[role="option"]');
@@ -687,10 +700,6 @@
         ta.setAttribute('aria-expanded', 'false');
         ta.removeAttribute('aria-activedescendant');
       }
-      slot.addEventListener('mousedown', function(ev){
-        var li = ev.target.closest('li[role="option"]');
-        if (li) { ev.preventDefault(); insert(li); }
-      }, { once: true });
     }
   }
   document.body.addEventListener('htmx:afterSwap', onAfterSwap);
@@ -850,6 +859,14 @@
     else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); insert(sel); }
     else if (e.key === 'Escape')    { e.preventDefault(); e.stopPropagation(); close(); }
   }, true);
+  // Mouse insert: one persistent delegated listener on the slot. See the
+  // matching comment in the mention block above; the old per-swap
+  // `{ once: true }` listener was consumed by the first stray mousedown and
+  // only re-armed on the next swap, so clicking an emoji silently did nothing.
+  slot.addEventListener('mousedown', function(ev){
+    var li = ev.target.closest('li[role="option"]');
+    if (li) { ev.preventDefault(); insert(li); }
+  });
   function onAfterSwap(e){
     if (e.target && e.target.id === 'lc-emoji-popover') {
       var firstLi = slot.querySelector('li[role="option"]');
@@ -861,10 +878,6 @@
         ta.setAttribute('aria-expanded', 'false');
         ta.removeAttribute('aria-activedescendant');
       }
-      slot.addEventListener('mousedown', function(ev){
-        var li = ev.target.closest('li[role="option"]');
-        if (li) { ev.preventDefault(); insert(li); }
-      }, { once: true });
     }
   }
   document.body.addEventListener('htmx:afterSwap', onAfterSwap);
@@ -949,6 +962,14 @@
     else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); insert(sel); }
     else if (e.key === 'Escape')    { e.preventDefault(); e.stopPropagation(); close(); }
   }, true);
+  // Mouse insert: one persistent delegated listener on the slot. See the
+  // matching comment in the mention block above; the old per-swap
+  // `{ once: true }` listener was consumed by the first stray mousedown and
+  // only re-armed on the next swap, so clicking a channel silently did nothing.
+  slot.addEventListener('mousedown', function(ev){
+    var li = ev.target.closest('li[role="option"]');
+    if (li) { ev.preventDefault(); insert(li); }
+  });
   function onAfterSwap(e){
     if (e.target && e.target.id === 'lc-channel-popover') {
       var firstLi = slot.querySelector('li[role="option"]');
@@ -960,10 +981,6 @@
         ta.setAttribute('aria-expanded', 'false');
         ta.removeAttribute('aria-activedescendant');
       }
-      slot.addEventListener('mousedown', function(ev){
-        var li = ev.target.closest('li[role="option"]');
-        if (li) { ev.preventDefault(); insert(li); }
-      }, { once: true });
     }
   }
   document.body.addEventListener('htmx:afterSwap', onAfterSwap);
