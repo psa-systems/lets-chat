@@ -1,4 +1,4 @@
-//! LC-671: personal weekly recap DM.
+//! personal weekly recap DM.
 //!
 //! An operator-opt-in weekly tick DMs each active user a short, AI-written recap
 //! of their week (messages sent, kudos received) as the `assistant` bot.
@@ -38,7 +38,7 @@ pub async fn run_weekly_recap_tick(state: &AppState) -> Result<RecapStats, AppEr
     let Some(llm) = state.llm_client.clone() else {
         return Ok(stats);
     };
-    // LC-679: the runtime kill switch also halts the weekly-recap tick.
+    // the runtime kill switch also halts the weekly-recap tick.
     if !crate::routes::ai_gate::flag_on(state).await {
         return Ok(stats);
     }

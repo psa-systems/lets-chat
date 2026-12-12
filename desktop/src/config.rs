@@ -5,7 +5,7 @@
 // LETS_CHAT_SERVER_URL every time. The env var stays a higher-priority dev
 // override; the config file is the durable default new users land on.
 //
-// LC-733: also stores the registry token the server hands the webview after a
+// also stores the registry token the server hands the webview after a
 // Bunyip login (see inject.rs). `--update` runs as its own process, so the
 // token has to reach it through the file rather than through memory.
 //
@@ -42,7 +42,7 @@ pub fn load() -> Config {
     load_at(&path)
 }
 
-// LC-733: a read or parse failure is logged with its cause before falling back.
+// a read or parse failure is logged with its cause before falling back.
 // Once the registry token lives in this file, a corrupt config would otherwise
 // be indistinguishable from "not signed in" and the user would be told the
 // wrong thing. A missing file stays silent: that is the normal first run.
@@ -91,7 +91,7 @@ fn update(f: impl FnOnce(&mut Config)) -> std::io::Result<()> {
 }
 
 // Read-modify-write. Loading first is what keeps a `save` of one field from
-// deleting the others (before LC-733 this wrote a freshly constructed Config).
+// deleting the others (before this wrote a freshly constructed Config).
 fn update_at(path: &Path, f: impl FnOnce(&mut Config)) -> std::io::Result<()> {
     let mut cfg = load_at(path);
     let before = cfg.clone();
@@ -113,7 +113,7 @@ fn update_at(path: &Path, f: impl FnOnce(&mut Config)) -> std::io::Result<()> {
     Ok(())
 }
 
-// LC-1163: compile-time default server URL. Release installers bake the
+// compile-time default server URL. Release installers bake the
 // production server here via `LETS_CHAT_DEFAULT_SERVER_URL` (injected by
 // publish-release.yml), so a freshly downloaded installer opens the right server
 // on first launch instead of localhost. Local / dev builds and `cargo run` do
@@ -183,7 +183,7 @@ mod tests {
         }
     }
 
-    /// LC-733: `save` used to write a freshly constructed `Config`, so storing
+    /// `save` used to write a freshly constructed `Config`, so storing
     /// a server URL erased every other field. With a token in the file that
     /// meant the URL editor silently signed the updater out.
     #[test]

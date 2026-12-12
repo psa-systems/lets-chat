@@ -1,4 +1,4 @@
-//! LC-85 integration: read-only / moderators-only room posting policy.
+//! integration: read-only / moderators-only room posting policy.
 //!
 //! Covers the server-side enforcement (a non-moderator's POST returns
 //! 403 in a `moderators_only` room), the happy path (after a moderator
@@ -205,7 +205,7 @@ async fn moderator_override_unlocks_moderators_only_room() {
         "policy=moderators_only",
     )
     .await;
-    // Grant member a moderator override (LC-84).
+    // Grant member a moderator override.
     let body = format!("user_id={}&role=moderator", t.member_id);
     send(
         &t.app,
@@ -252,7 +252,7 @@ async fn policy_change_writes_audit_log() {
         .contains("moderators_only"));
 }
 
-// LC-480: announcement-channel surfacing - banner above the timeline for
+// announcement-channel surfacing - banner above the timeline for
 // everyone, plus the localized read-only notice replacing the composer for
 // members who cannot post (while the admin keeps the composer).
 async fn get_body(app: &Router, sess: &str, uri: &str) -> String {

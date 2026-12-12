@@ -59,7 +59,7 @@ pub async fn pool(name: &str) -> SqlitePool {
     }
 }
 
-/// LC-911: a `tracing::Subscriber` that records every event's fields as a
+/// a `tracing::Subscriber` that records every event's fields as a
 /// formatted string instead of printing anywhere, so a test can assert on a
 /// `tracing::warn!` call (e.g. the embedding-dimension-mismatch log) without
 /// pulling in an external log-capture crate. Install it with

@@ -1,4 +1,4 @@
-//! LC-549 integration: embeddings-backed related / semantic search.
+//! integration: embeddings-backed related / semantic search.
 //!
 //! Uses the deterministic hashed mock embedder so shared-word messages rank as
 //! similar. Covers: `GET /messages/{id}/related` surfaces the conceptually near
@@ -30,7 +30,7 @@ struct TestApp {
     app: Router,
     session: String,
     chat: SqlitePool,
-    /// LC-673: the built state, so backfill-tick tests can drive it directly.
+    /// the built state, so backfill-tick tests can drive it directly.
     state: AppState,
 }
 
@@ -39,7 +39,7 @@ async fn app(embeddings: bool) -> TestApp {
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-679: opt this AI-feature test into the runtime flag (default off).
+    // opt this AI-feature test into the runtime flag (default off).
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
         .unwrap();
@@ -98,7 +98,7 @@ async fn make_room(t: &TestApp) -> i64 {
     let room_id = db::chat::create_room(&t.chat, "general", None, "public", None, Some(eid))
         .await
         .unwrap();
-    // LC-941: these tests exercise related/semantic-search/backfill themselves,
+    // these tests exercise related/semantic-search/backfill themselves,
     // not the room AI toggle, so opt the room in (the toggle defaults off).
     db::chat::set_room_assistant_enabled(&t.chat, room_id, true)
         .await
@@ -178,7 +178,7 @@ async fn semantic_search_ranks_by_meaning() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    // LC-699: "database" is now wrapped in <mark>, so assert on the tail that
+    // "database" is now wrapped in <mark>, so assert on the tail that
     // stays unhighlighted ("problem" does not appear in this message).
     assert!(
         body.contains("migration failed"),
@@ -198,7 +198,7 @@ async fn related_without_embeddings_is_rejected() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
-// ── LC-673: embeddings backfill for pre-existing messages ─────────────────────
+// ── embeddings backfill for pre-existing messages ─────────────────────
 
 /// The backfill embeds visible history that has no vector yet, skips
 /// system/empty/deleted messages, and drains (the next tick finds nothing).
@@ -255,7 +255,7 @@ async fn backfill_embeds_unvectored_history_and_drains() {
     assert_eq!(n2, 0, "nothing left to embed");
 }
 
-// LC-911: a message embedded under a retired model must be re-queued by the
+// a message embedded under a retired model must be re-queued by the
 // backfill even though it already has a row (the old `e.message_id IS NULL`
 // selector treated "has any embedding" as "done", so a model swap left every
 // pre-swap vector permanently stale with nothing to notice or repair it).
@@ -308,7 +308,7 @@ async fn backfill_reembeds_messages_stored_under_a_stale_model() {
     );
 }
 
-// LC-903: a conceptually-related message authored by a blocked peer must not
+// a conceptually-related message authored by a blocked peer must not
 // surface in the related list, mirroring the room timeline.
 #[tokio::test]
 async fn related_drops_message_from_blocked_author() {

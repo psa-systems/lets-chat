@@ -1,6 +1,6 @@
-//! LC-339/LC-341: Coyote Mode coverage - the manager-gated toggle, enclave-ban
+//! Coyote Mode coverage - the manager-gated toggle, enclave-ban
 //! enforcement (a banned user cannot post or rejoin), and the auto-ban TRIGGER.
-//! The trigger fires from a fire-and-forget spawn in `post_message`; LC-341
+//! The trigger fires from a fire-and-forget spawn in `post_message`;
 //! extracted the gated decision+action into `routes::maybe_coyote_ban`, which
 //! these tests call directly (awaited) to assert it deterministically without
 //! racing the spawn. The detection/purge SQL is unit-tested in `db_coyote_mode.rs`.
@@ -32,7 +32,7 @@ struct TestApp {
     member_id: String,
     admin_id: String,
     chat: SqlitePool,
-    // LC-341: kept so trigger tests can call routes::maybe_coyote_ban directly.
+    // kept so trigger tests can call routes::maybe_coyote_ban directly.
     state: AppState,
 }
 
@@ -316,7 +316,7 @@ async fn enclave_ban_blocks_rejoin() {
     );
 }
 
-// LC-341: deterministic coverage of the auto-ban TRIGGER. The production path
+// deterministic coverage of the auto-ban TRIGGER. The production path
 // fires maybe_coyote_ban from a fire-and-forget spawn; these call the extracted
 // fn directly (awaited) so the assertions never race the spawn.
 

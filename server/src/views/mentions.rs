@@ -1,6 +1,6 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 /// One row in the autocomplete dropdown rendered by
 /// `partials/mention_popover.html`. The `kind` discriminator drives the
@@ -20,7 +20,7 @@ pub struct MentionSuggestion {
     pub avatar_ext: Option<String>,
     /// Presence status ("online"/"idle"/"dnd"/"offline") driving the avatar
     /// badge for user rows, so the mention popover shares
-    /// `partials/avatar.html` with every other avatar surface (LC-169).
+    /// `partials/avatar.html` with every other avatar surface.
     /// Empty for broadcast/group rows, which render a glyph badge instead of
     /// an avatar and never reach the avatar partial.
     pub status: String,
@@ -32,7 +32,7 @@ pub struct MentionSuggestion {
 }
 
 impl MentionSuggestion {
-    /// LC-1050: display_name when set and non-blank, else the handle. Feeds
+    /// display_name when set and non-blank, else the handle. Feeds
     /// the avatar placeholder letter so it matches every other surface.
     pub fn label(&self) -> &str {
         match self.display_name.as_deref() {

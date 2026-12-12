@@ -1,4 +1,4 @@
-//! LC-342: HTTP coverage for shame tags - feature gating (off => 404), voting,
+//! HTTP coverage for shame tags - feature gating (off => 404), voting,
 //! and the manager-gated moderator override.
 
 use axum::body::Body;

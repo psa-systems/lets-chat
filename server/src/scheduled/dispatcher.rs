@@ -1,4 +1,4 @@
-//! LC-62: scheduled message dispatcher.
+//! scheduled message dispatcher.
 //!
 //! Single-process invariant. The atomic claim (UPDATE ... WHERE delivered_at
 //! IS NULL inside BEGIN IMMEDIATE, shared with the messages INSERT) prevents
@@ -215,7 +215,7 @@ async fn dispatch_one(state: &AppState, row: ScheduledRow) -> Result<DispatchOut
         }
     };
 
-    // LC-485: for a recurring row, enqueue the next occurrence in THIS
+    // for a recurring row, enqueue the next occurrence in THIS
     // transaction - atomic with marking the current one delivered. The current
     // row is already claimed (delivered_at set by try_claim), so a re-run of the
     // tick cannot double-enqueue. Only on the delivered path: a dropped row ends

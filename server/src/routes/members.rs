@@ -1,4 +1,4 @@
-//! LC-683: the room members panel.
+//! the room members panel.
 //!
 //! Opened from the header member-avatar cluster (which previously navigated to
 //! the room Info page, a dead end with no member list). Renders the roster into

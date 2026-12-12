@@ -346,7 +346,7 @@ async fn sidebar_renders_muted_dm_with_greyed_class() {
     let close = rest.find('>').expect("anchor close");
     let opening = &rest[..close];
     assert!(
-        // LC-193: text-slate-400 -> text-content-subtle.
+        // text-slate-400 -> text-content-subtle.
         opening.contains("text-content-subtle"),
         "expected greyed class on muted DM anchor: {opening}"
     );
@@ -376,7 +376,7 @@ async fn sidebar_unread_badge_hidden_for_muted_dm() {
 
     let (status, body) = get_root(&t.app, &t.session).await;
     assert_eq!(status, StatusCode::OK);
-    // LC-308: the badge span carries data-lc-unread (drives the unread-only
+    // the badge span carries data-lc-unread (drives the unread-only
     // filter); the muted-DM contract is that it stays EMPTY (no count text).
     assert!(
         body.contains(&format!(
@@ -470,8 +470,8 @@ async fn block_does_not_break_existing_dm_mute_endpoint() {
     assert_eq!(status, StatusCode::OK);
 }
 
-// LC-242: the jump-to-latest pill renders on the DM page too (scope is rooms
-// AND DMs). Counter/scroll behaviour is JS-only and covered by the LC-243 QA
+// the jump-to-latest pill renders on the DM page too (scope is rooms
+// AND DMs). Counter/scroll behaviour is JS-only and covered by the QA
 // pass; this pins that the shared partial reaches the DM page.
 #[tokio::test]
 async fn dm_page_renders_jump_to_latest_pill() {

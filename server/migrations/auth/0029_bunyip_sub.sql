@@ -1,4 +1,4 @@
--- LC-22: federated identity from bunyip-api (OIDC) is the SOLE sign-in surface
+-- federated identity from bunyip-api (OIDC) is the SOLE sign-in surface
 -- post-cutover. Every users row is anchored to a Bunyip identity; there is no
 -- nullable case. Plain UNIQUE NOT NULL replaces the additive design's
 -- nullable + partial UNIQUE index. See

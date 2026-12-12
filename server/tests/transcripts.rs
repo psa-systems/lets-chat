@@ -1,4 +1,4 @@
-//! LC-393: call-transcription endpoints (Phase 1, DM calls). Covers the access
+//! call-transcription endpoints (Phase 1, DM calls). Covers the access
 //! gate, segment persistence + length cap, the idempotent /end + "transcript
 //! saved" notice, and the gated saved-transcript page. Mirrors the
 //! routes_reactions_authz harness (admin promote + General backfill).
@@ -63,7 +63,7 @@ async fn post_raw(
     (status, String::from_utf8_lossy(&bytes).into_owned())
 }
 
-/// LC-813: POST a server-capture clip as the transcription agent would - no
+/// POST a server-capture clip as the transcription agent would - no
 /// session cookie, a bearer token, and an explicit `X-Speaker-Id`.
 async fn post_agent(
     app: &Router,
@@ -113,18 +113,18 @@ struct Setup {
     hub: Arc<Hub>,
     a_session: String,
     b_session: String,
-    /// LC-1130: alice's user id, for connecting her hub receiver + voice-joining
+    /// alice's user id, for connecting her hub receiver + voice-joining
     /// her in the shared-transcript convergence test.
     a_id: String,
     b_id: String,
     outsider_session: String,
-    /// LC-813: carol's user id, for asserting the agent-clip route rejects a
+    /// carol's user id, for asserting the agent-clip route rejects a
     /// speaker who exists but is not a live participant of the call.
     outsider_id: String,
     dm_room: i64,
     public_room: i64,
     voice_room: i64,
-    /// LC-597: a stage-enabled public room. Stage audio rides the LiveKit SFU,
+    /// a stage-enabled public room. Stage audio rides the LiveKit SFU,
     /// so participation lives in `Hub::stages`, not `voice_rooms`.
     stage_room: i64,
 }
@@ -141,7 +141,7 @@ async fn setup_with_clients(
     stt_client: Option<Arc<dyn lets_chat::stt::SttClient>>,
     llm_client: Option<Arc<dyn lets_chat::llm::LlmClient>>,
 ) -> Setup {
-    // LC-619: the /audio route sheds a clip with 429 from two independent STT
+    // the /audio route sheds a clip with 429 from two independent STT
     // load controls, both process-wide and both tripped by the parallel
     // transcripts binary submitting clips across concurrent STT tests, which
     // intermittently failed an unrelated test:
@@ -159,11 +159,11 @@ async fn setup_with_clients(
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-679: opt this AI-feature test into the runtime flag (default off).
+    // opt this AI-feature test into the runtime flag (default off).
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
         .unwrap();
-    // LC-1056: transcription is a runtime rollout, default off.
+    // transcription is a runtime rollout, default off.
     db::settings::set_setting(&settings, "transcription_enabled", "true")
         .await
         .unwrap();
@@ -190,7 +190,7 @@ async fn setup_with_clients(
 
     // A non-DM room alice belongs to (General = room 1 from backfill is public).
     let public_room = 1;
-    // LC-941: these tests exercise the transcript/summary/translate surfaces
+    // these tests exercise the transcript/summary/translate surfaces
     // themselves, not the room AI toggle, so opt General in (defaults off).
     db::chat::set_room_assistant_enabled(&chat, public_room, true)
         .await
@@ -207,7 +207,7 @@ async fn setup_with_clients(
         .await
         .unwrap();
 
-    // LC-597: a stage-enabled public room. `stage_enabled` is a rooms column;
+    // a stage-enabled public room. `stage_enabled` is a rooms column;
     // who is on the stage (and who holds the floor) is hub state.
     let stage_room = db::chat::create_room(&chat, "stagechan", None, "public", None, None)
         .await
@@ -307,7 +307,7 @@ async fn member_starts_session_outsider_and_non_huddle_participant_forbidden() {
     .await;
     assert_eq!(st3, StatusCode::FORBIDDEN);
 
-    // LC-553: a group room is huddle-capable (a huddle is the same mesh as a
+    // a group room is huddle-capable (a huddle is the same mesh as a
     // voice channel), so it is no longer "not a call surface" and no longer
     // 404s. Authority now comes from live mesh membership instead: a room member
     // who is not in the huddle is FORBIDDEN rather than hidden.
@@ -505,7 +505,7 @@ async fn voice_channel_participant_transcribes_nonparticipant_forbidden() {
     assert_eq!(t.status, "ended");
 }
 
-/// LC-597: the Stage is the one real-time surface transcription never reached.
+/// the Stage is the one real-time surface transcription never reached.
 /// Its audio rides the LiveKit SFU rather than the WebRTC mesh, so a speaker is
 /// absent from `voice_room_users` and `require_participant` refused them.
 ///
@@ -583,7 +583,7 @@ async fn stage_speaker_transcribes_listener_forbidden() {
     assert_eq!(segs.len(), 1, "the refused segment was not stored");
 }
 
-/// LC-597: the hub roster is not cleared when a host turns the stage off in room
+/// the hub roster is not cleared when a host turns the stage off in room
 /// settings, so the floor has to be re-checked against the room rather than
 /// trusted from the roster alone. Without the `stage_enabled` re-check, everyone
 /// holding the floor at the moment it was disabled keeps their grant.
@@ -686,7 +686,7 @@ async fn segments_persist_and_render_gated() {
     assert_eq!(st, StatusCode::FORBIDDEN);
 }
 
-/// LC-791: an ad-hoc huddle in a room with NO per-room `room_members` rows (an
+/// an ad-hoc huddle in a room with NO per-room `room_members` rows (an
 /// enclave text room, where access is enclave-scoped) still broadcasts live
 /// captions to its mesh participants. The recipient set was `list_room_member_ids`
 /// for non-voice rooms, which is empty here, so a participant's own caption was
@@ -744,9 +744,9 @@ async fn huddle_without_room_members_broadcasts_captions_to_participants() {
     );
 }
 
-/// LC-1130: a call produces ONE shared transcript that every participant sees
+/// a call produces ONE shared transcript that every participant sees
 /// identically, saved once, with each line attributed to its speaker. This is
-/// the convergence guarantee the shared-session work (LC-914) + the attributed
+/// the convergence guarantee the shared-session work + the attributed
 /// live broadcast provide; this test pins both "Done when" criteria against a
 /// regression.
 ///
@@ -954,12 +954,12 @@ async fn server_stt_audio_records_segment() {
     assert_eq!(st, StatusCode::FORBIDDEN);
 }
 
-/// LC-813 (LC-810 stage 1): the shared agent-clip token for these tests. Set on
+/// ( stage 1): the shared agent-clip token for these tests. Set on
 /// the process env (the route reads it there); every agent test writes the same
 /// value, so concurrent writes in the parallel binary are benign.
 const AGENT_TOKEN: &str = "test-agent-secret";
 
-/// LC-813: POST a server-capture clip with an explicit `X-Duration-Secs`
+/// POST a server-capture clip with an explicit `X-Duration-Secs`
 /// header, otherwise identical to `post_agent`.
 async fn post_agent_with_duration(
     app: &Router,
@@ -1073,7 +1073,7 @@ async fn agent_clip_rejects_speaker_outside_the_room() {
 
 #[tokio::test]
 async fn agent_clip_duration_header_fills_in_when_engine_has_no_segments() {
-    // LC-921: a plain STT endpoint returns no segments, so the engine's own
+    // a plain STT endpoint returns no segments, so the engine's own
     // duration is 0; the agent's X-Duration-Secs becomes the stored duration.
     std::env::set_var("LETS_CHAT_TRANSCRIBE_AGENT_TOKEN", AGENT_TOKEN);
     let mock: Arc<dyn lets_chat::stt::SttClient> =
@@ -1098,7 +1098,7 @@ async fn agent_clip_duration_header_fills_in_when_engine_has_no_segments() {
 
 #[tokio::test]
 async fn agent_clip_duration_header_loses_to_engine_segments() {
-    // LC-921: the engine's own timings are the more accurate signal (no
+    // the engine's own timings are the more accurate signal (no
     // leading/trailing silence), so they win over the agent's wall-clock header
     // whenever the engine actually returned segments.
     std::env::set_var("LETS_CHAT_TRANSCRIBE_AGENT_TOKEN", AGENT_TOKEN);
@@ -1134,7 +1134,7 @@ async fn agent_clip_duration_header_loses_to_engine_segments() {
 
 #[tokio::test]
 async fn agent_clip_duration_header_invalid_values_store_zero() {
-    // LC-921: a missing, blank, negative, or unparseable X-Duration-Secs must
+    // a missing, blank, negative, or unparseable X-Duration-Secs must
     // not fail the request - it just leaves the duration at 0.
     std::env::set_var("LETS_CHAT_TRANSCRIBE_AGENT_TOKEN", AGENT_TOKEN);
     let mock: Arc<dyn lets_chat::stt::SttClient> =
@@ -1165,7 +1165,7 @@ async fn agent_clip_duration_header_invalid_values_store_zero() {
     }
 }
 
-/// LC-860: once the server-capture agent is covering a room it owns the
+/// once the server-capture agent is covering a room it owns the
 /// transcript of record. A participant's browser output (Web Speech text and
 /// own-mic clips) is then a LIVE caption only - still accepted (200) and fanned
 /// out for display, but never written into the stored record, so the fast,
@@ -1227,7 +1227,7 @@ async fn agent_active_browser_captions_are_live_only_not_recorded() {
     );
 }
 
-/// LC-860 acceptance: with an agent covering the room, the STORED transcript is
+/// acceptance: with an agent covering the room, the STORED transcript is
 /// identical whether or not live browser captions are flowing - because only the
 /// agent feeds the record. Disabling captions therefore has no effect on
 /// transcript completeness.
@@ -1290,7 +1290,7 @@ async fn agent_record_is_identical_with_captions_on_and_off() {
     assert_eq!(on, vec!["the agent line".to_string()]);
 }
 
-/// LC-860: with NO agent covering the room (a DM, or a call where agent dispatch
+/// with NO agent covering the room (a DM, or a call where agent dispatch
 /// failed), the browser IS the transcript of record - the fallback that keeps
 /// those calls complete. This pins the fallback so a future change to the
 /// separation cannot silently drop the record when there is no server pipeline.
@@ -1464,7 +1464,7 @@ async fn summary_rejected_when_llm_disabled() {
     assert_eq!(st, StatusCode::BAD_REQUEST);
 }
 
-/// LC-591: a verbose_json engine returns real segment timings; the stored
+/// a verbose_json engine returns real segment timings; the stored
 /// segment carries the real spoken duration, and the WebVTT export uses it for
 /// the cue length instead of the synthetic "until the next cue" fallback.
 #[tokio::test]
@@ -1520,7 +1520,7 @@ async fn server_stt_stores_real_segment_duration_and_exports_it() {
     // The VTT export uses the real duration: the cue is exactly 2.5s long, not
     // the synthetic 2-3s fallback. Its START is the wall-clock gap between the
     // /start and /audio POSTs, which the test does not control, so assert the
-    // LENGTH exactly and only bound the start (LC-752: before sub-second
+    // LENGTH exactly and only bound the start (before sub-second
     // storage that gap rounded to 0 or 1 whole second at random).
     let (st, vtt) = get(
         &s.app,
@@ -1560,7 +1560,7 @@ fn vtt_ms(t: &str) -> i64 {
         + ms.parse::<i64>().unwrap()
 }
 
-/// LC-752: the cue offset is `spoken_at - started_at` at millisecond
+/// the cue offset is `spoken_at - started_at` at millisecond
 /// resolution. With known fractional timestamps the exported cue start is
 /// exact, so a regression to whole-second storage or whole-second parsing
 /// fails here instead of passing by luck.
@@ -1626,7 +1626,7 @@ async fn export_vtt_cue_offset_keeps_sub_second_precision() {
     );
 }
 
-/// LC-752: rows written before the millisecond change still export at their
+/// rows written before the millisecond change still export at their
 /// real offset instead of collapsing to the start of the call.
 #[tokio::test]
 async fn export_vtt_still_parses_legacy_whole_second_timestamps() {
@@ -1674,7 +1674,7 @@ async fn export_vtt_still_parses_legacy_whole_second_timestamps() {
     );
 }
 
-/// LC-752: the sessions and segments the app writes carry millisecond
+/// the sessions and segments the app writes carry millisecond
 /// precision, so the cue offset above is real rather than quantized.
 #[tokio::test]
 async fn stored_transcript_timestamps_carry_milliseconds() {
@@ -1899,7 +1899,7 @@ async fn end_is_idempotent_and_posts_one_saved_notice() {
     assert!(segs.is_empty(), "late segment dropped after end");
 }
 
-// ---- LC-441/LC-442: delete authorization ----------------------------------
+// ---- delete authorization ----------------------------------
 
 async fn del(app: &Router, sess: &str, uri: &str) -> (StatusCode, String) {
     let req = Request::builder()
@@ -1993,7 +1993,7 @@ async fn outsider_cannot_delete_transcript() {
     assert!(db::transcripts::get(&s.chat, id).await.unwrap().is_some());
 }
 
-// ── LC-483: voice-message transcription ───────────────────────────────────────
+// ── voice-message transcription ───────────────────────────────────────
 
 /// A voice message (audio upload + waveform) gets transcribed via the STT
 /// client and the text lands on the attachment that the message render reads.
@@ -2039,7 +2039,7 @@ async fn voice_message_is_transcribed_and_attached() {
     );
 }
 
-/// LC-496: a video clip (a `video/*` upload, no waveform) is transcribed the
+/// a video clip (a `video/*` upload, no waveform) is transcribed the
 /// same way a voice message is - the container is forwarded to STT and the
 /// transcript lands on the attachment the message render reads.
 #[tokio::test]
@@ -2144,10 +2144,10 @@ async fn voice_message_not_transcribed_when_stt_disabled() {
     assert_eq!(row.transcript, None);
 }
 
-// ── LC-590: STT reliability (retry, failed status, retranscribe) ──────────────
+// ── STT reliability (retry, failed status, retranscribe) ──────────────
 
 /// Insert a linked voice-message upload owned by bob and return
-/// `(upload_id, message_id)`. Every LC-590 test needs the same fixture.
+/// `(upload_id, message_id)`. Every test needs the same fixture.
 async fn seed_voice_message(s: &Setup, rel: &str) -> (i64, i64) {
     std::fs::write(db::uploads_dir().join(rel), b"fake-audio-bytes").unwrap();
     let upload_id = db::uploads::insert_upload(
@@ -2324,7 +2324,7 @@ async fn retranscribe_route_is_uploader_only_and_requeues() {
     assert_eq!(transcript.as_deref(), Some("second time lucky"));
 }
 
-/// A call clip whose transcription fails answers non-2xx. Pre-LC-590 this was a
+/// A call clip whose transcription fails answers non-2xx. Pre- this was a
 /// 200 with an empty body, indistinguishable from "the speaker said nothing",
 /// so the client had nothing to show a caption-failed state from.
 #[tokio::test]
@@ -2357,7 +2357,7 @@ async fn failed_call_clip_returns_non_2xx() {
     );
 }
 
-// ── LC-484: AI catch-me-up summaries (threads + channel) ──────────────────────
+// ── AI catch-me-up summaries (threads + channel) ──────────────────────
 
 fn with_llm(canned: &str) -> Option<std::sync::Arc<dyn lets_chat::llm::LlmClient>> {
     Some(std::sync::Arc::new(lets_chat::llm::MockLlmClient {
@@ -2439,9 +2439,9 @@ async fn catch_me_up_panel_opens() {
     assert!(body.contains("room-summary-body"), "drawer body: {body}");
 }
 
-// ── LC-486: inline message translation ────────────────────────────────────────
+// ── inline message translation ────────────────────────────────────────
 
-// LC-694: the first Translate click (empty body, no `lang`) opens the language
+// the first Translate click (empty body, no `lang`) opens the language
 // picker and runs NO LLM call, so nothing is translated or cached until the user
 // confirms a target. Confirming a target (`lang=`) translates once and caches by
 // that target's code.
@@ -2514,7 +2514,7 @@ async fn translate_400_when_llm_disabled() {
 
 // The cache round-trips and `delete_for_message` (called from the edit path)
 // clears it, so a re-translation reflects the edited body.
-// ── LC-629: AI-corrected live transcript, raw recognition retained ────────────
+// ── AI-corrected live transcript, raw recognition retained ────────────
 
 /// An `LlmClient` double that fixes a fixed set of speech-to-text recognition
 /// errors on the NEW line (input-dependent, unlike the crate's canned
@@ -2554,7 +2554,7 @@ impl lets_chat::llm::LlmClient for CorrectingMock {
 
 /// Live captions are the raw speech recognition, verbatim, even when an LLM is
 /// configured. An earlier build ran each recognized line through a per-segment
-/// LLM pass before display (LC-629); on a self-hosted model that surfaced the
+/// LLM pass before display; on a self-hosted model that surfaced the
 /// model's reply to the line instead of the words and added its latency to every
 /// caption, so the live path no longer consults the LLM at all. This guards
 /// against reintroducing it: a "correcting" LLM is configured, yet the stored and
@@ -2628,9 +2628,9 @@ async fn without_llm_display_equals_raw() {
     assert_eq!(segs[0].raw_text, None);
 }
 
-// ── LC-792: no automatic post-call recap; summaries are on-demand only ────────
+// ── no automatic post-call recap; summaries are on-demand only ────────
 
-/// LC-792: ending a call never auto-posts an AI recap into the room - not even
+/// ending a call never auto-posts an AI recap into the room - not even
 /// with the assistant opted in AND an LLM configured. Summaries are on-demand
 /// only (the transcript page's Summarize action). Guards against the recap
 /// creeping back onto the finalize path.
@@ -2677,7 +2677,7 @@ async fn call_end_does_not_auto_post_recap() {
     assert!(t.summary.is_none(), "no summary is generated automatically");
 }
 
-/// LC-663: an `LlmClient` double that records the user content (the transcript
+/// an `LlmClient` double that records the user content (the transcript
 /// text) it was handed, so the speaker roster + attributed lines the summary
 /// sends are observable without a live model.
 #[derive(Default)]
@@ -2698,7 +2698,7 @@ impl lets_chat::llm::LlmClient for CapturingLlm {
     }
 }
 
-/// LC-663: the on-demand summary sends the model a `Participants:` roster and
+/// the on-demand summary sends the model a `Participants:` roster and
 /// speaker-prefixed lines, so it can attribute decisions and action items to the
 /// people who spoke.
 #[tokio::test]
@@ -2764,7 +2764,7 @@ async fn summary_sends_speaker_roster_and_attributed_lines() {
     );
 }
 
-// ── LC-664: personal "what did I miss" brief ──────────────────────────────────
+// ── personal "what did I miss" brief ──────────────────────────────────
 
 /// A member gets a brief personalized to them: the model is handed the viewer's
 /// name plus the transcript, and the rendered brief comes back. A non-member is
@@ -2880,7 +2880,7 @@ async fn translation_cache_upsert_and_invalidate() {
         .is_none());
 }
 
-/// LC-914: two participants hitting POST .../transcript/start for the same
+/// two participants hitting POST .../transcript/start for the same
 /// room at the same instant must still end up sharing one session - the
 /// concurrent-write race `start_session`'s INSERT-first + unique-violation
 /// fallback (rather than the old read-then-insert) closes. The DB-level
@@ -2924,7 +2924,7 @@ async fn concurrent_starts_for_one_room_share_a_single_session() {
     );
 }
 
-// LC-1056: the transcription rollout (`transcription_enabled` +
+// the transcription rollout (`transcription_enabled` +
 // `transcription_audience`, routes::feature_flags). Alice is the site admin.
 
 async fn call_config(s: &Setup, sess: &str) -> serde_json::Value {

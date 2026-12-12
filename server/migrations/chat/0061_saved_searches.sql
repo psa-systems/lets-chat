@@ -1,5 +1,5 @@
--- LC-312: saved searches. A user can save a message-search query string (free
--- text plus LC-280 operators like from:/before:/after:) and re-run it with one
+-- saved searches. A user can save a message-search query string (free
+-- text plus operators like from:/before:/after:) and re-run it with one
 -- click from the sidebar search popover. The query string is also its display
 -- label (no separate name), so it is self-describing for operator queries. The
 -- per-user cap is enforced on the write path, not in the schema.

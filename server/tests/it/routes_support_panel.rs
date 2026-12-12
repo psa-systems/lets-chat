@@ -1,4 +1,4 @@
-//! LC-718: the support chat bubble HTTP surface (epic LC-717, Phase 1).
+//! the support chat bubble HTTP surface (epic, Phase 1).
 //! - The bubble self-gates: empty markup when the assistant is disabled.
 //! - Sending a message drives `/support` in the backing bot DM (with a user echo).
 //! - The "Talk to a human" action drives `/human` (files a ticket when no admin).
@@ -95,7 +95,7 @@ async fn bubble_is_empty_when_ai_disabled() {
     );
 }
 
-/// LC-926: a full page load must inline the bubble's initial markup itself, so
+/// a full page load must inline the bubble's initial markup itself, so
 /// the browser never has to fire a follow-up `GET /support/bubble` for first
 /// paint. `#lc-support-slot` no longer carries `hx-get`/`hx-trigger` at all.
 #[tokio::test]
@@ -128,7 +128,7 @@ async fn home_page_inlines_the_bubble_with_no_hx_get() {
     );
 }
 
-/// LC-926: when the assistant is not usable for the viewer, the inlined slot
+/// when the assistant is not usable for the viewer, the inlined slot
 /// stays empty rather than rendering broken/self-gated markup.
 #[tokio::test]
 async fn home_page_leaves_the_slot_empty_when_ai_disabled() {
@@ -232,7 +232,7 @@ async fn talk_to_a_human_files_a_ticket() {
     let res = app.oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::OK);
 
-    // With no admin available, /human files a durable ticket (LC-714/716).
+    // With no admin available, /human files a durable ticket.
     assert_eq!(db::support_tickets::count_open(&chat).await.unwrap(), 1);
     let open = db::support_tickets::list_open(&chat).await.unwrap();
     assert!(
@@ -242,7 +242,7 @@ async fn talk_to_a_human_files_a_ticket() {
     );
 }
 
-// LC-724: after a /human escalation opens a ticket, the panel thread shows the
+// after a /human escalation opens a ticket, the panel thread shows the
 // "waiting for a human" stage (a live timer + add-details form) keyed on the
 // ticket, not the terminal "filed" card. The /human path is synchronous, so the
 // stage is visible on the next thread render.
@@ -287,7 +287,7 @@ async fn thread_shows_waiting_stage_after_human() {
     );
 }
 
-// LC-724: the in-panel "add details" form enriches the still-open ticket with the
+// the in-panel "add details" form enriches the still-open ticket with the
 // structured context and moves the panel to the terminal "filed" stage.
 #[tokio::test]
 async fn add_details_enriches_the_ticket_and_files_it() {
@@ -405,7 +405,7 @@ fn bubble_count(html: &str) -> usize {
     html.matches("class=\"lc-support-msg").count()
 }
 
-// LC-795: the panel renders one bounded page and can still reach the whole
+// the panel renders one bounded page and can still reach the whole
 // conversation. Seeds more than two pages into the support DM, opens the panel,
 // follows the sentinel back to the oldest page, and asserts the oldest turn is
 // reachable and that the last page stops offering one.
@@ -525,7 +525,7 @@ async fn panel_pages_back_to_the_oldest_turn() {
     );
 }
 
-// LC-795: a conversation that fits in one page gets no sentinel at all, so the
+// a conversation that fits in one page gets no sentinel at all, so the
 // affordance appears when, and only when, there is older history.
 #[tokio::test]
 async fn short_conversation_renders_no_sentinel() {
@@ -581,7 +581,7 @@ async fn short_conversation_renders_no_sentinel() {
     );
 }
 
-// LC-807: a load-older join that splits a consecutive assistant run re-renders
+// a load-older join that splits a consecutive assistant run re-renders
 // the boundary bubble (the row the `before=` cursor names) out of band with no
 // avatar, so the joined run shows one avatar, not two. Seeds 60 assistant rows:
 // the newest page is the last 50, so the cursor row and the older page's last
@@ -683,7 +683,7 @@ async fn older_page_rerenders_the_boundary_bubble_without_an_avatar() {
     );
 }
 
-// LC-807: no correction when the join does not split an assistant run. The
+// no correction when the join does not split an assistant run. The
 // older page ends with the viewer's own bubble, so the boundary bubble's avatar
 // (first of its run) was already right.
 #[tokio::test]
@@ -753,7 +753,7 @@ async fn older_page_emits_no_correction_after_the_viewers_bubble() {
     );
 }
 
-// LC-909: two concurrent panel renders for a user with no bot DM yet (the WS
+// two concurrent panel renders for a user with no bot DM yet (the WS
 // push and an in-flight HTTP request both call `support_dm_room`) must not
 // race into two assistant-bot DM rooms. Before the `dm_pairs` unique
 // constraint, `find_dm_room` -> `create_dm_room` was a plain find-then-create
@@ -810,7 +810,7 @@ async fn concurrent_panel_renders_create_only_one_bot_dm() {
     );
 }
 
-/// LC-991: a send rejected by the length or rate gate writes no user row.
+/// a send rejected by the length or rate gate writes no user row.
 #[tokio::test]
 async fn rejected_send_inserts_no_row() {
     let auth = common::pool("auth").await;

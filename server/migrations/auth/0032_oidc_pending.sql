@@ -1,4 +1,4 @@
--- LC-22: server-side scratch space for in-flight bunyip OIDC dances. One row
+-- server-side scratch space for in-flight bunyip OIDC dances. One row
 -- is inserted at `GET /auth/bunyip/start` carrying the PKCE verifier + nonce
 -- that the matching callback must produce to complete the exchange. Rows are
 -- delete-on-consume in the callback and swept by a periodic broom after

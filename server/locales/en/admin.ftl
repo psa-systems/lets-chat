@@ -1,4 +1,4 @@
-# LC-188: Admin UI strings (source locale). Keys are kebab-case, prefixed
+# Admin UI strings (source locale). Keys are kebab-case, prefixed
 # "admin-", no dots. Grouped by template area.
 
 ## Analytics
@@ -55,7 +55,7 @@ admin-backup-create-4 = and
 admin-backup-create-5 = trees. Each entry is sha256'd into a
 admin-backup-create-6 = so a later restore can verify integrity. The server keeps serving while the snapshot runs. Large deployments may take a minute or two; the response begins streaming as soon as the archive finishes building on disk.
 admin-backup-download = Download backup
-# LC-740: the restore archive picker (shared file-picker shape).
+# the restore archive picker (shared file-picker shape).
 admin-backup-archive-choose = Choose archive
 admin-backup-no-file = No file chosen
 admin-backup-archive-err-type = Use a .zip archive produced by "Download backup".
@@ -130,7 +130,7 @@ admin-branding-intro-1 = Colors propagate to every page via CSS variables (no Ta
 admin-branding-intro-2 = The login heading and body render through a restricted markdown pipeline: bold, italic, links, lists, and paragraphs are allowed; raw HTML and fenced code blocks are stripped.
 admin-branding-primary-color = Primary color
 admin-branding-accent-color = Accent color
-# LC-740: shared file-picker copy for the logo + favicon pickers.
+# shared file-picker copy for the logo + favicon pickers.
 admin-branding-choose = Choose image
 admin-branding-no-file = No file chosen
 admin-branding-logo-err-type = Use a PNG, JPEG, WebP, or GIF image.
@@ -166,7 +166,7 @@ admin-enclaves-public = Public
 admin-enclaves-private = Private
 admin-enclaves-none = none
 admin-enclaves-unlimited = unlimited
-# LC-746: accessible name for the inline quota field (the column header is not
+# accessible name for the inline quota field (the column header is not
 # a <label>, so a screen reader had only the placeholder to go on).
 admin-enclaves-quota-label = Storage quota (MiB)
 admin-enclaves-save = Save
@@ -205,7 +205,7 @@ admin-linkfilter-th-added = Added
 admin-linkfilter-th-actions = Actions
 admin-linkfilter-delete = Delete
 admin-linkfilter-empty = No rules. Add one above to start filtering.
-# LC-510: delete-rule confirmation
+# delete-rule confirmation
 admin-linkfilter-delete-confirm = Delete this link-filter rule?
 
 ## Mod log
@@ -218,7 +218,7 @@ admin-modlog-th-reason = Reason
 admin-modlog-th-when = When
 admin-modlog-empty = No moderation actions logged yet.
 
-# LC-855: remote-control consent audit
+# remote-control consent audit
 admin-rc-title = Remote control audit
 admin-rc-note = Every remote-control consent event (request, grant, deny, revoke) across direct calls and huddles. The most recent 500 are shown.
 admin-rc-empty = No remote-control events recorded yet.
@@ -228,7 +228,7 @@ admin-rc-th-target = Target
 admin-rc-th-room = Room
 admin-rc-th-when = When
 
-# LC-859: voice-call observability log
+# voice-call observability log
 admin-voice-log-title = Voice log
 admin-voice-log-intro = Audio-call lifecycle events (connect, reconnect, left, dropped, mute, unmute) with room and participant. Updates live during a meeting; the most recent 200 are shown, kept for 24 hours.
 admin-voice-log-empty = No voice-call events recorded yet.
@@ -318,7 +318,7 @@ admin-quarantine-reject-confirm = Reject this message? It will be permanently di
 admin-quarantine-empty = Nothing in the queue.
 
 ## Room row
-# LC-750 (F25): visible labels for the two room-row forms, which were
+# (F25): visible labels for the two room-row forms, which were
 # placeholder-only and so had no place to hang a required marker.
 admin-roomrow-name-label = Room name
 admin-roomrow-topic-placeholder = Topic
@@ -350,8 +350,8 @@ admin-settings-maintenance-enable-note = Non-admins see a 503 page; admins keep 
 admin-settings-maintenance-message-label = Message shown to users
 admin-settings-maintenance-message-placeholder = Back at 17:00 UTC; upgrading the database.
 admin-settings-maintenance-save = Save maintenance mode
-# LC-679: runtime LLM/AI feature flag (kill switch).
-# LC-853: workspace remote-control switch
+# runtime LLM/AI feature flag (kill switch).
+# workspace remote-control switch
 admin-settings-rc-heading = Remote control of shared screens
 admin-settings-rc-note = Lets a call participant ask to control a shared screen; the sharer approves every request explicitly. One switch for the whole surface: 1:1 calls and huddles alike. Off by default.
 admin-settings-rc-enable-note = Takes effect immediately, no restart. Sessions already granted can still be revoked while off.
@@ -369,7 +369,7 @@ admin-settings-llm-audience-staff-note = Limit to site admins, enclave owners/ad
 admin-settings-llm-save = Save AI setting
 admin-settings-llm-unconfigured-title = No LLM endpoint configured.
 admin-settings-llm-unconfigured-body = The flag stays inert until an LLM endpoint is set via
-# LC-712: AI help desk documentation knowledge base.
+# AI help desk documentation knowledge base.
 admin-settings-helpdocs-heading = AI help desk (documentation)
 admin-settings-helpdocs-unconfigured-title = No embeddings endpoint configured.
 admin-settings-helpdocs-unconfigured-body = The docs search stays empty until an embeddings endpoint is set via
@@ -412,7 +412,7 @@ admin-settings-imap-dead-letter-note-2 = on the source. You must create the fold
 admin-settings-imap-enable = Enable IMAP poll
 admin-settings-imap-enable-note = Off until you have verified the configuration. The poll loop refuses to spawn on missing fields; check server logs after restart.
 admin-settings-imap-save = Save IMAP settings
-# LC-1065: GIF picker (Giphy) config.
+# GIF picker (Giphy) config.
 admin-settings-giphy-heading = GIF picker (Giphy)
 admin-settings-giphy-intro = Enable the composer GIF button by storing a Giphy API key. Saved here it takes effect immediately, with no redeploy; a stored key overrides the LETS_CHAT_GIPHY_API_KEY env var.
 admin-settings-giphy-saved = Giphy settings saved.
@@ -430,7 +430,7 @@ admin-settings-giphy-save = Save Giphy settings
 admin-settings-uploads-heading = Uploads
 admin-settings-uploads-generated-prefix = Generated
 admin-settings-uploads-generated-suffix = preview(s).
-# LC-510: inline save-feedback toasts (htmx path)
+# inline save-feedback toasts (htmx path)
 admin-saved = Saved
 admin-uploads-regenerated = Previews regenerated
 admin-uploads-purged = Orphans purged
@@ -446,7 +446,7 @@ admin-settings-defaults-digest = New users start with email digest enabled
 admin-settings-defaults-digest-note = Off by default for privacy. Only affects future registrations; existing users are not changed. Email digest also requires SMTP configured via environment variables.
 admin-settings-defaults-save = Save default
 
-# LC-207-OBSERVABILITY (#278): email-ingress poll health + drop log.
+# ingress-observability (#278): email-ingress poll health + drop log.
 admin-settings-ingress-health-heading = Email ingress health
 admin-settings-ingress-last-poll = Last poll
 admin-settings-ingress-last-ok = Last successful poll
@@ -460,7 +460,7 @@ admin-settings-ingress-drop-reason = Reason
 admin-settings-ingress-drop-uid = UID
 admin-settings-ingress-drop-detail = Detail
 
-# LC-207-OBSERVABILITY (#278): retention-sweep status.
+# ingress-observability (#278): retention-sweep status.
 admin-settings-retention-heading = Message retention sweep
 admin-settings-retention-enabled = Enabled via LETS_CHAT_RETENTION_SWEEP_ENABLED.
 admin-settings-retention-disabled = Disabled. Set LETS_CHAT_RETENTION_SWEEP_ENABLED=1 and restart to enable the per-room retention hard-delete sweep.
@@ -499,7 +499,7 @@ admin-slash-delete-confirm = Delete this custom command?
 admin-slash-empty = No custom commands yet.
 
 ## User row
-# LC-746: accessible names for the three inline row controls (role, quota,
+# accessible names for the three inline row controls (role, quota,
 # mute duration); each sits in a table cell with no <label>.
 admin-userrow-role-label = Role
 admin-userrow-quota-label = Storage quota (MiB)
@@ -517,16 +517,16 @@ admin-userrow-ban = Ban
 admin-userrow-unmute = Unmute
 admin-userrow-mute = Mute
 admin-userrow-delete = Delete
-# LC-698: clear the row's linked SSO subject so the next sign-in re-links it.
+# clear the row's linked SSO subject so the next sign-in re-links it.
 admin-userrow-unlink-sso = Unlink SSO
 admin-userrow-unlink-sso-confirm = Unlink this user's SSO identity? They are signed out everywhere, and their next sign-in links whichever identity presents their verified email.
 admin-userrow-action-failed = That action could not be completed. Reload the page and try again.
 admin-userrow-delete-confirm-prefix = Permanently delete
 admin-userrow-delete-confirm-suffix = This cannot be undone.
-# LC-510: destructive-action confirmations + table empty states
+# destructive-action confirmations + table empty states
 admin-userrow-ban-confirm = Ban this user? They will be unable to sign in or post.
 admin-userrow-mute-confirm = Mute this user? They will be unable to post.
-# LC-535: timed-mute duration presets + expiry label
+# timed-mute duration presets + expiry label
 admin-userrow-mute-15m = 15 minutes
 admin-userrow-mute-1h = 1 hour
 admin-userrow-mute-8h = 8 hours
@@ -550,7 +550,7 @@ admin-users-th-status = Status
 admin-users-th-storage = Storage (used / quota MiB)
 admin-users-th-actions = Actions
 
-# LC-207: bridge-avatar cache diagnostic page
+# bridge-avatar cache diagnostic page
 admin-bridges-avatars-link = Avatar cache
 admin-bridge-avatars-title = Bridge avatar cache
 admin-bridge-avatars-heading = Bridge avatar cache
@@ -571,7 +571,7 @@ admin-bridge-avatars-th-type = Type
 admin-bridge-avatars-th-last-seen = Last referenced
 admin-bridge-avatars-empty = No failed bridge-avatar fetches.
 
-# LC-1056: Admin > Feature flags tab.
+# Admin > Feature flags tab.
 admin-feature-flags-intro = Runtime switches for features that are new or still being tested. Changes take effect on the next request, with no restart.
 admin-flag-rollout-label = Who can use it
 admin-flag-rollout-off = Off
@@ -592,7 +592,7 @@ admin-settings-call-diag-note = Shows a live diagnostics panel inside each call 
 admin-settings-call-diag-admins-note = Admin-only whatever is chosen here: the panel, its live feed and its history are never shown to non-admins. On surfaces the panel to every admin in a call; Admins only is equivalent. Off hides it.
 admin-settings-call-diag-save = Save in-call diagnostics setting
 
-# LC-1135: YouTrack connection (settings) + the transcript-issues flag.
+# YouTrack connection (settings) + the transcript-issues flag.
 admin-settings-youtrack-heading = YouTrack connection
 admin-settings-youtrack-intro = Connect an org-wide YouTrack so a reviewer can file a call transcript's action items as issues. The token is sealed on the server and never shown again.
 admin-settings-youtrack-saved = YouTrack settings saved.

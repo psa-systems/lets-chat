@@ -1,4 +1,4 @@
-//! LC-77: per-room email-ingress inbox management routes.
+//! per-room email-ingress inbox management routes.
 //! Cookie-authenticated, gated to room moderators. Mirrors
 //! `crate::routes::webhooks` for create / list / revoke. The
 //! resolve / post path lives in `crate::email_ingress::poll`; this

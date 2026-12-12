@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  // LC-361: window.__lcS(key, fallback) returns the localized string from
+  // window.__lcS(key, fallback) returns the localized string from
   // base.html, or the English fallback at the call site if the key is missing,
   // so a missing/old catalog never breaks a call flow.
 
@@ -26,7 +26,7 @@
   var roomId = null;
   var peerId = null;
   var peerName = null;
-  // LC-784: the remote peer's avatar version token, so setRemoteAvatar builds
+  // the remote peer's avatar version token, so setRemoteAvatar builds
   // an immutable `/avatars/{id}?v={token}` URL. Sourced from the start button
   // (outgoing) or the invite signal (incoming); null falls back to the bare URL.
   var peerAvatarVersion = null;
@@ -39,9 +39,9 @@
   var ignoreOffer = false;
   var incoming = null;        // { fromId, fromName, withVideo } while invite is ringing
   var pendingCandidates = [];
-  var noAnswerTimer = null;   // LC-438: auto-ends a ringing outgoing call with "No answer"
+  var noAnswerTimer = null;   // auto-ends a ringing outgoing call with "No answer"
   var NO_ANSWER_MS = 45000;
-  // LC-1063: epoch ms when the call first reached 'in-call', or null until
+  // epoch ms when the call first reached 'in-call', or null until
   // then; used to show the elapsed time in the post-call summary. The summary
   // auto-dismisses after SUMMARY_MS (or a Close click), on its own timer.
   var connectedAt = null;
@@ -55,11 +55,11 @@
   var screenTrack = null;
   var restoreCameraAfterShare = false;
 
-  // ---- remote control (LC-184) -------------------------------------
+  // ---- remote control -------------------------------------
   // Controller side: capture pointer/keyboard on the remote-video element
   // while control is ACTIVE and ship a compact event stream over a dedicated
   // WebRTC data channel (peer-to-peer, off the signaling WS). The controlled
-  // (desktop) side injects those events into its OS (LC-185); web peers just
+  // (desktop) side injects those events into its OS; web peers just
   // receive them and re-broadcast as a DOM event for any native bridge to
   // consume. Consent (request/grant/deny/revoke) rides the WS via
   // #lc-control-bus; the actual input never touches the server.
@@ -74,13 +74,13 @@
   var controlRequestTimer = null;   // reverts a request that gets no answer
   // Controlled-side flag: true once we granted a peer control of our screen.
   var controlGranted = false;
-  // LC-640: the controlled peer's native-injector capability, learned over the
+  // the controlled peer's native-injector capability, learned over the
   // control data channel right after they grant. null = unknown yet, false = a
   // web peer (our input reaches their browser but nothing applies it), true = a
   // desktop app (input actually drives their machine).
   var peerNativeControl = null;
   // Display name of the peer who requested / is exercising control, for the
-  // consent prompt and the active-control banner (LC-186).
+  // consent prompt and the active-control banner.
   var controlPeerName = '';
   // rAF coalescing for pointer-move (clicks/keys send immediately).
   var pendingMove = null;
@@ -103,7 +103,7 @@
 
   // Consent signaling for remote control (request/grant/deny/revoke). The
   // server gates this on both peers being email-verified and not blocked
-  // (LC-183); a forged or ungated kind is dropped server-side.
+  //; a forged or ungated kind is dropped server-side.
   function controlSignal(kind) {
     var ws = window.__lcWS;
     if (!ws || roomId == null) return;
@@ -127,16 +127,16 @@
   function show(el) { if (el) { el.classList.remove('hidden'); el.setAttribute('aria-hidden', 'false'); } }
   function hide(el) { if (el) { el.classList.add('hidden'); el.setAttribute('aria-hidden', 'true'); } }
   function setStatus(text) { var s = q('[data-lc-call-status]'); if (s) s.textContent = text; }
-  // LC-438: a localized toast (key+fallback via __lcS, %name% substituted), for
+  // a localized toast (key+fallback via __lcS, %name% substituted), for
   // the call end-states that would otherwise be silent once the modal closes.
   function lcToast(kind, key, fallback, name) {
     var msg = (window.__lcS ? window.__lcS(key, fallback) : fallback).replace('%name%', name || '');
     window.__lcNotify(kind, msg);
   }
-  // LC-875: shared with voice.js, huddle_popout.js and huddle_control.js so
+  // shared with voice.js, huddle_popout.js and huddle_control.js so
   // the visible label, the tooltip and the accessible name never drift apart.
   var setLabel = window.LetsChatRtc.setLabel;
-  // LC-931: the shared lc:control-* event names (rtc_common.js), so this file
+  // the shared lc:control-* event names (rtc_common.js), so this file
   // and huddle_control.js dispatch/listen for byte-identical strings.
   var CONTROL_EVENTS = window.LetsChatRtc.control.events;
 
@@ -177,7 +177,7 @@
   function setRemoteAvatar() {
     if (peerId == null) return;
     var src = '/avatars/' + encodeURIComponent(peerId) + (peerAvatarVersion ? '?v=' + encodeURIComponent(peerAvatarVersion) : '');
-    // The active-call avatar plus the LC-437 incoming-call dialog avatar.
+    // The active-call avatar plus the incoming-call dialog avatar.
     [q('[data-lc-remote-avatar]'), q('[data-lc-call-incoming-avatar]')].forEach(function (av) {
       if (!av) return;
       av.setAttribute('src', src);
@@ -200,7 +200,7 @@
     var on = hasLocalVideo();
     if (lv) {
       if (on) {
-        // LC-641: enabling the camera mid-call (a call that began audio-only)
+        // enabling the camera mid-call (a call that began audio-only)
         // adds a video track to localStream and re-assigns srcObject here, but
         // the self-view <video> - hidden until now with no stream - does not
         // begin playback on its own across that transition, leaving the
@@ -281,7 +281,7 @@
     restoreCameraAfterShare = false;
   }
   function teardown() {
-    clearNoAnswer(); // LC-438
+    clearNoAnswer(); //
     // Remote control rides the pc; ending the call ends any control session.
     // Detach capture and disarm the injector before the pc (and its channel)
     // go away, so no held key/button is left dangling. As the sharer, signal
@@ -304,17 +304,17 @@
     roomId = null;
     peerId = null;
     peerName = null;
-    peerAvatarVersion = null; // LC-784
-    // LC-393: the call is over - let transcribe.js finalize any open session.
-    // LC-1240: the transcribe toggle lives in the shared transcript drawer now
+    peerAvatarVersion = null; //
+    // the call is over - let transcribe.js finalize any open session.
+    // the transcribe toggle lives in the shared transcript drawer now
     // and reads the room from __lcSessionRoom, so there is no call-bar toggle to
     // stamp a data-lc-room onto.
     window.__lcSessionRoom = null;
-    // LC-613: `surface: 'call'` marks a sole-participant session, so transcribe.js
+    // `surface: 'call'` marks a sole-participant session, so transcribe.js
     // finalizes the shared transcript (a huddle 'voice' end only stops local
     // capture, since others may still be on the line).
     try { document.dispatchEvent(new CustomEvent('lc:rtc-session-ended', { detail: { surface: 'call' } })); } catch (e) {}
-    // LC-1063: silence any ringtone, clear floating reactions, and reset the
+    // silence any ringtone, clear floating reactions, and reset the
     // reaction control so nothing lingers into the next call.
     if (window.LetsChatSfx) window.LetsChatSfx.stopRing();
     connectedAt = null;
@@ -354,7 +354,7 @@
       .then(function (j) {
         iceServers = Array.isArray(j.iceServers) ? j.iceServers
           : [{ urls: 'stun:stun.l.google.com:19302' }];
-        // LC-1056: outside the remote-control rollout the "Request control"
+        // outside the remote-control rollout the "Request control"
         // button stays hidden (main.css keys on this root attribute); the WS
         // relay refuses the request anyway.
         if (j.remoteControl === false) document.documentElement.setAttribute('data-lc-remote-control-off', '');
@@ -370,14 +370,14 @@
 
   // ---- media + peer connection -------------------------------------
   function getMedia(withVideo) {
-    // LC-144: route through the shared device module so the user's pinned
+    // route through the shared device module so the user's pinned
     // mic/camera is honored. Falls back to a plain request if the module
     // failed to load.
     if (window.LetsChatDevices) return window.LetsChatDevices.getUserMedia(withVideo);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return Promise.reject(new Error('getUserMedia unavailable'));
     }
-    // LC-628: request echo cancellation / noise suppression / auto gain even on
+    // request echo cancellation / noise suppression / auto gain even on
     // this degraded path (LetsChatDevices absent) via the shared constraint.
     return navigator.mediaDevices.getUserMedia(
       withVideo
@@ -385,7 +385,7 @@
         : { audio: window.LetsChatMedia.audio() }
     );
   }
-  // LC-144: camera-only acquisition honoring the pinned camera.
+  // camera-only acquisition honoring the pinned camera.
   function getCamera() {
     if (window.LetsChatDevices) return window.LetsChatDevices.getCamera();
     return navigator.mediaDevices.getUserMedia({ video: true });
@@ -402,7 +402,7 @@
       var rv = q('[data-lc-remote-video]');
       if (rv && ev.streams && ev.streams[0]) {
         rv.srcObject = ev.streams[0];
-        // LC-144: route remote audio to the user's pinned speaker.
+        // route remote audio to the user's pinned speaker.
         if (window.LetsChatDevices) window.LetsChatDevices.applySpeaker(rv);
         ev.streams[0].onaddtrack = function () { refreshRemoteVideo(); };
         ev.streams[0].onremovetrack = function () { refreshRemoteVideo(); };
@@ -428,7 +428,7 @@
       if (pc.connectionState === 'connected') {
         phase = 'in-call';
         setStatus(peerName || '');
-        // LC-1063: stamp the connect time once (a later reconnect keeps the
+        // stamp the connect time once (a later reconnect keeps the
         // original), enable the reaction control, and point the tray's emoji
         // picker at this DM room.
         if (connectedAt == null) connectedAt = Date.now();
@@ -509,7 +509,7 @@
     hide(q('[data-lc-call-incoming]'));
     setStatus(window.__lcS('callCalling', 'Calling %name%...').replace('%name%', peerName || ''));
     signal('invite', hasLocalVideo() ? 'video' : 'audio');
-    // LC-438: don't ring forever. If still unanswered, end it as "No answer"
+    // don't ring forever. If still unanswered, end it as "No answer"
     // (signals 'cancel', so the callee gets a missed-call record + toast).
     clearNoAnswer();
     noAnswerTimer = setTimeout(function () {
@@ -531,9 +531,9 @@
 
   function startCall(withVideo, ctx) {
     if (phase !== 'idle' && phase !== 'incoming') return;
-    // LC-839: drop any active enclave voice channel or huddle first, as
+    // drop any active enclave voice channel or huddle first, as
     // acceptCall() does - the OS has one mic and the user can't be in two
-    // calls at once. Since LC-837 a huddle survives navigating to the DM page,
+    // calls at once. Since a huddle survives navigating to the DM page,
     // so "in a huddle, open a DM, press Call" is an ordinary path. leave()
     // also releases the floating dock, so no panel is left behind.
     if (window.LetsChatVoice && window.LetsChatVoice.isJoined()) {
@@ -545,7 +545,7 @@
       roomId = ctx.roomId;
       peerId = ctx.peerId;
       peerName = ctx.peerName;
-      peerAvatarVersion = ctx.peerAvatarVersion || null; // LC-784
+      peerAvatarVersion = ctx.peerAvatarVersion || null; //
       setRemoteAvatar();
     }
     Promise.all([ensureIce(), getMedia(withVideo)])
@@ -556,9 +556,9 @@
         setCameraBtn();
         show(q('[data-lc-call-active]'));
         installDialogTrap(q('[data-lc-call-active]'));
-        // LC-393: publish the active call's room so transcribe.js can open a
+        // publish the active call's room so transcribe.js can open a
         // transcription session, and signal that a call is live.
-        // LC-613: one active-session room global + one lifecycle event pair
+        // one active-session room global + one lifecycle event pair
         // across the 1:1 call and the huddle/voice surfaces (was __lcCallRoom +
         // lc:call-active). transcribe.js resolves the room from it and
         // huddle_ring.js reacts off it; `surface` in the detail preserves the
@@ -583,7 +583,7 @@
 
   function acceptCall() {
     if (phase !== 'incoming' || !incoming) return;
-    if (window.LetsChatSfx) window.LetsChatSfx.stopRing(); // LC-1063
+    if (window.LetsChatSfx) window.LetsChatSfx.stopRing(); //
     // Drop any active enclave voice channel first - the OS only has one
     // mic/camera and the user can't be in two calls at once.
     if (window.LetsChatVoice && window.LetsChatVoice.isJoined()) {
@@ -601,9 +601,9 @@
         setCameraBtn();
         show(q('[data-lc-call-active]'));
         installDialogTrap(q('[data-lc-call-active]'));
-        // LC-393: publish the active call's room so transcribe.js can open a
+        // publish the active call's room so transcribe.js can open a
         // transcription session, and signal that a call is live.
-        // LC-613: one active-session room global + one lifecycle event pair
+        // one active-session room global + one lifecycle event pair
         // across the 1:1 call and the huddle/voice surfaces (was __lcCallRoom +
         // lc:call-active). transcribe.js resolves the room from it and
         // huddle_ring.js reacts off it; `surface` in the detail preserves the
@@ -622,7 +622,7 @@
 
   function declineCall() {
     if (phase !== 'incoming') return;
-    if (window.LetsChatSfx) window.LetsChatSfx.stopRing(); // LC-1063
+    if (window.LetsChatSfx) window.LetsChatSfx.stopRing(); //
     signal('reject');
     teardown();
   }
@@ -633,7 +633,7 @@
     concludeCall();
   }
 
-  // LC-1063: end the call, then (only if it had actually connected) show a
+  // end the call, then (only if it had actually connected) show a
   // brief panel with how long it lasted. The duration is read BEFORE teardown,
   // which clears connectedAt. An outgoing call that was never answered has no
   // connectedAt, so it just tears down with no summary.
@@ -660,7 +660,7 @@
 
   function onAccept() {
     if (phase !== 'outgoing') return;
-    clearNoAnswer(); // LC-438: answered in time
+    clearNoAnswer(); // answered in time
     phase = 'connecting';
     setStatus(window.__lcS('callConnecting', 'Connecting...'));
     createPc();
@@ -678,7 +678,7 @@
       // Mirrors the visual: button reads "Unmute" exactly when muted.
       btn.setAttribute('aria-pressed', on ? 'false' : 'true');
     }
-    // LC-626: muting must also gag live transcription. transcribe.js captures
+    // muting must also gag live transcription. transcribe.js captures
     // our own mic on a SEPARATE tap, independent of this track's enabled flag,
     // so without this signal a muted speaker's words still land in the transcript.
     try { document.dispatchEvent(new CustomEvent('lc:mic-muted', { detail: { muted: !on } })); } catch (e) {}
@@ -734,7 +734,7 @@
   // sharing" widget (track.onended), and teardown indirectly via stopScreen.
   function endScreenShare() {
     if (!isSharingScreen()) return;
-    // Auto-revoke (LC-186): there is nothing to control once the shared surface
+    // Auto-revoke: there is nothing to control once the shared surface
     // is gone, so end any active grant before tearing the screen track down.
     revokeAsSharer();
     var sender = pc ? pc.getSenders().find(function (s) { return s.track === screenTrack; }) : null;
@@ -778,7 +778,7 @@
     if (phase === 'idle' || !localStream) return;
     if (isSharingScreen()) { endScreenShare(); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      // LC-1166: the macOS <= 12 desktop webview exposes no getDisplayMedia
+      // the macOS <= 12 desktop webview exposes no getDisplayMedia
       // (added to WKWebView in macOS 13). Give the same clear, desktop-aware
       // response the huddle call does instead of a bare "not supported".
       var onDesktop = false;
@@ -852,7 +852,7 @@
       var name = e && e.name ? e.name : 'error';
       if (name !== 'NotAllowedError' && name !== 'AbortError') {
         console.warn('call: getDisplayMedia failed', e);
-        // LC-1173: surface the failure (Linux: missing GStreamer/PipeWire) instead of a silent no-op.
+        // surface the failure (Linux: missing GStreamer/PipeWire) instead of a silent no-op.
         window.__lcNotify('err', window.__lcS('callScreenshareFailed', 'Screen sharing failed (%error%).').replace('%error%', name));
       }
     });
@@ -867,13 +867,13 @@
     try {
       controlChannel = pc.createDataChannel('lc-control', { negotiated: true, id: 0 });
     } catch (e) { controlChannel = null; return; }
-    // Inbound input frames (we are the controlled side). LC-184 does not inject
+    // Inbound input frames (we are the controlled side). does not inject
     // anything itself; it surfaces each frame as a DOM event so the desktop
-    // native bridge (LC-185) can pick it up. Web peers have no injector, so the
+    // native bridge can pick it up. Web peers have no injector, so the
     // event is simply unobserved.
     controlChannel.onmessage = function (ev) {
       if (controlGranted) {
-        // Controlled side: hand each input frame to the native injector (LC-185).
+        // Controlled side: hand each input frame to the native injector.
         // Web peers have no injector, so the event is simply unobserved.
         try {
           document.dispatchEvent(new CustomEvent(CONTROL_EVENTS.INPUT, { detail: ev.data }));
@@ -881,14 +881,14 @@
         return;
       }
       // Controller side: input never flows back to us, so the only inbound frame
-      // is the controlled peer's capability announcement (LC-640).
+      // is the controlled peer's capability announcement.
       var cap = parseCap(ev.data);
       if (cap) { peerNativeControl = !!cap.native; setRequestBtn(); }
     };
     // An abrupt channel drop (network failure, peer pc.close) must end any
     // session on BOTH roles: detach the controller's capture, and tell the
-    // controlled side's injector (LC-185) to disarm + release held keys via
-    // lc:control-end. LC-185/186 still keep their own independent heartbeat
+    // controlled side's injector to disarm + release held keys via
+    // lc:control-end. still keep their own independent heartbeat
     // timeout (design "stuck-key prevention"); this is the fast path.
     controlChannel.onclose = controlChannel.onerror = function () {
       if (controlPhase !== 'none') stopControlling(false);
@@ -904,7 +904,7 @@
     try { controlChannel.send(JSON.stringify(obj)); } catch (e) {}
   }
 
-  // LC-640: peer capability handshake over the same control channel. The
+  // peer capability handshake over the same control channel. The
   // controlled side announces whether ITS machine has a native injector so the
   // controller learns, without any server involvement, whether input will land.
   function sendCap() {
@@ -917,7 +917,7 @@
   }
 
   // ---- remote control: coordinate mapping --------------------------
-  // LC-854: the coordinate map and modifier bitmask are shared with the huddle
+  // the coordinate map and modifier bitmask are shared with the huddle
   // (rtc_common.js LetsChatRtc.control) so both surfaces send the injector one
   // identical frame format. Behavior here is unchanged - these delegate to the
   // same math this file used to inline.
@@ -1012,12 +1012,12 @@
       setLabel(btn, window.__lcS('callRequestControl', 'Request control'));
       btn.setAttribute('aria-pressed', 'false');
     }
-    // Controller-side hints while controlling (LC-640). Default to the "web peer,
+    // Controller-side hints while controlling. Default to the "web peer,
     // input can't land" note and only suppress it once the peer POSITIVELY
     // confirms a native injector (peerNativeControl === true). This does not
     // depend on the capability frame arriving: browser-to-browser (the common
     // case) shows the note the moment control starts, and only a desktop peer's
-    // confirmation flips to the LC-186 admin/UIPI caveat instead. The UIPI note
+    // confirmation flips to the admin/UIPI caveat instead. The UIPI note
     // is a Windows/desktop concept, so gating it on a confirmed-native peer is
     // also more correct than showing it for every session.
     var noinject = q('[data-lc-control-noinject]');
@@ -1044,7 +1044,7 @@
     if (controlPhase === 'controlling') { stopControlling(true); return; }
     if (controlPhase === 'requesting') return;  // already waiting
     controlPhase = 'requesting';
-    peerNativeControl = null;  // LC-640: re-learn the peer's capability per request
+    peerNativeControl = null;  // re-learn the peer's capability per request
     controlSignal('request');
     clearRequestTimer();
     controlRequestTimer = setTimeout(function () {
@@ -1075,7 +1075,7 @@
     if (moveRaf) { cancelAnimationFrame(moveRaf); moveRaf = 0; }
     if (notifyPeer && (wasActive || controlPhase === 'requesting')) controlSignal('revoke');
     controlPhase = 'none';
-    peerNativeControl = null;  // LC-640: forget the peer capability with the session
+    peerNativeControl = null;  // forget the peer capability with the session
     setRequestBtn();
   }
 
@@ -1087,7 +1087,7 @@
   }
   function hideControlPrompt() { hide(q('[data-lc-control-prompt]')); }
 
-  // The persistent active-control banner (LC-186): impossible-to-miss, with the
+  // The persistent active-control banner: impossible-to-miss, with the
   // kill-switch button. Shown for the whole duration a peer holds control.
   function showControlBanner() {
     var nm = q('[data-lc-control-banner-name]');
@@ -1100,12 +1100,12 @@
     hideControlPrompt();
     controlGranted = true;
     controlSignal('grant');
-    // LC-640: tell the controller whether OUR machine can actually be driven, so
+    // tell the controller whether OUR machine can actually be driven, so
     // a web sharer's "crosshair but nothing happens" state is explained on the
     // controller's side rather than left a mystery.
     sendCap();
     showControlBanner();
-    // Arm any native injector (LC-185); web has none and ignores this.
+    // Arm any native injector; web has none and ignores this.
     try { document.dispatchEvent(new CustomEvent(CONTROL_EVENTS.START)); } catch (e) {}
   }
   function denyControl() {
@@ -1124,9 +1124,9 @@
   }
   // Kill-switch + auto-revoke for the sharer: tell the controller to stop
   // (so it stops capturing) AND tear down locally. Drives the banner button,
-  // the global-hotkey (lc:control-kill from the native side, LC-186), the
+  // the global-hotkey (lc:control-kill from the native side,), the
   // screen-share-stop auto-revoke, and the data-channel-drop path. The revoke
-  // signal also closes the server-side audit row (LC-186).
+  // signal also closes the server-side audit row.
   function revokeAsSharer() {
     if (!controlGranted) return;
     controlSignal('revoke');
@@ -1158,7 +1158,7 @@
         }
         break;
       case 'unavailable':
-        // LC-627: the server refused the request (rate-limited, or the pair is
+        // the server refused the request (rate-limited, or the pair is
         // not eligible). Clear the requesting state now instead of leaving the
         // requester on the misleading 12s "not answered" timeout.
         if (controlPhase === 'requesting') {
@@ -1176,7 +1176,7 @@
     }
   }
 
-  // LC-616: drain loop shared with voice.js (rtc_common.js).
+  // drain loop shared with voice.js (rtc_common.js).
   function watchControlBus() {
     window.LetsChatRtc.watchBus('lc-control-bus', 'data-lc-control-event', handleControl);
   }
@@ -1206,7 +1206,7 @@
     switch (kind) {
       case 'invite':
         if (phase === 'idle') {
-          // LC-1064: if we are already in a voice channel or huddle (the same
+          // if we are already in a voice channel or huddle (the same
           // engagement acceptCall drops before answering), do not let the
           // incoming 1-1 panel hijack that call. Auto-decline as busy so the
           // caller learns we are in a call (not a snub), and surface a quiet
@@ -1225,14 +1225,14 @@
           roomId = msgRoomId;
           peerId = fromId;
           peerName = fromName;
-          peerAvatarVersion = node.getAttribute('data-from-avatar-version') || null; // LC-784
+          peerAvatarVersion = node.getAttribute('data-from-avatar-version') || null; //
           setRemoteAvatar();
           incoming = { fromId: fromId, fromName: fromName, withVideo: payload === 'video' };
           var nm = q('[data-lc-call-incoming-name]'); if (nm) nm.textContent = fromName;
           phase = 'incoming';
           show(q('[data-lc-call-incoming]'));
           installDialogTrap(q('[data-lc-call-incoming]'));
-          if (window.LetsChatSfx) window.LetsChatSfx.startRing(); // LC-1063
+          if (window.LetsChatSfx) window.LetsChatSfx.startRing(); //
           return;
         }
         if (phase === 'outgoing' && msgRoomId === roomId && fromId === peerId) {
@@ -1257,10 +1257,10 @@
         onAccept();
         break;
       case 'reject':
-        // LC-438: the callee declined. Tell the caller clearly (toast + status)
+        // the callee declined. Tell the caller clearly (toast + status)
         // instead of the call just vanishing; the thread also gets a record.
         if (phase === 'outgoing') {
-          // LC-1064: payload 'busy' = an auto-decline because the callee was
+          // payload 'busy' = an auto-decline because the callee was
           // already in a call. Say so distinctly, not a plain "declined".
           if (payload === 'busy') {
             setStatus(window.__lcS('callPeerBusy', '%name% is in a call').replace('%name%', peerName));
@@ -1273,7 +1273,7 @@
         }
         break;
       case 'cancel':
-        // LC-438: the caller hung up before we answered - surface it as a
+        // the caller hung up before we answered - surface it as a
         // missed call so the dismissed ring is never silent.
         if (phase === 'incoming') {
           lcToast('err', 'callMissedFrom', 'Missed call from %name%', peerName);
@@ -1282,7 +1282,7 @@
         break;
       case 'hangup':
         if (phase !== 'idle') {
-          // LC-631: unlike an enclave/room call - a server-scoped LiveKit room
+          // unlike an enclave/room call - a server-scoped LiveKit room
           // that persists so others can still join - a 1:1 direct call is a
           // single peer connection with no room to wait in, so the peer leaving
           // ends the call. Announce who left (matching the room path, where a
@@ -1291,13 +1291,13 @@
           var who = peerName || window.__lcS('callAContact', 'A contact');
           setStatus(window.__lcS('callPeerLeft', '%name% left the call').replace('%name%', who));
           lcToast('info', 'callPeerLeft', '%name% left the call', who);
-          // LC-1063: let the "left" status read for a beat, then tear down and
+          // let the "left" status read for a beat, then tear down and
           // (if it had connected) show the call-duration summary.
           setTimeout(concludeCall, 1000);
         }
         break;
       case 'react':
-        // LC-1063: the peer floated an emoji over the shared 1-1 call. Only
+        // the peer floated an emoji over the shared 1-1 call. Only
         // meaningful while a call is up; reuse the voice/huddle float engine.
         if (phase !== 'idle' && payload && window.LetsChatCallReactions) {
           window.LetsChatCallReactions.receive(q('[data-lc-call-active]'), fromId, fromName, payload);
@@ -1328,7 +1328,7 @@
   // Delegated click handling: the call buttons (DM-header start buttons and
   // the overlay controls) may be re-rendered by htmx swaps, so a single
   // permanent listener is simpler and swap-proof.
-  // LC-616: delegated control dispatch via the shared binder (rtc_common.js).
+  // delegated control dispatch via the shared binder (rtc_common.js).
   // The start button is special: it preventDefaults and reads the room/peer
   // context off the clicked element, so its handler takes (el, e).
   window.LetsChatRtc.bindControls({
@@ -1338,7 +1338,7 @@
         roomId: parseInt(startBtn.getAttribute('data-room-id'), 10),
         peerId: startBtn.getAttribute('data-peer-id'),
         peerName: startBtn.getAttribute('data-peer-name') || 'your contact',
-        peerAvatarVersion: startBtn.getAttribute('data-peer-avatar-version'), // LC-784
+        peerAvatarVersion: startBtn.getAttribute('data-peer-avatar-version'), //
       };
       if (!isFinite(ctx.roomId)) return;
       startCall(startBtn.getAttribute('data-lc-call-start') === 'video', ctx);
@@ -1346,7 +1346,7 @@
     '[data-lc-call-accept]': function () { acceptCall(); },
     '[data-lc-call-decline]': function () { declineCall(); },
     '[data-lc-call-hangup]': function () { endCall(); },
-    '[data-lc-call-summary-close]': function () { hideSummary(); }, // LC-1063
+    '[data-lc-call-summary-close]': function () { hideSummary(); }, //
     '[data-lc-call-mute]': function () { toggleMute(); },
     '[data-lc-call-camera]': function () { toggleCamera(); },
     '[data-lc-call-screen]': function () { toggleScreen(); },
@@ -1356,7 +1356,7 @@
     '[data-lc-control-stop]': function () { revokeAsSharer(); },
   });
 
-  // LC-437: Escape declines a ringing incoming call (keyboard-dismissable).
+  // Escape declines a ringing incoming call (keyboard-dismissable).
   // Scoped to the incoming phase so it never interferes with the in-call remote
   // control keydown capture.
   document.addEventListener('keydown', function (e) {
@@ -1371,7 +1371,7 @@
     readSelfId();
     watchBus();
     watchControlBus();
-    // LC-1063: call_reactions.js spawns a picked emoji locally and fires
+    // call_reactions.js spawns a picked emoji locally and fires
     // `lc-call-react` on the call overlay (a 1-1 call has no room to broadcast
     // into); relay the glyph to the peer over the existing call_signal channel.
     var active = q('[data-lc-call-active]');
@@ -1381,12 +1381,12 @@
     });
   });
 
-  // LC-186: the desktop global kill-switch hotkey fires this DOM event (the
+  // the desktop global kill-switch hotkey fires this DOM event (the
   // native side has already disarmed its injector); the page side signals the
   // peer to stop and drops the banner. Harmless in a browser (never fires).
   document.addEventListener(CONTROL_EVENTS.KILL, function () { revokeAsSharer(); });
 
-  // LC-144: re-route the live remote audio when the speaker is changed
+  // re-route the live remote audio when the speaker is changed
   // mid-call from the device picker.
   document.addEventListener('lc:speaker-change', function () {
     if (phase === 'idle') return; // no active call; nothing to re-route

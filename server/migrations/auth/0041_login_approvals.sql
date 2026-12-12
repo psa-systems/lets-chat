@@ -1,8 +1,8 @@
--- LC-587: suspicious-login notify-and-approve gate (adapts mokosh PMS-658 to
+-- suspicious-login notify-and-approve gate (adapts mokosh to
 -- lets-chat's pure-RP SSO callback + SQLite).
 --
 -- A login that has already authenticated at the Bunyip callback but looks
--- suspicious (new country - reusing the LC-580 signal - and/or a new device)
+-- suspicious (new country - reusing the signal - and/or a new device)
 -- does NOT mint a session. Instead one `login_approvals` row is inserted and a
 -- single-use 6-digit code is emailed; the user re-submits the code on an
 -- interstitial page to complete the login (mirrors an MFA re-submit). Only the
@@ -10,7 +10,7 @@
 -- are short-lived (expires_at) and single-use (consumed_at).
 --
 -- Single-tenant per deployment (SQLite), so no tenant_id / RLS (unlike the
--- multi-tenant PMS-658 Postgres tables).
+-- multi-tenant Postgres tables).
 
 CREATE TABLE login_approvals (
     -- Opaque single-use token, also the interstitial form's lookup key. The

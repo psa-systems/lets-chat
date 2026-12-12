@@ -1,4 +1,4 @@
-//! LC-1135: proposed YouTrack issues drawn from a call transcript.
+//! proposed YouTrack issues drawn from a call transcript.
 //!
 //! Generation (`routes::transcripts::propose_issues`) parses the LLM output
 //! into [`NewProposal`]s and calls [`replace_unfiled`], which swaps out the
@@ -113,7 +113,7 @@ pub async fn get(pool: &SqlitePool, id: i64) -> sqlx::Result<Option<IssueProposa
 /// `filing` status. Returns true iff THIS call won the claim (`rows_affected ==
 /// 1`). The caller must create the YouTrack issue only after a winning claim,
 /// so two concurrent filers of the same proposal cannot both POST to YouTrack
-/// (LC-1135 review #1: duplicate-on-race). On a lost claim, skip the row; on a
+/// ( review #1: duplicate-on-race). On a lost claim, skip the row; on a
 /// create failure, [`release_claim`] it back to `proposed`.
 ///
 /// Also records the claim time. If the owning process is instead
@@ -241,7 +241,7 @@ mod tests {
             .unwrap();
         let id = list_for_transcript(&pool, 7).await.unwrap()[0].id;
         assert!(claim_for_filing(&pool, id).await.unwrap());
-        assert!(finalize_filed(&pool, id, "LC-1", "u1").await.unwrap());
+        assert!(finalize_filed(&pool, id, "PROJ-1", "u1").await.unwrap());
         // Regenerate: a fresh proposal set replaces only the proposed rows.
         replace_unfiled(&pool, 7, &[np("New proposal", None, "")])
             .await
@@ -264,13 +264,13 @@ mod tests {
             .unwrap();
         let id = list_for_transcript(&pool, 7).await.unwrap()[0].id;
         assert!(claim_for_filing(&pool, id).await.unwrap());
-        assert!(finalize_filed(&pool, id, "LC-42", "alice").await.unwrap());
+        assert!(finalize_filed(&pool, id, "PROJ-42", "alice").await.unwrap());
         // Already filed: a new claim and finalize are both no-ops.
         assert!(!claim_for_filing(&pool, id).await.unwrap());
-        assert!(!finalize_filed(&pool, id, "LC-99", "bob").await.unwrap());
+        assert!(!finalize_filed(&pool, id, "PROJ-99", "bob").await.unwrap());
         let row = get(&pool, id).await.unwrap().unwrap();
         assert_eq!(row.status, "filed");
-        assert_eq!(row.youtrack_issue_id.as_deref(), Some("LC-42"));
+        assert_eq!(row.youtrack_issue_id.as_deref(), Some("PROJ-42"));
         assert_eq!(row.filed_by.as_deref(), Some("alice"));
         assert!(row.filed_at.is_some());
     }
@@ -329,7 +329,7 @@ mod tests {
         assert!(release_claim(&pool, id).await.unwrap());
         assert_eq!(get(&pool, id).await.unwrap().unwrap().status, "proposed");
         assert!(claim_for_filing(&pool, id).await.unwrap());
-        assert!(finalize_filed(&pool, id, "LC-7", "u1").await.unwrap());
+        assert!(finalize_filed(&pool, id, "PROJ-7", "u1").await.unwrap());
         assert_eq!(get(&pool, id).await.unwrap().unwrap().status, "filed");
     }
 }

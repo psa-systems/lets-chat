@@ -1,4 +1,4 @@
-//! LC-86: room info page + wiki edit endpoints.
+//! room info page + wiki edit endpoints.
 //!
 //! `/room/{id}/info` is a full-page view with a tab nav. The default
 //! tab ("docs") shows the room's long-form description and a single
@@ -8,7 +8,7 @@
 //! Wiki editing is HTMX-inline: `GET /room/{id}/wiki/edit` swaps in a
 //! textarea, `PATCH /room/{id}/wiki` writes the new body and returns
 //! the re-rendered view fragment. Both are gated on the viewer's
-//! effective Moderator role for the room (LC-84).
+//! effective Moderator role for the room.
 use axum::extract::{Path, Query, State};
 use axum::response::IntoResponse;
 use serde::Deserialize;
@@ -25,7 +25,7 @@ use crate::views::room_info::{
 };
 use crate::views::{html, Html};
 
-/// LC-87: page size for the Files tab. Big enough to fill the visible
+/// page size for the Files tab. Big enough to fill the visible
 /// area on most screens; small enough that the initial render is cheap
 /// even on rooms with tens of thousands of uploads.
 const FILES_PAGE_SIZE: i64 = 40;
@@ -36,7 +36,7 @@ pub struct InfoQuery {
     /// back to `"docs"`.
     #[serde(default)]
     pub tab: Option<String>,
-    /// LC-87: active file-kind filter on the Files tab. Anything we do
+    /// active file-kind filter on the Files tab. Anything we do
     /// not recognise falls back to `"all"`.
     #[serde(default)]
     pub kind: Option<String>,
@@ -204,13 +204,13 @@ pub async fn get_page(
         None
     };
     let can_manage_overrides = crate::perms::room_can_manage_overrides(enclave_role, &user.role);
-    // LC-400: enclave owner/admin (or site admin) can delete the room from this
-    // page. The delete-room affordance was orphaned when LC-336 removed the
+    // enclave owner/admin (or site admin) can delete the room from this
+    // page. The delete-room affordance was orphaned when removed the
     // enclave landing menu; this restores it on the room's own info page, gated
     // by the same `enclave_can_manage` that `post_delete_room` enforces.
     let can_manage = crate::perms::enclave_can_manage(enclave_role, &user.role);
 
-    // LC-449: the redesigned info page (settings-shell, client-side tabs) keeps
+    // the redesigned info page (settings-shell, client-side tabs) keeps
     // all three panels in the DOM, so load pinned + files unconditionally rather
     // than gating on `active_tab` (which now only sets the INITIAL panel). Both
     // are bounded scans (pinned <= MAX_PINS_PER_ROOM, files = one page), cheap
@@ -250,7 +250,7 @@ pub async fn get_page(
         sidebar_current_enclave,
     ) = super::load_chrome(&state, &user, current_enclave).await?;
 
-    // LC-321: the viewer's own nickname in this room, pre-filling the docs-tab
+    // the viewer's own nickname in this room, pre-filling the docs-tab
     // form.
     let nick_value = db::room_nicknames::get(&state.chat, room_id, &user.id).await?;
 
@@ -286,7 +286,7 @@ pub async fn get_page(
 
 /// POST /room/{id}/nickname
 ///
-/// LC-321: set or clear the caller's own per-room nickname. Self-only (the
+/// set or clear the caller's own per-room nickname. Self-only (the
 /// nickname is always the authed user's). Access-gated like the info page. An
 /// empty / absent `nickname` field clears it. Returns the re-rendered
 /// `#room-nickname` section for an in-place HTMX swap.
@@ -320,14 +320,14 @@ pub async fn post_nickname(
             })?;
     }
     let nick_value = db::room_nicknames::get(&state.chat, room_id, &user.id).await?;
-    // LC-809: the swapped-in section keeps naming its room, so re-resolve the
+    // the swapped-in section keeps naming its room, so re-resolve the
     // room name (the info page passes it from the loaded room; this fragment
     // path did not load one).
     let nick_room_name = db::chat::get_room(&state.chat, room_id)
         .await?
         .map(|r| r.name)
         .unwrap_or_default();
-    // LC-454: swap the #room-nickname section in place AND append a toast so the
+    // swap the #room-nickname section in place AND append a toast so the
     // save is never silent (mirrors the settings save-feedback pattern). The
     // section partial stays toast-free so a fresh page load does not emit one.
     let saved = nick_value.is_some();
@@ -463,12 +463,12 @@ pub async fn get_description_edit(
     })
 }
 
-/// LC-153-WIKI-DESC-CAP (#283): room description and wiki bodies render
+/// wiki-desc-cap (#283): room description and wiki bodies render
 /// through the same markdown + LaTeX pipeline as chat messages, but had no
 /// length bound - the only limit was Axum's ~2 MiB `DefaultBodyLimit`, so a
 /// privileged-but-untrusted room moderator could feed a multi-MiB body to the
 /// renderer on every save (and to every viewer on every page load). Cap them
-/// the way chat messages are capped (LC-153, `room::check_message_length`),
+/// the way chat messages are capped (, `room::check_message_length`),
 /// with a doc-appropriate bound: generous for a wiki page, ~32x below the
 /// framework body limit, and small enough to keep render + storage + broadcast
 /// cheap. `markdown::render` is synchronous and called inline everywhere (the

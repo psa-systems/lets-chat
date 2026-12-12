@@ -11,7 +11,7 @@
 # libraries beyond those provided by the base image are required. The runtime
 # artifacts are the binary at
 # /build/target/x86_64-pc-windows-gnu/release/lets-chat-desktop.exe and, beside
-# it, WebView2Loader.dll (LC-1176 - the mingw target links the loader
+# it, WebView2Loader.dll (the mingw target links the loader
 # dynamically, so the DLL must travel with the exe). The CI workflow extracts
 # both via `docker create` + `docker cp`.
 
@@ -19,14 +19,14 @@ FROM ghcr.io/niceguyit/rust-builder-glibc-windows:v1.2.0-rust1.98.1-trixie AS bu
 ARG GIT_HASH=unknown
 ARG GIT_VERSION=unknown
 ARG BUILD_DATE=unknown
-# LC-594 / LC-831: the update coordinates compiled into the binary. These are
+# the update coordinates compiled into the binary. These are
 # the two names desktop/src/update.rs reads through option_env!; the release
 # pipeline passes the same registry and repository it pushes the artifacts to,
 # so the client cannot poll a location the release never writes. Empty here so
 # a local build keeps the in-source fallback.
 ARG LETS_CHAT_UPDATE_REGISTRY_URL=
 ARG LETS_CHAT_UPDATE_REPOSITORY=
-# LC-1163: default server a released installer opens on first launch (read by
+# default server a released installer opens on first launch (read by
 # config.rs via option_env!). Empty keeps the localhost fallback for local
 # builds; publish-release.yml injects the production URL.
 ARG LETS_CHAT_DEFAULT_SERVER_URL=
@@ -52,7 +52,7 @@ COPY . .
 
 RUN cargo build --release -p lets-chat-desktop --target x86_64-pc-windows-gnu
 
-# LC-1176: the x86_64-pc-windows-gnu (mingw) target links WebView2Loader
+# the x86_64-pc-windows-gnu (mingw) target links WebView2Loader
 # DYNAMICALLY - the static WebView2LoaderStatic.lib the webview2-com-sys crate
 # ships is MSVC-only - so the runtime exe needs WebView2Loader.dll next to it or
 # it dies at launch with "WebView2Loader.dll was not found". The crate stages the

@@ -1,8 +1,8 @@
-{# LC-483 / LC-496: the attachment's server-side transcript, rendered as escaped
+{# the attachment's server-side transcript, rendered as escaped
    text under the player. Included from both the voice-message and the video-clip
    branch of attachment.html, which share one transcription path.
 
-   LC-590: the two failure-visible states. Pre-LC-590 a failed transcription was
+   the two failure-visible states. Pre- a failed transcription was
    indistinguishable from "not transcribed yet" - the block simply never
    appeared - so a dropped clip was silent. Now an exhausted attempt renders a
    Retry control for the author, and a queued retry says so. The Retry button is

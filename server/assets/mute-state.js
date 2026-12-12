@@ -1,4 +1,4 @@
-// LC-764: pure mute-toggle state derivation, shared by the SFU toggle
+// pure mute-toggle state derivation, shared by the SFU toggle
 // (huddle_sfu.js) so the button's pressed state is always taken from the track's
 // REAL post-toggle state, never the state we were aiming for. On the SFU path
 // `setMicrophoneEnabled` can reject (or resolve without actually flipping the

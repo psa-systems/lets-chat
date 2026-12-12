@@ -1,4 +1,4 @@
--- LC-766: users choose their chat handle deliberately and can change it later.
+-- users choose their chat handle deliberately and can change it later.
 --
 -- username_confirmed_at is NULL when the handle was derived by pick_username
 -- (the email local part or the preferred_username claim) and the user has never

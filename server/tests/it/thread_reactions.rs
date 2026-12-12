@@ -1,10 +1,10 @@
-//! LC-595: reactions on thread replies, and the id namespacing that makes them
+//! reactions on thread replies, and the id namespacing that makes them
 //! possible.
 //!
 //! The thread panel renders the same messages the timeline does (the thread ROOT
 //! appears in both), so before this the panel either had no reaction bar at all
 //! or, had one been added naively, would have duplicated `#reactions-{id}` -
-//! which is the LC-553 bug where the first `outerHTML` toggle replaced the wrong
+//! which is the bug where the first `outerHTML` toggle replaced the wrong
 //! node. These tests pin the namespace, the live update reaching both surfaces,
 //! and the absence of any id collision between the two.
 
@@ -131,7 +131,7 @@ async fn setup() -> Setup {
 }
 
 /// A thread reply can be reacted to, and the reaction shows up in the panel.
-/// Pre-LC-595 the panel had no bar at all, so this was impossible in both
+/// Pre- the panel had no bar at all, so this was impossible in both
 /// directions: you could not add one, and an existing one was invisible.
 #[tokio::test]
 async fn thread_reply_can_be_reacted_to_and_shows_its_reactions() {
@@ -228,7 +228,7 @@ async fn thread_controls_carry_the_surface_in_url_and_target() {
         "no button targets the timeline bar"
     );
 
-    // Without the parameter the picker is byte-for-byte the pre-LC-595 timeline
+    // Without the parameter the picker is byte-for-byte the pre- timeline
     // one, so nothing that already opens it had to change.
     let (_, timeline_picker) = send(
         &s.app,
@@ -276,8 +276,8 @@ async fn live_update_targets_both_the_timeline_and_the_thread() {
 }
 
 /// No id is shared between the room page and an open thread panel. This is the
-/// invariant that keeps LC-553 fixed, and it covers the thread ROOT, which
-/// appears in both surfaces and whose row id was duplicated before LC-595.
+/// invariant that keeps fixed, and it covers the thread ROOT, which
+/// appears in both surfaces and whose row id was duplicated before.
 #[tokio::test]
 async fn thread_panel_shares_no_id_with_the_timeline() {
     let s = setup().await;

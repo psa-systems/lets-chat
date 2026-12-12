@@ -116,7 +116,7 @@ pub async fn delete_for_user_in_room(
     delete(pool, user_id, room_id).await
 }
 
-/// LC-239: the set of `room_id`s in which this user has a fresh
+/// the set of `room_id`s in which this user has a fresh
 /// (non-stale) draft. Drives the per-conversation sidebar draft
 /// indicator built in `routes/mod.rs::load_sidebar`. Mirrors the
 /// `max_age_days` freshness rule the render sites apply in

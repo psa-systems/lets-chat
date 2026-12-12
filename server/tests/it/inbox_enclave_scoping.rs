@@ -1,4 +1,4 @@
-//! LC-604: the unread-inbox and dashboard queries must not surface rooms the
+//! the unread-inbox and dashboard queries must not surface rooms the
 //! viewer would be refused with a 403.
 //!
 //! `db::inbox::list_unread` and `db::chat::list_room_unread_counts` used to
@@ -225,7 +225,7 @@ async fn site_admin_still_sees_every_channel() {
 }
 
 // ----------------------------------------------------------------------
-// LC-606: the same drift in four more consumers. `list_rooms` fed the
+// the same drift in four more consumers. `list_rooms` fed the
 // forward-message picker and the rooms API; the activity feed and the two
 // remaining dashboard cards (Mentions, Threads) each carried their own copy of
 // `room_type = 'public' OR member`. All now use the shared predicate.

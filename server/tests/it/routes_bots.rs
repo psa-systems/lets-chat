@@ -1,4 +1,4 @@
-//! LC-73: bot identity. Admin creates a bot (mints a token), the token
+//! bot identity. Admin creates a bot (mints a token), the token
 //! authenticates the API, the cookie login refuses bots, disabling revokes
 //! tokens, and bot-authored messages render with a badge.
 //!
@@ -151,7 +151,7 @@ async fn admin_creates_bot_then_token_authenticates() {
     );
 }
 
-// LC-1027: `/admin/bots` refuses a reserved handle (case-insensitively)
+// `/admin/bots` refuses a reserved handle (case-insensitively)
 // before ever inserting a row, matching the "handle unavailable" behavior a
 // human provisioning path already has for these names.
 #[tokio::test]

@@ -1,4 +1,4 @@
--- LC-1059: Discord-style welcome message when a user joins an enclave.
+-- Discord-style welcome message when a user joins an enclave.
 --
 -- One optional row per enclave. No row = enabled, posting to the enclave's
 -- default room (first public text room by name). room_id NULL = default room.

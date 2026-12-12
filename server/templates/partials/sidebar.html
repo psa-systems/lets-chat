@@ -1,6 +1,6 @@
 {% import "partials/unread_badge.html" as unread_badge %}
 <aside id="sidebar"{% if oob %} hx-swap-oob="outerHTML"{% endif %} class="w-64 lc-sidebar border-r border-border flex flex-col">
-  {# LC-576 / LC-871: sidebar head - the product title. The collapse control used
+  {# sidebar head - the product title. The collapse control used
      to live here as a chevron beside the title, with a separate floating rail
      ribbon for the collapsed state, so the same function had two homes the user
      had to re-find. It now has a single fixed home at the far left of the room
@@ -8,7 +8,7 @@
   <div class="lc-sidebar-head">
     <span class="lc-sidebar-title">Let's Chat</span>
   </div>
-  {# LC-769: pending-invitations banner. The invitations page was otherwise only
+  {# pending-invitations banner. The invitations page was otherwise only
      reachable from the Home dashboard card, and the rail's Home badge blends the
      invite count into unread, so a member invited while inside a room had no
      visible prompt. #sidebar is global and re-rendered live on
@@ -28,7 +28,7 @@
     {% call unread_badge::badge(e.pending_invites, invites_noun, "alert") %}
   </a>
   {% endif %}{% endfor %}
-  {# LC-576: org row - the current enclave with a chevron that opens the enclave
+  {# org row - the current enclave with a chevron that opens the enclave
      options, as in the prototype (.sb-org). The rail still carries the enclave
      tiles for switching; this is the named, discoverable entry point to the
      current enclave's actions, which previously existed only as a small gear on
@@ -37,19 +37,19 @@
   {# The enclave's display name is not a field on the page structs, but the rail's
      `switcher` list already carries (id, label, active) for every enclave - so the
      current one's label is read straight off it, with no Rust-side plumbing. #}
-  {# LC-1071: the enclave name with a discoverable, manager-only Settings gear,
-     replacing the LC-576 chevron flyout. That flyout's only other item,
+  {# the enclave name with a discoverable, manager-only Settings gear,
+     replacing the chevron flyout. That flyout's only other item,
      "Discover", duplicated the enclave rail's + (partials/enclave_switcher.html,
      same /enclaves/discover target + label), so a non-manager opened the chevron
      to find just that one redundant link. Now a manager gets a labelled gear
      (tooltip) and a plain member sees only the enclave name - no chevron, no
      menu. Settings stays MANAGER-ONLY via the same `can_manage` gate the rail
-     gear uses (LC-143). #}
+     gear uses. #}
   <div class="lc-sidebar-org">
     <span class="truncate">{% for e in switcher %}{% if e.active %}{% if e.id.is_some() %}{{ e.label }}{% endif %}{% endif %}{% endfor %}</span>
     {% for e in switcher %}{% if e.active %}{% if e.can_manage %}
     <span class="flex flex-none items-center gap-0.5">
-      {# LC-1080: enclave-level "Invite people" beside the gear (the invite is an
+      {# enclave-level "Invite people" beside the gear (the invite is an
          enclave action used often, so it lives here rather than in every room
          header). Opens the shell invite modal (partials/invite_modal.html) at the
          current enclave. #}
@@ -72,13 +72,13 @@
     {% endif %}{% endif %}{% endfor %}
   </div>
   {% endif %}
-  {# LC-369: unified sidebar search. One combobox over both backends - the
+  {# unified sidebar search. One combobox over both backends - the
      segmented control (Messages / People) just swaps which endpoint the input
      targets (data-lc-search-tab + the delegated script below); search.js still
      owns keyboard nav over [role=option] in the shared #sidebar-search-results
      popover. Both /search and /users/search stay reachable. #}
   <div data-lc-search-region>
-    {# LC-576: prototype .sb-tabs - two evenly split tabs on the sunken sidebar
+    {# prototype .sb-tabs - two evenly split tabs on the sunken sidebar
        ramp, no bordered shell. Previously an inline-flex bordered group that
        shrink-wrapped to its labels and huddled in the corner. #}
     <div class="lc-sidebar-tabs" role="group"
@@ -88,14 +88,14 @@
       <button type="button" data-lc-search-tab="people" aria-pressed="false"
         class="lc-sidebar-tab">{{ "sidebar-search-tab-people"|t }}</button>
     </div>
-    {# LC-576: prototype .sb-search - the search field and the "new room" button
+    {# prototype .sb-search - the search field and the "new room" button
        share one row (the add control used to live on the ROOMS section header,
        far from the search it belongs beside). #}
     <div class="lc-sidebar-search">
-      {# LC-734: no action/method, so a native submit would GET the current URL
+      {# no action/method, so a native submit would GET the current URL
          with ?q=... and blow away the room view. Matches room_header.html. #}
       <form class="relative flex-1 min-w-0" autocomplete="off" onsubmit="return false">
-        {# LC-553: leading magnifier, matching the prototype .sb-search field. #}
+        {# leading magnifier, matching the prototype .sb-search field. #}
         <svg class="lc-sb-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/>
         </svg>
@@ -118,7 +118,7 @@
           aria-controls="sidebar-search-results"
           aria-autocomplete="list"
           class="lc-sidebar-field">
-        {# LC-750 (F26): the clear button the room header got in LC-699, same class
+        {# (F26): the clear button the room header got in, same class
            and same behaviour. CSS hides it while the field is empty and swaps it
            for the ⌘K chip once typing starts, so the two never share the slot. #}
         <button type="button" class="lc-search-clear" aria-label="{{ "search-clear"|t }}"
@@ -127,10 +127,10 @@
             <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/>
           </svg>
         </button>
-        {# LC-576: ⌘K hint, matching the prototype's .sb-search kbd. The binding is
+        {# ⌘K hint, matching the prototype's .sb-search kbd. The binding is
            wired in the delegated script below (focuses this input from anywhere). #}
         <kbd class="lc-sb-kbd" aria-hidden="true">⌘K</kbd>
-        {# LC-750 (F26): in-flight indicator (htmx-indicator), same class as the room
+        {# (F26): in-flight indicator (htmx-indicator), same class as the room
            header. This is the global search and hits the same embedding-backed path,
            so the wait is at least as long here. #}
         <span id="sidebar-search-indicator" class="lc-search-indicator htmx-indicator" role="status" aria-live="polite">
@@ -138,19 +138,19 @@
         </span>
         <div id="sidebar-search-results" class="absolute left-0 right-0 top-full mt-1 z-40 empty:hidden"></div>
       </form>
-      {# LC-1060: the add-chat button moved from beside the search box to the
+      {# the add-chat button moved from beside the search box to the
          Rooms section header (partials/sidebar_nav.html), next to the rooms it
          creates. #}
     </div>
   </div>
-  {# LC-576: the identity block (avatar / display name / @handle / status) used to
+  {# the identity block (avatar / display name / @handle / status) used to
      sit here, above the nav. The prototype has no such block in the sidebar: the
      avatar in the rail IS the profile control. It moved to the rail foot
      (partials/enclave_switcher.html) along with the #status-picker slot the
      account menu targets - keeping both would have been the same control twice. #}
   <script data-lc-guard="flag">
   (function(){
-    // LC-553: platform-aware shortcut hint - the ⌘ glyph is Mac-only, so on
+    // platform-aware shortcut hint - the ⌘ glyph is Mac-only, so on
     // Windows/Linux relabel the kbd chip to "Ctrl K". Runs on EVERY sidebar
     // render (before the wired-once guard below) so an OOB swap that re-emits
     // the default "⌘K" gets corrected again. The keydown handler already accepts
@@ -160,14 +160,14 @@
       var chips = document.querySelectorAll('.lc-sb-kbd');
       for (var c = 0; c < chips.length; c++) chips[c].textContent = isMac ? '⌘K' : 'Ctrl K';
     } catch (e) {}
-    // LC-369: segmented search-tab switcher. One document-level delegated
+    // segmented search-tab switcher. One document-level delegated
     // handler, wired once (the sidebar partial OOB-swaps, so re-running this
     // inline script must not stack listeners). Swapping the tab rewrites the
     // input's hx-get endpoint + placeholder and re-fires the current query into
     // the shared results popover; search.js handles keyboard nav unchanged.
     if (window.__lcSearchTabsWired) return;
     window.__lcSearchTabsWired = true;
-    // LC-576: ⌘K / Ctrl-K focuses the sidebar search (matches the .sb-search kbd
+    // ⌘K / Ctrl-K focuses the sidebar search (matches the .sb-search kbd
     // hint). Document-level, wired once with the tabs handler; ignores the combo
     // while typing in another field so it does not hijack native shortcuts.
     document.addEventListener('keydown', function(e){
@@ -176,7 +176,7 @@
         if (input) { e.preventDefault(); input.focus(); input.select && input.select(); }
       }
     });
-    // LC-392: htmx resolves an element's request verb+path ONCE at process time
+    // htmx resolves an element's request verb+path ONCE at process time
     // and binds them into the trigger closure; it does not re-read hx-get per
     // fire. So setAttribute('hx-get', ...) below does NOT redirect the input's
     // own debounced input/focus/Enter triggers - they keep hitting /search. We
@@ -221,9 +221,9 @@
     });
   })();
   </script>
-  {# LC-367: primary navigation group, surfaced near the top instead of buried
+  {# primary navigation group, surfaced near the top instead of buried
      in the footer. Icon + label rows on the shared .lc-nav-row rhythm.
-     LC-1051: Home-only. Inside an enclave the sidebar is that enclave's rooms;
+     Home-only. Inside an enclave the sidebar is that enclave's rooms;
      the global pages are one click away on the Home rail tile. #}
   {% if sidebar_current_enclave.is_none() %}
   <div class="px-2 pb-2 mb-2 space-y-0.5 border-b border-border">
@@ -252,21 +252,21 @@
       </svg>
       <span>{{ "sidebar-link-scheduled"|t }}</span>
     </a>
-    {# LC-526: kudos leaderboard. #}
+    {# kudos leaderboard. #}
     <a href="/kudos" {% include "partials/nav_boost.html" %} class="lc-nav-row">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path fill-rule="evenodd" d="M15.988 3.012A2.25 2.25 0 0118 5.25v.75c0 2.036-1.324 3.763-3.158 4.368a5.99 5.99 0 01-3.842 3.29V16.5h2a.75.75 0 010 1.5h-6a.75.75 0 010-1.5h2v-2.842a5.99 5.99 0 01-3.842-3.29C3.324 9.763 2 8.036 2 6v-.75a2.25 2.25 0 012.012-2.238 39.72 39.72 0 0111.976 0zM4 6c0 1.006.501 1.895 1.266 2.432A6.008 6.008 0 015.02 6.24 3.487 3.487 0 013.5 5.635V6zm12.5-.365a3.487 3.487 0 01-1.52.605 6.008 6.008 0 01-.246 2.192C15.499 7.895 16 7.006 16 6v-.365z" clip-rule="evenodd"/>
       </svg>
       <span>{{ "sidebar-link-kudos"|t }}</span>
     </a>
-    {# LC-536: personal member-stats recap. #}
+    {# personal member-stats recap. #}
     <a href="/stats" {% include "partials/nav_boost.html" %} class="lc-nav-row">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path d="M15.5 2A1.5 1.5 0 0014 3.5v13a1.5 1.5 0 001.5 1.5h1a1.5 1.5 0 001.5-1.5v-13A1.5 1.5 0 0016.5 2h-1zM9.5 6A1.5 1.5 0 008 7.5v9A1.5 1.5 0 009.5 18h1a1.5 1.5 0 001.5-1.5v-9A1.5 1.5 0 0010.5 6h-1zM3.5 10A1.5 1.5 0 002 11.5v5A1.5 1.5 0 003.5 18h1A1.5 1.5 0 006 16.5v-5A1.5 1.5 0 004.5 10h-1z"/>
       </svg>
       <span>{{ "sidebar-link-stats"|t }}</span>
     </a>
-    {# LC-394: call transcripts archive. #}
+    {# call transcripts archive. #}
     <a href="/transcripts" {% include "partials/nav_boost.html" %} class="lc-nav-row">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path fill-rule="evenodd" d="M7 2a2 2 0 00-2 2v12a2 2 0 002 2h6a2 2 0 002-2V4a2 2 0 00-2-2H7zm1 4a.75.75 0 000 1.5h4a.75.75 0 000-1.5H8zm0 3a.75.75 0 000 1.5h4a.75.75 0 000-1.5H8zm0 3a.75.75 0 000 1.5h2a.75.75 0 000-1.5H8z" clip-rule="evenodd"/>
@@ -275,12 +275,12 @@
     </a>
   </div>
   {% endif %}
-  {# LC-308 + LC-367 + LC-369: room-list controls. Two icon controls on the
+  {# + + room-list controls. Two icon controls on the
      room-list header: the unread-only filter toggle (device-local; hiding is
      pure CSS keyed on <html data-lc-unread-only>, set no-flash in base.html,
      tracking live unread-badge swaps with no JS scan; aria-pressed drives the
      accent fill) and mark-all-read.
-     LC-1054: a labeled toolbar on the shared .lc-sidebar gutter (was two bare,
+     a labeled toolbar on the shared .lc-sidebar gutter (was two bare,
      mismatched icons floating right on their own row): the filter is a pill
      toggle with its label, mark-all-read an icon button with a matching solid
      16px glyph. #}
@@ -293,7 +293,7 @@
       </svg>
       <span>{{ "sidebar-unread-only"|t }}</span>
     </button>
-    {# LC-250: clear unread (and paired mention chips) across every conversation.
+    {# clear unread (and paired mention chips) across every conversation.
        Swaps the whole sidebar so cleared badges land at once; other tabs refresh
        live via ReadAllChanged. #}
     <form hx-post="/read-all" hx-target="#sidebar" hx-swap="outerHTML" class="contents">
@@ -306,16 +306,16 @@
       </button>
     </form>
   </div>
-  {# LC-174: enclave-keyed id so an enclave room add/remove can OOB-swap just
+  {# enclave-keyed id so an enclave room add/remove can OOB-swap just
      this nav for members currently viewing that enclave. A connection on Home
      or a different enclave has a different id and htmx drops the swap. #}
   <nav id="sidebar-nav{% if let Some(eid) = sidebar_current_enclave %}-{{ eid }}{% endif %}" aria-label="{{ "sidebar-nav-label"|t }}" class="flex-1 overflow-y-auto px-3 py-2 space-y-4">
     {% include "partials/sidebar_nav.html" %}
   </nav>
-  {# LC-368: the former footer account/utility group (Settings, theme, shortcuts,
+  {# the former footer account/utility group (Settings, theme, shortcuts,
      sign out, admin/moderate) moved into the account menu opened from the
      profile header (partials/sidebar_self.html), removing the footer clutter.
-     LC-808: the sidebar-foot "Invite people" link was removed. It only linked to
+     the sidebar-foot "Invite people" link was removed. It only linked to
      Settings -> Members (a full-page jump into the same enclave-invite backend),
      duplicating the room-header and member-panel "Invite people" buttons that
      open the inline invite drawer (enclave/invite_panel.html) right beside it -

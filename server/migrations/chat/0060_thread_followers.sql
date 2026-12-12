@@ -1,4 +1,4 @@
--- LC-310: thread following. A follower is notified (WS toast + push + email,
+-- thread following. A follower is notified (WS toast + push + email,
 -- honoring per-room mute) of every new reply to a thread, even without an
 -- @mention. Replying auto-follows the replier; the thread root's author is
 -- auto-followed too. Follows are NOT mentions rows (a follow is not a

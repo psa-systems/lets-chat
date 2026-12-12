@@ -1,4 +1,4 @@
-// LC-740: one delegated handler for every picker rendered by
+// one delegated handler for every picker rendered by
 // templates/partials/file_picker.html. Echoes the chosen filename, rejects a
 // wrong type (from `accept`) or an oversized file (from data-lc-max-bytes)
 // with an inline role="alert" message, and blocks the form's submit button

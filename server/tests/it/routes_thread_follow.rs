@@ -1,4 +1,4 @@
-//! LC-310: thread following. Posting a reply auto-follows the replier AND the
+//! thread following. Posting a reply auto-follows the replier AND the
 //! thread root's author; the follow/unfollow endpoints flip state; a user who
 //! never participates is not auto-followed.
 

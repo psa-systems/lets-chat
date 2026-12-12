@@ -1,4 +1,4 @@
-//! LC-490 integration: message acknowledgement / required-read tracking.
+//! integration: message acknowledgement / required-read tracking.
 //!
 //! Covers: author flags a message as needing ack; a member acknowledges; the
 //! roster count reflects it; clearing the requirement drops the rows; RBAC

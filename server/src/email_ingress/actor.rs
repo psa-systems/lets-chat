@@ -1,4 +1,4 @@
-//! LC-77 synthetic-actor post orchestration. Given a resolved
+//! synthetic-actor post orchestration. Given a resolved
 //! [`EmailInboxAuth`] and an extracted body, this module:
 //!
 //! 1. Inserts a row in `messages` via [`crate::db::chat::insert_email_inbox_message`].
@@ -155,7 +155,7 @@ pub async fn post_email_message(
         // The message row is committed; we still log the broadcast/mention
         // failure but consider the post successful from the caller's
         // perspective (next page load shows the message, mention table
-        // may be missing but is best-effort already in the LC-74 path).
+        // may be missing but is best-effort already in the path).
         match e {
             AppError::Internal(msg) => tracing::warn!(
                 target: "email_ingress",

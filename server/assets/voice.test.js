@@ -1,4 +1,4 @@
-// LC-832: run with `just test-js` (node --test). Drives the real voice.js and
+// run with `just test-js` (node --test). Drives the real voice.js and
 // the real huddle_popout.js together in one VM sandbox over the shared DOM stub
 // (test_dom.js), so what is asserted is the seam between them rather than a
 // mock of it. The SFU huddle is the join path used here: joinSfu() hands media
@@ -7,7 +7,7 @@
 // step with the mesh path.
 //
 // Covered: which branch scan() takes on a swap (float on an empty swap, float-
-// and-mark-busy on a different room's dock (LC-870), plain unbind), that leave()
+// and-mark-busy on a different room's dock, plain unbind), that leave()
 // takes the floating panel down with it (the
 // Leave button, and call.js accepting a 1:1 DM call), and that the teardown is
 // a real one - `voice_leave` on the wire and the SFU session stopped.
@@ -123,16 +123,16 @@ function load(opts) {
     __lcS: (k, fb) => fb,
     location: { pathname: '/room/7', search: '', hash: '' },
     history: { replaceState: () => {} },
-    // LC-1155: every RTCPeerConnection voice.js opens (one per mesh peer) is
+    // every RTCPeerConnection voice.js opens (one per mesh peer) is
     // recorded here so a test can reach a peer's pc to drive its ontrack.
     __lcTestPcs: [],
-    // LC-616: voice.js takes its control-bar dispatch and event bus from here.
+    // voice.js takes its control-bar dispatch and event bus from here.
     LetsChatRtc: {
       bindControls: (map) => { controls = map; },
       // Capture the inbound-event callback so a test can drive server frames
       // (roster/joined/screen/...) the way the real bus delivers them.
       watchBus: (_bus, _attr, cb) => { busCb = cb; },
-      // LC-875: the shared label setter voice.js (and huddle_popout.js's
+      // the shared label setter voice.js (and huddle_popout.js's
       // adopted placeholder) now use instead of a local copy.
       setLabel: (btn, text) => {
         if (!btn) return;
@@ -142,21 +142,21 @@ function load(opts) {
         btn.setAttribute('data-lc-tip', text);
       },
     },
-    // LC-610: the SFU owns media on this path.
+    // the SFU owns media on this path.
     LetsChatHuddleSfu: {
-      // LC-840: keep the hooks so a test can fire onDisconnected as the SFU would.
+      // keep the hooks so a test can fire onDisconnected as the SFU would.
       start: (_cfg, hooks) => { sfuCalls.push('start'); sfuHooks = hooks; return Promise.resolve(true); },
       stop: () => { sfuCalls.push('stop'); },
-      // LC-1166: the SFU screen toggle. `sfuScreenError` makes it reject (a real
+      // the SFU screen toggle. `sfuScreenError` makes it reject (a real
       // failure, e.g. Linux missing GStreamer/PipeWire); otherwise it resolves.
       toggleScreen: () => (opts.sfuScreenError ? Promise.reject(opts.sfuScreenError) : Promise.resolve(true)),
-      // LC-1226: mid-share source switch. Records the call so a test can assert the
+      // mid-share source switch. Records the call so a test can assert the
       // Change-source control delegates to it; `sfuSwitchError` makes it reject.
       switchScreen: () => { sfuCalls.push('switch-screen'); return opts.sfuSwitchError ? Promise.reject(opts.sfuSwitchError) : Promise.resolve(true); },
     },
     __lcToast: (kind, msg) => { toasts.push([kind, msg]); },
     __lcNotify: (kind, msg) => { toasts.push([kind, msg]); },
-    // LC-144: the mesh path takes its mic through the pinned-device module.
+    // the mesh path takes its mic through the pinned-device module.
     LetsChatDevices: {
       getUserMedia: () => Promise.resolve({
         id: 'stream-1',
@@ -177,7 +177,7 @@ function load(opts) {
     window,
     document,
     navigator: {
-      // LC-1166: `noScreenshare` drops getDisplayMedia entirely, as the macOS <= 12
+      // `noScreenshare` drops getDisplayMedia entirely, as the macOS <= 12
       // desktop webview does (it exposes no screen capture at all).
       mediaDevices: opts.noScreenshare ? {} : {
         getDisplayMedia: opts.getDisplayMedia || (() => new Promise(() => {})),
@@ -196,7 +196,7 @@ function load(opts) {
     Promise,
     URLSearchParams,
     CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } },
-    // LC-1155: minimal WebRTC stubs so a test can drive the mesh receiver path
+    // minimal WebRTC stubs so a test can drive the mesh receiver path
     // (createTile/bindRemoteVideo/applyScreen over a peer's remoteStream). Only
     // the methods voice.js actually calls are present.
     MediaStream: class {
@@ -253,13 +253,13 @@ function load(opts) {
     fire,
     fireDoc,
     win: window,
-    localStorage: sandbox.localStorage, // LC-1245: voice.js reads the bare global
+    localStorage: sandbox.localStorage, // voice.js reads the bare global
     voice: window.LetsChatVoice,
     popout: window.LetsChatHuddlePopout,
     join: () => controls['[data-lc-voice-join]'](),
     screenClick: () => controls['[data-lc-voice-screen]'](),
-    switchClick: () => controls['[data-lc-voice-screen-switch]'](), // LC-1226
-    handClick: () => controls['[data-lc-voice-hand]'](), // LC-1232
+    switchClick: () => controls['[data-lc-voice-screen-switch]'](), //
+    handClick: () => controls['[data-lc-voice-hand]'](), //
     handsChipClick: () => controls['[data-lc-hands-indicator]'](),
     toasts,
     sfuHooks: () => sfuHooks,
@@ -293,7 +293,7 @@ function joined(opts) {
   return Object.assign(h, { dock });
 }
 
-test('LC-832: a swap with no dock in the page floats the live one instead of leaving', () => {
+test('a swap with no dock in the page floats the live one instead of leaving', () => {
   const h = joined();
 
   h.swap(null);                         // navigated to a page with no voice root
@@ -307,7 +307,7 @@ test('LC-832: a swap with no dock in the page floats the live one instead of lea
   assert.equal(h.sent.filter((f) => f.type === 'voice_leave').length, 0);
 });
 
-test('LC-832: the floated dock survives further swaps, and its own room shows the bring-back placeholder', () => {
+test('the floated dock survives further swaps, and its own room shows the bring-back placeholder', () => {
   const h = joined();
   h.swap(null);
 
@@ -336,12 +336,12 @@ test('LC-832: the floated dock survives further swaps, and its own room shows th
   assert.equal(h.voice.isJoined(), true);
 });
 
-// LC-1199: clicking the voice channel you are ALREADY in (a boosted nav back to
+// clicking the voice channel you are ALREADY in (a boosted nav back to
 // the same room, with the call live and NOT yet floated) used to leave the call -
 // bindRoot saw a fresh dock element and ended the session. It must preserve the
 // call by floating it out, exactly like navigating to a text room or another
 // enclave, leaving a bring-back placeholder in the page.
-test('LC-1199: re-entering the voice room you are in floats the call instead of leaving it', () => {
+test('re-entering the voice room you are in floats the call instead of leaving it', () => {
   const h = joined();                   // live on room 7's dock, in the page (not floated)
 
   const fresh = makeDock(7);            // a boosted nav re-renders room 7's dock as a NEW element
@@ -355,7 +355,7 @@ test('LC-1199: re-entering the voice room you are in floats the call instead of 
     'the page shows a bring-back placeholder for the room');
 });
 
-test('LC-832: leaving from the floating dock tears the call down and removes the panel', () => {
+test('leaving from the floating dock tears the call down and removes the panel', () => {
   const h = joined();
   h.swap(null);
 
@@ -368,7 +368,7 @@ test('LC-832: leaving from the floating dock tears the call down and removes the
   assert.equal(h.body.contains(h.dock), false, 'no orphaned panel outlives the call');
 });
 
-test('LC-832: accepting a 1:1 DM call ends the voice channel and leaves no orphaned panel', () => {
+test('accepting a 1:1 DM call ends the voice channel and leaves no orphaned panel', () => {
   const h = joined();
   h.swap(null);                         // reading another page, call floating
 
@@ -382,7 +382,7 @@ test('LC-832: accepting a 1:1 DM call ends the voice channel and leaves no orpha
   assert.equal(h.body.contains(h.dock), false, 'no orphaned panel over the DM call');
 });
 
-test('LC-832: a DM call accepted while the dock is still docked leaves exactly as before', () => {
+test('a DM call accepted while the dock is still docked leaves exactly as before', () => {
   const h = joined();
 
   if (h.voice && h.voice.isJoined()) h.voice.leave();
@@ -393,7 +393,7 @@ test('LC-832: a DM call accepted while the dock is still docked leaves exactly a
   assert.equal(h.popout.isPopped(), false);
 });
 
-test('LC-832: the enclave voice channel page floats too, and its mesh leave releases the float', async () => {
+test('the enclave voice channel page floats too, and its mesh leave releases the float', async () => {
   const h = load();
   h.main.appendChild(makeVoicePage(7));
   h.fire('htmx:afterSettle');
@@ -420,11 +420,11 @@ test('LC-832: the enclave voice channel page floats too, and its mesh leave rele
   assert.equal(h.tracks[0].stopped, true, 'the microphone is released');
 });
 
-// LC-1173: a getDisplayMedia failure other than the user cancelling the
+// a getDisplayMedia failure other than the user cancelling the
 // picker (e.g. missing GStreamer/PipeWire packages on Linux) used to only
 // console.warn + voiceDiag, so the share button just did nothing with no
 // clue why.
-test('LC-1173: a getDisplayMedia failure other than cancel notifies the call UI', async () => {
+test('a getDisplayMedia failure other than cancel notifies the call UI', async () => {
   const err = Object.assign(new Error('not found'), { name: 'NotFoundError' });
   const h = load({ getDisplayMedia: () => Promise.reject(err) });
   h.main.appendChild(makeVoicePage(7));
@@ -444,9 +444,9 @@ test('LC-1173: a getDisplayMedia failure other than cancel notifies the call UI'
   h.leaveClick(); // voice.js intervals keep the node test runner alive otherwise
 });
 
-// LC-1173: the user dismissing the picker (NotAllowedError/AbortError) is not
+// the user dismissing the picker (NotAllowedError/AbortError) is not
 // a fault - no notification for that case.
-test('LC-1173: cancelling the screen picker does not notify', async () => {
+test('cancelling the screen picker does not notify', async () => {
   const err = Object.assign(new Error('cancelled'), { name: 'NotAllowedError' });
   const h = load({ getDisplayMedia: () => Promise.reject(err) });
   h.main.appendChild(makeVoicePage(7));
@@ -463,10 +463,10 @@ test('LC-1173: cancelling the screen picker does not notify', async () => {
   h.leaveClick();
 });
 
-// LC-1226: the "Change source" control swaps the shared source mid-share. On the
+// the "Change source" control swaps the shared source mid-share. On the
 // SFU path it delegates to LetsChatHuddleSfu.switchScreen (which replaceTracks the
 // published screen track). Here we assert the dispatch + the while-sharing gate.
-test('LC-1226: Change source delegates to the SFU switch, but only while sharing', async () => {
+test('Change source delegates to the SFU switch, but only while sharing', async () => {
   const h = joined(); // SFU call live
   await Promise.resolve();
 
@@ -488,7 +488,7 @@ test('LC-1226: Change source delegates to the SFU switch, but only while sharing
   h.leaveClick();
 });
 
-test('LC-1226: a Change-source failure (not a user cancel) notifies the call UI', async () => {
+test('a Change-source failure (not a user cancel) notifies the call UI', async () => {
   const err = Object.assign(new Error('switch failed'), { name: 'NotFoundError' });
   const h = joined({ sfuSwitchError: err });
   await Promise.resolve();
@@ -547,9 +547,9 @@ test('a huddle screen-share session on the mesh path can switch source without d
   h.leaveClick();
 });
 
-// LC-1232: a peer's raise-hand event sets a persistent badge on their tile, and
+// a peer's raise-hand event sets a persistent badge on their tile, and
 // lowering clears it. The badge rides the same voice bus as mute/screen.
-test('LC-1232: a hand event toggles the raised-hand badge on a peer tile', () => {
+test('a hand event toggles the raised-hand badge on a peer tile', () => {
   const h = joined();
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
   h.sfuHooks().addTile('u2', 'Bob');
@@ -598,9 +598,9 @@ test('a reconnect while selfHandRaised is true does not reorder the local handQu
   h.leaveClick();
 });
 
-// LC-1232: our own raise-hand toggle broadcasts a voice_hand frame and flips the
+// our own raise-hand toggle broadcasts a voice_hand frame and flips the
 // button's pressed state; toggling again lowers it.
-test('LC-1232: the raise-hand control broadcasts and toggles', () => {
+test('the raise-hand control broadcasts and toggles', () => {
   const h = joined();
   h.handClick();
   let hands = h.sent.filter((f) => f.type === 'voice_hand');
@@ -614,10 +614,10 @@ test('LC-1232: the raise-hand control broadcasts and toggles', () => {
   h.leaveClick();
 });
 
-// LC-1232: a peer raising a hand rings the soft cue for everyone else; raising
+// a peer raising a hand rings the soft cue for everyone else; raising
 // your OWN hand stays silent (no need to beep at yourself). The cue reuses
 // LetsChatSfx, which self-gates on the notify-sound preference.
-test('LC-1232: a peer hand plays the cue, your own hand is silent', () => {
+test('a peer hand plays the cue, your own hand is silent', () => {
   const h = joined();
   let plays = 0;
   h.win.LetsChatSfx = { playHandRaise: () => { plays += 1; } };
@@ -684,7 +684,7 @@ test('clicking the hands chip itself still toggles the popover closed', () => {
   h.leaveClick();
 });
 
-test('LC-870: switching enclaves mid-call floats the live dock and marks the new room busy, never leaves', () => {
+test('switching enclaves mid-call floats the live dock and marks the new room busy, never leaves', () => {
   const h = joined();
 
   const other = makeDock(9);
@@ -706,7 +706,7 @@ test('LC-870: switching enclaves mid-call floats the live dock and marks the new
   assert.equal(other.querySelector('[data-lc-voice-join]').hasAttribute('disabled'), true, 'its Join is disabled');
 });
 
-test('LC-832: a swap with no dock and no live call just unbinds - nothing floats', () => {
+test('a swap with no dock and no live call just unbinds - nothing floats', () => {
   const h = load();
   const dock = makeDock(7);
   h.main.appendChild(dock);
@@ -719,7 +719,7 @@ test('LC-832: a swap with no dock and no live call just unbinds - nothing floats
   assert.equal(h.voice.isJoined(), false);
 });
 
-test('LC-832: a float that does not take falls back to leaving, never a live mic with no UI', () => {
+test('a float that does not take falls back to leaving, never a live mic with no UI', () => {
   const h = joined();
   h.popout.floatOut = () => {};         // controller present but the lift fails
 
@@ -730,11 +730,11 @@ test('LC-832: a float that does not take falls back to leaving, never a live mic
   assert.equal(h.sent.filter((f) => f.type === 'voice_leave').length, 1);
 });
 
-// LC-837 made back/forward an htmx history restore of #main, which fires
+// made back/forward an htmx history restore of #main, which fires
 // htmx:historyRestore and NOT htmx:afterSettle. scan() must run on both, or a
 // restore detaches the dock without floating it (a live mic with no UI) and a
 // restore back into the call room renders a second dock beside the float.
-test('LC-832: a history restore that leaves no dock floats the live one, exactly like a swap', () => {
+test('a history restore that leaves no dock floats the live one, exactly like a swap', () => {
   const h = joined();
 
   h.main.replaceChildren();             // back/forward restored a page with no voice root
@@ -747,7 +747,7 @@ test('LC-832: a history restore that leaves no dock floats the live one, exactly
   assert.equal(h.sent.filter((f) => f.type === 'voice_leave').length, 0);
 });
 
-test('LC-832: a history restore back into the call room shows the placeholder, not a second dock', () => {
+test('a history restore back into the call room shows the placeholder, not a second dock', () => {
   const h = joined();
   h.swap(null);
   assert.equal(h.popout.isPopped(), true);
@@ -763,9 +763,9 @@ test('LC-832: a history restore back into the call room shows the placeholder, n
   assert.equal(h.popout.roomId(), '7');
 });
 
-// LC-840: an SFU-side disconnect the client did not ask for must end the
+// an SFU-side disconnect the client did not ask for must end the
 // huddle, or voice.js keeps `joined` true with no media.
-test('LC-840: an SFU disconnect leaves the huddle, releases the float and tells the user', () => {
+test('an SFU disconnect leaves the huddle, releases the float and tells the user', () => {
   const h = joined();
   h.swap(null);                         // floated, as after a navigation
   assert.equal(h.popout.isPopped(), true);
@@ -780,7 +780,7 @@ test('LC-840: an SFU disconnect leaves the huddle, releases the float and tells 
   assert.equal(h.toasts[0][0], 'err');
 });
 
-test('LC-840: a disconnect after the user already left runs nothing twice', () => {
+test('a disconnect after the user already left runs nothing twice', () => {
   const h = joined();
   h.leaveClick();
   assert.equal(h.voice.isJoined(), false);
@@ -792,7 +792,7 @@ test('LC-840: a disconnect after the user already left runs nothing twice', () =
   assert.equal(h.toasts.length, 0, 'nothing to tell: the user chose to leave');
 });
 
-test('LC-610: the voice_screen echo of our own share does not hide the SFU self tile', () => {
+test('the voice_screen echo of our own share does not hide the SFU self tile', () => {
   const h = joined();
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
   const tile = grid.querySelector('[data-lc-voice-tile="u1"]');
@@ -814,7 +814,7 @@ test('LC-610: the voice_screen echo of our own share does not hide the SFU self 
   assert.equal(tile.getAttribute('data-screen'), 'true', 'the share pin is still set');
 });
 
-test('LC-610: the screen echo still nudges a REMOTE peer tile (the self skip is self-only)', () => {
+test('the screen echo still nudges a REMOTE peer tile (the self skip is self-only)', () => {
   const h = joined();
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
 
@@ -834,10 +834,10 @@ test('LC-610: the screen echo still nudges a REMOTE peer tile (the self skip is 
   assert.equal(tile.getAttribute('data-media'), 'audio', 'the remote peer nudge still fires');
 });
 
-// LC-1129: a REMOTE peer's share logs that we are receiving it, once, over the
+// a REMOTE peer's share logs that we are receiving it, once, over the
 // voice_diag socket frame the admin voice log renders. A healthy tile (frames
 // decoding, track live) produces no blackout error.
-test('LC-1129: a remote peer screen share sends a "receiving" diag and no blackout when healthy', async () => {
+test('a remote peer screen share sends a "receiving" diag and no blackout when healthy', async () => {
   const h = joined();
   h.win.__lcScreenBlackoutMs = 5; // keep the one-shot check short so no real 4s timer lingers
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
@@ -859,9 +859,9 @@ test('LC-1129: a remote peer screen share sends a "receiving" diag and no blacko
     'a healthy tile does not log a blackout');
 });
 
-// LC-1129: the per-viewer black-out signal. A few seconds after a remote share
+// the per-viewer black-out signal. A few seconds after a remote share
 // goes active, a tile that decoded no frames logs one error, as kind error.
-test('LC-1129: a remote screen that renders no frames logs a blackout error once', async () => {
+test('a remote screen that renders no frames logs a blackout error once', async () => {
   const h = joined();
   h.win.__lcScreenBlackoutMs = 5;
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
@@ -886,10 +886,10 @@ test('LC-1129: a remote screen that renders no frames logs a blackout error once
     'no second blackout after the share stopped');
 });
 
-// LC-1154: a failed mesh connection auto-restarts ICE instead of waiting for
+// a failed mesh connection auto-restarts ICE instead of waiting for
 // the user to rejoin - but only on the offerer (impolite) side, once per
 // failure edge, and only while actually 'failed'. This pins that guard.
-test('LC-1218: selfQualityBucket flags the self tile only on shared trouble', () => {
+test('selfQualityBucket flags the self tile only on shared trouble', () => {
   const b = load().voice.selfQualityBucket;
   // Nothing to measure (alone, or no stats yet) -> hidden.
   assert.equal(b([]), null, 'no peers -> no self signal');
@@ -905,7 +905,7 @@ test('LC-1218: selfQualityBucket flags the self tile only on shared trouble', ()
   assert.equal(b(['degraded']), 'degraded', 'a lone bad peer path flags self');
 });
 
-test('LC-1154: shouldAutoIceRestart gates the connection-failed auto-recovery', () => {
+test('shouldAutoIceRestart gates the connection-failed auto-recovery', () => {
   const g = load().voice.shouldAutoIceRestart;
   // Offerer (impolite => polite=false), first failure: restart.
   assert.equal(g(false, false, 'failed'), true, 'offerer restarts a failed pc');
@@ -919,11 +919,11 @@ test('LC-1154: shouldAutoIceRestart gates the connection-failed auto-recovery', 
   }
 });
 
-// LC-1154: the voice diagnostics were too thin to act on (bare "ice failed",
+// the voice diagnostics were too thin to act on (bare "ice failed",
 // "frames ?/?"). summarizeStats + the label builders turn a getStats() report
 // into an actionable one-liner: the real route, whether RTP is arriving, and
 // (on failure) what was gathered. These are pure, so they run on fixtures.
-test('LC-1154: summarizeStats + labels read route, frames, and failure cause', () => {
+test('summarizeStats + labels read route, frames, and failure cause', () => {
   const v = load().voice;
   // A healthy pair: host(local) <-> srflx(remote), 42ms, video arriving+decoding.
   const ok = [
@@ -955,11 +955,11 @@ test('LC-1154: summarizeStats + labels read route, frames, and failure cause', (
   assert.equal(v.framesLabel(v.summarizeStats([])), 'frames ?/?');
 });
 
-// LC-1174: viewer-local tile focus. setFocus promotes one tile to the stage on
+// viewer-local tile focus. setFocus promotes one tile to the stage on
 // this viewer's screen and suspends the sharer-driven auto layout; the choice
 // never goes on the wire. The per-tile button drives the same entry point (not
 // exercised here: the DOM stub's addEventListener is a no-op).
-test('LC-1174: setFocus stages one tile and setFocus(null) restores the auto layout', () => {
+test('setFocus stages one tile and setFocus(null) restores the auto layout', () => {
   const h = joined();
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
   h.sfuHooks().addTile('u2', 'Bob');
@@ -987,7 +987,7 @@ test('LC-1174: setFocus stages one tile and setFocus(null) restores the auto lay
   assert.equal(h.sent.filter((f) => /focus/i.test(f.type || '')).length, 0, 'focus is never sent to peers');
 });
 
-test('LC-1174: a focused peer leaving drops the grid out of focus mode', () => {
+test('a focused peer leaving drops the grid out of focus mode', () => {
   const h = joined();
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
   h.sfuHooks().addTile('u2', 'Bob');
@@ -999,11 +999,11 @@ test('LC-1174: a focused peer leaving drops the grid out of focus mode', () => {
   assert.equal(grid.querySelectorAll('[data-lc-focus]').length, 0);
 });
 
-// LC-1193: the equal-gallery state. The per-tile button shows Shrink on whichever
+// the equal-gallery state. The per-tile button shows Shrink on whichever
 // tile is currently big (a focused tile, or - in the auto layout - the data-screen
 // sharer) and Expand on the rest; Shrink collapses the grid to an equal gallery so
 // the big tile can be made small. Viewer-local, never sent to peers.
-test('LC-1193: setGallery collapses the grid to an equal gallery and clears focus', () => {
+test('setGallery collapses the grid to an equal gallery and clears focus', () => {
   const h = joined();
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
   h.sfuHooks().addTile('u2', 'Bob');
@@ -1027,7 +1027,7 @@ test('LC-1193: setGallery collapses the grid to an equal gallery and clears focu
   assert.equal(h.sent.filter((f) => /gallery|focus/i.test(f.type || '')).length, 0, 'never sent to peers');
 });
 
-test('LC-1193: the auto-staged sharer is the staged tile, and gallery shrinks it', () => {
+test('the auto-staged sharer is the staged tile, and gallery shrinks it', () => {
   const h = joined();
   h.win.__lcScreenBlackoutMs = 1000000; // keep the one-shot blackout check out of the test window
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
@@ -1052,11 +1052,11 @@ test('LC-1193: the auto-staged sharer is the staged tile, and gallery shrinks it
   assert.equal(grid.classList.contains('lc-voice-grid--gallery'), true, 'gallery survives a sharing change');
 });
 
-// LC-1175: viewer-local tile reorder. The drag + keyboard paths both funnel
+// viewer-local tile reorder. The drag + keyboard paths both funnel
 // through moveTile / moveTileBefore (exposed as reorder.move / reorder.moveBefore);
 // the pointer drag itself is not exercised here (the DOM stub has no pointer
 // events or elementFromPoint). The order never goes on the wire.
-test('LC-1175: reorder.move rearranges the viewer order and clamps at the ends', () => {
+test('reorder.move rearranges the viewer order and clamps at the ends', () => {
   const h = joined();
   h.sfuHooks().addTile('u2', 'Bob');
   h.sfuHooks().addTile('u3', 'Cara');
@@ -1080,7 +1080,7 @@ test('LC-1175: reorder.move rearranges the viewer order and clamps at the ends',
   assert.equal(h.sent.filter((f) => /order|reorder/i.test(f.type || '')).length, 0, 'order is never sent to peers');
 });
 
-test('LC-1175: moveBefore drops a tile ahead of a target, and a leaver is forgotten', () => {
+test('moveBefore drops a tile ahead of a target, and a leaver is forgotten', () => {
   const h = joined();
   h.sfuHooks().addTile('u2', 'Bob');
   h.sfuHooks().addTile('u3', 'Cara');
@@ -1092,7 +1092,7 @@ test('LC-1175: moveBefore drops a tile ahead of a target, and a leaver is forgot
   assert.equal(h.voice.reorder.ids().join(','), 'u1,u2', 'a leaving peer drops out of the order');
 });
 
-test('LC-1175: a focused tile keeps the stage slot (CSS order:-1), not an inline order', () => {
+test('a focused tile keeps the stage slot (CSS order:-1), not an inline order', () => {
   const h = joined();
   h.sfuHooks().addTile('u2', 'Bob');
   h.sfuHooks().addTile('u3', 'Cara');
@@ -1109,14 +1109,14 @@ test('LC-1175: a focused tile keeps the stage slot (CSS order:-1), not an inline
   assert.equal(grid.querySelector('[data-lc-voice-tile="u3"]').style.order, '2', 'releasing focus restores its slot');
 });
 
-// LC-1155: the mesh-only frozen-frame-after-stop. A mesh share stops via
+// the mesh-only frozen-frame-after-stop. A mesh share stops via
 // replaceTrack(null) on the SAME sender, so the receiver keeps the same live
 // (often not even muted) video track. applyScreen(false) force-clears the tile
-// (LC-1172), but handleEvent used to then bindRemoteVideo() on the stop, which
+//, but handleEvent used to then bindRemoteVideo() on the stop, which
 // re-derived that still-live track from the peer's remoteStream and re-added the
 // frozen frame. (SFU has no peers[] entry, so bindRemoteVideo was a no-op there -
 // why the freeze was mesh-only.) The stop must NOT re-derive.
-test('LC-1155: a mesh peer stopping a screen share clears the tile, not re-adds the frozen frame', async () => {
+test('a mesh peer stopping a screen share clears the tile, not re-adds the frozen frame', async () => {
   const h = load();
   const dock = makeDock(7, false); // sfu=false -> the mesh path, and it has a grid
   h.main.appendChild(dock);
@@ -1157,12 +1157,12 @@ test('LC-1155: a mesh peer stopping a screen share clears the tile, not re-adds 
   h.voice.leave(); // stop the mesh speaking/quality intervals so the test process exits
 });
 
-// LC-1166: the macOS <= 12 desktop webview exposes no getDisplayMedia, so a
+// the macOS <= 12 desktop webview exposes no getDisplayMedia, so a
 // screen share cannot start. On the SFU path this failed with NO response at
 // all - huddle_sfu.toggleScreen swallowed the LiveKit error, so nothing was
 // shown and nothing was logged. The share control must now respond and log, and
 // must not fall through to the SFU toggle at all.
-test('LC-1166: screen share with no getDisplayMedia responds and logs on the SFU path', () => {
+test('screen share with no getDisplayMedia responds and logs on the SFU path', () => {
   const h = load({ noScreenshare: true });
   const dock = makeDock(7); // SFU
   h.main.appendChild(dock);
@@ -1185,9 +1185,9 @@ test('LC-1166: screen share with no getDisplayMedia responds and logs on the SFU
   h.voice.leave();
 });
 
-// LC-1166: inside the desktop app the message is specific (macOS 13+ / use a browser),
+// inside the desktop app the message is specific (macOS 13+ / use a browser),
 // not the bare "your browser does not support it".
-test('LC-1166: the desktop app shows a macOS-specific screen-share message', () => {
+test('the desktop app shows a macOS-specific screen-share message', () => {
   const h = load({ noScreenshare: true });
   const dock = makeDock(7);
   h.main.appendChild(dock);
@@ -1204,15 +1204,15 @@ test('LC-1166: the desktop app shows a macOS-specific screen-share message', () 
   h.voice.leave();
 });
 
-// LC-1166: on a group (SFU) call, a real screen-share failure (not a user-cancel)
+// on a group (SFU) call, a real screen-share failure (not a user-cancel)
 // used to be swallowed in huddle_sfu.toggleScreen with no toast and no voice-log
 // entry - the Linux "missing GStreamer/PipeWire" case reported as "does nothing".
 // voice.js now surfaces an SFU toggle rejection the way the mesh path does.
-// LC-1196: detect talking-while-muted and nudge to unmute. The decision core is
+// detect talking-while-muted and nudge to unmute. The decision core is
 // pure (a running state + a fresh mic level + the clock), so it runs here
 // without Web Audio: a nudge fires only after sustained muted speech, holds off
 // for the cooldown, tolerates word-length gaps, and resets after real silence.
-test('LC-1196: muteNudgeStep fires after sustained muted speech, then respects the cooldown and word gaps', () => {
+test('muteNudgeStep fires after sustained muted speech, then respects the cooldown and word gaps', () => {
   const step = load().voice.muteNudgeStep;
   const LOUD = 200, QUIET = 5; // around the internal level threshold (20)
   let s = { speakSince: 0, lastLoud: 0, lastNudgeAt: 0 };
@@ -1268,7 +1268,7 @@ test('LC-1196: muteNudgeStep fires after sustained muted speech, then respects t
   assert.equal(r.fire, true, 'nudges again after the cooldown');
 });
 
-test('LC-1166: an SFU screen-share failure surfaces a toast and a voice-log entry', async () => {
+test('an SFU screen-share failure surfaces a toast and a voice-log entry', async () => {
   const err = Object.assign(new Error('no portal'), { name: 'NotFoundError' });
   const h = load({ sfuScreenError: err }); // getDisplayMedia present; the LiveKit toggle fails
   const dock = makeDock(7); // SFU
@@ -1291,14 +1291,14 @@ test('LC-1166: an SFU screen-share failure surfaces a toast and a voice-log entr
   h.voice.leave();
 });
 
-// LC-1201: a flaky connection that drops and reconnects used to silently fall
+// a flaky connection that drops and reconnects used to silently fall
 // out of the server voice roster (the "room counts 3 not 4" report) because
 // voice.js never re-asserted its presence, and a teammate's screen share that
 // stopped during the gap left the viewer's tile stuck big (the stop event was
 // missed). On reconnect voice.js now re-sends voice_join (re-registering the
 // roster) and resets its stale view of other tiles' screen state so a share
 // that ended during the gap is dropped.
-test('LC-1201: a reconnect re-asserts voice presence and clears a stale remote screen pin', async () => {
+test('a reconnect re-asserts voice presence and clears a stale remote screen pin', async () => {
   const h = load();
   const page = makeVoicePage(7);
   const grid = new El('div');
@@ -1332,9 +1332,9 @@ test('LC-1201: a reconnect re-asserts voice presence and clears a stale remote s
     'a share that ended during the gap no longer leaves the tile stuck staged');
 });
 
-// LC-1201: the initial socket open (before the user has joined a call) must NOT
+// the initial socket open (before the user has joined a call) must NOT
 // send a spurious voice_join - only a reconnect while already in a call does.
-test('LC-1201: the first socket open before joining does not re-assert presence', () => {
+test('the first socket open before joining does not re-assert presence', () => {
   const h = load();
   h.main.appendChild(makeVoicePage(7));
   h.fire('htmx:afterSettle');
@@ -1344,10 +1344,10 @@ test('LC-1201: the first socket open before joining does not re-assert presence'
     'no voice_join until the user actually joins the call');
 });
 
-// LC-1245: a listener's saved per-participant volume + "mute for me" is private,
+// a listener's saved per-participant volume + "mute for me" is private,
 // client-side, and re-applied to that participant's tile audio when their tile
 // is (re)created - so it sticks across the call and a rejoin. No WS frame.
-test('LC-1245: a saved per-participant volume/mute applies to the tile audio on join', () => {
+test('a saved per-participant volume/mute applies to the tile audio on join', () => {
   const h = joined();
   // This viewer's stored preference for u2, set before their tile exists.
   h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 40, m: true }));
@@ -1366,10 +1366,10 @@ test('LC-1245: a saved per-participant volume/mute applies to the tile audio on 
   h.leaveClick();
 });
 
-// LC-1251: the polished popover - an avatar+name header, a live % readout, and a
+// the polished popover - an avatar+name header, a live % readout, and a
 // speaker icon whose level reflects the saved volume. Presentation only, built
 // from the same stored preference; still no WS frame.
-test('LC-1251: the audio popover names the participant and shows the % and level', () => {
+test('the audio popover names the participant and shows the % and level', () => {
   const h = joined();
   h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 40, m: false }));
   const before = h.sent.length;
@@ -1389,10 +1389,10 @@ test('LC-1251: the audio popover names the participant and shows the % and level
   h.leaveClick();
 });
 
-// LC-1251: the speaker icon doubles as the local-mute toggle, so a muted
+// the speaker icon doubles as the local-mute toggle, so a muted
 // participant must read as muted on BOTH the icon and the text button - they
 // drive one shared state, not two different mutes.
-test('LC-1251: local mute reads in sync on the speaker icon and the toggle', () => {
+test('local mute reads in sync on the speaker icon and the toggle', () => {
   const h = joined();
   h.localStorage.setItem('lc-voice-audio:u2', JSON.stringify({ v: 70, m: true }));
   h.sfuHooks().addTile('u2', 'Bob');
@@ -1407,9 +1407,9 @@ test('LC-1251: local mute reads in sync on the speaker icon and the toggle', () 
   h.leaveClick();
 });
 
-// LC-1245: the self tile never gets a per-participant audio menu (you do not
+// the self tile never gets a per-participant audio menu (you do not
 // volume-control yourself).
-test('LC-1245: the self tile has no per-participant audio menu', () => {
+test('the self tile has no per-participant audio menu', () => {
   const h = joined();
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
   const selfTile = grid.querySelector('[data-lc-voice-tile="u1"]');
@@ -1418,10 +1418,10 @@ test('LC-1245: the self tile has no per-participant audio menu', () => {
   h.leaveClick();
 });
 
-// LC-1246: a host force-mute is enforced on every RECEIVER (mesh has no server
+// a host force-mute is enforced on every RECEIVER (mesh has no server
 // media): the target's tile is marked and this viewer silences them; lifting it
 // restores them. Rides the same voice bus as mute/hand.
-test('LC-1246: a host force-mute silences a remote tile and marks it, lifting restores it', () => {
+test('a host force-mute silences a remote tile and marks it, lifting restores it', () => {
   const h = joined();
   h.sfuHooks().addTile('u2', 'Bob');
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
@@ -1438,9 +1438,9 @@ test('LC-1246: a host force-mute silences a remote tile and marks it, lifting re
   h.leaveClick();
 });
 
-// LC-1246: being force-muted marks OUR OWN tile (the self path runs: it also
+// being force-muted marks OUR OWN tile (the self path runs: it also
 // mutes our mic and locks the unmute, driven off the same selfForceMuted state).
-test('LC-1246: being force-muted marks our own tile, cleared when the host lifts it', () => {
+test('being force-muted marks our own tile, cleared when the host lifts it', () => {
   const h = joined();
   const grid = h.dock.querySelector('[data-lc-voice-grid]');
   const selfTile = grid.querySelector('[data-lc-voice-tile="u1"]');

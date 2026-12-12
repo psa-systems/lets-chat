@@ -1,4 +1,4 @@
--- LC-72: scoped personal API tokens. The plaintext token is shown to the
+-- scoped personal API tokens. The plaintext token is shown to the
 -- user exactly once at creation; only an HMAC-SHA256 of it (keyed by the
 -- server secret) is stored, so a DB leak cannot reconstruct usable tokens.
 --

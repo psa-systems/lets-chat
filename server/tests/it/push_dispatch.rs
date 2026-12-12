@@ -62,7 +62,7 @@ async fn fixture(client: Arc<dyn PushClient>, mock: Arc<MockPushClient>) -> Fixt
         .unwrap();
     // Seeded "general" room is id 1.
     let bg = lets_chat::bg::spawn(auth.clone());
-    // LC-91: always wire mobile mocks so the multi-channel fan-out is
+    // always wire mobile mocks so the multi-channel fan-out is
     // exercised. Web-Push-only tests register no APNs/FCM tokens, so these
     // record nothing and stay invisible to them.
     let apns_mock = Arc::new(MockApnsClient::default());
@@ -293,7 +293,7 @@ async fn dispatch_skips_dm_kind_when_room_muted() {
 
 #[tokio::test]
 async fn dispatch_fires_when_room_mute_none() {
-    // Completes the none/except_mentions/all push triplet (LC-90): the
+    // Completes the none/except_mentions/all push triplet: the
     // default unmuted mode delivers a mention push.
     let mock = Arc::new(MockPushClient::default());
     let f = fixture(mock.clone() as Arc<dyn PushClient>, mock.clone()).await;
@@ -439,7 +439,7 @@ fn payload_room_kind_uses_room_title_format() {
     assert_eq!(json["title"], "alice in #general");
 }
 
-// ---- LC-91: mobile push (APNs / FCM) fan-out -----------------------------
+// ---- mobile push (APNs / FCM) fan-out -----------------------------
 
 /// Always-dead APNs token, mirrors `GoneClient` for the prune path.
 struct GoneApns;
@@ -593,7 +593,7 @@ async fn mobile_channels_skipped_during_dnd() {
     let mock = Arc::new(MockPushClient::default());
     let f = fixture(mock.clone() as Arc<dyn PushClient>, mock.clone()).await;
     enable_push(&f.state, &f.recipient_id).await;
-    // LC-88 manual pause far into the future suppresses every channel.
+    // manual pause far into the future suppresses every channel.
     db::auth::set_dnd_pause(&f.state.auth, &f.recipient_id, Some("2099-01-01T00:00:00Z"))
         .await
         .unwrap();

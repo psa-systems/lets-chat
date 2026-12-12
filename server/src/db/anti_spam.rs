@@ -1,4 +1,4 @@
-//! Link-filter rules and quarantine queue (LC-94).
+//! Link-filter rules and quarantine queue.
 
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqlitePool};

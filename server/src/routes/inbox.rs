@@ -1,4 +1,4 @@
-//! LC-81: unread-message inbox.
+//! unread-message inbox.
 //!
 //! `GET /inbox` returns the full page on first hit; the infinite-
 //! scroll sentinel re-fires with `?before={message_id}&fragment=1`
@@ -44,7 +44,7 @@ pub async fn get_inbox(
     )
     .await?;
 
-    // LC-685: the codebase-wide label rule (display name, else `@username`),
+    // the codebase-wide label rule (display name, else `@username`),
     // shared by the author and the DM peer below.
     let label_of = |r: &crate::models::user::UserRecord| -> String {
         r.display_name
@@ -53,7 +53,7 @@ pub async fn get_inbox(
             .unwrap_or_else(|| format!("@{}", r.username))
     };
 
-    // LC-782: resolve every row's author and DM peer up front in a fixed
+    // resolve every row's author and DM peer up front in a fixed
     // number of queries instead of one (or two) per row.
     let dm_room_ids: Vec<i64> = rows
         .iter()
@@ -73,7 +73,7 @@ pub async fn get_inbox(
     let mut items: Vec<InboxItem> = Vec::with_capacity(rows.len());
     for row in &rows {
         let author_rec = users.get(&row.author_user_id);
-        // LC-685: carry the author's avatar + presence onto the row so it shows
+        // carry the author's avatar + presence onto the row so it shows
         // an avatar like every other surface (previously fetched then discarded).
         let author = InboxAuthor {
             user_id: row.author_user_id.clone(),
@@ -89,7 +89,7 @@ pub async fn get_inbox(
             custom_status: author_rec.and_then(|r| r.custom_status.clone()),
         };
         // For DMs, derive the peer user id (deep-link target) AND resolve its
-        // display label so the caption reads a name, not a raw UUID (LC-685).
+        // display label so the caption reads a name, not a raw UUID.
         let (peer_id, peer_label) = if row.room_type == "dm" {
             match dm_peers.get(&row.room_id) {
                 Some(pid) => {

@@ -1,4 +1,4 @@
-//! LC-75: outgoing webhooks - matching/enqueue, signed delivery, retry +
+//! outgoing webhooks - matching/enqueue, signed delivery, retry +
 //! backoff, and auto-disable. Operates on a chat pool directly plus a local
 //! HTTP receiver for the delivery path.
 
@@ -161,7 +161,7 @@ async fn failed_delivery_reschedules_with_backoff() {
 
     // Still pending, attempt bumped, and rescheduled into the future.
     //
-    // LC-811: asserting `due_deliveries().is_empty()` here raced. The first
+    // asserting `due_deliveries().is_empty()` here raced. The first
     // backoff is 1s (`BACKOFF_SECS[0]`), so `reschedule` sets `scheduled_at =
     // datetime('now', '+1 seconds')`, and `due_deliveries` filters
     // `scheduled_at <= datetime('now')` - both second-resolution. If the tick
@@ -188,7 +188,7 @@ async fn failed_delivery_reschedules_with_backoff() {
 
 #[tokio::test]
 async fn delivery_blocks_non_public_url_and_is_terminal() {
-    // LC-152: a webhook URL whose host resolves to a non-public address must be
+    // a webhook URL whose host resolves to a non-public address must be
     // rejected at delivery time (before connecting) and not retried, even
     // though it passed the creation-time string check.
     let chat = common::pool("chat").await;
@@ -205,7 +205,7 @@ async fn delivery_blocks_non_public_url_and_is_terminal() {
     .unwrap();
     lets_chat::outgoing::enqueue(&chat, "message.posted", 1, serde_json::json!({})).await;
 
-    // LC-152: production `run_delivery_tick` (no client param) goes through
+    // production `run_delivery_tick` (no client param) goes through
     // `http_client::outbound_post`, which refuses loopback. This test
     // exercises the production path on purpose - the assertion is that
     // the loopback delivery is marked failed by the helper's filter.

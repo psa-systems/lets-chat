@@ -1,4 +1,4 @@
-//! LC-304: a posted message containing another member's highlight word writes
+//! a posted message containing another member's highlight word writes
 //! a mention row for them (so the badge/highlight/notification reuse the
 //! mention pipeline). Mirrors the routes_mentions harness: `viewer` (admin)
 //! posts; `peer` holds the keyword.

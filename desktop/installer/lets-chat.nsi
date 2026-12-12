@@ -1,4 +1,4 @@
-; LC-131: Windows installer for lets-chat-desktop, compiled FROM LINUX with
+; Windows installer for lets-chat-desktop, compiled FROM LINUX with
 ; makensis (the `nsis` package ships a native Linux makensis - no Windows host,
 ; no wine, none of the tauri-cli host-gating that blocked the MSI path).
 ;
@@ -61,7 +61,7 @@ Section "Install"
   SetOutPath "$INSTDIR"
   File "/oname=${APP_EXE_NAME}" "${APP_EXE}"
 
-  ; LC-1176: the loader DLL the mingw-built exe links against dynamically. It
+  ; the loader DLL the mingw-built exe links against dynamically. It
   ; MUST sit next to the exe or the app dies at launch with "WebView2Loader.dll
   ; was not found". (This is the loader stub, not the WebView2 runtime handled
   ; below.) CI passes -DWEBVIEW2_LOADER; with no define (the standalone spike
@@ -119,7 +119,7 @@ SectionEnd
 ;--------------------------------- uninstall
 Section "Uninstall"
   Delete "$INSTDIR\${APP_EXE_NAME}"
-  Delete "$INSTDIR\WebView2Loader.dll" ; LC-1176
+  Delete "$INSTDIR\WebView2Loader.dll" ;
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"

@@ -1,4 +1,4 @@
--- LC-547: ephemeral / self-destruct messages. A message with a non-NULL
+-- ephemeral / self-destruct messages. A message with a non-NULL
 -- expires_at is hard-deleted by the unconditional ephemeral sweep once
 -- expires_at <= now (see retention::sweep::sweep_expired_ephemeral). NULL means
 -- permanent, which is the default for every existing row and every message the

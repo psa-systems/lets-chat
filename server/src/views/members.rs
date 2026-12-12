@@ -1,10 +1,10 @@
-//! LC-683: the room members panel, rendered into the shared `#thread-panel`
+//! the room members panel, rendered into the shared `#thread-panel`
 //! slot (the same drawer the thread view and catch-me-up summary use). Opened
 //! from the header member-avatar cluster instead of navigating to the room
 //! Info page. Reuses `partials/avatar.html` for the live presence dot and the
 //! profile hovercard for per-member profile / DM actions.
 
-use crate::i18n::filters; // LC-188: in-scope for the |t/|tn template filters.
+use crate::i18n::filters; // in-scope for the |t/|tn template filters.
 use askama::Template;
 
 /// A role badge shown next to an elevated member's name. Label is resolved to
@@ -31,7 +31,7 @@ pub struct MemberRow {
     pub badge: Option<MemberBadge>,
     /// Lowercased "label @username" haystack for the client-side filter.
     pub filter_key: String,
-    /// LC-689: the viewer's own row. Rendered without a DM link (you cannot DM
+    /// the viewer's own row. Rendered without a DM link (you cannot DM
     /// yourself - `/dm/{self}` 404s) and marked "You".
     pub is_self: bool,
 }
@@ -47,7 +47,7 @@ pub struct MembersPanel {
     /// Whether to show the gated "Manage members" footer link to
     /// `/room/{id}/manage` (viewer can manage role overrides).
     pub can_manage: bool,
-    /// LC-767: the room's enclave, when it has one. Drives the "Invite people"
+    /// the room's enclave, when it has one. Drives the "Invite people"
     /// footer link (which opens `/enclave/{id}/invite/panel`). `None` for a DM
     /// or any room without an enclave, where there is nobody to invite.
     pub enclave_id: Option<i64>,

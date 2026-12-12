@@ -91,13 +91,14 @@ Every one of these is off until an operator points it at an endpoint they run, a
 ## Administration
 
 - Admin panel: user management, room management, settings
-- Feature flags: Off / Admins only / On rollout control for AI surfaces, remote control, server-side transcription, and in-call diagnostics (admin-only), at `/admin/feature-flags`
+- Feature flags: Off / Admins only / On rollout control for AI surfaces, remote control, server-side transcription, in-call diagnostics (admin-only), and YouTrack issue filing (privileged users), at `/admin/feature-flags`
+- A site admin, enclave owner/admin, or room moderator can file a call transcript's action items into an org-wide YouTrack: configure the base URL, an API token, and a default project at `/admin/settings`; the token is sealed at rest
 - Analytics dashboard: DAU/MAU, messages, rooms, signups, retention
 - Branding: custom logo, colors, login text, and favicon
 - Anti-spam: rate limits, link filter, and honeypot
 - Backup and restore archive
 - Moderator tools: mute, ban, kick, delete messages
-- Single sign-on: "Sign in with Bunyip" (OIDC) is the sole authentication path (LC-22); there is no local username/password, registration, password reset, or 2FA
+- Single sign-on: "Sign in with Bunyip" (OIDC) is the sole authentication path; there is no local username/password, registration, password reset, or 2FA
 - New-country sign-in alerts, and an optional notify-and-approve gate for suspicious logins
 - Installable PWA with an offline message outbox
 - Role-based access: Admin > Moderator > User

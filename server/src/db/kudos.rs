@@ -1,4 +1,4 @@
-//! LC-526: kudos / recognition. Records giver/receiver/reason (see the
+//! kudos / recognition. Records giver/receiver/reason (see the
 //! `/kudos` slash command in `routes::slash`) and aggregates the per-enclave
 //! leaderboard. Additive only - there is no way to remove or downvote a kudos
 //! through this module.
@@ -41,7 +41,7 @@ pub async fn record(
 
 /// Top kudos receivers within `enclave_ids` since `window` (a SQLite datetime
 /// modifier like `"-30 days"`). Empty `enclave_ids` yields no rows. `exclude`
-/// is the set of user ids opted out of the public board (LC-526 follow-up).
+/// is the set of user ids opted out of the public board ( follow-up).
 pub async fn top_receivers(
     pool: &SqlitePool,
     enclave_ids: &[i64],

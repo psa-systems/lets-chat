@@ -1,15 +1,15 @@
-// LC-815: the sidecar transcription agent (LC-810 stage 3).
+// the sidecar transcription agent ( stage 3).
 //
-// A LiveKit Agents worker. lets-chat dispatches it into an SFU huddle (LC-814)
+// A LiveKit Agents worker. lets-chat dispatches it into an SFU huddle
 // with job metadata {transcript_id, base_url}. The agent joins under a reserved
 // `agent-` identity (hidden from the roster), subscribes to every participant's
 // audio track, slices each stream into ~CLIP_MS clips (Clipper), encodes each as
-// WAV (encodeWav), and POSTs it to lets-chat's trusted agent-clip route (LC-813)
+// WAV (encodeWav), and POSTs it to lets-chat's trusted agent-clip route
 // attributed to the track's participant. It runs NO STT itself.
 //
 // The pure pieces (Clipper, encodeWav, callback URL/headers, config parsing) are
 // unit-tested (bun test). This file is the LiveKit-SDK wiring: it is compiled
-// against the pinned SDK by the Dockerfile `typecheck` stage (LC-841) and
+// against the pinned SDK by the Dockerfile `typecheck` stage and
 // verified end to end at staging (stage 5) against a live LiveKit + a real
 // dispatch.
 
@@ -78,7 +78,7 @@ async function captureTrack(
 
   for await (const frame of stream) {
     // A muted participant publishes no audio track, so this loop never runs for
-    // them (LC-626): no track -> no frames -> no clip. Nothing to special-case.
+    // them: no track -> no frames -> no clip. Nothing to special-case.
     if (!clipper) {
       sampleRate = frame.sampleRate;
       channels = frame.channels;
@@ -122,12 +122,12 @@ export default defineAgent({
 });
 
 // Register the worker under the configured agent name (the server's dispatch
-// target, LC-814). The participant identity is not a worker option: the SDK
+// target,). The participant identity is not a worker option: the SDK
 // assigns it when a job is accepted (`agent-<jobId>` by default), so accept
 // every job explicitly under the reserved identity that huddle_sfu.js filters.
 // Join subscribe-only and hidden: the SFU then never announces the agent to the
 // other participants at all, and the roster filter is only belt and braces.
-// LC-1250: v1 renamed WorkerOptions -> ServerOptions (old name is a deprecated
+// v1 renamed WorkerOptions -> ServerOptions (old name is a deprecated
 // alias); cli.runApp takes a ServerOptions. The fields we set are unchanged.
 if (import.meta.main) {
   cli.runApp(

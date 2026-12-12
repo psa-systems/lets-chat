@@ -5,15 +5,15 @@ use sqlx::{Row, SqlitePool};
 pub const DEFAULT_MAX_UPLOAD_BYTES: i64 = 10 * 1024 * 1024;
 
 /// Resolve the configured max upload size (bytes), falling back to the default.
-/// LC-500: shared so the composer can surface the same cap to client-side
+/// shared so the composer can surface the same cap to client-side
 /// validation that the upload route enforces server-side.
 pub async fn max_upload_bytes(pool: &SqlitePool) -> i64 {
     narrow_max_upload_bytes(get_setting(pool, "max_upload_bytes").await)
 }
 
-/// LC-1026: the pure narrowing of a `max_upload_bytes` read to a byte cap, split
+/// the pure narrowing of a `max_upload_bytes` read to a byte cap, split
 /// out so a test can force the `Err` branch. A read error logs a WARN and falls
-/// back to the default (the same silent-misread class LC-919/LC-1018 removed
+/// back to the default (the same silent-misread class removed
 /// elsewhere); a missing / unparseable / non-positive value falls back silently.
 fn narrow_max_upload_bytes(result: Result<Option<String>, sqlx::Error>) -> i64 {
     let value = match result {
@@ -58,7 +58,7 @@ pub async fn get_all_settings(pool: &SqlitePool) -> Result<Vec<(String, String)>
         .collect())
 }
 
-/// LC-927: settings key used as a single-flight lock so the admin-forced
+/// settings key used as a single-flight lock so the admin-forced
 /// reindex and the scheduled tick can never run `help_docs::reindex_all_inner`
 /// at the same time (they would otherwise interleave `delete_by_source` /
 /// `upsert` writes and race the source-prune "not visited this run" set).
@@ -95,9 +95,9 @@ mod tests {
 
     #[test]
     fn narrow_max_upload_bytes_covers_value_cases_and_falls_back_on_err() {
-        // LC-1026: value cases unchanged; a read Err falls back to the default
-        // (with a WARN - a code guarantee, like the LC-1018 readers; asserting log
-        // output needs a global tracing subscriber, the LC-782 cross-test flake).
+        // value cases unchanged; a read Err falls back to the default
+        // (with a WARN - a code guarantee, like the readers; asserting log
+        // output needs a global tracing subscriber, the cross-test flake).
         assert_eq!(
             narrow_max_upload_bytes(Ok(Some("1048576".into()))),
             1_048_576

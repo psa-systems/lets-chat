@@ -1,4 +1,4 @@
-// LC-1077: run with `just test-js` (node --test). add_room_modal.html's
+// run with `just test-js` (node --test). add_room_modal.html's
 // window.__lcOpenAddRoom lives in an inline <script>, not a standalone asset,
 // so this extracts that block from the template source and evaluates it in a
 // VM sandbox, the same approach nav.test.js uses for nav.js. Pins the fix for
@@ -6,7 +6,7 @@
 // sidebar's out-of-band swap resolves, so the sidebar's `+` button still
 // passes the PREVIOUS enclave id for a brief window. __lcOpenAddRoom must
 // prefer window.LetsChatPageContext (live.js's synchronous read of #main,
-// LC-1077) over that stale argument.
+//) over that stale argument.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

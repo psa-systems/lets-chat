@@ -5,7 +5,7 @@
 
 {% block main %}
 <div class="flex flex-col flex-1 overflow-hidden">
-  {# LC-373: minimal home header sharing the room/DM header skeleton, so the
+  {# minimal home header sharing the room/DM header skeleton, so the
      main pane always opens with a consistent top bar. #}
   <header class="lc-header">
     <div class="min-w-0 flex-1">
@@ -14,21 +14,21 @@
   </header>
   <div class="flex-1 overflow-y-auto">
   {% if show_dashboard %}
-  {# LC-575 / LC-703: Home dashboard. A balanced auto-fill card grid that answers
+  {# Home dashboard. A balanced auto-fill card grid that answers
      "what did I miss?" across the whole workspace (unread channels, mentions,
      followed threads, recent DMs, drafts). Each card is capped server-side; a
      card with no content is de-emphasized and sorts last (`lc-home-card--empty`)
      so populated cards lead. Previews render through `markdown::plain_line`, so
-     markdown never leaks (LC-703). #}
-  {# LC-575 / LC-703 / LC-706: Home dashboard. A composed, attention-first landing.
+     markdown never leaks. #}
+  {# Home dashboard. A composed, attention-first landing.
      A greeting + quick-actions launchpad sits above a two-column layout: the wide
      primary column leads with the AI "Catch me up" hero and the Unread-channels
      card, while the narrower secondary column carries Direct messages, Mentions,
      Threads and Drafts. Empty secondary sections do not render as boxes; they
      collapse into a single quiet "All caught up" strip so the eye lands on what
-     carries content. Previews render through `markdown::plain_line` (LC-703). #}
+     carries content. Previews render through `markdown::plain_line`. #}
   <div class="lc-home">
-    {# LC-706: personal greeting. The greeting word is picked client-side from the
+    {# personal greeting. The greeting word is picked client-side from the
        viewer's local hour (timestamps are stored UTC, so a server hour would be
        wrong); the fallback word renders fine without JS. #}
     <div class="lc-home-greeting mb-4">
@@ -39,7 +39,7 @@
               data-evening="{{ "home-greeting-evening"|t }}">{{ "home-greeting-fallback"|t }}</span> {{ user.display_label() }}</h2>
         <p class="lc-small text-content-muted">{{ "home-dash-subtitle"|t }}</p>
       </div>
-      {# LC-707: compact "your week" glance - messages sent and kudos received in
+      {# compact "your week" glance - messages sent and kudos received in
          the last 7 days, each a quiet link to the fuller /stats and /kudos pages. #}
       <div class="lc-home-glance">
         <a href="/stats" {% include "partials/nav_boost.html" %} class="lc-home-stat" title="{{ "home-glance-messages"|t }}">
@@ -55,7 +55,7 @@
       </div>
     </div>
 
-    {# LC-706: quick actions - a small launchpad so Home is not just a summary.
+    {# quick actions - a small launchpad so Home is not just a summary.
        "Resume last draft" only appears when a draft exists. #}
     <div class="lc-home-actions mb-5">
       <button type="button"
@@ -82,7 +82,7 @@
       {# Primary column: AI hero + Unread channels. #}
       <div class="lc-home-primary">
 
-        {# LC-726: admin-only pending-support glance. The container is always
+        {# admin-only pending-support glance. The container is always
            present (so a request arriving live can swap the card in via the
            #lc-home-support-card OOB on the `admin` topic); the partial renders
            nothing when the queue is empty. #}
@@ -94,7 +94,7 @@
         </div>
         {% endif %}
 
-        {# LC-705 / LC-706: workspace-wide "Catch me up" AI summary, promoted to a
+        {# workspace-wide "Catch me up" AI summary, promoted to a
            hero at the top of the dashboard. Shown only when the AI surface is
            available to this viewer and there is unread to summarize (`ai_catch_up`).
            The Generate button POSTs /home/summary and swaps the rendered summary
@@ -142,8 +142,8 @@
             {% for r in catch_up %}
             <li>
               <a href="/room/{{ r.room_id }}" {% include "partials/nav_boost.html" %} class="lc-home-row">
-                {# LC-707: avatar of the newest unread message's author - who is waiting.
-                   LC-884: routed through the shared partial for lazy-loading + presence. #}
+                {# avatar of the newest unread message's author - who is waiting.
+                   routed through the shared partial for lazy-loading + presence. #}
                 {% let avatar_user_id = r.author_id.clone() %}
                 {% let avatar_label = r.author_name.clone() %}
                 {% let avatar_ext = r.author_avatar_ext.clone() %}
@@ -185,7 +185,7 @@
             {% for r in dms %}
             <li>
               <a href="/dm/{{ r.peer_id }}" {% include "partials/nav_boost.html" %} class="lc-home-row">
-                {# LC-884: routed through the shared partial for lazy-loading + presence. #}
+                {# routed through the shared partial for lazy-loading + presence. #}
                 {% let avatar_user_id = r.peer_id.clone() %}
                 {% let avatar_label = r.label.clone() %}
                 {% let avatar_ext = r.avatar_ext.clone() %}
@@ -236,7 +236,7 @@
           <ul class="divide-y divide-border">
             {% for r in threads %}
             <li>
-              {# LC-1213: a real navigation (not boosted) so the browser scrolls to the
+              {# a real navigation (not boosted) so the browser scrolls to the
                  #msg-N fragment natively; a boosted swap pushes the hash but does not
                  scroll, and there is no post-swap hash-scroll handler. Same reason the
                  /settings#... deep links opt out in nav_boost.html. The trade-off is a
@@ -277,7 +277,7 @@
         </section>
         {% endif %}
 
-        {# LC-706: quiet "all caught up" strip. Every empty secondary section is
+        {# quiet "all caught up" strip. Every empty secondary section is
            named here as a muted chip instead of a full empty card, so the calm
            sections never compete with content for attention. #}
         {% if mentions.is_empty() || threads.is_empty() || dms.is_empty() || drafts.is_empty() %}
@@ -298,9 +298,9 @@
       </div>
     </div>
 
-    {# LC-706: progressive enhancement - localized time-of-day greeting word.
+    {# progressive enhancement - localized time-of-day greeting word.
        Degrades to the server-rendered fallback greeting word when JS is off.
-       LC-890: the catch-up row timestamp uses the shared `data-lc-ts`
+       the catch-up row timestamp uses the shared `data-lc-ts`
        formatter (layout.html) instead of a page-local one. #}
     <script data-lc-guard="none">
     (function () {
@@ -314,13 +314,13 @@
     </script>
   </div>
   {% else %}
-  {# LC-372: centered, vertically balanced empty state. min-h-full + flex
+  {# centered, vertically balanced empty state. min-h-full + flex
      centering keeps the card group optically centered in the main pane at
      common widths instead of floating top-left. #}
   <div class="min-h-full flex items-center justify-center p-6">
     <section class="lc-page-narrow">
       {% if let Some(msg) = flash_error %}
-      {# LC-564: shared alert component, matching the login error (was a
+      {# shared alert component, matching the login error (was a
          hand-rolled danger box with the same tokens). #}
       <div class="alert alert-danger mb-6" role="alert">{{ msg }}</div>
       {% endif %}
@@ -334,12 +334,12 @@
         <h2 class="lc-display">{{ "home-welcome"|t }} {{ user.display_label() }}</h2>
         <p class="mt-2 lc-body text-content-muted">{{ "home-subtitle"|t }}</p>
       </div>
-      {# LC-621: the "create your first enclave" empty-state was removed - every
+      {# the "create your first enclave" empty-state was removed - every
          user is auto-joined to the General default enclave, so the "no enclaves"
          state never applies. Creating a NEW (community / team) enclave lives in
          the "Discover or create an enclave" action below. #}
       <div class="mt-6 flex flex-col gap-3">
-        {# Start a DM: jumps the unified sidebar search (LC-369) to the People
+        {# Start a DM: jumps the unified sidebar search to the People
            tab and focuses it - DMs start from a people search, with no separate
            index page to link to. #}
         <button type="button"

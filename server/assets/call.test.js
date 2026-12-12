@@ -1,4 +1,4 @@
-// LC-839: run with `just test-js` (node --test). call.js is a browser IIFE;
+// run with `just test-js` (node --test). call.js is a browser IIFE;
 // it is evaluated in a VM sandbox over the shared DOM stub with just enough of
 // the page for the outgoing-call control to run up to media acquisition, which
 // is stubbed to never settle. Pins that placing an outgoing DM call leaves a
@@ -17,7 +17,7 @@ function load(voiceJoined, opts) {
   const root = new El('div');
   root.setAttribute('id', 'lc-call-root');
   root.setAttribute('data-self-id', 'me');
-  // LC-1064: minimal incoming-call dialog so handleSignal's show()/hide() and
+  // minimal incoming-call dialog so handleSignal's show()/hide() and
   // the name fill have something to touch; starts hidden like the real markup.
   const incoming = new El('div');
   incoming.setAttribute('data-lc-call-incoming', '');
@@ -111,19 +111,19 @@ function load(voiceJoined, opts) {
   };
 }
 
-test('LC-839: placing an outgoing call leaves a joined voice channel or huddle first', () => {
+test('placing an outgoing call leaves a joined voice channel or huddle first', () => {
   const h = load(true);
   h.start(false);
   assert.deepEqual(h.voiceCalls, ['leave'], 'the voice session is left before media is acquired');
 });
 
-test('LC-839: placing a call with no voice session leaves nothing', () => {
+test('placing a call with no voice session leaves nothing', () => {
   const h = load(false);
   h.start(true);
   assert.deepEqual(h.voiceCalls, []);
 });
 
-test('LC-1064: an invite arriving while in a voice call auto-declines busy and does not ring', () => {
+test('an invite arriving while in a voice call auto-declines busy and does not ring', () => {
   const h = load(true); // already joined to a voice channel / huddle
   h.signal('invite', { payload: 'audio' });
   const busy = h.wsSends.filter((m) => m && m.kind === 'reject' && m.payload === 'busy');
@@ -133,7 +133,7 @@ test('LC-1064: an invite arriving while in a voice call auto-declines busy and d
   assert.equal(h.notifies.length, 1, 'a quiet missed-call toast is surfaced');
 });
 
-test('LC-1064: an invite while idle still rings and sends no busy decline', () => {
+test('an invite while idle still rings and sends no busy decline', () => {
   const h = load(false); // not in any voice call
   h.signal('invite', { payload: 'audio' });
   assert.equal(
@@ -144,10 +144,10 @@ test('LC-1064: an invite while idle still rings and sends no busy decline', () =
   assert.equal(h.incomingShown(), true, 'the incoming panel rings');
 });
 
-// LC-1173: a getDisplayMedia failure other than the user cancelling the
+// a getDisplayMedia failure other than the user cancelling the
 // picker (e.g. missing GStreamer/PipeWire packages on Linux) used to only
 // console.warn, so the share button just did nothing with no clue why.
-test('LC-1173: a getDisplayMedia failure other than cancel notifies the call UI', async () => {
+test('a getDisplayMedia failure other than cancel notifies the call UI', async () => {
   const tick = () => new Promise((r) => setTimeout(r, 0));
   const h = load(false, {
     getUserMedia: () => Promise.resolve({
@@ -172,9 +172,9 @@ test('LC-1173: a getDisplayMedia failure other than cancel notifies the call UI'
   assert.match(errs[0].msg, /Screen sharing failed/);
 });
 
-// LC-1173: the user dismissing the picker (NotAllowedError/AbortError) is not
+// the user dismissing the picker (NotAllowedError/AbortError) is not
 // a fault - no notification for that case.
-test('LC-1173: cancelling the screen picker does not notify', async () => {
+test('cancelling the screen picker does not notify', async () => {
   const tick = () => new Promise((r) => setTimeout(r, 0));
   const h = load(false, {
     getUserMedia: () => Promise.resolve({

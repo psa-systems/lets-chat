@@ -1,4 +1,4 @@
-//! LC-59 route-level round-trip coverage.
+//! route-level round-trip coverage.
 //!
 //! The acceptance criterion is that editing or quoting a message preserves
 //! the SOURCE math (`$x^2$`), not the rendered MathML. Math is a
@@ -105,7 +105,7 @@ async fn app_with_user(username: &str) -> TestApp {
 /// Form-encode a string with full support for the characters that appear
 /// in LaTeX math (`$`, `^`, `\`, `{`, `}`, etc.). The helper in
 /// `routes_message_edit_history.rs` only handles a small alphabet, so
-/// LC-59 tests bring their own encoder.
+/// tests bring their own encoder.
 fn form_encode(body: &str) -> String {
     let mut out = String::with_capacity(body.len() * 2);
     for b in body.bytes() {

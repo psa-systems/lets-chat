@@ -1,4 +1,4 @@
--- LC-1113 Phase 1: group the voice-call lifecycle log (voice_events) into calls.
+-- Phase 1: group the voice-call lifecycle log (voice_events) into calls.
 --
 -- A "call" is one span during which a voice room is non-empty: opened when the
 -- room goes 0 -> 1 participant and closed when it goes 1 -> 0 (the same

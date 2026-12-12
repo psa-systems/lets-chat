@@ -1,4 +1,4 @@
-//! LC-98: PWA install + service-worker plumbing.
+//! PWA install + service-worker plumbing.
 //!
 //! Covers the dynamically-served service worker (asset-version cache-name
 //! substitution, JS content type, no-cache header) and the PWA <head>
@@ -115,7 +115,7 @@ async fn service_worker_keeps_push_and_outbox_handlers() {
     assert!(body.contains("lc-outbox"), "outbox IndexedDB queue present");
 }
 
-// LC-781 F9: every session must install the service worker - for the offline
+// F9: every session must install the service worker - for the offline
 // shell, the `/assets/` cacheFirst handling, and the offline outbox - not only
 // users who opted into Web Push. `outbox.js` is loaded on every page (see
 // `login_page_has_pwa_head_wiring`) and registers the worker gated ONLY on

@@ -1,4 +1,4 @@
--- LC-75: outgoing webhooks / event subscriptions. An admin registers a URL +
+-- outgoing webhooks / event subscriptions. An admin registers a URL +
 -- event filter + scope (global / enclave / room). When a matching event
 -- fires, a delivery row is enqueued; a background task POSTs the signed JSON
 -- with retries + exponential backoff, and auto-disables a webhook after too

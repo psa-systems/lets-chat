@@ -1,4 +1,4 @@
-//! LC-63: HTTP routes for message reminders.
+//! HTTP routes for message reminders.
 //!
 //! - `GET /reminders` lists the caller's pending + recently-fired reminders.
 //! - `GET /reminders/picker?message_id=` returns the "Remind me" popover for

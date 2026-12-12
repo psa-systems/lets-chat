@@ -1,7 +1,7 @@
-// LC-185: controlled-side OS input injection for remote control.
+// controlled-side OS input injection for remote control.
 //
 // The webview cannot inject OS input (browser sandbox), so the input stream
-// that arrives on the WebRTC data channel (LC-184) is bridged to native Rust
+// that arrives on the WebRTC data channel is bridged to native Rust
 // over Tauri IPC and synthesized here with OS APIs. Windows is the first
 // target (`SendInput`); other platforms are `#[cfg(...)]` no-ops until their
 // slice lands.
@@ -14,7 +14,7 @@
 // `active` is false. This does NOT defend against a compromised server page -
 // that is the same trust the app already places in `LETS_CHAT_SERVER_URL`.
 //
-// LC-931: this contract's JS side is the four `lc:control-*` DOM events
+// this contract's JS side is the four `lc:control-*` DOM events
 // (defined once in rtc_common.js's `LetsChatRtc.control.events`, dispatched by
 // call.js and huddle_control.js): `lc:control-start` arms this module
 // (ControlState.active = true), `lc:control-input` carries one frame to
@@ -31,7 +31,7 @@ use serde::Deserialize;
 use tauri::State;
 
 /// One decoded input event from a controller data-channel frame. Field names
-/// mirror the compact wire format produced by `call.js` (LC-184):
+/// mirror the compact wire format produced by `call.js`:
 /// `m` move, `d` button-down, `u` button-up, `w` wheel, `k`/`K` key down/up.
 #[derive(Deserialize)]
 struct InputFrame {
@@ -66,7 +66,7 @@ struct Inner {
 }
 
 impl ControlState {
-    /// Hard kill (LC-186 kill-switch): disarm + release everything held,
+    /// Hard kill ( kill-switch): disarm + release everything held,
     /// independent of the webview. Called from the global-shortcut handler so
     /// a session is severed at the OS level even if the controlling peer holds
     /// the input focus or the page is unresponsive. Idempotent.
@@ -77,7 +77,7 @@ impl ControlState {
     }
 }
 
-/// LC-1158: maps a native notification's integer id to the in-app path a click
+/// maps a native notification's integer id to the in-app path a click
 /// on it should open. `desktop_notify` reserves an id and stashes the target
 /// here; the global `on_action` handler in main.rs drains it on a "tap" and
 /// routes it through `navigate_to_path`. The plugin's desktop click report
@@ -182,7 +182,7 @@ pub fn rc_input(frame: String, state: State<'_, ControlState>) {
     }
 }
 
-/// LC-733: receive the update-registry token the page read from the server
+/// receive the update-registry token the page read from the server
 /// route for the signed-in user, and persist it for the updater.
 ///
 /// `--update` runs as its own process, so the token has to land in the config
@@ -338,7 +338,7 @@ fn scan_code(code: &str) -> Option<(u16, bool)> {
 }
 
 /// JS injected ahead of the page (runs at document start in every frame). It
-/// forwards the LC-184 control DOM events to the native injector. Uses the
+/// forwards the control DOM events to the native injector. Uses the
 /// internal IPC entrypoint so we do not have to expose the whole global Tauri
 /// API surface to the remote page (`withGlobalTauri` stays off).
 /// Desktop notification bridge (audit Phase 2): show an OS-native notification
@@ -359,7 +359,7 @@ pub fn desktop_notify(
     target: Option<String>,
 ) {
     use tauri_plugin_notification::NotificationExt;
-    // LC-1158: `target` is the room/DM path a click should open. Reserve an id
+    // `target` is the room/DM path a click should open. Reserve an id
     // for this notification and stash the target under it; the global `on_action`
     // handler (main.rs, registered in setup) looks the target up by id when the
     // notification is clicked and routes it through `navigate_to_path`. The
@@ -444,12 +444,12 @@ fn unread_overlay_icon() -> tauri::image::Image<'static> {
 
 pub const BRIDGE_JS: &str = r#"
 (function () {
-  // LC-1165: mark the page as running inside the desktop shell so the web app
+  // mark the page as running inside the desktop shell so the web app
   // can take WKWebView-only code paths (e.g. keeping the camera device open
   // across a video toggle, because WKWebView cannot re-acquire it after stop()).
   // A plain browser leaves this undefined.
   try { window.__lcDesktop = true; } catch (e) {}
-  // LC-640/LC-933: advertise to the page that this client HAS a native
+  // advertise to the page that this client HAS a native
   // injector, so when it is the one being controlled it can tell the
   // controller their input will actually land. A plain browser leaves this
   // undefined (falsy). The advertisement has to be earned, not assumed: the
@@ -479,7 +479,7 @@ pub const BRIDGE_JS: &str = r#"
     inv('rc_input', { frame: typeof d === 'string' ? d : JSON.stringify(d) });
   });
 
-  // LC-733: hand the native updater a registry credential for the signed-in
+  // hand the native updater a registry credential for the signed-in
   // user. The route is session-authenticated, so a signed-out page just gets a
   // 401 and we try again on the next load. Failures are logged rather than
   // swallowed: a silent one would look identical to "up to date" later.
@@ -522,7 +522,7 @@ pub const BRIDGE_JS: &str = r#"
   //    backgrounded), so we watch the incoming-call dialog and fire natively.
   // Click-to-focus/navigate: `target` rides through to `desktop_notify`, which
   // stashes it by notification id; a click is routed back into the window and
-  // navigated there by the native on_action handler (LC-1158), sharing the
+  // navigated there by the native on_action handler, sharing the
   // deep-link scheme's `navigate_to_path` sink. Focus-on-click is OS-provided.
   function nativeNotify(title, body, target) {
     try { inv('desktop_notify', { title: String(title || ''), body: String(body || ''), target: target || null }); } catch (e) {}

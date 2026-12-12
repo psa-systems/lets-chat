@@ -1,4 +1,4 @@
-//! LC-321: per-room nickname storage.
+//! per-room nickname storage.
 use lets_chat::db::room_nicknames as nick;
 use sqlx::SqlitePool;
 

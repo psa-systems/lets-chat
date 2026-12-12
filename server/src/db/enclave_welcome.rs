@@ -1,4 +1,4 @@
-//! LC-1059: per-enclave welcome-message config (`chat.db::enclave_welcome`).
+//! per-enclave welcome-message config (`chat.db::enclave_welcome`).
 
 use sqlx::{Row, SqlitePool};
 

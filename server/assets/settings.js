@@ -1,6 +1,6 @@
-// LC-426: Settings page interactivity.
+// Settings page interactivity.
 //
-//  - Real tabs: LC-747 moved the controller to the shared assets/tabs.js; this
+//  - Real tabs: moved the controller to the shared assets/tabs.js; this
 //    only supplies the root and the storage key.
 //  - Avatar live preview: show the chosen image immediately and a "not applied
 //    until you save" hint; clear it once the profile form saves successfully.
@@ -9,9 +9,9 @@
 (function () {
   'use strict';
 
-  // LC-740: the filename echo, the type/size rejection and the Save block all
+  // the filename echo, the type/size rejection and the Save block all
   // live in the shared file_picker.js handler now. This only adds what is
-  // specific to the avatar: the LC-432 single preview <img> and the LC-439
+  // specific to the avatar: the single preview <img> and the
   // "not applied yet" hint.
   function avatarInit(root) {
     var input = root.querySelector('#lc-avatar-input');
@@ -39,14 +39,14 @@
     }
   }
 
-  // LC-439: never-silent guarantee. If any settings form's htmx request errors
+  // never-silent guarantee. If any settings form's htmx request errors
   // (non-2xx like a 413 body cap, a 500, or a network drop), htmx would
   // otherwise swap nothing. Surface a generic error in that form's status slot
   // plus a toast so a Save can never complete with no feedback.
-  // LC-876: scoped to forms that own a `.lc-set-status` slot, so this net never
+  // scoped to forms that own a `.lc-set-status` slot, so this net never
   // fires alongside room/page.html's or admin/users.html's own scoped listeners
   // for the same event - one failure, one toast. Scoping on the slot rather
-  // than on [data-lc-settings] keeps every surface LC-739 promised this net to:
+  // than on [data-lc-settings] keeps every surface promised this net to:
   // enclave/settings.html, admin/settings.html, admin/anti_spam.html and
   // room/manage.html carry the same slot outside that container.
   function errorNetInit() {
@@ -73,7 +73,7 @@
     document.body.addEventListener('htmx:sendError', onErr);
   }
 
-  // LC-432: the inline per-form status should not linger. Auto-clear it a few
+  // the inline per-form status should not linger. Auto-clear it a few
   // seconds after it lands, and clear it the moment the user edits the form
   // again. (The toast already self-dismisses.)
   function statusInit() {
@@ -115,7 +115,7 @@
     }
   }
 
-  // LC-553: dismiss the settings page by clicking outside it (on the rail /
+  // dismiss the settings page by clicking outside it (on the rail /
   // sidebar background) or pressing Escape - it fills the #main pane with no
   // close control, so "click out to leave" is the expected exit. Registered
   // once at document level; a guard flag survives init() re-runs.

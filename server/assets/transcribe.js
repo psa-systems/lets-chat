@@ -1,4 +1,4 @@
-// LC-393: call transcription (1:1 DM calls + enclave voice channels).
+// call transcription (1:1 DM calls + enclave voice channels).
 //
 // Call media is peer-to-peer - the server never sees the audio - so each
 // participant's browser captures its OWN microphone. There are two engines:
@@ -15,7 +15,7 @@
 // engine only when it does not (or when the browser engine errors at runtime,
 // e.g. its cloud is unreachable) so those clients still get captions instead of
 // nothing. `sttServer` (from /call/config) now just says whether that server
-// fallback is available. LC-843: a client with BOTH engines can override the
+// fallback is available. a client with BOTH engines can override the
 // automatic choice via the drawer's Fast/Accurate control (persisted per
 // browser in localStorage). Either way speaker attribution is automatic: a
 // segment's speaker is whoever's browser produced it, so a call can mix engines
@@ -36,7 +36,7 @@
   function q(sel) { return document.querySelector(sel); }
 
   var transcriptId = null; // active session id, set from the TranscriptStarted bus event
-  // PMS-1632: the id whose caption lines are currently in #lc-caption-log. The
+  // the id whose caption lines are currently in #lc-caption-log. The
   // log is a persistent shell element (layout.html), appended to by OOB swaps
   // and otherwise never cleared, so without this a second call - even the next
   // day - stacked its captions under the previous call's. Clear the log only
@@ -53,24 +53,24 @@
     clearCaptionLog();
     loggedSessionId = id;
   }
-  // LC-597: room id when the active session was started from a stage panel,
+  // room id when the active session was started from a stage panel,
   // else null. A stage grants and revokes the floor at runtime, so the capture
   // has to be reconciled against the panel rather than run until a click.
   var stageRoom = null;
   var recog = null;        // SpeechRecognition instance while capturing (browser engine)
   var capturing = false;
-  // LC-626: our own mic mute state, learned from the RTC layer's lc:mic-muted
+  // our own mic mute state, learned from the RTC layer's lc:mic-muted
   // event. While muted we must not capture: the transcription tap is separate
   // from the RTC audio track, so muting the call alone would still transcribe.
   var micMuted = false;
 
-  // LC-393 Phase 3: when the operator has configured a server-side STT endpoint,
+  // Phase 3: when the operator has configured a server-side STT endpoint,
   // we capture short audio clips with MediaRecorder and POST them instead of
   // using the in-browser Web Speech API (browser-agnostic + keeps audio local).
   // Learn which engine to use from /call/config (server-wide config; same for
   // every participant). Until it resolves we assume the browser engine.
   var sttServer = false;
-  // LC-859: true once the server-side transcription AGENT (LC-814) is live for
+  // true once the server-side transcription AGENT is live for
   // this session. The agent transcribes every track server-side, so our own
   // per-client clip capture (the MediaRecorder "server" engine) must stand down
   // or the same speaker goes through whisper twice. Learned from the bus 'agent'
@@ -86,14 +86,14 @@
   // cloud recognizer was unreachable/blocked) and we fell back to the server
   // engine, so we don't keep retrying the dead browser engine. Reset on stop.
   var serverFallback = false;
-  // LC-1244: sticky within a capture, set the first time the browser engine
+  // sticky within a capture, set the first time the browser engine
   // hits a TERMINAL error (not-allowed / audio-capture / network /
   // service-not-allowed). It stops onend from restarting a recognizer that will
   // only fail again (the "speech error not-allowed" storm: a dozen identical
   // errors a second), and de-dups the diag so one line, not a flood, explains
   // it. Reset on stop.
   var browserEngineDead = false;
-  // LC-1172: back off the server-STT audio upload when the server rejects it,
+  // back off the server-STT audio upload when the server rejects it,
   // so a rate-limited (429) or gone (404) transcript is not hammered once per
   // clip (the console filled with repeated 404/429). `audioBackoffUntil` pauses
   // uploads after a 429; `audioNotFound` counts consecutive 404s and stops the
@@ -101,7 +101,7 @@
   var audioBackoffUntil = 0;
   var audioNotFound = 0;
 
-  // LC-1129: client transcription diagnostics onto the same voice_events log the
+  // client transcription diagnostics onto the same voice_events log the
   // per-call voice log renders (/admin/voice-log). transcribe.js POSTs segments
   // over fetch, but a diag rides the shared chat socket (window.__lcWS) like
   // voice.js's voiceDiag - fire-and-forget, length-bounded, emitted once per
@@ -120,13 +120,13 @@
     } catch (e) { /* socket reconnecting */ }
   }
 
-  // LC-1129: "talking but not picked up" watchdog for the browser (Web Speech)
+  // "talking but not picked up" watchdog for the browser (Web Speech)
   // engine. While capturing with a LIVE mic, if no caption (recog.onresult) has
   // arrived for the window, emit ONE line; re-arm only once the next caption
   // lands, so a continuously-silent room logs a single line, not a stream. The
   // server engine does not use this (its captions come back as server-rendered
   // OOB swaps, and its clip path has its own upload-failure signals).
-  // LC-1227: logged at 'diag', not 'error' - a live mic with no captions is
+  // logged at 'diag', not 'error' - a live mic with no captions is
   // usually just a quiet participant, not a fault, so it does not belong in the
   // error view; it stays as a breadcrumb for "why were there no captions".
   var SILENCE_MS = 60000;
@@ -154,7 +154,7 @@
     armSilenceWatchdog();
   }
 
-  // LC-843: per-browser engine preference. 'fast' = browser engine, 'accurate' =
+  // per-browser engine preference. 'fast' = browser engine, 'accurate' =
   // server engine, null = automatic (today's behavior: fast when SR exists).
   // localStorage rather than a server-side setting because availability is
   // per-browser: the same account's Firefox has no SR, so a roaming preference
@@ -172,7 +172,7 @@
   }
   var enginePref = readPref();
 
-  // LC-1243: a once-per-browser consent confirm before the FIRST start. Turning
+  // a once-per-browser consent confirm before the FIRST start. Turning
   // transcription on starts it for everyone in the call (and later joiners), so
   // the first start swaps in an inline confirm instead of starting straight
   // away; a stored flag means it never nags again. Per-browser (localStorage),
@@ -194,7 +194,7 @@
     if (on) { var b = q('[data-lc-transcribe-confirm-start]'); if (b) { try { b.focus(); } catch (e) {} } }
   }
 
-  // LC-843: the one engine decision, pure so the matrix is unit-testable.
+  // the one engine decision, pure so the matrix is unit-testable.
   // Priority: a dead browser engine always yields to the server fallback (a
   // 'fast' preference cannot resurrect a recognizer whose cloud is
   // unreachable); then the explicit preference, each honored only when its
@@ -213,7 +213,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (j && typeof j.sttServer === 'boolean') sttServer = j.sttServer;
-        // LC-1056: outside the transcription rollout every Transcribe toggle is
+        // outside the transcription rollout every Transcribe toggle is
         // hidden (main.css keys on this root attribute); start would 403 anyway.
         if (j && j.transcribe === false) document.documentElement.setAttribute('data-lc-transcribe-off', '');
         disableIfUnsupported();
@@ -226,20 +226,20 @@
   }
 
   // ---- UI state ---------------------------------------------------------
-  // LC-402: "active" UI = the recording pill (awareness) + the transcript
+  // "active" UI = the recording pill (awareness) + the transcript
   // drawer. They were one toggle before; split so the drawer can be closed /
   // reopened independently while a session stays live.
-  // LC-416: the floating "being transcribed" pill was removed (it overlapped the
+  // the floating "being transcribed" pill was removed (it overlapped the
   // header and duplicated the Transcribe toggle's red recording state). Recording
   // awareness now lives in that toggle (setToggle) + the drawer header dot, so
   // this only drives the drawer + its action links now.
   function showBanner(on) {
-    // LC-411: the in-call open/copy/download actions track the session. By the
+    // the in-call open/copy/download actions track the session. By the
     // time showBanner runs, transcriptId is already set (start) or null (stop).
     if (on && transcriptId != null) setActions(transcriptId); else hideActions();
     showPanel(on);
   }
-  // LC-411: point the drawer's action links at the live transcript and reveal
+  // point the drawer's action links at the live transcript and reveal
   // them. Every participant can open/download the saved record, not just the
   // initiator; the server access-gates /transcripts/{id} to call participants.
   function setActions(id) {
@@ -308,7 +308,7 @@
     if (on) scrollToLive();
   }
   function setToggle(on) {
-    // LC-1240: there are now several transcribe toggles that must stay in sync -
+    // there are now several transcribe toggles that must stay in sync -
     // the transcript panel's start/stop control, the panel empty-state start
     // button, and the stage-mode control - so set aria-pressed on all of them,
     // not just the first match. CSS keys the recording state off aria-pressed.
@@ -316,18 +316,18 @@
     for (var i = 0; i < toggles.length; i++) {
       toggles[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
-    // LC-1209: a body-level flag for "transcription is recording for this call"
+    // a body-level flag for "transcription is recording for this call"
     // (set on local start AND on the auto-activation when another participant
     // turns it on, since both go through setToggle). CSS reveals the in-call chat
     // "messages are saved to the transcript" notice only while this is set, which
-    // is exactly when LC-1198 mirrors a sent message into the transcript.
+    // is exactly when mirrors a sent message into the transcript.
     document.body.classList.toggle('lc-transcribing', !!on);
   }
 
-  // ---- caption scroll / jump-to-live (LC-402 / LC-847) ------------------
+  // ---- caption scroll / jump-to-live ------------------
   function transcriptBody() { return q('[data-lc-transcript-body]'); }
   function nearBottom(el) { return el.scrollHeight - el.scrollTop - el.clientHeight < 48; }
-  // LC-847: follow intent, not position. onNewCaptions runs AFTER the line is
+  // follow intent, not position. onNewCaptions runs AFTER the line is
   // in the DOM, so a batch taller than the nearBottom band (one Accurate-mode
   // 5s clip easily is) used to fail the check and strand the view above the
   // live captions forever. Only a deliberate user scroll clears this flag.
@@ -345,7 +345,7 @@
     else document.body.classList.add('lc-transcript-scrolled');
   }
 
-  // ---- live transcript search (LC-1133) ---------------------------------
+  // ---- live transcript search ---------------------------------
   // Pure: does `text` contain `query` (case-insensitive)? An empty query
   // matches everything (no filtering).
   function capLineMatches(text, query) {
@@ -415,13 +415,13 @@
   // ---- segment POST -----------------------------------------------------
   function postSegment(text) {
     if (transcriptId == null || !text) return;
-    // LC-626: never submit while muted. Tearing the capture down on mute is not
+    // never submit while muted. Tearing the capture down on mute is not
     // enough on its own - a Web Speech recognizer finalizes the buffered
     // utterance when stop() is called, so the last thing said at the mute moment
     // can still fire onresult after micMuted is set. Gate the submission itself
     // so muted speech never reaches the transcript, whatever the capture timing.
     if (micMuted) return;
-    // LC-1131: drop a bleed-through caption instead of mis-attributing it. The
+    // drop a bleed-through caption instead of mis-attributing it. The
     // browser Web Speech engine taps a raw mic that also hears other participants
     // through the speakers, so a caption produced while OUR OWN echo-cancelled
     // mic was silent came from that bleed (e.g. a Firefox user whose browser
@@ -446,16 +446,16 @@
       // A dropped segment POST loses that piece of the transcript; log it so
       // the gap is explainable rather than silent.
       try { console.warn('lets-chat: transcript segment POST failed', e); } catch (e2) {}
-      callDiag('transcribe: segment upload failed', 'error'); // LC-1129
+      callDiag('transcribe: segment upload failed', 'error'); //
     });
   }
 
   // ---- local mic capture ------------------------------------------------
   // Pick the engine per the server config; each captures the user's own mic.
-  // LC-764: opt-in diagnostics. Set `window.__lcCallDebug = true` before
+  // opt-in diagnostics. Set `window.__lcCallDebug = true` before
   // reproducing to log when the transcription capture opens and releases the
   // microphone relative to a mute toggle - the prime suspect for the unmute
-  // regression, since this is the only mic acquisition LC-626 tied to mute.
+  // regression, since this is the only mic acquisition tied to mute.
   function dbg() {
     if (!window.__lcCallDebug || !window.console || !console.log) return;
     try { console.log.apply(console, ['[lc-call transcribe]'].concat([].slice.call(arguments))); } catch (e) {}
@@ -465,23 +465,23 @@
   // whenever this browser has it, because it is near-instant. Use the server
   // engine only when SR is absent (Firefox/Safari) and the operator configured
   // server STT, once the browser engine has failed at runtime (serverFallback),
-  // or when the user picked Accurate in the drawer (LC-843).
+  // or when the user picked Accurate in the drawer.
   function useServerEngine() {
     return chooseEngine(enginePref, !!SR, !!MR, sttServer, serverFallback) === 'server';
   }
   function startLocalCapture() {
     if (capturing) return;
-    // LC-626: a muted session opens no mic. Unmuting resumes capture via the
+    // a muted session opens no mic. Unmuting resumes capture via the
     // lc:mic-muted handler (which re-calls this once a session is live).
     if (micMuted) return;
     var server = useServerEngine();
     dbg('startLocalCapture: acquiring mic', server ? 'server-engine' : 'browser-engine');
-    callDiag('transcribe: started (' + (server ? 'server' : 'browser') + ')', 'diag'); // LC-1129
+    callDiag('transcribe: started (' + (server ? 'server' : 'browser') + ')', 'diag'); //
     if (server) startServerCapture(); else startBrowserCapture();
   }
   function stopLocalCapture() {
     dbg('stopLocalCapture: releasing mic', useServerEngine() ? 'server-engine' : 'browser-engine');
-    clearSilenceWatchdog();  // LC-1129: no watchdog outlives the capture
+    clearSilenceWatchdog();  // no watchdog outlives the capture
     silenceFired = false;
     stopBrowserCapture();
     stopServerCapture();
@@ -489,19 +489,19 @@
     // Re-arm the browser engine for the next capture; a fresh mic (or a recovered
     // network) deserves another shot at the low-latency path.
     serverFallback = false;
-    browserEngineDead = false; // LC-1244
+    browserEngineDead = false; //
   }
 
   // Browser engine: Web Speech API, final results posted as text (Phase 1/2).
   function startBrowserCapture() {
     if (!SR) return;
-    browserEngineDead = false; // LC-1244: a fresh recognizer starts clean
+    browserEngineDead = false; // a fresh recognizer starts clean
     try { recog = new SR(); } catch (e) { return; }
     recog.continuous = true;
     recog.interimResults = false;
     recog.lang = navigator.language || 'en-US';
     recog.onresult = function (ev) {
-      noteCaption(); // LC-1129: captions are flowing - reset the silence watchdog
+      noteCaption(); // captions are flowing - reset the silence watchdog
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var r = ev.results[i];
         if (r.isFinal) {
@@ -521,7 +521,7 @@
       // ignore them. The rest are terminal for this session: the browser engine
       // will not produce text until the user re-grants / the network recovers,
       // and a continuous recognizer re-fires them on every restart, so handle
-      // them ONCE and stop the restart loop (LC-1244).
+      // them ONCE and stop the restart loop.
       var terminal = err === 'not-allowed' || err === 'audio-capture'
         || err === 'network' || err === 'service-not-allowed';
       if (!terminal || browserEngineDead) return;
@@ -530,7 +530,7 @@
       // MediaRecorder, so it recovers every terminal browser error EXCEPT
       // 'audio-capture', which means there is no working input device at all.
       var canFallback = err !== 'audio-capture' && sttServer && !!MR && !serverFallback;
-      // LC-1129/LC-1227: a condition we auto-handle (fall back) is a diag, not a
+      // a condition we auto-handle (fall back) is a diag, not a
       // scary error; a dead browser engine with nothing to fall back to is a
       // real error - but only logged once now, not once per futile restart.
       callDiag('transcribe: speech error ' + err, canFallback ? 'diag' : 'error');
@@ -548,7 +548,7 @@
     };
     capturing = true;
     try { recog.start(); } catch (e) { capturing = false; }
-    // LC-1129: arm the "talking but not picked up" watchdog for this capture. A
+    // arm the "talking but not picked up" watchdog for this capture. A
     // recognizer restart (onend) deliberately does NOT reset it - only a real
     // caption does - so a silent restart loop still trips once.
     silenceFired = false;
@@ -574,7 +574,7 @@
   }
   function startServerCapture() {
     if (!MR) return;
-    // LC-859: the server-side agent already transcribes every track, so do not
+    // the server-side agent already transcribes every track, so do not
     // also POST our own clips. This is the single choke point for the "server"
     // engine, so it covers the Accurate choice, the Web-Speech fallback, and
     // unmute alike. Web Speech (browser engine) is unaffected and still runs.
@@ -582,18 +582,18 @@
     capturing = true;
     acquireSttMic(0);
   }
-  // LC-866: open the STT mic tap, retrying once. Switching Fast -> Accurate hands
+  // open the STT mic tap, retrying once. Switching Fast -> Accurate hands
   // the mic over from the browser engine (Web Speech), whose recognizer can still
   // hold the device for a beat after recog.stop() - so this getUserMedia races
   // that release and throws (NotReadableError / AbortError). The old bare .catch
   // swallowed it and never retried, so the switch silently stopped capturing
-  // while the toggle still read "on" (LC-866). Retry once after a short delay (by
+  // while the toggle still read "on". Retry once after a short delay (by
   // then Web Speech has let go), then surface the failure rather than dying
   // quietly. Starting fresh in Accurate mode never hit this - no recognizer held
   // the mic - which is exactly why only the switch broke, not a cold start.
   function acquireSttMic(attempt) {
     if (!capturing) return;
-    // LC-628: this STT tap is a second mic open alongside the call; request the
+    // this STT tap is a second mic open alongside the call; request the
     // same echo cancellation / noise suppression / auto gain so the clip we POST
     // is not the caller's own echo.
     navigator.mediaDevices.getUserMedia({ audio: window.LetsChatMedia.audio() }).then(function (stream) {
@@ -626,7 +626,7 @@
     try { sttRecorder.start(); } catch (e) { capturing = false; return; }
     sttTimer = setTimeout(function () { try { sttRecorder.stop(); } catch (e) {} }, CLIP_MS);
   }
-  // LC-590: reveal / clear the drawer's "some audio could not be transcribed"
+  // reveal / clear the drawer's "some audio could not be transcribed"
   // line. The server retries transient failures itself, so reaching here means
   // three attempts failed (or the request never left the browser).
   function setClipFailed(failed) {
@@ -637,10 +637,10 @@
   }
   function postAudio(blob) {
     if (transcriptId == null || !blob.size) return;
-    // LC-626: same submission-point guard as postSegment. A server-STT clip that
+    // same submission-point guard as postSegment. A server-STT clip that
     // straddled the mute moment must not be shipped even if it finished decoding.
     if (micMuted) return;
-    // LC-1172: skip while backing off from a recent 429 so we stop hammering a
+    // skip while backing off from a recent 429 so we stop hammering a
     // rate-limited endpoint once per clip.
     if (Date.now() < audioBackoffUntil) return;
     var tid = transcriptId;
@@ -654,13 +654,13 @@
       // not leave a permanent scare message on the drawer.
       setClipFailed(!resp.ok);
       if (resp.ok) { audioNotFound = 0; return; }
-      // LC-1172: the server rejected the clip - back off rather than retry every
+      // the server rejected the clip - back off rather than retry every
       // clip. 429 (rate-limited / transcription overloaded): pause uploads for a
       // cooldown. 404 (transcript gone): give up on the server engine after a
       // few in a row so we do not keep posting to a dead transcript.
       if (resp.status === 429) {
         audioBackoffUntil = Date.now() + 30000;
-        // LC-1227: a 429 is the server-side STT rate caps (LETS_CHAT_STT_RATE_*)
+        // a 429 is the server-side STT rate caps (LETS_CHAT_STT_RATE_*)
         // doing their job - expected load-shedding under concurrent speakers, not
         // a fault. The client just backs off and resumes, so log it as a diag
         // (still visible for capacity tuning) rather than an error.
@@ -675,9 +675,9 @@
     }).catch(function () { setClipFailed(true); });
   }
   function stopServerCapture() {
-    // LC-590: a stale failure line must not greet the next session.
+    // a stale failure line must not greet the next session.
     setClipFailed(false);
-    // LC-1172: clear the audio-upload backoff so the next session starts fresh.
+    // clear the audio-upload backoff so the next session starts fresh.
     audioBackoffUntil = 0;
     audioNotFound = 0;
     if (sttTimer) { clearTimeout(sttTimer); sttTimer = null; }
@@ -690,14 +690,14 @@
   // the room is static + server-rendered), else the active real-time session
   // room published by call.js / voice.js.
   //
-  // LC-613: this used to coalesce two globals (__lcCallRoom || __lcVoiceRoom),
+  // this used to coalesce two globals (__lcCallRoom || __lcVoiceRoom),
   // one per surface. Both are now the single __lcSessionRoom, so the
   // reconciliation is gone.
   function startSession(toggleEl) {
     var room = (toggleEl && toggleEl.getAttribute('data-lc-room')) ||
       window.__lcSessionRoom;
     if (room == null) return;
-    // LC-597: remember when the session was opened from a stage, so losing the
+    // remember when the session was opened from a stage, so losing the
     // floor can stop the capture. Cleared on any end.
     stageRoom = (toggleEl && toggleEl.hasAttribute('data-lc-stage-transcribe')) ? room : null;
     // Block only when NEITHER engine is available: the browser engine (SR, our
@@ -708,12 +708,12 @@
       var msg = (toggleEl && toggleEl.getAttribute('data-lc-unsupported')) ||
         window.__lcS('sttUnsupported', 'Live transcription is not supported in this browser.');
       window.__lcNotify('err', msg);
-      // LC-1129: record why this client produced no captions at all. `room` is
+      // record why this client produced no captions at all. `room` is
       // resolved above, so this lands even when __lcSessionRoom is not yet set.
       callDiag('transcribe: unsupported (no browser STT, no server)', 'error', room);
       return;
     }
-    // LC-396: drive OUR OWN UI directly from the response (it returns
+    // drive OUR OWN UI directly from the response (it returns
     // {transcript_id}) - do NOT depend on receiving our own TranscriptStarted
     // event back over the WebSocket. That self-echo was an extra, fragile hop
     // and when it didn't arrive the starter saw nothing at all (notably on 1:1
@@ -762,13 +762,13 @@
   }
 
   // ---- toggle button ----------------------------------------------------
-  // LC-822: both click delegations go through the shared registry so the
+  // both click delegations go through the shared registry so the
   // huddle dock's transcription controls still work inside a pop-out window.
   var regClick = window.LetsChatDelegate
     ? window.LetsChatDelegate.onClick
     : function (fn) { document.addEventListener('click', fn); };
   regClick(function (e) {
-    // LC-1243: the inline first-time consent confirm.
+    // the inline first-time consent confirm.
     if (e.target.closest && e.target.closest('[data-lc-transcribe-confirm-cancel]')) {
       pendingStartToggle = null; showConfirm(false); return;
     }
@@ -797,7 +797,7 @@
       if (kind === 'started') {
         transcriptId = id ? parseInt(id, 10) : null;
         noteLogSession(transcriptId);
-        // LC-859: a fresh session has no confirmed agent yet; the 'agent' event
+        // a fresh session has no confirmed agent yet; the 'agent' event
         // follows only if dispatch succeeds. Clear any stale flag first so this
         // session's capture is not wrongly suppressed by the last one's agent.
         agentActive = false;
@@ -805,7 +805,7 @@
         setToggle(true);
         startLocalCapture();
       } else if (kind === 'agent') {
-        // LC-859: the server-side agent came up for this session. Stand our own
+        // the server-side agent came up for this session. Stand our own
         // clip capture down (the agent covers every track); a client on the
         // browser Web Speech engine keeps that running.
         agentActive = true;
@@ -816,7 +816,7 @@
         stopLocalCapture();
         showBanner(false);
         setToggle(false);
-        // PMS-1632: the call ended, so close its live transcript. The saved
+        // the call ended, so close its live transcript. The saved
         // transcript is persisted server-side and linked separately; the next
         // call (a different session id) starts from an empty panel.
         clearCaptionLog();
@@ -832,7 +832,7 @@
   // grouping/timestamping + jump-to-live are handled by the observer below.
   document.body.addEventListener('htmx:wsAfterMessage', drainBus);
 
-  // ---- caption decoration: timestamp + speaker grouping (LC-402) --------
+  // ---- caption decoration: timestamp + speaker grouping --------
   // Each line arrives as server-rendered HTML (ws/transcript_segment.html) with
   // an empty .lc-cap-time and a data-lc-speaker. Stamp the local receipt time
   // and collapse consecutive lines from one speaker (CSS hides the repeat head).
@@ -861,13 +861,13 @@
         Array.prototype.forEach.call(muts[i].addedNodes, decorateLine);
       }
       onNewCaptions();
-      // LC-1133: a new line that arrives while a search is active must be
+      // a new line that arrives while a search is active must be
       // filtered/highlighted in step, so a match shows and a non-match hides.
       if (searchQuery.trim()) applyTranscriptFilter();
     }).observe(log, { childList: true });
   }
   // Track scroll position so the jump-to-live affordance reveals when scrolled
-  // up. LC-847: this is also the only place follow intent is decided - scrolling
+  // up. this is also the only place follow intent is decided - scrolling
   // up releases the live view, scrolling back to the bottom re-engages it.
   // (scrollToLive's own scrollTop write lands here too, but it lands at the
   // bottom, so it re-confirms follow rather than fighting it.)
@@ -878,7 +878,7 @@
     document.body.classList.toggle('lc-transcript-scrolled', !followLive);
   }, true);
 
-  // LC-1133: live transcript search box -> filter + highlight on every keystroke.
+  // live transcript search box -> filter + highlight on every keystroke.
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t && t.matches && t.matches('[data-lc-transcript-search]')) {
@@ -887,12 +887,12 @@
     }
   });
 
-  // ---- transcript drawer controls (LC-402) ------------------------------
+  // ---- transcript drawer controls ------------------------------
   regClick(function (e) {
     if (!e.target.closest) return;
     if (e.target.closest('[data-lc-transcript-close]')) { showPanel(false); return; }
     if (e.target.closest('[data-lc-jump-live]')) { scrollToLive(); return; }
-    if (e.target.closest('[data-lc-transcript-search-clear]')) { // LC-1133
+    if (e.target.closest('[data-lc-transcript-search-clear]')) { //
       searchQuery = '';
       var input = q('[data-lc-transcript-search]');
       if (input) { input.value = ''; input.focus(); }
@@ -900,7 +900,7 @@
       return;
     }
     var copy = e.target.closest('[data-lc-transcript-copy]');
-    if (copy) { copyTranscript(copy); return; } // LC-411
+    if (copy) { copyTranscript(copy); return; } //
     var pt = e.target.closest('[data-lc-transcript-panel-toggle]');
     if (pt) {
       var w = q('[data-lc-caption-wrap]');
@@ -922,7 +922,7 @@
     syncEngineControl();
   }
 
-  // LC-843: the drawer's Fast/Accurate control only appears when this client
+  // the drawer's Fast/Accurate control only appears when this client
   // genuinely has both engines (SR for fast, MediaRecorder + operator STT for
   // accurate). Firefox/Safari (no SR) and installs without server STT have no
   // choice to offer, so they keep an uncluttered drawer.
@@ -951,7 +951,7 @@
     }
   });
 
-  // LC-613: one lifecycle event pair for both surfaces (was lc:call-ended /
+  // one lifecycle event pair for both surfaces (was lc:call-ended /
   // lc:voice-left and lc:call-active / lc:voice-joined). `detail.surface`
   // preserves the one behaviour that genuinely differs between them: a 1:1
   // call is sole-participant, so its end finalizes the shared transcript for
@@ -971,7 +971,7 @@
         if (!j || j.transcript_id == null || transcriptId != null) return;
         transcriptId = parseInt(j.transcript_id, 10);
         noteLogSession(transcriptId);
-        // LC-859: adopt the agent-active state too, so a late joiner never opens
+        // adopt the agent-active state too, so a late joiner never opens
         // its own clip capture for a session the agent already covers.
         agentActive = !!j.agent_active;
         showBanner(true);
@@ -995,7 +995,7 @@
     }
   });
   document.addEventListener('lc:rtc-session-started', function (e) {
-    // LC-626: a fresh RTC session starts unmuted (mirrors voice.js selfMuted),
+    // a fresh RTC session starts unmuted (mirrors voice.js selfMuted),
     // so clear any mute carried over from a previous call before capture begins.
     micMuted = false;
     disableIfUnsupported();
@@ -1003,7 +1003,7 @@
     adoptActiveSession((e && e.detail && e.detail.room) || window.__lcSessionRoom);
   });
 
-  // LC-626: mute/unmute the local transcription capture in lockstep with the
+  // mute/unmute the local transcription capture in lockstep with the
   // RTC mic (call.js / voice.js dispatch lc:mic-muted). On mute we tear the
   // capture down entirely (Web Speech recognizer stopped, or MediaRecorder mic
   // stream released); on unmute we reopen it only if a session is still live.
@@ -1018,7 +1018,7 @@
     }
   });
 
-  // LC-597: the stage panel is swapped in over the WebSocket (StageChanged), so
+  // the stage panel is swapped in over the WebSocket (StageChanged), so
   // its transcribe toggle can appear after load - re-run the support gate for it.
   //
   // It can also DISAPPEAR: a host demoting a speaker, or the speaker stepping
@@ -1027,7 +1027,7 @@
   // have kept recording regardless - a hot mic feeding a session that no longer
   // accepts it. Stop our capture and reset our own UI, but do NOT call /end:
   // the session belongs to the stage and the remaining speakers are still on it.
-  // Same reasoning as the voice-surface lc:rtc-session-ended (LC-613).
+  // Same reasoning as the voice-surface lc:rtc-session-ended.
   function reconcileStage() {
     disableIfUnsupported();
     if (stageRoom == null) return;
@@ -1041,7 +1041,7 @@
   }
   document.body.addEventListener('htmx:afterSettle', reconcileStage);
 
-  // LC-1131: pure decision for the bleed-through gate (exported for the test).
+  // pure decision for the bleed-through gate (exported for the test).
   // Drop a browser Web Speech caption only when the local-mic VAD is active AND
   // our own echo-cancelled mic has not shown speech within `windowMs` - that
   // caption came from another participant's audio bleeding into our raw mic (the
@@ -1053,7 +1053,7 @@
     return now - (lastSpeechAt || 0) > windowMs;
   }
 
-  // LC-1195: the unified call dock (voice_dock.js) drives the shared transcript
+  // the unified call dock (voice_dock.js) drives the shared transcript
   // drawer as its Transcript tab, so expose a deterministic open/close + a read
   // of the current open state. The drawer markup stays shared (layout.html), used
   // by 1:1 calls and huddles unchanged; this is just a programmatic handle on the
@@ -1063,14 +1063,14 @@
     return !!w && !w.classList.contains('hidden');
   }
 
-  // LC-843/LC-1131: the pure decisions, exported for transcribe.test.js.
+  // the pure decisions, exported for transcribe.test.js.
   window.LetsChatTranscribe = {
     chooseEngine: chooseEngine,
     nearBottom: nearBottom,
     bleedGateDrops: bleedGateDrops,
     capLineMatches: capLineMatches,
     highlightHtml: highlightHtml,
-    // LC-1195: container controls for the call dock.
+    // container controls for the call dock.
     showPanel: showPanel,
     isPanelOpen: isPanelOpen,
   };

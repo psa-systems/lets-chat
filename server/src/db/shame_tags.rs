@@ -1,4 +1,4 @@
-//! LC-342: "shame tag" community-moderation prototype. Members of a
+//! "shame tag" community-moderation prototype. Members of a
 //! shame-tags-enabled enclave vote moderation tags onto a message; once a
 //! hide-worthy tag passes the vote threshold within the aging window, the
 //! message renders default-hidden behind a click-through. A moderator override

@@ -8,10 +8,12 @@ resolver = "2"
 
 [workspace.package]
 edition = "2021"
-version = "0.20.0"
+version = "0.22.0"
 
 [workspace.dependencies]
-serde_json = "1"
+# Floor raised to 1.0.157 for RUSTSEC-2026-0649 / -0650 (fixed in 1.0.157) and
+# RUSTSEC-2026-0659 (fixed in 1.0.156). Ported from storefront's dep fix.
+serde_json = "1.0.157"
 chrono-tz = "0.10"
 futures = "0.3"
 tracing = "0.1"
@@ -45,7 +47,7 @@ features = ["full"]
 [profile.dev]
 debug = "line-tables-only"
 
-# LC-1126: password hashing is deliberately slow; unoptimized, as in every dev
+# password hashing is deliberately slow; unoptimized, as in every dev
 # and test build, one argon2 hash costs about twenty times what it does
 # optimized, and every test that creates a user or signs in pays it. Release
 # builds are already optimized, so this changes nothing in production.
@@ -55,7 +57,7 @@ opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
 
-# LC-763: the symbol table is 24.8% of the desktop binary the self-updater pulls
+# the symbol table is 24.8% of the desktop binary the self-updater pulls
 # (19,771,520 -> 14,864,472 bytes). Cost: release backtraces lose function names.
 [profile.release]
 strip = true

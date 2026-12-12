@@ -1,4 +1,4 @@
-//! LC-62: HTTP routes for the scheduled-send management surface.
+//! HTTP routes for the scheduled-send management surface.
 //!
 //! - `GET /scheduled` renders the management page. Bodies are rendered
 //!   through `views::markdown::render` against the current users table on
@@ -53,7 +53,7 @@ pub struct CreateForm {
     pub quote_id: Option<i64>,
     #[serde(default, deserialize_with = "empty_string_as_none")]
     pub file_id: Option<i64>,
-    /// LC-485: recurrence kind. Absent / empty defaults to `none` (one-shot).
+    /// recurrence kind. Absent / empty defaults to `none` (one-shot).
     #[serde(default)]
     pub repeat: Option<String>,
 }
@@ -277,10 +277,10 @@ pub async fn post_scheduled(
             "scheduled message body cannot be empty".into(),
         ));
     }
-    // LC-349: cap the body on the write path, like the live send path. The
+    // cap the body on the write path, like the live send path. The
     // stored body is rendered through the synchronous markdown::render both on
     // /scheduled views and for every viewer at delivery, so an uncapped body is
-    // the exact LC-153 hazard.
+    // the exact hazard.
     crate::routes::room::check_message_length(body)?;
 
     // Rate limit: scheduled sends count against the same per-user cap
@@ -315,7 +315,7 @@ pub async fn post_scheduled(
 
     let stored = parse_and_check_scheduled_for(&form.scheduled_for)?;
 
-    // LC-485: recurrence kind (empty / absent -> one-shot).
+    // recurrence kind (empty / absent -> one-shot).
     let repeat = form
         .repeat
         .as_deref()
@@ -341,13 +341,13 @@ pub async fn post_scheduled(
     )
     .await?;
 
-    // LC-64: clear the composer's draft for this room now that the
+    // clear the composer's draft for this room now that the
     // text is safely captured in scheduled_messages. Best-effort; a
     // DB hiccup must not fail the schedule. The dispatcher's
     // eventual delivery path goes through finalize_message_send,
     // which also clears the draft - the redundancy is harmless and
     // matches the "clear at every commit point" posture.
-    // LC-239: clear the sidebar draft indicator across the user's tabs when
+    // clear the sidebar draft indicator across the user's tabs when
     // a draft actually existed. Gated on rows_affected to avoid a redundant
     // OOB fan when scheduling without a saved draft.
     if db::drafts::delete(&state.chat, &user.id, room.id)
@@ -395,10 +395,10 @@ pub async fn patch_scheduled(
             "scheduled message body cannot be empty".into(),
         ));
     }
-    // LC-349: cap the body on the write path, like the live send path. The
+    // cap the body on the write path, like the live send path. The
     // stored body is rendered through the synchronous markdown::render both on
     // /scheduled views and for every viewer at delivery, so an uncapped body is
-    // the exact LC-153 hazard.
+    // the exact hazard.
     crate::routes::room::check_message_length(body)?;
 
     let room = db::chat::get_room(&state.chat, existing.room_id)

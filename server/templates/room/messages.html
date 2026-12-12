@@ -1,4 +1,4 @@
-{# LC-1214: a voice room's chat lives in the floating/pop-out call dock, which
+{# a voice room's chat lives in the floating/pop-out call dock, which
    survives navigation into OTHER rooms. The generic `id="messages"` then collides
    with the room you navigate to (both would be #messages), and htmx fans an OOB
    append into EVERY element with that id - so a private DM leaked into the call
@@ -10,10 +10,10 @@
      aria-live="polite"
      aria-relevant="additions"
      aria-label="{{ "a11y-messages-region-label"|t }}"
-     {# LC-244: localized "Today" label the client uses when inserting a day
+     {# localized "Today" label the client uses when inserting a day
         divider above a live-arriving message (live sends are always today UTC). #}
      data-lc-day-today="{{ "room-day-today"|t }}"
-     {# LC-569: the timeline supplies the 20px side gutter so message rows can be
+     {# the timeline supplies the 20px side gutter so message rows can be
         inset rounded cards (they carry their own 12px padding + 10px radius). #}
      class="flex-1 overflow-y-auto px-5">
   {% let oob = false %}
@@ -22,7 +22,7 @@
   {% endfor %}
 </div>
 <script data-lc-guard="flag">
-// LC-376: message overflow-menu behavior. The per-message `...` menu (LC-376) is
+// message overflow-menu behavior. The per-message `...` menu is
 // a native <details class="lc-msg-more">, so it needs no per-row JS; this single
 // delegated handler (wired once) adds the niceties: opening one menu closes the
 // others, clicking a menu item or outside closes it, and Escape closes any open
@@ -53,7 +53,7 @@
       d.removeAttribute('open');
     });
   });
-  // LC-598: visible (not capability-hidden) items, in DOM order. offsetParent is
+  // visible (not capability-hidden) items, in DOM order. offsetParent is
   // null for a display:none row, which is how the tools-group collapse and the
   // per-item .lc-llm-only / .lc-embeddings-only / .lc-read-aloud gates drop out
   // of the keyboard order for free.
@@ -68,7 +68,7 @@
     var n = (i + list.length) % list.length;
     list[n].focus();
   }
-  // LC-598: the menu is absolutely positioned inside #messages, which is
+  // the menu is absolutely positioned inside #messages, which is
   // overflow-y:auto - so the scroll container clips it, and it can only ever use
   // the container's height (~557px at 1400x900) rather than the viewport's. A
   // grouped menu is ~480px tall, so anchoring inside the container would force an

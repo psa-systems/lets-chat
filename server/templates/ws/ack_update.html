@@ -1,4 +1,4 @@
-{# LC-490: live OOB swap of the ack bar. Same #ack-{id} id as
+{# live OOB swap of the ack bar. Same #ack-{id} id as
    partials/ack_bar.html. `ack: None` clears the region (requirement removed);
    `Some(_)` re-renders the roster + this viewer's state. #}
 {% if let Some(ack) = ack.as_ref() %}

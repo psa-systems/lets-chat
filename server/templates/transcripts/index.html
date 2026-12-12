@@ -4,7 +4,7 @@
 
 {% block main %}
 <div class="flex flex-1 flex-col overflow-hidden">
-  {# LC-445: the search box + hide-empty toggle live in one form that htmx-GETs
+  {# the search box + hide-empty toggle live in one form that htmx-GETs
      /transcripts and swaps just the list body. The search debounces; the toggle
      fires on change; both compose because the whole form is included each time.
      hx-push-url keeps the URL shareable / back-button friendly. No-JS still
@@ -20,7 +20,7 @@
         <input type="checkbox" name="hide_empty" value="1" {% if hide_empty %}checked{% endif %} class="h-3.5 w-3.5 accent-[var(--accent)]">
         <span>{{ "transcript-hide-empty"|t }}</span>
       </label>
-      {# LC-442: clear out the empty (0-line) transcripts the viewer can delete. #}
+      {# clear out the empty (0-line) transcripts the viewer can delete. #}
       <button type="button" class="btn btn-secondary btn-sm"
               hx-delete="/transcripts" hx-target="#lc-transcript-list" hx-swap="innerHTML"
               hx-include="#lc-tx-controls" hx-confirm="{{ "transcript-delete-empty-confirm"|t }}">

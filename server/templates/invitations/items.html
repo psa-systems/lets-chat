@@ -1,4 +1,4 @@
-{# LC-772: the pending-invitations region, shared by the full page and the live
+{# the pending-invitations region, shared by the full page and the live
    OOB fragment (ws/invitations_live.html) so both render identically.
    References `invitations: &[InvitationCard]` from whichever parent struct
    includes it. Every field is pre-resolved by the route
@@ -26,9 +26,9 @@
         <p class="mt-1 line-clamp-2 text-sm text-content-muted">{{ d }}</p>
         {% endif %}{% endif %}
         <div class="mt-1 text-xs text-content-muted">{{ "invitations-members"|tn(card.members()) }}</div>
-        {# Inviter, resolved to a friendly name + avatar (LC-772 bug: was a UUID).
+        {# Inviter, resolved to a friendly name + avatar ( bug: was a UUID).
            The inviter is not presence-bearing (no live status, no WS target),
-           so avatar_status is bound empty: partials/avatar.html (LC-896) skips
+           so avatar_status is bound empty: partials/avatar.html skips
            the presence dot, and with it the data-user-status id, whenever the
            status is empty. The id itself still has to be bound, because the
            partial builds the image URL from it. #}

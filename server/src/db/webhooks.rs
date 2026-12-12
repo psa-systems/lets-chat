@@ -1,4 +1,4 @@
-//! LC-74: incoming webhooks. Only the HMAC of a webhook secret is stored;
+//! incoming webhooks. Only the HMAC of a webhook secret is stored;
 //! see `crate::auth::hash_api_token` for the keying. The plaintext secret
 //! lives only in the URL shown once at creation.
 

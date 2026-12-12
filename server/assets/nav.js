@@ -1,4 +1,4 @@
-// LC-837: boosted navigation in the persistent shell.
+// boosted navigation in the persistent shell.
 //
 // Links in the nav panel (enclave switcher, sidebar, account menu) carry
 // hx-boost targeting #main (partials/nav_boost.html), so a page move swaps
@@ -61,7 +61,7 @@
   document.body.addEventListener('htmx:beforeSwap', function (evt) {
     var d = evt.detail;
     var boosted = isBoosted(d);
-    // LC-842: also guard any NON-boosted request aimed at #main (the LC-318
+    // also guard any NON-boosted request aimed at #main (the
     // reconnect soft-refresh, or a control that inherited a boosted anchor's
     // target). A response with no <main id="main"> would otherwise replace
     // <main> with nothing and leave a blank page whose links have no target.
@@ -103,7 +103,7 @@
     if (typeof window.lcCloseNav === 'function') window.lcCloseNav();
   });
 
-  // LC-867: a boosted shell navigation (enclave / room switch) whose request is
+  // a boosted shell navigation (enclave / room switch) whose request is
   // dropped by the network - htmx:sendError (no response) or htmx:timeout -
   // leaves htmx to no-op silently, so the click looks broken with no feedback.
   // A RESPONSE-level failure (4xx/5xx, or a page with no #main) is already turned
@@ -127,7 +127,7 @@
     if (isBoostedNav(evt.detail)) navFailedToast();
   });
 
-  // LC-1051: the room list keeps its scroll position across a #sidebar swap.
+  // the room list keeps its scroll position across a #sidebar swap.
   // A room click swaps #main, then the server's PageChanged re-render OOB-swaps
   // the whole #sidebar (outerHTML), as do mark-read, star, category move /
   // collapse and mark-all-read; each replaced the scrolling <nav> and threw a

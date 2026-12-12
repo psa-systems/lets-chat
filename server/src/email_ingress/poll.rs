@@ -1,4 +1,4 @@
-//! LC-77 IMAP poll loop. Connects to the operator-configured mailbox,
+//! IMAP poll loop. Connects to the operator-configured mailbox,
 //! processes each UNSEEN message, and marks it \Seen unconditionally
 //! (success OR fail) so a poison message can never trigger retry-forever.
 //!
@@ -32,7 +32,7 @@ use super::{actor, parse, reply_actor, DropReason};
 /// not real-time). Skip-first-tick pattern mirrors the retention sweeper.
 pub const POLL_INTERVAL_SECS: u64 = 300;
 
-/// Per-inbox messages-per-minute cap. Matches LC-74
+/// Per-inbox messages-per-minute cap. Matches
 /// `WEBHOOK_RATE_PER_MIN`. Over-limit messages drop silently with
 /// `DropReason::RateLimited`.
 pub const POLL_RATE_LIMIT_PER_MIN: u32 = 60;
@@ -40,7 +40,7 @@ pub const POLL_RATE_LIMIT_PER_MIN: u32 = 60;
 /// Hard cap on the raw RFC 822 bytes we will FETCH per message. Larger
 /// than the parsed-body cap in `parse::MAX_BODY_BYTES` because the raw
 /// message carries headers, MIME boundaries, base64 expansion, etc.
-/// mail-parser does NOT impose a header-size limit (LC-77 spike A
+/// mail-parser does NOT impose a header-size limit ( spike A
 /// finding); this cap is the upstream bound that keeps a 1 MiB-header
 /// adversary from consuming server memory.
 pub const MAX_RAW_MESSAGE_BYTES: usize = 5 * 1024 * 1024;
@@ -145,7 +145,7 @@ pub fn spawn_email_poll(state: AppState) {
         loop {
             tick.tick().await;
             let result = poll_once(&state, secret_key.as_ref(), &config).await;
-            // LC-207-OBSERVABILITY (#278): persist per-tick health to
+            // ingress-observability (#278): persist per-tick health to
             // settings.db so the admin page can show "last poll / last success
             // / consecutive failures / last error" without container logs. A
             // status-write failure is itself just logged; it never blocks the
@@ -185,7 +185,7 @@ pub fn spawn_email_poll(state: AppState) {
     });
 }
 
-/// LC-207-OBSERVABILITY (#278): best-effort persist of a single drop to the
+/// ingress-observability (#278): best-effort persist of a single drop to the
 /// admin-visible drop log. A write failure is logged and swallowed - dropping
 /// a message must never be blocked by the observability write.
 async fn record_drop(state: &AppState, uid: u32, reason: DropReason, detail: &str) {
@@ -255,7 +255,7 @@ pub async fn poll_once(
                     &format!("FETCH failed: {e}"),
                 )
                 .await;
-                // LC-77-DEAD-LETTER: we tried to FETCH and failed; COPY
+                // email-dead-letter: we tried to FETCH and failed; COPY
                 // is unlikely to succeed either but we attempt for
                 // visibility. The helper logs INFO on failure and
                 // returns; \Seen still marks below.
@@ -313,7 +313,7 @@ pub async fn poll_once(
                 );
                 report.count_drop(reason);
                 record_drop(state, *uid, reason, &detail).await;
-                // LC-77-DEAD-LETTER: COPY the dropped UID into the
+                // email-dead-letter: COPY the dropped UID into the
                 // configured folder so the operator can inspect what
                 // was rejected without grepping logs. No-op when the
                 // config has no dead-letter folder set.
@@ -356,7 +356,7 @@ async fn fetch_one(
     Ok(fetch.body().map(<[u8]>::to_vec).unwrap_or_default())
 }
 
-/// LC-77-DEAD-LETTER: best-effort `UID COPY` of one UID into the
+/// email-dead-letter: best-effort `UID COPY` of one UID into the
 /// operator-configured dead-letter folder. Logs INFO on success, INFO
 /// on failure, and returns without error in either case. The caller
 /// still issues `STORE +Seen` on the source UID so a misconfigured
@@ -431,7 +431,7 @@ pub async fn process_polled_message(
         };
     }
 
-    // LC-77-MID-DEDUP: if the RFC 5322 Message-ID has already been
+    // email-message-id-dedup: if the RFC 5322 Message-ID has already been
     // processed in a prior tick (recorded after a successful post in
     // `db::email_ingress_dedup::mark_processed`), drop without
     // re-posting. This catches the rare race where a crash between

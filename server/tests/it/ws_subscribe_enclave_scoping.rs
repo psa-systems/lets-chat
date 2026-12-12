@@ -1,4 +1,4 @@
-//! LC-637: the WS `subscribe` frame must require enclave membership, the same
+//! the WS `subscribe` frame must require enclave membership, the same
 //! predicate the HTTP room handler uses. Before the fix, `ClientFrame::Subscribe`
 //! special-cased only `dm`/`private` and treated every other `room_type` as
 //! globally open, so a non-member of an enclave could subscribe to one of its
@@ -6,7 +6,7 @@
 //! `broadcast_room_message` fanning public-room events to `list_connected_users`,
 //! an interloper got message fragments pushed into their socket.
 //!
-//! Same defect class as resolved LC-604 (the read paths), which these tests
+//! Same defect class as resolved (the read paths), which these tests
 //! mirror: they pin both the subscribe gate and the public fan-out recipient
 //! set to `is_room_accessible`.
 use axum::body::Body;
@@ -35,7 +35,7 @@ struct Fx {
     room_id: i64,
 }
 
-/// A public room inside a private enclave, seeded exactly like the LC-604
+/// A public room inside a private enclave, seeded exactly like the
 /// sibling. The freshly created enclave is not id 1 (migration 0009 seeds a
 /// "General"), so ids are read back rather than assumed.
 async fn fixture() -> Fx {

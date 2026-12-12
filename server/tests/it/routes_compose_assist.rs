@@ -1,7 +1,7 @@
-//! LC-532 integration: composer AI writing assistant (`/room/{id}/compose-assist`).
+//! integration: composer AI writing assistant (`/room/{id}/compose-assist`).
 //!
 //! Drives the handler over HTTP with a mock LLM: the happy path returns a
-//! preview panel with the suggestion + Accept/Regenerate/Discard (LC-655); an
+//! preview panel with the suggestion + Accept/Regenerate/Discard; an
 //! empty draft is refused; and with no LLM configured the endpoint is refused
 //! (the draft never leaves the device).
 
@@ -35,7 +35,7 @@ async fn app(llm: Option<Arc<dyn lets_chat::llm::LlmClient>>) -> TestApp {
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-679: opt this AI-feature test into the runtime flag (default off).
+    // opt this AI-feature test into the runtime flag (default off).
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
         .unwrap();
@@ -88,7 +88,7 @@ async fn make_room(t: &TestApp) -> i64 {
     let room_id = db::chat::create_room(&t.chat, "general", None, "public", None, Some(eid))
         .await
         .unwrap();
-    // LC-941: these tests exercise compose-assist itself, not the room AI
+    // these tests exercise compose-assist itself, not the room AI
     // toggle, so opt the room in (the toggle defaults off).
     db::chat::set_room_assistant_enabled(&t.chat, room_id, true)
         .await
@@ -117,7 +117,7 @@ fn mock(canned: &str) -> Arc<dyn lets_chat::llm::LlmClient> {
     })
 }
 
-// LC-655: the panel is a preview with Accept / Regenerate / Discard and a header
+// the panel is a preview with Accept / Regenerate / Discard and a header
 // naming the active mode; the modes moved to the composer's sparkle menu, so the
 // panel no longer renders all mode chips.
 #[tokio::test]
@@ -143,7 +143,7 @@ async fn rephrase_returns_preview_panel_with_actions() {
     );
 }
 
-// LC-669: the tone check is a read-only nudge, not a rewrite - the panel shows
+// the tone check is a read-only nudge, not a rewrite - the panel shows
 // the note with a Dismiss but NO Accept/Regenerate (nothing to apply).
 #[tokio::test]
 async fn tone_returns_a_read_only_nudge_not_a_rewrite() {
@@ -168,7 +168,7 @@ async fn tone_returns_a_read_only_nudge_not_a_rewrite() {
     assert!(body.contains("data-lc-ai-dismiss"), "dismissible: {body}");
 }
 
-// LC-658: llama-class models sometimes echo the fenced input back with its
+// llama-class models sometimes echo the fenced input back with its
 // `<draft>` / `</draft>` markers. Those are raw HTML that the message renderer
 // drops wholesale, so an accepted-then-sent message would be blank. The handler
 // must strip the markers before the suggestion reaches the panel.

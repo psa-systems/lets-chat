@@ -1,4 +1,4 @@
-//! LC-100: internationalization.
+//! internationalization.
 //!
 //! Message catalogs live at `server/locales/<lang>/*.ftl` (Fluent) and are
 //! embedded at compile time by `fluent-templates::static_loader!`, so the
@@ -52,7 +52,7 @@ pub fn translate(lang: &LanguageIdentifier, key: &str) -> String {
 }
 
 /// The current request's locale as a BCP-47 code (e.g. `en`, `es`) for the
-/// `<html lang>` attribute (LC-354). Falls back to the default locale outside a
+/// `<html lang>` attribute. Falls back to the default locale outside a
 /// request scope (e.g. a render that runs off the task-local).
 pub fn current_lang_code() -> String {
     CURRENT_LOCALE
@@ -131,7 +131,7 @@ pub fn native_name(code: &str) -> &'static str {
     }
 }
 
-/// LC-486: English-language name of a locale code, for an LLM translation
+/// English-language name of a locale code, for an LLM translation
 /// prompt ("translate into Spanish"). Falls back to English for unknown codes.
 pub fn language_name(code: &str) -> &'static str {
     match code {
@@ -172,13 +172,13 @@ pub mod filters {
     }
 
     /// `{{ ""|lang }}` -> the current request locale's BCP-47 code, for the
-    /// `<html lang>` attribute (LC-354). The filtered input is ignored.
+    /// `<html lang>` attribute. The filtered input is ignored.
     pub fn lang(_: &str) -> askama::Result<String> {
         Ok(super::current_lang_code())
     }
 
     /// `{{ row.created_at|iso }}` -> the same instant as an unambiguous UTC
-    /// RFC3339 string, for a `<time datetime>` attribute (LC-746). SQLite
+    /// RFC3339 string, for a `<time datetime>` attribute. SQLite
     /// stores `YYYY-MM-DD HH:MM:SS` UTC, which browsers parse as LOCAL time.
     /// Lives here because this is the module every view imports its filters
     /// from; it does no translation.
@@ -186,7 +186,7 @@ pub mod filters {
         Ok(crate::views::room::to_iso_utc(ts))
     }
 
-    /// LC-781 (F11): `{{ user_id|avatar_url }}` -> the versioned,
+    /// (F11): `{{ user_id|avatar_url }}` -> the versioned,
     /// immutable-cacheable avatar URL `/avatars/{id}?v={token}`. The token is the
     /// avatar file's mtime (cached in `crate::avatar_version`), so a re-upload
     /// changes it - busting the browser's immutable cache - while an unchanged
@@ -200,14 +200,14 @@ pub mod filters {
         ))
     }
 
-    /// LC-1050: `{{ avatar_label|avatar_initial }}` -> the placeholder-avatar
+    /// `{{ avatar_label|avatar_initial }}` -> the placeholder-avatar
     /// letter for a display label. Same helper as the `/avatars/{id}` SVG
     /// default, so the CSS and image fallbacks never disagree.
     pub fn avatar_initial(label: impl AsRef<str>) -> askama::Result<String> {
         Ok(crate::models::user::avatar_initial(label.as_ref()))
     }
 
-    /// LC-784: the bare avatar version token for `user_id` (no URL), so a
+    /// the bare avatar version token for `user_id` (no URL), so a
     /// template can hand it to client JS that builds `/avatars/{id}?v={token}`
     /// itself. The call/voice surfaces build their avatar URLs in JS from a
     /// WS-delivered id (they cannot use `avatar_url`), so the token rides
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn current_lang_code_reflects_locale_and_falls_back() {
-        // LC-354: outside a request scope, fall back to the default locale.
+        // outside a request scope, fall back to the default locale.
         assert_eq!(current_lang_code(), fallback().to_string());
         // Within a scoped locale, return its BCP-47 code (drives <html lang>).
         let es: LanguageIdentifier = "es".parse().unwrap();

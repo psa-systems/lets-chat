@@ -1,4 +1,4 @@
-# STT comparison fixtures (LC-861)
+# STT comparison fixtures
 
 Audio fixtures the transcription comparison harness (`server/tests/it/stt_comparison.rs`)
 replays, identically, through every configured STT service so they can be judged

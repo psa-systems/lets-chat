@@ -1,11 +1,11 @@
-/* LC-1250: Tailwind 4 CSS-first entry. @config bridges the existing v3
+/* Tailwind 4 CSS-first entry. @config bridges the existing v3
    tailwind.config.js (token colors, the darkMode selector, the border/ring
    DEFAULT colors); the @layer components block below still uses @apply, which
    v4 supports. */
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
-/* LC-1250: v4 rescaled the shadow scale - its `shadow-sm` is the old default
+/* v4 rescaled the shadow scale - its `shadow-sm` is the old default
    `shadow`, and `shadow-xs` is the old `shadow-sm`. Restore the v3 `shadow-sm`
    value so .card and the handful of `shadow-sm` template uses look unchanged.
    (`outline-none` was likewise renamed; those 11 template uses were changed to
@@ -14,7 +14,7 @@
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
-/* LC-1250: v4's Preflight dropped the default `cursor: pointer` on buttons;
+/* v4's Preflight dropped the default `cursor: pointer` on buttons;
    restore it so every button (and role=button) keeps the v3 affordance. A
    utility `cursor-*` or a `:disabled` rule still wins (higher layer / the
    disabled state), so this only fills the unset default. */
@@ -25,14 +25,14 @@
   }
 }
 
-/* LC-195: shared component vocabulary, defined once on the LC-190 tokens so
+/* shared component vocabulary, defined once on the tokens so
    buttons / inputs / cards / modals / toasts stop being per-template class
    soup. Buttons compose a base `.btn` with a `.btn-*` color modifier in the
    class list, e.g. `class="btn btn-primary"`. All colors are tokens, so the
    components recolor with the theme automatically. */
 @layer components {
   /* Buttons: `btn` (base) + one color modifier; optional `btn-sm`. */
-  /* LC-541: mockup radius/shadow */
+  /* mockup radius/shadow */
   .btn {
     @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5
            text-sm font-medium transition-colors
@@ -56,7 +56,7 @@
 
   /* Form controls. Works for input / select / textarea; add `input-error`
      for the invalid state. */
-  /* LC-541: mockup radius/shadow */
+  /* mockup radius/shadow */
   .input {
     @apply block w-full rounded-lg border border-border bg-surface-elevated
            px-2 py-1.5 text-sm text-content placeholder:text-content-subtle;
@@ -66,7 +66,7 @@
   }
 
   /* Elevated surfaces. */
-  /* LC-541: mockup radius/shadow */
+  /* mockup radius/shadow */
   .card {
     @apply rounded-xl border border-border bg-surface-elevated shadow-sm;
   }
@@ -87,11 +87,11 @@
            text-sm text-content shadow-lg;
   }
 
-  /* LC-555: inline alert / callout. Base `.alert` sets the bordered soft-surface
+  /* inline alert / callout. Base `.alert` sets the bordered soft-surface
      box + icon-friendly layout; one `.alert-*` modifier sets the tokenized
      colors so it recolors per theme. Replaces the ad-hoc `bg-*-50` boxes older
      templates hand-rolled. Note: `danger` has no `-surface-content` token (by
-     design - LC-215), so `.alert-danger` uses `text-danger` for its copy;
+     design -), so `.alert-danger` uses `text-danger` for its copy;
      `success`/`warning` have dedicated `-surface-content` foregrounds. `info` is
      the neutral variant (no accent-border token exists, and a neutral note reads
      cleanly in all four themes). */
@@ -111,7 +111,7 @@
     @apply border-border-strong bg-surface-sunken text-content;
   }
 
-  /* LC-555: layout helpers for the utility/admin pages. `.lc-toolbar` is a quiet
+  /* layout helpers for the utility/admin pages. `.lc-toolbar` is a quiet
      inset control strip (filter/action bars); `.lc-action-row` is a wrapping,
      right-aligned button cluster (card/form footers). Empty states use the
      shipped `.lc-empty` (main.css) via `partials/empty_state.html`. */
@@ -123,7 +123,7 @@
     @apply flex flex-wrap items-center justify-end gap-2 pt-1;
   }
 
-  /* LC-562: page-width + layout normalization. Older utility pages pick
+  /* page-width + layout normalization. Older utility pages pick
      inconsistent `max-w-*` values; these give three canonical content widths
      plus shared padding/stack helpers so similar pages line up. All three width
      helpers center the column (`mx-auto`) and go full-width on mobile; a caller
@@ -145,12 +145,12 @@
     @apply flex flex-col gap-6;
   }
 
-  /* LC-541: six-palette swatch radiogroup (settings > Appearance). Each
+  /* six-palette swatch radiogroup (settings > Appearance). Each
      `.lc-palette-swatch` label wraps an sr-only radio; `:has(:checked)` draws
      the selected ring so no JS is needed to toggle a class. Degrades
      gracefully without `:has()` support - the radio still works, only the
      ring is missing. */
-  /* LC-553: prototype palette cards - a full-bleed mini-window preview at the top
+  /* prototype palette cards - a full-bleed mini-window preview at the top
      of the card (edge to edge, NOT inset), with the palette name below on the
      card's own surface and a plain accent checkmark on the selected card. The
      card clips the preview to its rounded top corners via overflow:hidden. */
@@ -220,7 +220,7 @@
     color: var(--content);
     text-align: left;
   }
-  /* LC-541/LC-553: preview colors duplicate the main.css palette tokens (a swatch
+  /* preview colors duplicate the main.css palette tokens (a swatch
      cannot render a non-active palette via inherited vars); keep in sync if a
      palette is retuned. Order: sidebar / surface / accent. */
   .lc-palette-swatch[data-palette="blue-harbor"] .lc-palette-preview { --pp-sidebar:#071a2f; --pp-surface:#f7fbff; --pp-accent:#2563eb; }
@@ -231,7 +231,7 @@
   .lc-palette-swatch[data-palette="royal-navy"] .lc-palette-preview { --pp-sidebar:#080f2a; --pp-surface:#f6f8ff; --pp-accent:#1d4ed8; }
   .lc-palette-swatch[data-palette="amethyst"] .lc-palette-preview { --pp-sidebar:#1a1030; --pp-surface:#faf8ff; --pp-accent:#7c3aed; }
 
-  /* LC-744: the shared data table used to be declared here too, with three
+  /* the shared data table used to be declared here too, with three
      explicit head / row / cell sub-classes. main.css loads second and
      redeclared the same class name with descendant selectors, so that
      definition always won and the sub-classes styled nothing outside the dev

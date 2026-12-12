@@ -1,4 +1,4 @@
--- LC-64: per-room message drafts. A row holds the in-progress textarea
+-- per-room message drafts. A row holds the in-progress textarea
 -- contents for one (user, room) pair so opening the room on another
 -- device (or after a refresh) restores the half-typed message.
 --

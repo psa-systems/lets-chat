@@ -1,4 +1,4 @@
-//! LC-490: message acknowledgement / required-read tracking.
+//! message acknowledgement / required-read tracking.
 //!
 //! Two tables (see migration `0073_acknowledgements.sql`): `message_ack_required`
 //! is the pin-shaped "needs ack" flag, `message_acks` is the reaction-shaped

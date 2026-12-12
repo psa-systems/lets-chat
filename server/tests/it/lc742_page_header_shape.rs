@@ -1,4 +1,4 @@
-//! LC-742: every page-level top bar is the shared `.lc-header` skeleton.
+//! every page-level top bar is the shared `.lc-header` skeleton.
 //!
 //! Sixteen page templates hand-rolled the same `border-b border-border px-4
 //! py-2 flex items-center justify-between gap-2` string, giving the app four
@@ -137,7 +137,7 @@ fn no_header_hand_rolls_the_page_top_bar() {
         hand_rolled.is_empty(),
         "page top bars that re-create the .lc-header skeleton by hand; use \
          `class=\"lc-header\"` and give bar content its own wrapper if it needs \
-         a different alignment (LC-742):\n  {}",
+         a different alignment:\n  {}",
         hand_rolled.join("\n  ")
     );
 }
@@ -158,7 +158,7 @@ fn every_page_top_bar_uses_lc_header() {
     }
     assert!(
         missing.is_empty(),
-        "page top bars not on the shared .lc-header skeleton (LC-742):\n  {}",
+        "page top bars not on the shared .lc-header skeleton:\n  {}",
         missing.join("\n  ")
     );
 }
@@ -182,7 +182,7 @@ fn admin_header_matches_lc_header_geometry() {
             assert!(
                 rule.contains(decl),
                 "{selector} must declare `{decl}` so the top bar does not \
-                 resize between the app and the admin console (LC-742); got:\n{rule}"
+                 resize between the app and the admin console; got:\n{rule}"
             );
         }
     }

@@ -1,4 +1,4 @@
-// LC-553: reaction picker runtime. The reaction bar + get_picker route were
+// reaction picker runtime. The reaction bar + get_picker route were
 // authored around a shared floating picker host (#lc-reaction-popover) and a
 // set of data hooks (tabs / filter / recent / close), but the script that made
 // them work was never in the tree - so the picker could not open and reacting
@@ -38,7 +38,7 @@
     var card = h.firstElementChild;
     if (!card) return;
     var vw = window.innerWidth, vh = window.innerHeight, m = 8;
-    // LC-598 follow-up: cap the picker to the viewport so a tall card opened near
+    // follow-up: cap the picker to the viewport so a tall card opened near
     // a screen edge is never clipped off-screen with no way to reach the hidden
     // rows. Shrink the inner emoji grid (the scrollable part) rather than the whole
     // card, so the filter box and category tabs stay put and only the grid scrolls.
@@ -63,7 +63,7 @@
   }
 
   // Recent MRU: stored as an array of glyph strings; custom (image) emojis are
-  // skipped (their button text is empty) to keep it Unicode-only. LC-623: the
+  // skipped (their button text is empty) to keep it Unicode-only. the
   // picker no longer renders these; the MRU now feeds only the hover quick-react
   // bar (fillQuick), so a react is still recorded but shown in one place.
   function readRecent() {
@@ -137,7 +137,7 @@
   }
 
   // ── Quick-react bar ───────────────────────────────────────────────────────
-  // LC-553: every message row carries a `data-lc-quick-bar` placeholder that was
+  // every message row carries a `data-lc-quick-bar` placeholder that was
   // never populated (it shipped `hidden` with no filler), so the one-tap row
   // never appeared. Seed it from the caller's frequency-ranked emoji
   // (/api/reactions/frequent, cross-device) merged with the device-local MRU,
@@ -152,8 +152,8 @@
       .catch(function () { return []; });
     return frequentSeed;
   }
-  // LC-625: recents lead. The hover bar is the one surviving "recent emoji"
-  // surface (the picker's recent row was removed in LC-623), so it must mirror
+  // recents lead. The hover bar is the one surviving "recent emoji"
+  // surface (the picker's recent row was removed in), so it must mirror
   // the same device-local MRU the picker row used to read. Order: MRU first (it
   // updates the instant you react), then the cross-device frequent seed, then
   // defaults to fill an empty row. Seeding frequent first (the old order) meant a
@@ -200,7 +200,7 @@
     var q = row.querySelector('[data-lc-quick-bar]');
     if (q) fillQuick(q);
   }
-  // LC-625: a bar caches its glyphs behind data-lc-quick-filled and never re-runs
+  // a bar caches its glyphs behind data-lc-quick-filled and never re-runs
   // on its own, so it froze at first-hover state until a full reload. After a
   // react updates the MRU, drop the cache flag on every already-filled bar and
   // re-fill so the new recents show immediately. This replaceChildren's the bar,

@@ -1,4 +1,4 @@
--- LC-94: anti-spam toggles + IP-keyed rate-limit caps.
+-- anti-spam toggles + IP-keyed rate-limit caps.
 --
 -- The pre-existing `rate_limit_messages` key (seeded in 0001 at '30')
 -- is now actually enforced. The two new IP-keyed caps default to '0'

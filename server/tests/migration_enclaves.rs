@@ -1,4 +1,4 @@
-// LC-204: this file DELIBERATELY keeps a hand-rolled migration list and is
+// this file DELIBERATELY keeps a hand-rolled migration list and is
 // the sole entry on the `lc204_no_handrolled_migrations` grep-ban allow-list.
 //
 // Unlike the 34 files converted to `common::chat_pool()`, this is a

@@ -42,7 +42,7 @@ impl MuteMode {
         matches!(self, MuteMode::None)
     }
 
-    /// LC-611: whether a huddle-started ring should reach the recipient.
+    /// whether a huddle-started ring should reach the recipient.
     ///
     /// Only the fully unmuted state rings. `ExceptMentions` means "interrupt me
     /// for mentions and nothing else", and a huddle starting is not a mention -

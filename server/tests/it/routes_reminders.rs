@@ -1,4 +1,4 @@
-//! LC-63 integration: message reminders.
+//! integration: message reminders.
 //!
 //! Covers create (preset) + inline confirm, the management list, owner-
 //! scoped cancel, picker room-access gating, and the dispatcher firing

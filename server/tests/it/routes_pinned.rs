@@ -178,7 +178,7 @@ async fn pin_room_message_returns_oob_strip() {
     assert_eq!(n, 1);
 }
 
-// LC-264: the strip ships the per-room collapse toggle. The fold state is
+// the strip ships the per-room collapse toggle. The fold state is
 // JS-persisted (localStorage); this pins that the markup is present.
 #[tokio::test]
 async fn pinned_strip_ships_collapse_toggle() {
@@ -384,7 +384,7 @@ async fn dm_either_party_can_pin_and_unpin() {
     assert_eq!(n, 0);
 }
 
-// LC-903: a pin authored by a blocked peer must not surface in either the
+// a pin authored by a blocked peer must not surface in either the
 // header strip or the full pins page, mirroring the room timeline.
 #[tokio::test]
 async fn blocked_author_pin_absent_from_strip_and_pins_page() {

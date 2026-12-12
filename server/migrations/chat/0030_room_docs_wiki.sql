@@ -1,4 +1,4 @@
--- LC-86: long-form per-room description + a single wiki page per room.
+-- long-form per-room description + a single wiki page per room.
 --
 -- `description` lives on the room info page next to the (already-existing)
 -- `topic` column; topic stays short for the header, description holds the

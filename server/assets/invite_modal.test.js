@@ -1,9 +1,9 @@
-// LC-1084: run with `just test-js` (node --test). invite_modal.html's
+// run with `just test-js` (node --test). invite_modal.html's
 // window.__lcOpenInviteModal lives in an inline <script>, not a standalone
 // asset, so this extracts that block from the template source and evaluates
 // it in a VM sandbox, the same approach add_room_modal.test.js uses for
 // add_room_modal.html. Pins the fix for the same race the add-room modal was
-// fixed for in LC-1077: a boosted #main navigation lands before the
+// fixed for in a boosted #main navigation lands before the
 // sidebar's out-of-band swap resolves, so the sidebar's Invite button still
 // passes the PREVIOUS enclave id for a brief window. __lcOpenInviteModal must
 // prefer window.LetsChatPageContext (live.js's synchronous read of #main)

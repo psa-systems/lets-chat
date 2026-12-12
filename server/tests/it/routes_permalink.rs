@@ -1,4 +1,4 @@
-//! LC-246: message permalink route (`GET /m/{message_id}`).
+//! message permalink route (`GET /m/{message_id}`).
 //!
 //! Pins the redirect contract: a room message resolves to
 //! `/room/{room_id}#msg-{id}`, a DM message to `/dm/{peer_id}#msg-{id}`, and a
@@ -189,7 +189,7 @@ async fn room_page_renders_copy_link_action() {
     assert!(body.contains("Copy link"), "copy-link i18n must resolve");
 }
 
-/// LC-1051: in-enclave pages name their enclave on `<main>` so live.js's
+/// in-enclave pages name their enclave on `<main>` so live.js's
 /// page_context keeps the enclave sidebar after a boosted move, even on pages
 /// with no `enclave:N` topic of their own (room info). A full load of an
 /// enclave room hides the Home-only Navigation block.

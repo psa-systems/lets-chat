@@ -1,5 +1,5 @@
-//! LC-950 Part 4: `GET /dm/{peer_id}` must adopt `db::chat::find_or_create_dm_room`
-//! (LC-909's race-safe helper) instead of hand-rolling its own find-then-create,
+//! Part 4: `GET /dm/{peer_id}` must adopt `db::chat::find_or_create_dm_room`
+//! ('s race-safe helper) instead of hand-rolling its own find-then-create,
 //! and must skip the "new DM" sidebar nudge on the side of a request that lost
 //! the create race (found an already-existing room rather than creating one).
 //!

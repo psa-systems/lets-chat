@@ -1,4 +1,4 @@
-//! LC-268: per-room scoped search (`GET /search?room_id=`).
+//! per-room scoped search (`GET /search?room_id=`).
 //!
 //! Scopes the existing full-text search to a single room and 403s when the
 //! caller cannot access that room.
@@ -97,7 +97,7 @@ async fn search(app: &Router, sess: &str, room_id: i64, q: &str) -> (StatusCode,
     (status, String::from_utf8_lossy(&body).into_owned())
 }
 
-// LC-280: global search with a raw query (operators); spaces percent-encoded.
+// global search with a raw query (operators); spaces percent-encoded.
 async fn search_global(app: &Router, sess: &str, q: &str) -> (StatusCode, String) {
     let uri = format!("/search?q={}", q.replace(' ', "%20"));
     let req = Request::builder()
@@ -157,7 +157,7 @@ async fn room_search_forbidden_when_inaccessible() {
     );
 }
 
-// LC-280: from:<username> narrows results to that author; an unknown user
+// from:<username> narrows results to that author; an unknown user
 // matches nothing.
 #[tokio::test]
 async fn from_operator_filters_by_author() {
@@ -175,7 +175,7 @@ async fn from_operator_filters_by_author() {
     // alice is admin (sees all rooms). Filter to bob's authorship.
     let (status, body) = search_global(&t.app, &t.alice_session, "from:bob needle").await;
     assert_eq!(status, StatusCode::OK);
-    // LC-699: the matched term "needle" is now wrapped in <mark>, so the snippet
+    // the matched term "needle" is now wrapped in <mark>, so the snippet
     // reads "<mark>needle</mark> from bob"; assert on the unhighlighted tail.
     assert!(body.contains("from bob"), "bob's hit must appear: {body}");
     assert!(

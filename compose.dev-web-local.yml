@@ -22,7 +22,6 @@
 name: dev-web-local-${USER}
 
 services:
-
   app:
     image: ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie
     container_name: dev-lets-chat-web-local-${USER}
@@ -36,7 +35,7 @@ services:
       LETS_CHAT_DATA_DIR: /data
       BIND_ADDR: 0.0.0.0:8080
       RUST_LOG: lets_chat=debug
-      # DEV-300: fleet-wide bootstrap admin (`email:password`, same variable as
+      # fleet-wide bootstrap admin (`email:password`, same variable as
       # menkent / bunyip / eform). Seeds an admin for this email while the data
       # volume has none; the mock OP's primary identity uses the same address,
       # so the first sign-in adopts it. `cargo run` here is a debug build, which
@@ -47,7 +46,7 @@ services:
       GIT_HASH: ${GIT_HASH:-unknown}
       GIT_VERSION: ${GIT_VERSION:-unknown}
       BUILD_DATE: ${BUILD_DATE:-unknown}
-      # LC-940: pass-through only, no default. A developer with a real dev-SSO
+      # pass-through only, no default. A developer with a real dev-SSO
       # stack running can export these four in the calling shell and the
       # plain recipe boots against it; left unset, the server still exits 1
       # with the same bunyip-SSO startup error, now the developer's own doing.

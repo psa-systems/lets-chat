@@ -1,4 +1,4 @@
-//! LC-488 / LC-505: GIF picker (Giphy).
+//! GIF picker (Giphy).
 //!
 //! Config is env-only (an API key), read on demand - there is no client object
 //! in `AppState`. The picker searches Giphy; on pick, the server fetches the
@@ -8,7 +8,7 @@
 //! `http_client` public-IP SSRF filter.
 //!
 //! Originally targeted Tenor; Google shut down the public Tenor API
-//! (announced 2026-01-13, full shutdown 2026-06-30), so LC-505 migrated the
+//! (announced 2026-01-13, full shutdown 2026-06-30), so migrated the
 //! adapter to Giphy. Only this provider adapter is Giphy-specific.
 
 /// Operator Giphy configuration. `from_env` returns `None` when
@@ -20,7 +20,7 @@ pub struct GifConfig {
     pub rating: String,
 }
 
-/// LC-1065: settings-store keys for the admin-managed GIF config. The API key
+/// settings-store keys for the admin-managed GIF config. The API key
 /// is stored AES-256-GCM-sealed (hex `nonce:ciphertext`) under the process
 /// secret key, exactly like the IMAP password; the rating is a plain validated
 /// string.
@@ -34,7 +34,7 @@ fn normalize_rating(raw: &str) -> Option<String> {
     matches!(r.as_str(), "g" | "pg" | "pg-13" | "r").then_some(r)
 }
 
-/// LC-1065: seal `api_key` into the `hex(nonce):hex(ciphertext)` form stored in
+/// seal `api_key` into the `hex(nonce):hex(ciphertext)` form stored in
 /// the settings table. The admin settings handler calls this.
 pub fn seal_api_key(
     secret_key: &[u8; 32],
@@ -71,7 +71,7 @@ impl GifConfig {
         Some(Self { api_key, rating })
     }
 
-    /// LC-1065: the active GIF config. The admin-managed DB setting wins; the
+    /// the active GIF config. The admin-managed DB setting wins; the
     /// `LETS_CHAT_GIPHY_API_KEY` env var is the fallback, so existing env
     /// deployments keep working. Read live per request (no AppState cache), so
     /// an admin change takes effect without a restart.
@@ -101,7 +101,7 @@ impl GifConfig {
         Some(Self { api_key, rating })
     }
 
-    /// LC-1065: whether an admin has stored a usable sealed key in the settings
+    /// whether an admin has stored a usable sealed key in the settings
     /// table (independent of the env fallback), so the admin page can show the
     /// current source without rendering the plaintext.
     pub async fn settings_key_present(state: &crate::state::AppState) -> bool {
@@ -212,7 +212,7 @@ mod tests {
 
     #[test]
     fn seal_round_trips_the_api_key() {
-        // LC-1065: the sealed form stored in settings decrypts back to the key.
+        // the sealed form stored in settings decrypts back to the key.
         let key = [7u8; 32];
         let sealed = seal_api_key(&key, "gk_live_abc123").unwrap();
         // hex "nonce:ciphertext", no plaintext leaked.

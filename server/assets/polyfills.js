@@ -1,4 +1,4 @@
-// LC-1162: HTMLFormElement.requestSubmit() polyfill.
+// HTMLFormElement.requestSubmit() polyfill.
 //
 // Safari < 16 (WebKit < 614) has no `HTMLFormElement.prototype.requestSubmit`.
 // That includes the system WebKit on macOS <= 12 (e.g. 12.7.4 ships Safari

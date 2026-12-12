@@ -1,10 +1,10 @@
-// LC-774: run with `just test-js` (node --test). The service worker is not a
+// run with `just test-js` (node --test). The service worker is not a
 // module and cannot be required; it registers its handlers on `self` at load.
 // So load the source, substitute `__ASSET_VERSION__` (as routes/push.rs does at
 // serve time), and evaluate it in a VM sandbox with stub `self` / `caches` /
 // `console`, capturing the listeners it registers. Then drive the `install`
 // listener with a cache whose `add()` rejects for one URL, asserting the
-// precache-failure logging LC-758 added: one warning naming the URL and the
+// precache-failure logging added: one warning naming the URL and the
 // error, install still resolves, and every other entry is cached.
 const test = require('node:test');
 const assert = require('node:assert/strict');

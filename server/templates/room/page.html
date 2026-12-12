@@ -7,7 +7,7 @@
   <div class="flex flex-col flex-1 overflow-hidden">
     {% include "partials/room_header.html" %}
     {{ pinned_strip_html|safe }}
-    {# LC-480: announcement-channel banner. Shown whenever posting is
+    {# announcement-channel banner. Shown whenever posting is
        restricted, so every reader sees this is a read-only/announcement
        channel (they can still react). #}
     {% if posting_policy != "all" %}
@@ -17,24 +17,24 @@
       <span>{% if posting_policy == "admins_only" %}{{ "room-announce-admins"|t }}{% else %}{{ "room-announce-mods"|t }}{% endif %}</span>
     </div>
     {% endif %}
-    {# LC-242: relative wrapper anchors the jump-to-latest pill to the
+    {# relative wrapper anchors the jump-to-latest pill to the
        bottom-right of the message viewport (above the composer). #}
     <div class="relative flex flex-1 flex-col min-h-0">
       {% include "room/messages.html" %}
       {% include "partials/jump_to_unread.html" %}
       {% include "partials/jump_to_latest.html" %}
     </div>
-    {# LC-489: group-room "Seen by" avatar stack (small rooms, opt-in). #}
+    {# group-room "Seen by" avatar stack (small rooms, opt-in). #}
     {{ room_seen_bar_html|safe }}
-    {# LC-494: stage control plane (large-audience audio; opt-in per room). #}
+    {# stage control plane (large-audience audio; opt-in per room). #}
     {% if stage_enabled %}
     {{ stage_panel_html|safe }}
     {% endif %}
-    {# LC-493: ad-hoc huddle bar (group rooms only; hidden until active). #}
+    {# ad-hoc huddle bar (group rooms only; hidden until active). #}
     {% if huddle_enabled %}
     {% include "room/huddle.html" %}
     {% endif %}
-    {# LC-800: reserve one text-xs line so toggling the indicator does not
+    {# reserve one text-xs line so toggling the indicator does not
        resize #messages and re-trigger auto_scroll's ResizeObserver. #}
     <div id="typing" class="px-4 text-xs text-content-muted min-h-[1rem]"></div>
     {% if can_post %}
@@ -46,7 +46,7 @@
     </div>
     {% endif %}
   </div>
-  {# LC-576: ONE right column (prototype .rightcol) holding the thread, history
+  {# ONE right column (prototype .rightcol) holding the thread, history
      and details panels as subcards, instead of three independent full-bleed
      asides each drawing its own border-l - which made them read as separate
      rails stacked side by side rather than one rail of cards. The column owns
@@ -54,15 +54,15 @@
   <aside id="rightcol" class="lc-rightcol">
     <div id="thread-panel" class="hidden"></div>
     <div id="history-panel" class="hidden"></div>
-    {# LC-568: persistent Details summary, mounted below the toggled thread and
+    {# persistent Details summary, mounted below the toggled thread and
        history panels in the right column. #}
     {% include "room/details_panel.html" %}
   </aside>
 </div>
-{# LC-156: WS room subscription is handled declaratively by live.js via the
+{# WS room subscription is handled declaratively by live.js via the
    data-lc-live-room attribute on the page root above. #}
 {% include "partials/auto_scroll.html" %}
-{# LC-805: never-silent guarantee for the room page's htmx controls. htmx does
+{# never-silent guarantee for the room page's htmx controls. htmx does
    not swap a non-2xx body, so a rejected action (reply quote, reactions, pin,
    bookmark, ack, flag, thread/history/details panels, the overflow-menu
    actions - message.html alone carries 21 hx-* controls) leaves the target
@@ -75,7 +75,7 @@
    persistent document.body, never fires for a different page's controls. The
    composer is excluded because it already surfaces its own failures through
    the .composer-error banner.
-   Registered once (LC-835, data-lc-guard="flag"): LC-837 boosts navigation,
+   Registered once (, data-lc-guard="flag"): boosts navigation,
    swapping #main on room-to-room navigation and re-running this script;
    without the flag that would stack a second listener and toast N times for
    one failure. #}

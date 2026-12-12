@@ -1,4 +1,4 @@
-//! LC-278: message forwarding. A hover-menu "Forward" action opens a picker of
+//! message forwarding. A hover-menu "Forward" action opens a picker of
 //! the viewer's post-able rooms + DMs; choosing one reposts the message there
 //! (text + "Forwarded from <author>" attribution) as the viewer, appearing
 //! live. v1 carries the body + attribution only (not attachments).
@@ -52,23 +52,18 @@ pub async fn get_forward_picker(
         .collect();
 
     let mut dms: Vec<ForwardDest> = Vec::new();
-    for (room, peer_id) in db::chat::list_user_dm_rooms(&state.chat, &user.id).await? {
+    for (room, rec) in super::dm_peer_rows(&state, &user.id).await? {
         if room.id == src.room_id {
             continue;
         }
-        if db::auth::is_blocked_either_way(&state.auth, &user.id, &peer_id).await? {
-            continue;
-        }
-        if let Some(rec) = db::auth::find_user_by_id(&state.auth, &peer_id).await? {
-            let label = label_for(&rec);
-            let name = format!("{} {}", label.to_lowercase(), rec.username.to_lowercase());
-            dms.push(ForwardDest {
-                room_id: room.id,
-                glyph: "@".into(),
-                label,
-                name,
-            });
-        }
+        let label = label_for(&rec);
+        let name = format!("{} {}", label.to_lowercase(), rec.username.to_lowercase());
+        dms.push(ForwardDest {
+            room_id: room.id,
+            glyph: "@".into(),
+            label,
+            name,
+        });
     }
 
     html(&ForwardPicker {
@@ -108,7 +103,7 @@ pub async fn post_forward(
     if !db::chat::is_room_accessible(&state.chat, dest.id, &user.id, is_admin).await? {
         return Err(AppError::Forbidden);
     }
-    // LC-1016: the same send gates the text/API post paths enforce (rate
+    // the same send gates the text/API post paths enforce (rate
     // limit, per-enclave burst, enclave ban, posting policy, slowmode,
     // new-member cooldown, DM block), previously only partly duplicated here.
     super::room::check_send_gates(&state, &user, &dest).await?;
@@ -127,7 +122,7 @@ pub async fn post_forward(
     }
 
     // Build the forwarded body: a Markdown blockquote attribution + the original
-    // body, each line quoted. Length-capped (LC-153: the render runs inline).
+    // body, each line quoted. Length-capped (the render runs inline).
     let author_label = db::auth::find_user_by_id(&state.auth, &src.user_id)
         .await?
         .map(|r| label_for(&r))

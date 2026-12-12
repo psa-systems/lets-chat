@@ -1,4 +1,4 @@
-//! LC-1219: ephemeral TURN credentials.
+//! ephemeral TURN credentials.
 //!
 //! Mesh WebRTC calls (and the SFU's own fallback) need a TURN relay so peers
 //! behind symmetric NATs or UDP-restrictive firewalls can still connect when a
