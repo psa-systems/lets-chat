@@ -4,7 +4,7 @@
       var uid = {{ user_id_json|safe }};
       var status = {{ status_json|safe }};
       var custom = {{ custom_status_json|safe }};
-      // LC-198: token-mapped colors. Keep in sync with partials/avatar.html.
+      // token-mapped colors. Keep in sync with partials/avatar.html.
       var colorClass = status === 'dnd' ? 'bg-danger'
         : (status === 'idle' || status === 'away') ? 'bg-warning'
         : status === 'offline' ? 'bg-content-subtle'

@@ -1,4 +1,4 @@
-//! Per-enclave user groups (LC-83). A group lives inside one enclave;
+//! Per-enclave user groups. A group lives inside one enclave;
 //! the mention parser expands `@group-name` to the group's member set
 //! at send time, so each member gets a per-user `mentions` row through
 //! the existing pipeline.

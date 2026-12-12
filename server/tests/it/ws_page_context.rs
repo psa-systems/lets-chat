@@ -1,9 +1,9 @@
-//! LC-834: the `page_context` frame, which is what keeps a WebSocket's
+//! the `page_context` frame, which is what keeps a WebSocket's
 //! page-scoped state honest once one socket serves more than one page.
 //!
 //! Three pieces of `ws.rs` state describe the PAGE rather than the connection -
 //! `current_enclave`, `subscribed` and `dm_seen_msg` - and navigation no longer
-//! opens a fresh socket now that LC-837 boosts it, so this frame is what keeps
+//! opens a fresh socket now that boosts it, so this frame is what keeps
 //! them correct across a swap. The frame's contract is fresh-socket
 //! equivalence: after it is applied, the connection holds exactly what a
 //! socket opened from scratch on the destination page would hold.
@@ -119,7 +119,7 @@ struct PageState {
 
 impl PageState {
     /// Returns what the receive loop acts on: whether the frame moved the
-    /// connection to a different page (LC-836).
+    /// connection to a different page.
     async fn navigate(
         &self,
         fx: &Fx,
@@ -333,7 +333,7 @@ async fn the_seen_caption_memory_is_cleared_by_a_move_and_kept_by_a_re_assert() 
         .unwrap()
         .insert(fx.enclave_room, 42);
 
-    // Re-asserting the SAME page is what LC-318's reconnect soft-refresh does on
+    // Re-asserting the SAME page is what's reconnect soft-refresh does on
     // a live socket today. It must change nothing at all.
     page.navigate(&fx, conn_id, Some(fx.enclave_room), Some(fx.enclave_id))
         .await;

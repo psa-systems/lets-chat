@@ -1,8 +1,8 @@
-//! LC-494: stage control plane (speakers vs listeners + request-to-speak).
+//! stage control plane (speakers vs listeners + request-to-speak).
 //!
 //! This is the non-media half of the "Stage" feature: roles, the live roster,
 //! and request-to-speak, all over the existing WebSocket. The actual audio
-//! needs an SFU and lands in the LC-512 follow-up. State is ephemeral, in the
+//! needs an SFU and lands in the follow-up. State is ephemeral, in the
 //! hub (`StageState`), like voice presence.
 //!
 //! Frames arrive in `routes::ws` (`ClientFrame::Stage*`); this module builds
@@ -56,7 +56,7 @@ pub(crate) async fn build_panel(
     let host = is_host(state, viewer, room_id).await;
 
     let ids: Vec<&str> = roster.participants.iter().map(|s| s.as_str()).collect();
-    // LC-884: bulk-resolved via `user_identities_for_ids` (username, display
+    // bulk-resolved via `user_identities_for_ids` (username, display
     // name, avatar ext, status) so the roster avatars route through
     // `partials/avatar.html` without an N+1 lookup per member.
     let identities = if ids.is_empty() {
@@ -156,7 +156,7 @@ pub struct StageTokenResponse {
     pub can_publish: bool,
 }
 
-/// GET /room/{id}/stage/token  (LC-512)
+/// GET /room/{id}/stage/token
 ///
 /// Mint a LiveKit access token for the caller to join this room's stage. Gated
 /// on: LiveKit configured, stage mode on, room access, and the caller currently
@@ -217,7 +217,7 @@ pub async fn get_token(
     }))
 }
 
-/// GET /room/{id}/huddle/token  (LC-596)
+/// GET /room/{id}/huddle/token
 ///
 /// Mint a LiveKit token for the caller to join this room's huddle over the SFU.
 ///
@@ -258,7 +258,7 @@ pub async fn get_huddle_token(
     // The mesh roster is the gate, exactly as `require_participant` treats it
     // for transcription: being able to see the room is not being in the call.
     //
-    // LC-610: no participant-count threshold. #569 gated on `>= 3` to keep the
+    // no participant-count threshold. #569 gated on `>= 3` to keep the
     // mesh for 2 peers, but that only works with a mid-call mesh->SFU handover:
     // a huddle grows one person at a time, so at the moment it crosses the
     // threshold the earlier participants are already on the mesh and would be
@@ -278,7 +278,7 @@ pub async fn get_huddle_token(
         Some(n) if !n.trim().is_empty() => n.to_string(),
         _ => user.username.clone(),
     };
-    // LC-854: grant the data channel only while the workspace remote-control
+    // grant the data channel only while the workspace remote-control
     // switch is on - it is the sole huddle use of publishData. Read live, so a
     // toggle takes effect on the next join; existing sessions rely on the
     // injector's fail-closed gate, not the token.

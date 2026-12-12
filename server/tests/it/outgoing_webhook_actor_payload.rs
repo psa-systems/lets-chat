@@ -1,4 +1,4 @@
-//! LC-78: outgoing-webhook payload carries an `actor` block on every
+//! outgoing-webhook payload carries an `actor` block on every
 //! message-* / reaction.added event so bridge daemons can self-filter
 //! "events for messages I produced." This file checks the wiring at each
 //! emit site by registering a global outgoing webhook, exercising the

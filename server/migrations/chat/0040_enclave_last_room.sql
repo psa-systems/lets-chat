@@ -1,4 +1,4 @@
--- LC-143: remember the room a user last had open in each enclave, so
+-- remember the room a user last had open in each enclave, so
 -- clicking the enclave reopens it instead of an enclave home page. One row
 -- per (user, enclave); upserted on room open.
 --

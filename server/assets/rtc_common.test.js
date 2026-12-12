@@ -1,4 +1,4 @@
-// LC-854: run with `just test-js` (node --test). rtc_common.js is a browser
+// run with `just test-js` (node --test). rtc_common.js is a browser
 // IIFE; evaluated in a VM sandbox with the DOM bits its load-time wiring
 // touches stubbed, then the pure pieces of the shared remote-control capture
 // are pinned: the key-forwarding policy (a security boundary - the kill hotkey
@@ -29,7 +29,7 @@ function key(code, mods) {
   };
 }
 
-test('key-forwarding blocklist (LC-854 security boundary)', () => {
+test('key-forwarding blocklist ( security boundary)', () => {
   const c = load();
 
   // The kill hotkey (Ctrl/Cmd+Alt+F9) is NEVER forwarded - forwarding it would

@@ -1,4 +1,4 @@
-//! LC-78: admin bridges UI - registration, listing, plain remove.
+//! admin bridges UI - registration, listing, plain remove.
 //!
 //! The `/admin/bridges` surface is standalone-only (mirrors /admin/bots).
 //! File-scope feature gate so saas mode does not compile / run these.
@@ -14,7 +14,7 @@ use tower::ServiceExt;
 
 use crate::common;
 
-/// LC-78: the daemon config blob is opaque to the server. Tests pass a
+/// the daemon config blob is opaque to the server. Tests pass a
 /// plain-text placeholder so we don't drag in a URL-encoding crate just to
 /// embed JSON metacharacters in a form body.
 const TEST_CONFIG: &str = "test-daemon-config-blob";
@@ -131,7 +131,7 @@ async fn get_bridges_empty_renders_page() {
     assert!(body.contains("No bridges registered."));
 }
 
-// LC-357: a bridge to a nonexistent room is refused inline, and no bot is
+// a bridge to a nonexistent room is refused inline, and no bot is
 // minted (the room check runs before bot creation).
 #[tokio::test]
 async fn create_bridge_rejects_nonexistent_room() {
@@ -151,7 +151,7 @@ async fn create_bridge_rejects_nonexistent_room() {
     assert!(bot.is_none(), "no bot should be created for a bad room");
 }
 
-// LC-357: an outgoing webhook scoped to a nonexistent room is refused inline.
+// an outgoing webhook scoped to a nonexistent room is refused inline.
 #[tokio::test]
 async fn create_outgoing_webhook_rejects_nonexistent_scope() {
     let t = app().await;
@@ -260,7 +260,7 @@ async fn create_bridge_with_taken_username_shows_error_and_rolls_back() {
     assert_eq!(count, 0);
 }
 
-// LC-1027: `/admin/bridges` refuses a reserved handle (case-insensitively)
+// `/admin/bridges` refuses a reserved handle (case-insensitively)
 // before minting the bot row, the same as `/admin/bots`.
 #[tokio::test]
 async fn create_bridge_rejects_reserved_bot_username() {
@@ -283,7 +283,7 @@ async fn create_bridge_rejects_reserved_bot_username() {
         .is_none());
 }
 
-// LC-1179: `/admin/bridges` runs the submitted bot_username through
+// `/admin/bridges` runs the submitted bot_username through
 // validate_handle, the same as `/admin/bots`, so a space, an over-length
 // handle, or a Cyrillic lookalike character is rejected before any row
 // (bridge or user) is written.

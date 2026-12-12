@@ -1,4 +1,4 @@
-//! LC-734: a `<form>` wrapping a `[data-lc-search]` combobox must never fall
+//! a `<form>` wrapping a `[data-lc-search]` combobox must never fall
 //! back to the browser's default submit. These forms have no `action`, so a
 //! native submit GETs the current URL with `?q=<typed text>`, discarding the
 //! room view and leaking the query into the address bar, history and `Referer`.
@@ -91,7 +91,7 @@ fn every_search_form_guards_native_submit() {
     if !violations.is_empty() {
         let body = violations.join("\n");
         panic!(
-            "\n\nLC-734 unguarded search form(s).\n\
+            "\n\nUnguarded search form(s).\n\
              \n\
              A form around a [data-lc-search] combobox submits natively on Enter\n\
              when no result is highlighted, navigating to `<current-url>?q=...`.\n\
@@ -103,7 +103,7 @@ fn every_search_form_guards_native_submit() {
 }
 
 /// The `autocomplete` attribute is only meaningful on `<form>` and on form
-/// controls. LC-734 removed two copies that sat on a wrapper `<div>` in
+/// controls. removed two copies that sat on a wrapper `<div>` in
 /// `enclave/settings.html`, where the browser ignores them.
 #[test]
 fn autocomplete_is_never_set_on_a_plain_div() {
@@ -127,6 +127,6 @@ fn autocomplete_is_never_set_on_a_plain_div() {
 
     if !violations.is_empty() {
         let body = violations.join("\n");
-        panic!("\n\nLC-734 dead `autocomplete` attribute(s):\n{body}\n");
+        panic!("\n\nDead `autocomplete` attribute(s):\n{body}\n");
     }
 }

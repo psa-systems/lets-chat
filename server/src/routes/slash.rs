@@ -1,4 +1,4 @@
-//! LC-76: slash-command dispatch + autocomplete.
+//! slash-command dispatch + autocomplete.
 //!
 //! `try_dispatch` is called from `post_message` when the body starts with
 //! `/`. It runs after every access / posting gate, so a command can never
@@ -22,7 +22,7 @@ use crate::i18n::filters;
 use crate::models::{Room, User};
 use crate::state::AppState;
 use crate::views::{html, Html};
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 /// Cap on a webhook command's response body, so a misbehaving endpoint
 /// cannot post a wall of text.
@@ -34,7 +34,7 @@ pub struct SlashRow {
     pub name: String,
     pub usage: String,
     pub description: String,
-    /// LC-674: a concrete example for commands with non-trivial syntax; `None`
+    /// a concrete example for commands with non-trivial syntax; `None`
     /// otherwise (no example line is rendered).
     pub example: Option<String>,
 }
@@ -49,7 +49,7 @@ struct SlashPopover {
     query: String,
 }
 
-/// LC-509: argument-hint bar shown while a recognized command's arguments are
+/// argument-hint bar shown while a recognized command's arguments are
 /// being typed (e.g. `/poll `). Non-interactive; just surfaces the usage line.
 #[derive(Template)]
 #[template(path = "room/slash_hint.html")]
@@ -63,7 +63,7 @@ struct SlashHelp {
     commands: Vec<SlashRow>,
 }
 
-/// LC-675: a slash command's user-facing error, surfaced ephemerally to the
+/// a slash command's user-facing error, surfaced ephemerally to the
 /// invoker (OOB into `#lc-command-result`) instead of propagating a 4xx that the
 /// `hx-swap="none"` composer turns into a generic "could not send" banner.
 #[derive(Template)]
@@ -72,10 +72,10 @@ struct SlashError {
     message: String,
 }
 
-/// LC-686: whether the AI slash surface (`/ask`) should be offered to `user` in
+/// whether the AI slash surface (`/ask`) should be offered to `user` in
 /// `room_id`. Mirrors the per-message AI menu items' `data-lc-llm` gate exactly:
 /// the runtime flag on, an LLM configured, and the viewer within the AI audience
-/// for this room (LC-702). A lookup error degrades to "unavailable" (hide), never
+/// for this room. A lookup error degrades to "unavailable" (hide), never
 /// an error - the listing is best-effort and dispatch enforces the real gate.
 async fn ai_slash_available(state: &AppState, user: &User, room_id: i64) -> bool {
     super::ai_gate::flag_on(state).await
@@ -85,9 +85,9 @@ async fn ai_slash_available(state: &AppState, user: &User, room_id: i64) -> bool
             .unwrap_or(false)
 }
 
-/// Visible commands for `user`, honoring `admin_only` and (LC-686) the AI gate
+/// Visible commands for `user`, honoring `admin_only` and the AI gate
 /// for `llm_only` commands. Built-ins first, then custom. A row matches when its
-/// name starts with `prefix` OR (LC-509) its description contains `prefix` as a
+/// name starts with `prefix` OR its description contains `prefix` as a
 /// keyword; an empty prefix matches all.
 fn visible_commands(
     user: &User,
@@ -104,12 +104,12 @@ fn visible_commands(
         if b.admin_only && !is_admin {
             continue;
         }
-        // LC-731: hidden built-ins (e.g. /human) still dispatch but are not
+        // hidden built-ins (e.g. /human) still dispatch but are not
         // listed in the autocomplete dropdown or /help.
         if b.hidden {
             continue;
         }
-        // LC-686: an AI command is listed only when AI is available here.
+        // an AI command is listed only when AI is available here.
         if b.llm_only && !ai_available {
             continue;
         }
@@ -138,7 +138,7 @@ fn visible_commands(
     rows
 }
 
-/// LC-509: the single command whose name exactly equals `name` (honoring
+/// the single command whose name exactly equals `name` (honoring
 /// `admin_only`), for the argument-hint bar. Built-ins win over custom.
 fn exact_command(
     user: &User,
@@ -151,7 +151,7 @@ fn exact_command(
         if b.admin_only && !is_admin {
             return None;
         }
-        // LC-686: hide the AI command's hint bar when AI is unavailable here.
+        // hide the AI command's hint bar when AI is unavailable here.
         if b.llm_only && !ai_available {
             return None;
         }
@@ -177,18 +177,18 @@ fn exact_command(
 pub struct AutocompleteQuery {
     #[serde(default)]
     pub q: String,
-    /// LC-509: when true, return the argument-hint bar for the exact command
+    /// when true, return the argument-hint bar for the exact command
     /// named by `q` instead of the filtered command list.
     #[serde(default)]
     pub hint: bool,
-    /// LC-686: the composer's room, so the AI slash gate (`/ask`) can be scoped
+    /// the composer's room, so the AI slash gate (`/ask`) can be scoped
     /// to flag + config + this room's privilege. Absent (older clients) => the
     /// AI command is hidden, the safe default.
     #[serde(default)]
     pub room_id: Option<i64>,
 }
 
-/// LC-487: the custom commands visible to `user`: admin-defined global commands
+/// the custom commands visible to `user`: admin-defined global commands
 /// plus the user's own canned responses (saved replies). A personal canned
 /// response whose name collides with a global command is dropped here so the
 /// list/help show one row; dispatch resolves global first for the same reason.
@@ -215,7 +215,7 @@ pub async fn get_autocomplete(
 ) -> Result<Html, AppError> {
     let prefix = q.q.trim_start_matches('/').to_ascii_lowercase();
     let custom = custom_for_user(&state, &user).await?;
-    // LC-686: is the AI slash surface available in the composer's room?
+    // is the AI slash surface available in the composer's room?
     let ai_available = match q.room_id {
         Some(room_id) => ai_slash_available(&state, &user, room_id).await,
         None => false,
@@ -234,7 +234,7 @@ pub async fn get_autocomplete(
 /// Try to handle `body` as a slash command. Returns `Ok(None)` when the body is
 /// not a recognized command (caller posts it as a literal message).
 ///
-/// LC-675: a recognized command's own validation error (BadRequest / Forbidden)
+/// a recognized command's own validation error (BadRequest / Forbidden)
 /// is surfaced to the invoker as an ephemeral message (200, OOB into
 /// `#lc-command-result`) rather than propagating a 4xx - the composer runs
 /// `hx-swap="none"`, so a 4xx body is discarded and only the generic "could not
@@ -296,7 +296,7 @@ async fn dispatch_known(
         match cmd.as_str() {
             "help" => {
                 let custom = custom_for_user(state, user).await?;
-                // LC-686: /help lists the AI command only when AI is available here.
+                // /help lists the AI command only when AI is available here.
                 let ai_available = ai_slash_available(state, user, room.id).await;
                 let rows = visible_commands(user, &custom, "", ai_available);
                 return Ok(Some(html(&SlashHelp { commands: rows })?.into_response()));
@@ -336,24 +336,24 @@ async fn dispatch_known(
                 handle_kudos(state, room, user, rest).await?;
             }
             "ask" => {
-                // LC-492: in-channel AI assistant. Posts the answer as the
+                // in-channel AI assistant. Posts the answer as the
                 // assistant bot; errors (not configured / disabled / rate
                 // limited) surface to the asker's composer.
                 super::assistant::handle_ask(state, room, user, rest).await?;
             }
             "support" => {
-                // LC-712: AI help desk. Answers from the docs knowledge base and
+                // AI help desk. Answers from the docs knowledge base and
                 // posts as the assistant bot; errors surface to the composer.
                 super::help_docs::handle_support(state, room, user, rest, false).await?;
             }
             "human" => {
-                // LC-713: AI help desk escalation. Notifies the admins that the
+                // AI help desk escalation. Notifies the admins that the
                 // user wants a person; errors surface to the composer.
                 super::help_docs::handle_human(state, room, user, rest).await?;
             }
             _ => return Ok(None),
         }
-        // LC-228: form is `hx-swap="none"` so the rendered ComposerFragment
+        // form is `hx-swap="none"` so the rendered ComposerFragment
         // was discarded by htmx. Return 204; the side-effects (posted
         // message, reminder row) already broadcast via the WS hub.
         return Ok(Some(StatusCode::NO_CONTENT.into_response()));
@@ -373,11 +373,11 @@ async fn dispatch_known(
             return Err(AppError::BadRequest("command produced no output".into()));
         }
         post_message_body(state, room, user, out).await?;
-        // LC-228: see note above; same waste pattern for custom commands.
+        // see note above; same waste pattern for custom commands.
         return Ok(Some(StatusCode::NO_CONTENT.into_response()));
     }
 
-    // LC-487: the caller's own canned responses (saved replies). Checked after
+    // the caller's own canned responses (saved replies). Checked after
     // built-ins and global commands so neither can be shadowed; static_text
     // expansion is identical to a global static_text command.
     if let Some(c) = db::slash::get_canned_for_user(&state.chat, &user.id, &cmd).await? {
@@ -409,7 +409,7 @@ async fn post_message_body(
 }
 
 /// `/remind <when> <text>`: post the note as a message, then set a reminder
-/// for the author about that message (reuses LC-63).
+/// for the author about that message (reuses).
 async fn handle_remind(
     state: &AppState,
     room: &Room,
@@ -436,7 +436,7 @@ async fn handle_remind(
 }
 
 /// Max chars kept from a kudos reason (bounds the rendered message body, in
-/// the spirit of LC-153's markdown length caps).
+/// the spirit of's markdown length caps).
 const KUDOS_REASON_MAX: usize = 500;
 
 /// `/kudos @user <reason>`: record a kudos and post a recognition message that
@@ -551,7 +551,7 @@ async fn run_webhook(url: &str, args: &str) -> Result<String, AppError> {
             "custom command webhook URL is not allowed".into(),
         ));
     }
-    // LC-152: URL validation (parse + scheme + host_resolves_public)
+    // URL validation (parse + scheme + host_resolves_public)
     // happens inside `http_client::outbound_post`. The `webhook_url_ok`
     // string check above stays as an explicit IP-literal pre-gate against
     // operator-misconfigured URLs (extra defense in depth + better-

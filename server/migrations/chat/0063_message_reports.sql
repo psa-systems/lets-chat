@@ -1,4 +1,4 @@
--- LC-334: member-filed reports on messages, triaged in the site-admin queue
+-- member-filed reports on messages, triaged in the site-admin queue
 -- (/admin/reports). reporter_id / handled_by are auth-db user ids (TEXT);
 -- room_id is denormalized from the message so the queue can show the room and
 -- build a jump link without a cross-table join, and survives a soft-deleted

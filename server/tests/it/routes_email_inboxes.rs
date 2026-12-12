@@ -1,4 +1,4 @@
-//! LC-77 admin lifecycle tests for per-room email inboxes.
+//! admin lifecycle tests for per-room email inboxes.
 //!
 //! Mirrors `routes_webhooks.rs` in shape (cookie-auth admin user, in-memory
 //! AppState, axum tower::ServiceExt::oneshot for each request) but exercises
@@ -229,7 +229,7 @@ async fn list_includes_the_created_inbox_with_active_status() {
     );
 }
 
-/// LC-745: the room integration list renders the shared table component, not a
+/// the room integration list renders the shared table component, not a
 /// hand-rolled one. `ci-build/check-table-shape.nu` guards the source shape for
 /// all three room templates; this pins what actually reaches the browser.
 #[tokio::test]

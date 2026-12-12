@@ -1,4 +1,4 @@
-//! LC-77 threat-model integration tests.
+//! threat-model integration tests.
 //!
 //! Pins the named threat-model lines from the parent brainstorm as a
 //! dedicated suite. The same surfaces are covered piecemeal in

@@ -11,11 +11,11 @@ use crate::views::room::{ReactionBarFragment, ReactionSurface, ReactionView};
 use crate::views::{html, Html};
 use crate::ws::events::ChatEvent;
 
-/// LC-1066: the glyph the enclave-welcome "Wave to say hi" button posts; a
+/// the glyph the enclave-welcome "Wave to say hi" button posts; a
 /// reaction with this emoji on a welcome message drives the wave animation.
 const WELCOME_WAVE_EMOJI: &str = "👋";
 
-/// LC-1066: whether a just-applied reaction should also fire the "wave to say
+/// whether a just-applied reaction should also fire the "wave to say
 /// hi" animation: only a NEWLY ADDED 👋 on an enclave welcome system message.
 /// Un-reacting, any other glyph, and a 👋 on an ordinary message never wave.
 fn should_wave(added: bool, emoji: &str, is_system: bool, body: &str) -> bool {
@@ -25,8 +25,8 @@ fn should_wave(added: bool, emoji: &str, is_system: bool, body: &str) -> bool {
         && crate::db::enclave_welcome::is_welcome_line(body)
 }
 
-/// LC-595: `?surface=thread` on the reaction endpoints. Absent (the timeline,
-/// and every pre-LC-595 caller) deserializes to the default, so existing URLs
+/// `?surface=thread` on the reaction endpoints. Absent (the timeline,
+/// and every pre- caller) deserializes to the default, so existing URLs
 /// keep working untouched.
 #[derive(Debug, Default, serde::Deserialize)]
 pub struct SurfaceQuery {
@@ -37,7 +37,7 @@ pub struct SurfaceQuery {
 // percent_encoding is already a transitive dep via the workspace; the picker
 // uses it to URL-encode shortcodes/glyphs into the reactions path segment.
 
-/// LC-149: every reaction handler must verify the caller can access the
+/// every reaction handler must verify the caller can access the
 /// message's room before touching it, exactly like the pinned/bookmark/poll
 /// handlers. Without this a caller could react in (or enumerate the custom
 /// emoji of) a private room / DM / enclave they are not a member of.
@@ -52,14 +52,14 @@ async fn require_room_access(state: &AppState, user: &User, room_id: i64) -> Res
 /// Upper bound on a reaction token. Legitimate values are a single unicode
 /// emoji (a few bytes) or a `:shortcode:` (shortcode is `[a-z0-9_]{2,32}`, so
 /// <= 34 bytes). 64 bytes is generous headroom while blocking junk rows from
-/// the raw `{emoji}` path segment (LC-149 / audit S3).
+/// the raw `{emoji}` path segment ( / audit S3).
 const MAX_REACTION_BYTES: usize = 64;
 
 fn is_valid_reaction(emoji: &str) -> bool {
     !emoji.is_empty() && emoji.len() <= MAX_REACTION_BYTES && !emoji.chars().any(|c| c.is_control())
 }
 
-/// LC-274: minimal HTML-attribute escaping for values inlined into the raw
+/// minimal HTML-attribute escaping for values inlined into the raw
 /// picker markup (there is no Askama template on this path to auto-escape).
 fn attr_escape(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -73,8 +73,8 @@ fn attr_escape(s: &str) -> String {
 const FREQUENT_LIMIT: i64 = 8;
 
 /// GET /api/reactions/frequent
-/// LC-477: the caller's most-used Unicode reaction emoji as a JSON array,
-/// most-frequent first. The quick-react bar (LC-302) fetches this once and uses
+/// the caller's most-used Unicode reaction emoji as a JSON array,
+/// most-frequent first. The quick-react bar fetches this once and uses
 /// it as the primary seed so the one-tap row reflects the user's real habits
 /// (cross-device, frequency-ranked) rather than only device-local MRU. No room
 /// scope: the result is the caller's own aggregate across every room they have
@@ -106,7 +106,7 @@ pub async fn toggle_reaction(
     }
 
     let added = db::chat::toggle_reaction(&state.chat, message_id, &user.id, &emoji).await?;
-    // LC-783: resolve the viewer-independent render inputs once here instead
+    // resolve the viewer-independent render inputs once here instead
     // of once per connected recipient; see `routes::render_context`.
     if let Some(render) = super::render_context::EditedMessageContext::load_for_broadcast(
         &state,
@@ -139,7 +139,7 @@ pub async fn toggle_reaction(
         state.hub.broadcast_to_room(m.room_id, &event);
     }
 
-    // LC-1066: a 👋 added to an enclave welcome message is a "wave to say hi".
+    // a 👋 added to an enclave welcome message is a "wave to say hi".
     // Broadcast a transient big-wave animation to the whole room (the waver
     // included); the durable 👋 reaction broadcast above stays the record. Add
     // only, welcome system messages only - so a 👋 on an ordinary message, or
@@ -154,8 +154,8 @@ pub async fn toggle_reaction(
         );
     }
 
-    // LC-75: publish reaction.added to outgoing webhooks (additions only).
-    // LC-78: actor describes the REACTOR (not the message author). v1 only
+    // publish reaction.added to outgoing webhooks (additions only).
+    // actor describes the REACTOR (not the message author). v1 only
     // allows real users to react, so this is always kind="user"; the field
     // is included for symmetry with message.* events and so a future
     // bridge-reactions endpoint can swap it without changing the schema.
@@ -173,7 +173,7 @@ pub async fn toggle_reaction(
         )
         .await;
 
-        // LC-495: run reaction_added workflow automations off the request path
+        // run reaction_added workflow automations off the request path
         // (additions only). A matched rule posts as the automation bot; bot
         // reactors are ignored and the engine never re-enters itself.
         let st = state.clone();
@@ -196,9 +196,9 @@ pub async fn toggle_reaction(
             ReactionView::new(r.emoji, r.count, r.reacted_by_me, title, &custom_emojis)
         })
         .collect();
-    // LC-595: answer in the CALLER's id namespace. A chip clicked in the thread
+    // answer in the CALLER's id namespace. A chip clicked in the thread
     // panel must be replaced by markup carrying the thread's id; responding with
-    // the timeline's would recreate the duplicate id LC-553 removed.
+    // the timeline's would recreate the duplicate id removed.
     let fragment = ReactionBarFragment {
         message_id,
         reactions: &reactions,
@@ -208,9 +208,9 @@ pub async fn toggle_reaction(
     html(&fragment)
 }
 
-/// LC-389: build one react button for a Unicode emoji. The markup is byte-for-
-/// byte the LC-384 shape (same `data-lc-emoji-name` filter hook, same
-/// `hx-post`/`hx-target`/`hx-swap` the LC-288 recorder + close-on-react JS key
+/// build one react button for a Unicode emoji. The markup is byte-for-
+/// byte the shape (same `data-lc-emoji-name` filter hook, same
+/// `hx-post`/`hx-target`/`hx-swap` the recorder + close-on-react JS key
 /// on), so expanding the set needed no JS change. `name` is the search keyword
 /// string (human name + every shortcode), attribute-escaped.
 fn push_unicode_button(
@@ -221,7 +221,7 @@ fn push_unicode_button(
     surface: ReactionSurface,
 ) {
     let encoded = percent_encoding::utf8_percent_encode(glyph, percent_encoding::NON_ALPHANUMERIC);
-    // LC-595: the picker is opened FROM a surface and reacts back INTO it, so
+    // the picker is opened FROM a surface and reacts back INTO it, so
     // every button carries that surface in both its URL and its target.
     let prefix = surface.id_prefix();
     let suffix = surface.url_suffix();
@@ -231,10 +231,10 @@ fn push_unicode_button(
 }
 
 /// GET /messages/:message_id/reactions/picker
-/// Return the floating emoji picker. LC-389: the full Unicode set organized
+/// Return the floating emoji picker. the full Unicode set organized
 /// into the eight standard categories (browsable via the tab strip + scroll)
-/// plus the message's enclave custom emojis. The LC-274 filter searches name +
-/// shortcodes across the whole set. LC-623: no recent row here - the hover
+/// plus the message's enclave custom emojis. The filter searches name +
+/// shortcodes across the whole set. no recent row here - the hover
 /// quick-react bar already surfaces the MRU, so the picker is browse/search only.
 /// DMs and non-enclave rooms see the Unicode set without a Custom section.
 pub async fn get_picker(
@@ -243,7 +243,7 @@ pub async fn get_picker(
     Path(message_id): Path<i64>,
     Query(SurfaceQuery { surface }): Query<SurfaceQuery>,
 ) -> Result<Response, AppError> {
-    // LC-149: gate before disclosing the room's custom-emoji inventory (and
+    // gate before disclosing the room's custom-emoji inventory (and
     // before the handler doubles as an unauthenticated message-existence
     // oracle). 404 the message first so a non-member cannot distinguish
     // "no such message" from "no access".
@@ -252,7 +252,7 @@ pub async fn get_picker(
         .ok_or(AppError::NotFound)?;
     require_room_access(&state, &user, m.room_id).await?;
 
-    // LC-389: render the full set once per open. ~1900 buttons; reserve so the
+    // render the full set once per open. ~1900 buttons; reserve so the
     // build is a single allocation rather than a growth cascade.
     let mut tabs = String::new();
     let mut sections = String::with_capacity(400 * 1024);
@@ -273,8 +273,8 @@ pub async fn get_picker(
         sections.push_str("</div></section>");
     }
 
-    // LC-389: per-enclave custom emojis as their own trailing section + tab.
-    // Message-specific image buttons, unchanged from LC-384 (the LC-288 recorder
+    // per-enclave custom emojis as their own trailing section + tab.
+    // Message-specific image buttons, unchanged from (the recorder
     // deliberately skips `:shortcode:` reactions, so these stay out of Recent).
     let custom =
         db::custom_emojis::refs_for_room_and_user(&state.chat, m.room_id, &user.id).await?;
@@ -307,19 +307,19 @@ pub async fn get_picker(
         sections.push_str("</div></section>");
     }
 
-    // LC-274: localized filter placeholder, attribute-escaped (translations are
+    // localized filter placeholder, attribute-escaped (translations are
     // operator/maintainer-controlled, but escape defensively so a future string
     // with a quote cannot break out of the attribute).
     let filter_label = attr_escape(&crate::i18n::translate_current("partials-reaction-filter"));
-    // LC-623: the picker no longer carries its own recent-emoji row. The hover
+    // the picker no longer carries its own recent-emoji row. The hover
     // quick-react bar (reactions.js fillQuick) already surfaces the same MRU one
     // click away, so repeating it here made the picker read as a longer copy of
     // the hover bar. The picker's job is now purely browse/search the full set;
     // recents stay recorded (recordRecent) to feed the hover bar.
-    // LC-384: the picker is a floating card rendered into the fixed-position
-    // #lc-reaction-popover host (positioned by the layout.html LC-384 script).
-    // The id MUST stay `picker-{id}` - the LC-288 recent-row JS derives the
-    // message id from it and the LC-274 filter keys on `[id^="picker-"]`. The
+    // the picker is a floating card rendered into the fixed-position
+    // #lc-reaction-popover host (positioned by the layout.html script).
+    // The id MUST stay `picker-{id}` - the recent-row JS derives the
+    // message id from it and the filter keys on `[id^="picker-"]`. The
     // close `x` dismisses the host client-side (data-lc-reaction-close).
     let close_label = attr_escape(&crate::i18n::translate_current("reminders-close"));
     let body = format!(
@@ -336,7 +336,7 @@ pub async fn get_picker(
 }
 
 /// GET /messages/:message_id/reactions/cancel
-/// Replace the picker with the add-reaction button again. LC-377: this mirrors
+/// Replace the picker with the add-reaction button again. this mirrors
 /// the smiley pill rendered by `partials/reaction_bar.html`. The picker replaced
 /// the add button in place (`hx-target="this"`), so after a cancel the user has
 /// just been interacting with this message's reactions; the button is rendered

@@ -1,4 +1,4 @@
-//! LC-389: the shared emoji catalog. Both the reaction picker
+//! the shared emoji catalog. Both the reaction picker
 //! (`routes::reactions::get_picker`) and the composer picker
 //! (`routes::emoji_complete::get_picker`) render the full `emojis`-crate set
 //! organized into the eight standard Unicode categories, so the two surfaces

@@ -1,6 +1,6 @@
-// LC-714: AI help desk support-ticket views. The site-admin queue and its live
+// AI help desk support-ticket views. The site-admin queue and its live
 // OOB fragment render the open tickets from a shared `admin/support_items.html`
-// partial, mirroring the message-report queue (LC-334).
+// partial, mirroring the message-report queue.
 #[allow(unused_imports)]
 use crate::i18n::filters;
 use askama::Template;
@@ -20,7 +20,7 @@ pub struct SupportView {
     pub created_at: String,
 }
 
-/// LC-714: the nav open-count badge inner markup, fetched on load by every admin
+/// the nav open-count badge inner markup, fetched on load by every admin
 /// page's `#admin-support-badge` span and re-rendered live via `AdminSupportOob`.
 #[derive(Template)]
 #[template(path = "admin/support_badge.html")]
@@ -28,7 +28,7 @@ pub struct AdminSupportBadge {
     pub open_count: i64,
 }
 
-/// LC-714: live OOB fragment broadcast on the `admin` topic when the open-ticket
+/// live OOB fragment broadcast on the `admin` topic when the open-ticket
 /// set changes (new ticket / resolve). Swaps the `#admin-support-list` region
 /// (present only on `/admin/support`) and the `#admin-support-badge` nav count
 /// (present on every admin page); id-keyed swaps drop silently where the element

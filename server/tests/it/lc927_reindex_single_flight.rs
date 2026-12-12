@@ -1,4 +1,4 @@
-//! LC-927 (F10): the admin-forced reindex and the scheduled tick both funnel
+//! (F10): the admin-forced reindex and the scheduled tick both funnel
 //! through `help_docs::reindex_all`/`reindex_all_unchecked`, which must never
 //! run two overlapping `reindex_all_inner` bodies: they would interleave
 //! `delete_by_source`/`upsert` writes and race the source-prune "not visited

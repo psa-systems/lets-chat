@@ -1,4 +1,4 @@
-//! LC-766 integration: the first-entry handle gate.
+//! integration: the first-entry handle gate.
 //!
 //! A newly provisioned (SSO) user whose handle is still the derived value is
 //! redirected to /welcome/handle on every authenticated page until they confirm
@@ -143,7 +143,7 @@ async fn body_text(res: axum::response::Response) -> String {
     String::from_utf8(bytes.to_vec()).unwrap()
 }
 
-// LC-913 AC3: a handle reserved by another account's rename must be refused
+// AC3: a handle reserved by another account's rename must be refused
 // at the welcome prompt too, named explicitly as reserved.
 #[tokio::test]
 async fn welcome_prompt_refuses_a_handle_reserved_by_someone_else() {
@@ -214,7 +214,7 @@ async fn welcome_prompt_refuses_a_handle_reserved_by_someone_else() {
     assert_eq!(loc.as_deref(), Some("/welcome/handle"));
 }
 
-// LC-913 AC1: the welcome prompt's accept-unchanged branch (the path that
+// AC1: the welcome prompt's accept-unchanged branch (the path that
 // used to call confirm_username directly, skipping change_username and its
 // reservation check entirely) must also refuse a handle that fell inside
 // another account's reservation window after this account was provisioned
@@ -292,7 +292,7 @@ async fn welcome_prompt_refuses_accept_unchanged_when_the_derived_handle_gets_re
     );
 }
 
-// LC-913 AC5: an expired reservation blocks nothing at the welcome prompt's
+// AC5: an expired reservation blocks nothing at the welcome prompt's
 // accept-unchanged branch either.
 #[tokio::test]
 async fn welcome_prompt_accept_unchanged_ignores_an_expired_reservation() {

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// LC-334: a member-filed report on a message. Persisted in `chat.db`
+/// a member-filed report on a message. Persisted in `chat.db`
 /// (`message_reports`). `reporter_id` / `handled_by` are auth-db user ids.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MessageReport {

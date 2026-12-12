@@ -1,4 +1,4 @@
-//! LC-82: activity center.
+//! activity center.
 //!
 //! `GET /activity[?tab=all|mention|reply|reaction]` lists every event
 //! affecting the calling user across rooms they can still see -
@@ -54,7 +54,7 @@ pub async fn get_activity(
     )
     .await?;
 
-    // LC-690: the codebase-wide label rule (display name, else `@username`),
+    // the codebase-wide label rule (display name, else `@username`),
     // shared by the actor and the DM peer below.
     let label_of = |r: &crate::models::user::UserRecord| -> String {
         r.display_name
@@ -63,7 +63,7 @@ pub async fn get_activity(
             .unwrap_or_else(|| format!("@{}", r.username))
     };
 
-    // LC-782: resolve every row's actor, room and DM peer up front in a fixed
+    // resolve every row's actor, room and DM peer up front in a fixed
     // number of queries instead of one (or more) per row.
     let room_ids: Vec<i64> = raw
         .iter()
@@ -90,7 +90,7 @@ pub async fn get_activity(
     let mut items: Vec<ActivityItem> = Vec::with_capacity(raw.len());
     for item in raw {
         let actor = users.get(&item.actor_user_id);
-        // LC-690: carry the actor's avatar + presence onto the row so it shows an
+        // carry the actor's avatar + presence onto the row so it shows an
         // avatar like the Inbox / timeline (previously fetched then discarded).
         let actor_label = actor
             .map(&label_of)
@@ -107,7 +107,7 @@ pub async fn get_activity(
             Some(r) if r.room_type == "dm" => {
                 let peer = dm_peers.get(&r.id);
                 match peer {
-                    // LC-690: resolve the peer's display name for the caption, not
+                    // resolve the peer's display name for the caption, not
                     // the raw UUID; the id still drives the deep-link.
                     Some(p) => {
                         let peer_label = users

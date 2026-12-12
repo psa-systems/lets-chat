@@ -9,17 +9,17 @@
   </div>
   <a href="/enclave/{{ enclave.id }}" class="btn btn-secondary btn-sm flex-none">{{ "enclave-settings-back"|t }}</a>
 </header>
-{# LC-172: subscribe to the enclave topic so the member list updates live on
-   join / kick / leave / role-change. LC-463: redesigned on the settings shell
+{# subscribe to the enclave topic so the member list updates live on
+   join / kick / leave / role-change. redesigned on the settings shell
    with client-side tabs (enclave_settings.js); ?ok= redirects surface a toast
    via the hidden node below.
 
-   LC-739: every form here posts via htmx into its own `.lc-set-status` slot
+   every form here posts via htmx into its own `.lc-set-status` slot
    (`hx-target="find .lc-set-status"`), with a spinner in the submit button and
    `method="post"`/`action` kept so a no-JS submit still redirects exactly as
    before. Failures always land: a non-2xx leaves the swap untouched and
    settings.js's error net writes the message into that same slot plus a toast.
-   Handlers answer per LC-429 - the shared SettingsFeedback fragment where the
+   Handlers answer per the shared SettingsFeedback fragment where the
    form itself carries the new state (the toggles, the burst input), and
    `HX-Redirect` back to the settings URL where the save changes page content a
    status fragment cannot patch (a rotated invite code, a removed ban, a new
@@ -123,7 +123,7 @@
           </form>
         </div>
 
-        {# LC-1059: where the Discord-style welcome posts when someone joins. #}
+        {# where the Discord-style welcome posts when someone joins. #}
         <div class="card lc-set-card">
           <div class="lc-set-card-head">
             <h3 class="lc-set-card-title">{{ "enclave-settings-welcome-heading"|t }}</h3>
@@ -156,7 +156,7 @@
           <div id="lc-enclave-settings-members">
             {% include "enclave/settings_members_items.html" %}
           </div>
-          {# LC-336: invite-by-search. Same hx contract as before. #}
+          {# invite-by-search. Same hx contract as before. #}
           <div class="relative mt-3">
             <input
               name="q"
@@ -173,7 +173,7 @@
               class="input text-sm">
             <div id="enclave-invite-results" class="absolute left-0 right-0 top-full mt-1 z-40 empty:hidden"></div>
           </div>
-          {# LC-516: bots can't accept invitations, so a manager adds them directly. #}
+          {# bots can't accept invitations, so a manager adds them directly. #}
           {% if !bots.is_empty() %}
           <div class="mt-3">
             <p class="lc-small text-content-muted mb-1">{{ "enclave-add-bot-title"|t }}</p>
@@ -202,7 +202,7 @@
             <h3 class="lc-set-card-title">{{ "enclave-settings-rate-limit-heading"|t }}</h3>
             <p class="lc-set-card-desc">{{ "enclave-settings-rate-limit-help"|t }}</p>
           </div>
-          {# LC-739: the "current limit" echo that used to sit under the input is
+          {# the "current limit" echo that used to sit under the input is
              gone - it restated the input's own value and went stale the moment
              an htmx save landed without a reload. #}
           <form method="post" action="/enclave/{{ enclave.id }}/rate-limit" class="lc-set-form"
@@ -341,7 +341,7 @@
             </div>
             <div class="lc-set-field">
               <span class="lc-set-label">{{ "enclave-settings-emoji-image-label"|t }}</span>
-              {# LC-740: max_bytes mirrors MAX_EMOJI_BYTES in routes/custom_emojis.rs. #}
+              {# max_bytes mirrors MAX_EMOJI_BYTES in routes/custom_emojis.rs. #}
               {% let input_id = "lc-emoji-file" %}
               {% let name = "file" %}
               {% let accept = "image/png,image/gif,image/webp" %}
@@ -420,7 +420,7 @@
           </form>
         </div>
 
-        {# Enclave icon (LC-542): inline control writing the same per-enclave
+        {# Enclave icon: inline control writing the same per-enclave
            branding logo the switcher rail renders, surfaced here so owners can
            set the icon without discovering the separate branding sub-page. Full
            logo/color/login-copy editing still lives under the Branding card. #}
@@ -441,7 +441,7 @@
             {% endif %}
             <div class="flex-1 min-w-0">
               <div class="lc-set-field">
-                {# LC-740: max_bytes mirrors the 1 MiB cap persist_brand_file
+                {# max_bytes mirrors the 1 MiB cap persist_brand_file
                    enforces in routes/branding.rs (post_icon parses through it). #}
                 {% let input_id = "lc-enclave-icon-input" %}
                 {% let name = "logo" %}
@@ -483,7 +483,7 @@
             <p class="lc-set-card-desc text-danger">{{ "enclave-settings-delete-desc"|t }}</p>
           </div>
           {# Type-to-confirm gate (roominfo.js): Delete stays disabled until the
-             phrase matches; the confirm() prompt is the second guard. LC-739:
+             phrase matches; the confirm() prompt is the second guard.:
              that prompt is hx-confirm, not onsubmit - htmx does not honour a
              cancelled submit event, so an onsubmit guard would post anyway. #}
           <form method="post" action="/enclave/{{ enclave.id }}/delete"

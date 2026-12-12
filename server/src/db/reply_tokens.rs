@@ -1,4 +1,4 @@
-//! LC-77-REPLY (#201) stage 1: side table for reply-by-email tokens.
+//! email-reply (#201) stage 1: side table for reply-by-email tokens.
 //!
 //! A per-mention notification email carries
 //! `Reply-To: reply-<token>@<ingress-domain>`. The polled mailbox receives

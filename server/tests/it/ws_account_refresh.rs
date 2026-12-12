@@ -1,7 +1,7 @@
-//! LC-838: a live WebSocket authorizes against the user's CURRENT record, not
+//! a live WebSocket authorizes against the user's CURRENT record, not
 //! the snapshot taken when the socket opened.
 //!
-//! Until LC-837 every navigation opened a fresh socket, so a role or preference
+//! Until every navigation opened a fresh socket, so a role or preference
 //! change reached the socket on the user's next page move. The socket now
 //! outlives navigation, and `handle_socket`'s `User` would have been frozen
 //! for the session: a demoted admin keeping the `admin` topic and non-member
@@ -129,7 +129,7 @@ async fn a_demoted_admin_is_refused_on_the_next_refresh_without_closing_the_sock
     assert!(topic_subscribe_allowed(&fx.state, &user, "admin").await);
     assert!(topic_subscribe_allowed(&fx.state, &user, &foreign).await);
 
-    // Demoted mid-connection. The snapshot in hand is the frozen one LC-838
+    // Demoted mid-connection. The snapshot in hand is the frozen one
     // replaces: it still says admin. Pinned so the refresh below is what
     // changes the answer, not the demotion alone.
     db::auth::set_user_role(&fx.state.auth, &fx.user_id, "user")
@@ -301,7 +301,7 @@ async fn a_deleted_account_ends_the_refresh_so_the_socket_closes() {
     );
 }
 
-/// LC-979: a banned account is refused by the refresh, backstopping the close
+/// a banned account is refused by the refresh, backstopping the close
 /// signal `post_ban` sends.
 #[tokio::test]
 async fn a_banned_account_ends_the_refresh_so_the_socket_closes() {
@@ -318,13 +318,13 @@ async fn a_banned_account_ends_the_refresh_so_the_socket_closes() {
     );
 }
 
-/// LC-1021: a lagged receiver's `RecvError::Lagged` arm cannot see what events
+/// a lagged receiver's `RecvError::Lagged` arm cannot see what events
 /// it skipped, so a `UserBanned` broadcast dropped in the gap would otherwise
 /// go unnoticed until the next `page_context` frame's `refresh_account`
-/// backstop. Force a lag well past the connection's buffer (LC-979's ban
+/// backstop. Force a lag well past the connection's buffer ('s ban
 /// broadcast could be anywhere in that dropped run), ban the user directly, and
 /// assert the `Lagged` arm's own check sees the ban without ever having received
-/// the `UserBanned` event. LC-1200: the buffer was raised 64 -> 256, so the flood
+/// the `UserBanned` event. the buffer was raised 64 -> 256, so the flood
 /// is sized to overflow the larger buffer.
 #[tokio::test]
 async fn a_lagged_receiver_still_sees_a_ban_without_receiving_the_event() {

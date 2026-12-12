@@ -1,13 +1,13 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::db::analytics::RetentionCohort;
 use crate::models::{ModAction, User};
 use crate::views::layout::{SidebarPeer, SidebarRoom, SwitcherEntry};
 use crate::views::report::ReportView;
 
-/// LC-97: one headline metric on the analytics dashboard: a label, the
+/// one headline metric on the analytics dashboard: a label, the
 /// most recent day's value, the sum over the selected range, and the
 /// pre-rendered inline-SVG chart for that metric.
 pub struct MetricCard {
@@ -20,7 +20,7 @@ pub struct MetricCard {
     pub chart_svg: String,
 }
 
-/// LC-97: admin analytics dashboard (`/admin/analytics`). All series are
+/// admin analytics dashboard (`/admin/analytics`). All series are
 /// read from the pre-aggregated `analytics_daily` table; the retention
 /// triangle is computed on demand. Charts are rendered server-side as
 /// inline SVG so the page ships no chart JS.
@@ -59,17 +59,17 @@ pub struct AdminUserView {
     pub role: String,
     pub is_banned: bool,
     pub is_muted: bool,
-    /// LC-535: UTC expiry of a timed mute, or `None` for a permanent mute
+    /// UTC expiry of a timed mute, or `None` for a permanent mute
     /// (or when not muted). Rendered next to the "Muted" badge.
     pub muted_until: Option<String>,
-    /// LC-93: pre-formatted "N.NN MiB" string of the user's current
+    /// pre-formatted "N.NN MiB" string of the user's current
     /// upload usage (excludes system messages).
     pub usage_display: String,
-    /// LC-93: current quota as a whole-MiB string for the form input,
+    /// current quota as a whole-MiB string for the form input,
     /// or empty when the user is unlimited. An empty submit clears the
     /// quota.
     pub quota_mib_value: String,
-    /// LC-698: the row holds a bunyip subject, so "Unlink SSO" has something to
+    /// the row holds a bunyip subject, so "Unlink SSO" has something to
     /// clear. False hides the button (an unlinked row would 400 the action).
     pub is_sso_linked: bool,
 }
@@ -98,13 +98,13 @@ pub struct AdminRoomView {
 #[template(path = "admin/room_row.html")]
 pub struct RoomRowFragment<'a> {
     pub r: &'a AdminRoomView,
-    /// LC-177: when true the `<tr>` carries `hx-swap-oob="outerHTML"` so it
+    /// when true the `<tr>` carries `hx-swap-oob="outerHTML"` so it
     /// replaces the matching `#room-{id}` row over the WebSocket. The HTTP
     /// path (the acting admin's own response) leaves it false.
     pub oob: bool,
 }
 
-/// LC-177: OOB row-removal pushed on the `admin` topic when a room is archived,
+/// OOB row-removal pushed on the `admin` topic when a room is archived,
 /// so every admin's room list drops the `#room-{id}` row without a reload.
 #[derive(Template)]
 #[template(path = "admin/room_row_delete.html")]
@@ -137,13 +137,13 @@ pub struct UsersPage<'a> {
 #[template(path = "admin/user_row.html")]
 pub struct UserRowFragment<'a> {
     pub u: &'a AdminUserView,
-    /// LC-175: when true the `<tr>` carries `hx-swap-oob="outerHTML"` so it
+    /// when true the `<tr>` carries `hx-swap-oob="outerHTML"` so it
     /// replaces the matching `#user-{id}` row over the WebSocket. The HTTP
     /// path (the acting admin's own response) leaves it false.
     pub oob: bool,
 }
 
-/// LC-175: OOB row-removal pushed on the `admin` topic when a user is deleted,
+/// OOB row-removal pushed on the `admin` topic when a user is deleted,
 /// so every admin's user list drops the `#user-{id}` row without a reload.
 #[derive(Template)]
 #[template(path = "admin/user_row_delete.html")]
@@ -193,7 +193,7 @@ pub struct ModLogPage<'a> {
     pub entries: &'a [ModAction],
 }
 
-/// LC-855: one row of the remote-control audit listing, with actor/target ids
+/// one row of the remote-control audit listing, with actor/target ids
 /// already resolved to display names (never a raw id) in the handler.
 pub struct RcAuditRow {
     pub actor_name: String,
@@ -203,7 +203,7 @@ pub struct RcAuditRow {
     pub created_at: String,
 }
 
-/// LC-855: the admin remote-control audit page (`/admin/remote-control`): a
+/// the admin remote-control audit page (`/admin/remote-control`): a
 /// read-only listing of recent consent events (request/grant/deny/revoke)
 /// across DM calls and huddles.
 #[derive(Template)]
@@ -227,8 +227,8 @@ pub struct RemoteControlAuditPage<'a> {
     pub rows: &'a [RcAuditRow],
 }
 
-/// LC-1056: the admin Feature flags tab (`/admin/feature-flags`): every
-/// runtime feature switch in one place. AI keeps its LC-679 on/off + LC-702
+/// the admin Feature flags tab (`/admin/feature-flags`): every
+/// runtime feature switch in one place. AI keeps its on/off +
 /// audience; remote control and transcription are three-state rollouts
 /// (`routes::feature_flags`), carried as `"off" | "admins" | "everyone"`.
 #[derive(Template)]
@@ -249,11 +249,11 @@ pub struct FeatureFlagsPage<'a> {
     pub git_version: &'a str,
     pub build_date: &'a str,
     pub section: &'static str,
-    /// LC-679: current value of the runtime LLM/AI feature flag (`llm_enabled`).
+    /// current value of the runtime LLM/AI feature flag (`llm_enabled`).
     pub llm_flag_enabled: bool,
-    /// LC-679: whether an LLM endpoint is configured (`LETS_CHAT_LLM_URL`).
+    /// whether an LLM endpoint is configured (`LETS_CHAT_LLM_URL`).
     pub llm_configured: bool,
-    /// LC-702: true when the AI audience is narrowed to staff.
+    /// true when the AI audience is narrowed to staff.
     pub llm_audience_staff: bool,
     /// Remote-control rollout (`Rollout::as_str`).
     pub remote_control_rollout: &'static str,
@@ -262,16 +262,16 @@ pub struct FeatureFlagsPage<'a> {
     /// Whether server STT is configured (`LETS_CHAT_STT_URL`). Without it calls
     /// still transcribe in the browser, but voice messages are not transcribed.
     pub stt_configured: bool,
-    /// LC-1118: in-call live diagnostics drawer rollout (`Rollout::as_str`).
+    /// in-call live diagnostics drawer rollout (`Rollout::as_str`).
     pub call_diagnostics_rollout: &'static str,
-    /// LC-1135: transcript -> YouTrack issues rollout (`Rollout::as_str`). Used
+    /// transcript -> YouTrack issues rollout (`Rollout::as_str`). Used
     /// as a kill switch (Off vs on); review audience comes from the AI gate.
     pub youtrack_issues_rollout: &'static str,
-    /// LC-1135: whether the YouTrack connection is fully configured in settings.
+    /// whether the YouTrack connection is fully configured in settings.
     pub youtrack_configured: bool,
 }
 
-/// LC-334: site-admin report-review queue (`/admin/reports`). The open-report
+/// site-admin report-review queue (`/admin/reports`). The open-report
 /// rows render from the shared `admin/reports_items.html` partial (also used by
 /// the live OOB fragment) so a fresh load and a live update render identically.
 #[derive(Template)]
@@ -295,7 +295,7 @@ pub struct ReportsPage<'a> {
     pub reports: &'a [ReportView],
 }
 
-/// LC-859: one row of the voice-event log listing. `kind` is a fixed vocabulary
+/// one row of the voice-event log listing. `kind` is a fixed vocabulary
 /// (connect / reconnect / left / dropped / mute / unmute) the template maps to a
 /// localized label; `user_label` is the participant name captured at event time.
 pub struct VoiceLogRow {
@@ -307,7 +307,7 @@ pub struct VoiceLogRow {
     pub created_at: String,
 }
 
-/// LC-1113: one row of the "recent calls" list - a call span plus the counts an
+/// one row of the "recent calls" list - a call span plus the counts an
 /// admin scans to spot a bad call. Links to the per-call drill-down.
 pub struct CallRow {
     pub id: i64,
@@ -320,7 +320,7 @@ pub struct CallRow {
     pub errors: i64,
 }
 
-/// LC-859 + LC-1113: the admin voice-call observability page (`/admin/voice-log`):
+/// The admin voice-call observability page (`/admin/voice-log`):
 /// a live, read-only "recent calls" list (each links to its timeline) above the
 /// flat lifecycle-event log. The page and the live OOB fragment share
 /// `admin/voice_log_items.html` (both expose `events`) so a fresh load and a live
@@ -347,7 +347,7 @@ pub struct VoiceLogPage<'a> {
     pub events: &'a [VoiceLogRow],
 }
 
-/// LC-1113: the per-call drill-down (`/admin/voice-log/call/{id}`): one call's
+/// the per-call drill-down (`/admin/voice-log/call/{id}`): one call's
 /// header plus its whole event timeline (oldest-first), reusing
 /// `admin/voice_log_items.html` for the rows.
 #[derive(Template)]
@@ -372,7 +372,7 @@ pub struct VoiceCallDetailPage<'a> {
     pub events: &'a [VoiceLogRow],
 }
 
-/// LC-859: live OOB fragment broadcast on the `admin` topic when a voice event is
+/// live OOB fragment broadcast on the `admin` topic when a voice event is
 /// logged. Swaps the `#admin-voice-log-list` region (present only on
 /// `/admin/voice-log`); the id-keyed swap drops silently on any other admin page.
 #[derive(Template)]
@@ -381,7 +381,7 @@ pub struct AdminVoiceLogOob {
     pub events: Vec<VoiceLogRow>,
 }
 
-/// LC-714: the AI help desk support-ticket queue page. Mirrors `ReportsPage`:
+/// the AI help desk support-ticket queue page. Mirrors `ReportsPage`:
 /// the page and the live OOB fragment share `admin/support_items.html` so a
 /// fresh load and a live update render identically.
 #[derive(Template)]
@@ -423,7 +423,7 @@ pub struct SettingsPage<'a> {
     pub git_version: &'a str,
     pub build_date: &'a str,
     pub section: &'static str,
-    /// LC-77: IMAP poll configuration for email ingress.
+    /// IMAP poll configuration for email ingress.
     /// `imap_password_configured` is `true` when a non-empty sealed password
     /// is stored, so the template can show "configured" without ever
     /// rendering the plaintext.
@@ -447,19 +447,19 @@ pub struct SettingsPage<'a> {
     pub default_notify_email_digest: bool,
     /// Current value of the maintenance-mode toggle.
     pub maintenance_enabled: bool,
-    /// LC-712: whether an embeddings endpoint is configured
+    /// whether an embeddings endpoint is configured
     /// (`LETS_CHAT_EMBEDDINGS_URL`). The help desk docs search needs it, so the
     /// docs card surfaces the precondition when it is missing.
     pub embeddings_configured: bool,
-    /// LC-712: the configured documentation sources (`help_docs_sources`), one
+    /// the configured documentation sources (`help_docs_sources`), one
     /// `product|url` per line, edited in the docs card textarea.
     pub help_docs_sources: String,
-    /// LC-712: the human-readable status line from the last index run
+    /// the human-readable status line from the last index run
     /// (`help_docs_last_status`), shown read-only. Empty hides the line.
     pub help_docs_status: String,
-    /// LC-712: total indexed doc chunks, shown as the current index size.
+    /// total indexed doc chunks, shown as the current index size.
     pub help_docs_chunk_count: i64,
-    /// LC-712: number of distinct products currently indexed.
+    /// number of distinct products currently indexed.
     pub help_docs_products: usize,
     /// Operator-facing message shown on the 503 page while maintenance
     /// is on. Empty hides the message block.
@@ -472,19 +472,19 @@ pub struct SettingsPage<'a> {
     /// Some(N) renders a one-line success banner; None renders nothing.
     pub regenerated: Option<i64>,
     pub purged: Option<i64>,
-    /// LC-207-OBSERVABILITY (#278): IMAP poll-loop health. `None` until the
+    /// ingress-observability (#278): IMAP poll-loop health. `None` until the
     /// loop has ticked at least once (or it is disabled).
     pub imap_poll_status: Option<ImapPollStatusView>,
     /// Email-ingress drop counts by reason over the last 24h, highest first.
     pub imap_drop_counts: Vec<(String, i64)>,
     /// Most recent email-ingress drops, newest first.
     pub imap_recent_drops: Vec<DropView>,
-    /// LC-207-OBSERVABILITY: retention sweep. `enabled` reflects the
+    /// ingress-observability: retention sweep. `enabled` reflects the
     /// `LETS_CHAT_RETENTION_SWEEP_ENABLED` gate; `status` is `None` until the
     /// sweep has ticked at least once.
     pub retention_sweep_enabled: bool,
     pub retention_status: Option<RetentionStatusView>,
-    /// LC-1065: GIF picker (Giphy) admin config. `giphy_key_configured` is true
+    /// GIF picker (Giphy) admin config. `giphy_key_configured` is true
     /// when a usable sealed key is stored in settings (never the plaintext);
     /// `giphy_env_fallback` is true when no DB key is stored but the
     /// `LETS_CHAT_GIPHY_API_KEY` env var is, so the template can show which
@@ -496,7 +496,7 @@ pub struct SettingsPage<'a> {
     pub giphy_secret_key_present: bool,
     pub giphy_error: Option<String>,
     pub giphy_saved: bool,
-    /// LC-1135: org-wide YouTrack connection. `youtrack_token_configured` is true
+    /// org-wide YouTrack connection. `youtrack_token_configured` is true
     /// when a non-empty sealed token is stored (never the plaintext).
     /// `youtrack_secret_key_present` gates the token input, mirroring IMAP/Giphy.
     pub youtrack_base_url: String,
@@ -507,7 +507,7 @@ pub struct SettingsPage<'a> {
     pub youtrack_saved: bool,
 }
 
-/// LC-207-OBSERVABILITY (#278): admin-page view of the IMAP poll-loop health.
+/// ingress-observability (#278): admin-page view of the IMAP poll-loop health.
 pub struct ImapPollStatusView {
     pub last_poll_at: Option<String>,
     pub last_ok_at: Option<String>,
@@ -545,7 +545,7 @@ pub struct AdminEnclaveView {
     pub member_count: i64,
     pub owner_id: Option<String>,
     pub created_at: String,
-    /// LC-93: same formatting convention as `AdminUserView`.
+    /// same formatting convention as `AdminUserView`.
     pub usage_display: String,
     pub quota_mib_value: String,
 }
@@ -592,7 +592,7 @@ pub struct InvitesPage<'a> {
     pub invites: &'a [AdminInviteView],
 }
 
-// LC-94 anti-spam pages ----------------------------------------------------
+// anti-spam pages ----------------------------------------------------
 
 #[derive(Template)]
 #[template(path = "admin/anti_spam.html")]
@@ -679,7 +679,7 @@ pub struct QuarantinePage<'a> {
     pub entries: &'a [QuarantineEntryView],
 }
 
-// LC-95 backup / restore ----------------------------------------------------
+// backup / restore ----------------------------------------------------
 
 #[derive(Template)]
 #[template(path = "admin/backup_restore.html")]
@@ -707,7 +707,7 @@ pub struct BackupRestorePage<'a> {
     pub error: Option<String>,
 }
 
-// LC-96 branding admin page -----------------------------------------------
+// branding admin page -----------------------------------------------
 
 #[derive(Template)]
 #[template(path = "admin/branding.html")]
@@ -732,14 +732,14 @@ pub struct BrandingPage<'a> {
     pub login_heading: String,
     pub login_body: String,
     pub has_logo: bool,
-    /// LC-142: whether a custom global favicon is set (drives the preview
+    /// whether a custom global favicon is set (drives the preview
     /// and the "current favicon" hint on the admin form).
     pub has_favicon: bool,
     pub saved: bool,
     pub error: Option<String>,
 }
 
-/// LC-76: one custom slash command row on the admin page.
+/// one custom slash command row on the admin page.
 pub struct SlashCommandRowView {
     pub id: i64,
     pub name: String,
@@ -749,7 +749,7 @@ pub struct SlashCommandRowView {
     pub admin_only: bool,
 }
 
-/// LC-76: a built-in command, listed read-only for operator reference.
+/// a built-in command, listed read-only for operator reference.
 pub struct BuiltinCommandRowView {
     pub usage: String,
     pub description: String,
@@ -778,19 +778,19 @@ pub struct SlashCommandsPage<'a> {
     pub error: Option<String>,
 }
 
-/// LC-73: one bot row on the admin bots page.
+/// one bot row on the admin bots page.
 pub struct BotRowView {
     pub id: String,
     pub username: String,
     pub disabled: bool,
     pub created_at: String,
-    /// LC-693: true when this bot is the one the AI assistant currently posts as
+    /// true when this bot is the one the AI assistant currently posts as
     /// (settings `assistant_bot_username`). Resolved in the handler so the
     /// template stays comparison-free.
     pub is_assistant: bool,
 }
 
-/// LC-78: one bridge row on the admin bridges page.
+/// one bridge row on the admin bridges page.
 pub struct BridgeRowView {
     pub id: i64,
     pub room_id: i64,
@@ -809,7 +809,7 @@ pub struct BridgeRowView {
 #[template(path = "admin/bridges.html")]
 pub struct BridgesPage<'a> {
     pub user: &'a crate::models::User,
-    /// LC-1179: the handle-length cap (`MAX_USERNAME_CHARS`), driving the bridge
+    /// the handle-length cap (`MAX_USERNAME_CHARS`), driving the bridge
     /// bot username field's `maxlength` so the client hint matches the server rule.
     pub max_handle_len: usize,
     pub sidebar_categories: &'a [crate::views::layout::SidebarCategoryGroup],
@@ -841,7 +841,7 @@ pub struct BridgesPage<'a> {
 #[template(path = "admin/bots.html")]
 pub struct BotsPage<'a> {
     pub user: &'a crate::models::User,
-    /// LC-1011: the handle-length cap (`MAX_USERNAME_CHARS`), driving the bot
+    /// the handle-length cap (`MAX_USERNAME_CHARS`), driving the bot
     /// username field's `maxlength` so the client hint matches the server rule.
     pub max_handle_len: usize,
     pub sidebar_categories: &'a [crate::views::layout::SidebarCategoryGroup],
@@ -866,19 +866,19 @@ pub struct BotsPage<'a> {
     pub new_token: Option<String>,
     /// The just-created bot's username, paired with new_token.
     pub new_bot_name: Option<String>,
-    /// LC-693: the bot the AI assistant currently posts as (its username), or
+    /// the bot the AI assistant currently posts as (its username), or
     /// None when it uses the built-in `assistant`. Drives the selector's default.
     pub assistant_bot: Option<String>,
-    /// LC-695: the username of the bot the assistant actually posts as (the
+    /// the username of the bot the assistant actually posts as (the
     /// chosen active bot, else `assistant`), whose persona the card edits.
     pub assistant_username: String,
-    /// LC-695: that bot's custom `/ask` persona (system prompt), or None for the
+    /// that bot's custom `/ask` persona (system prompt), or None for the
     /// default. Pre-fills the persona textarea.
     pub assistant_persona: Option<String>,
     pub error: Option<String>,
 }
 
-// LC-75: outgoing webhooks ------------------------------------------------
+// outgoing webhooks ------------------------------------------------
 
 /// All event names a subscription may select, for the create-form checkboxes.
 pub const OUTGOING_EVENTS: &[&str] = &[
@@ -923,7 +923,7 @@ pub struct OutgoingWebhooksPage<'a> {
     /// The signing secret of a just-created / just-rotated webhook, with the
     /// display label of the id it belongs to ("#12"), shown once. The label is
     /// pre-formatted because partials/secret_reveal.html takes its subject as a
-    /// string (LC-744).
+    /// string.
     pub revealed: Option<(String, String)>,
     pub error: Option<String>,
 }
@@ -982,7 +982,7 @@ pub struct OutgoingWebhookDeliveriesPage<'a> {
     pub deliveries: &'a [DeliveryRowView],
 }
 
-// LC-207: bridge-avatar cache diagnostic page ----------------------------
+// bridge-avatar cache diagnostic page ----------------------------
 
 /// Pre-formatted cache stats for the header. Counts stay numeric (the
 /// template colors `pending_stale` when `> 0`); `total_bytes` is formatted

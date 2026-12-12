@@ -1,4 +1,4 @@
-//! LC-1135: file call-transcript action items into an org-wide YouTrack.
+//! file call-transcript action items into an org-wide YouTrack.
 //!
 //! An admin configures one YouTrack in `/admin/settings` (base URL, an API
 //! token, a default project). The token is sealed at rest with the instance
@@ -87,8 +87,8 @@ fn unseal_token(sealed: Option<&str>, secret_key: Option<&[u8; 32]>) -> Option<S
 }
 
 /// Narrow three raw settings reads into a usable config. Pure, so it is unit
-/// tested without a live settings store or tracing subscriber (LC-782). A read
-/// `Err` is treated as absent (None), matching the LC-919 fail-safe posture.
+/// tested without a live settings store or tracing subscriber. A read
+/// `Err` is treated as absent (None), matching the fail-safe posture.
 fn narrow_config(
     base_url: Result<Option<String>, sqlx::Error>,
     token_row: Result<Option<String>, sqlx::Error>,
@@ -150,7 +150,7 @@ pub async fn flag_on(state: &AppState) -> bool {
 
 /// May `user` review proposed issues for a transcript in `room_id`? The surface
 /// uses the LLM, so review is scoped by the AI gate (room AI toggle + audience);
-/// the flag must also be on. (LC-1135 ruling: one audience concept, the AI gate.)
+/// the flag must also be on. ( ruling: one audience concept, the AI gate.)
 pub async fn can_review(
     state: &AppState,
     room_id: i64,
@@ -161,7 +161,7 @@ pub async fn can_review(
 }
 
 /// May `user` FILE issues to YouTrack from a transcript in `room_id`? Filing is
-/// a trusted action, so it needs the flag on AND the LC-679 staff set (site
+/// a trusted action, so it needs the flag on AND the staff set (site
 /// admin / enclave Owner|Admin / room moderator).
 pub async fn can_file(
     state: &AppState,
@@ -256,7 +256,7 @@ fn build_issue_payload(project_id: &str, issue: &NewIssue<'_>) -> serde_json::Va
     body
 }
 
-/// Pull the created issue's readable key (e.g. `LC-1234`) out of a create
+/// Pull the created issue's readable key (e.g. ``) out of a create
 /// response body. Pure.
 fn parse_created_key(body: &serde_json::Value) -> Option<String> {
     body.get("idReadable")
@@ -280,7 +280,7 @@ async fn resolve_project_id(cfg: &YoutrackConfig) -> Result<String, YoutrackErro
     );
     // Trusted GET: the base URL is operator config and may be an internal/
     // loopback host, the same posture as the create POST below. The public-IP
-    // SSRF filter would reject a self-hosted YouTrack (LC-1135 review #2).
+    // SSRF filter would reject a self-hosted YouTrack ( review #2).
     let resp = crate::http_client::outbound_trusted_get(&url)
         .await
         .map_err(|e| YoutrackError::Transport(e.to_string()))?
@@ -307,7 +307,7 @@ async fn resolve_project_id(cfg: &YoutrackConfig) -> Result<String, YoutrackErro
         .ok_or_else(|| YoutrackError::UnknownProject(cfg.default_project.clone()))
 }
 
-/// Create a YouTrack issue and return its readable key (e.g. `LC-1234`).
+/// Create a YouTrack issue and return its readable key (e.g. ``).
 pub async fn create_issue(
     cfg: &YoutrackConfig,
     issue: &NewIssue<'_>,
@@ -502,8 +502,8 @@ mod tests {
     #[test]
     fn parse_created_key_reads_id_readable() {
         assert_eq!(
-            parse_created_key(&serde_json::json!({"idReadable": "LC-1234"})),
-            Some("LC-1234".to_string())
+            parse_created_key(&serde_json::json!({"idReadable": "PROJ-1234"})),
+            Some("PROJ-1234".to_string())
         );
         assert_eq!(
             parse_created_key(&serde_json::json!({"idReadable": ""})),
@@ -519,7 +519,7 @@ mod tests {
         assert!(!is_internal_project_id("LC"));
         assert!(!is_internal_project_id("0-"));
         assert!(!is_internal_project_id("-28"));
-        assert!(!is_internal_project_id("LC-28"));
+        assert!(!is_internal_project_id("PROJ-28"));
     }
 
     #[test]

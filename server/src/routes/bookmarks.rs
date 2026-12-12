@@ -51,7 +51,7 @@ pub async fn post_bookmark(
 
     db::bookmarks::bookmark_message(&state.chat, &user.id, message_id).await?;
 
-    // LC-178: refresh the viewer's /saved list in every tab.
+    // refresh the viewer's /saved list in every tab.
     state.hub.broadcast_to_user(
         &user.id,
         &ChatEvent::SavedChanged {
@@ -75,7 +75,7 @@ pub async fn delete_bookmark(
 
     db::bookmarks::unbookmark_message(&state.chat, &user.id, message_id).await?;
 
-    // LC-178: refresh the viewer's /saved list in every tab.
+    // refresh the viewer's /saved list in every tab.
     state.hub.broadcast_to_user(
         &user.id,
         &ChatEvent::SavedChanged {
@@ -86,7 +86,7 @@ pub async fn delete_bookmark(
     render_bookmark_response(&state, &user, message_id, false).await
 }
 
-/// LC-479: upper bound on a bookmark label, enforced server-side (the input
+/// upper bound on a bookmark label, enforced server-side (the input
 /// also carries `maxlength`). Generous for short bucket names ("follow-up",
 /// "read-later") while bounding the stored/rendered text.
 const MAX_LABEL_CHARS: usize = 40;
@@ -166,7 +166,7 @@ async fn render_bookmark_response(
 
 /// Resolve the viewer's bookmarks into render-ready `SavedListRow`s
 /// (newest-first), with author labels resolved in one bulk lookup and a
-/// per-row context link. Shared by `get_saved` (full page) and the LC-178 WS
+/// per-row context link. Shared by `get_saved` (full page) and the WS
 /// re-render so both produce an identical list.
 pub(crate) async fn build_saved_rows(
     state: &AppState,
@@ -180,8 +180,8 @@ pub(crate) async fn build_saved_rows(
             .filter(|r| !blocked.contains(&r.author_user_id))
             .collect();
 
-    // LC-684: resolve each DM row's peer up front so the peer id can join the
-    // author ids in ONE bulk display-name lookup. Pre-LC-684 the peer id was
+    // resolve each DM row's peer up front so the peer id can join the
+    // author ids in ONE bulk display-name lookup. Pre- the peer id was
     // never resolved, so the DM caption fell back to the raw UUID.
     let mut peer_by_room: std::collections::HashMap<i64, String> = std::collections::HashMap::new();
     for r in &rows {
@@ -211,13 +211,13 @@ pub(crate) async fn build_saved_rows(
             .unwrap_or_else(|| id.to_string())
     };
 
-    // LC-684: bulk-load every saved message's attachments in one query, keyed by
+    // bulk-load every saved message's attachments in one query, keyed by
     // message id, so a media saved message renders its real content instead of a
     // blank row.
     let message_ids: Vec<i64> = rows.iter().map(|r| r.message_id).collect();
     let mut attachments = db::uploads::attachments_for_messages(&state.chat, &message_ids).await?;
 
-    // LC-684: the context link points at the permalink route (/m/{id}), which
+    // the context link points at the permalink route (/m/{id}), which
     // redirects to /room/{id}#msg-{id} or /dm/{peer}#msg-{id}, so clicking a
     // saved message jumps to it in its original context. The caption still names
     // the room or DM peer.

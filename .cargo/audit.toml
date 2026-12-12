@@ -1,0 +1,33 @@
+# cargo-audit configuration (read by the `Dependency scan` CI job).
+#
+# `ignore` lists advisories that have NO fixed release reachable from this
+# lockfile: the fix lives in a major or ecosystem upgrade that an upstream
+# crate still pins below. Every entry is a deliberate, time-boxed acceptance,
+# not a permanent waiver. Review each by the date noted and drop it the moment
+# a reachable fixed release exists. Anything NOT listed here still fails the
+# scan, so a newly disclosed advisory (or a new vulnerable dependency) breaks
+# the build instead of landing silently.
+#
+# Unmaintained / yanked advisories are informational and do not fail the scan
+# by default, so they are intentionally not listed here.
+[advisories]
+ignore = [
+    # rsa 0.9.10 - Marvin Attack (timing side-channel in RSA private-key ops).
+    # Pulled only via superboring -> jwt-simple -> web-push-native. Web Push
+    # VAPID signing here is ECDSA P-256, so the vulnerable RSA decryption path
+    # is not exercised. The fix is rsa 0.10.0; superboring / jwt-simple still
+    # pin rsa ^0.9, so there is no reachable fixed release. Review by 2026-12-31.
+    "RUSTSEC-2023-0071",
+    # crypto-bigint 0.5.5 - timing variability in constant-time operations.
+    # Pulled via the RustCrypto elliptic-curve stack (elliptic-curve 0.13 ->
+    # ecdsa / k256 / p256) for ES256 JWT and VAPID signing. The fix is
+    # crypto-bigint 0.7.6; the entire elliptic-curve 0.13 line pins 0.5, so no
+    # upgrade is reachable without the RustCrypto ecosystem moving first.
+    # Review by 2026-12-31.
+    "RUSTSEC-2026-0387",
+    # libsqlite3-sys 0.30.1 - bundled C SQLite CVE-2026-119375. Pulled via
+    # sqlx-sqlite 0.8.6; sqlx 0.8 pins libsqlite3-sys 0.30. The fix is
+    # libsqlite3-sys 0.39.0, reachable only via a sqlx upgrade (tracked
+    # separately). Review by 2026-12-31.
+    "RUSTSEC-2026-0459",
+]

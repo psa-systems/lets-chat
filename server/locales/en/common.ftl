@@ -1,11 +1,11 @@
-# LC-188: Root-level page chrome (base/layout shell, error pages,
+# Root-level page chrome (base/layout shell, error pages,
 # maintenance, scheduled messages, modals) plus the remaining Settings page
 # strings the language picker did not cover. Message ids are kebab-case,
 # area-prefixed; Fluent ids cannot contain ".". Keep in sync with es/common.ftl
 # (CI checks coverage). Core action keys (action-save/cancel/...) live in
 # main.ftl and are reused here.
 
-## A11y (LC-197): screen-reader / keyboard helpers used by base.html, the
+## A11y: screen-reader / keyboard helpers used by base.html, the
 ## room message list, the composer, and the status picker. These are
 ## label strings - keep them short, no punctuation that an SR will read aloud.
 a11y-skip-to-content = Skip to main content
@@ -38,7 +38,7 @@ admin-nav-bridges = Bridges
 admin-nav-version-release = Release
 admin-nav-version-built = built
 admin-nav-label = Admin navigation
-# LC-510: sidebar group headings
+# sidebar group headings
 admin-nav-group-overview = Overview
 admin-nav-group-people = People
 admin-nav-group-spaces = Spaces
@@ -71,7 +71,7 @@ call-hang-up = Hang up
 call-controlling-suffix = is controlling your screen.
 call-stop-control = Stop control
 call-stop-control-hint = or press Ctrl+Alt+F9
-# LC-1063: post-call summary.
+# post-call summary.
 call-ended = Call ended
 call-duration = Call duration
 call-close = Close
@@ -90,7 +90,7 @@ not-found-exists-suffix = .
 not-found-generic = The page you were looking for does not exist.
 not-found-back-home = Back to home
 
-## LC-220: standalone error page (themed, no sidebar chrome). The router-
+## standalone error page (themed, no sidebar chrome). The router-
 ## level 404 still uses not_found.html with sidebar context; these strings
 ## cover the handler-returned AppError variants.
 error-status-not-found = Not found
@@ -102,9 +102,9 @@ error-status-payload-too-large = Payload too large
 error-status-too-many-requests = Too many requests
 error-status-internal = Server error
 ## (Back-to-home label is shared with the router-level 404 via the
-## existing `not-found-back-home` key; LC-220 does not duplicate it.)
+## existing `not-found-back-home` key; does not duplicate it.)
 
-## LC-552: friendly, human descriptions shown under the status heading, so even
+## friendly, human descriptions shown under the status heading, so even
 ## a bare 404 / 403 reads as real copy. A caller's curated reason (e.g. "Pin cap
 ## reached (max 50)") still renders as a secondary line; only the truly-internal
 ## variant hides its detail. One description per AppError variant.
@@ -128,7 +128,7 @@ poll-close-after = Close after
 poll-close-after-suffix = minutes (0 = never)
 poll-post = Post poll
 
-## Event modal (LC-491)
+## Event modal
 event-create-title = Create event
 event-title-label = Event title
 event-when-label = When (your local time)
@@ -138,13 +138,13 @@ event-rsvp-going = Going
 event-rsvp-maybe = Maybe
 event-rsvp-no = Can't go
 
-## GIF picker (LC-488)
+## GIF picker
 gif-modal-title = Pick a GIF
 gif-search-placeholder = Search GIFs...
 gif-no-results = No GIFs found.
 gif-powered-by = Powered by GIPHY
 
-## Keyboard shortcuts overlay (LC-252)
+## Keyboard shortcuts overlay
 shortcuts-title = Keyboard shortcuts
 shortcuts-close-dialog = Close dialog
 shortcuts-section-messaging = Messaging
@@ -164,24 +164,24 @@ shortcuts-switcher = Quick switcher
 shortcuts-toggle-sidebar = Toggle sidebar
 shortcuts-help = Show this help
 
-## LC-864: deployment-environment indicator. The label word only; the
+## deployment-environment indicator. The label word only; the
 ## environment value (staging, dev, ...) is an operator-set config string.
 env-label = Environment
 
-## Quick switcher (LC-260)
-# LC-750 (F27): the dialog's accessible name. Separate from the input's
+## Quick switcher
+# (F27): the dialog's accessible name. Separate from the input's
 # placeholder, which is a hint and ends in an ellipsis.
 switcher-dialog-label = Quick switcher
 switcher-placeholder = Jump to a room, DM, or person...
 switcher-no-results = No matches
 
-## Image lightbox (LC-262)
+## Image lightbox
 lightbox-label = Image viewer
 lightbox-close = Close
 lightbox-prev = Previous image
 lightbox-next = Next image
 
-## Code block copy (LC-272)
+## Code block copy
 code-copy = Copy
 code-copied = Copied
 
@@ -190,7 +190,7 @@ scheduled-modal-title = Schedule message
 scheduled-modal-deliver-at = Deliver at (your local time)
 scheduled-modal-repeat = Repeat
 scheduled-modal-submit = Schedule
-# LC-485: recurrence options + pending-row badge
+# recurrence options + pending-row badge
 scheduled-repeat-none = Does not repeat
 scheduled-repeat-daily = Repeats daily
 scheduled-repeat-weekdays = Repeats every weekday
@@ -218,7 +218,7 @@ settings-section-appearance = Appearance
 settings-section-notifications = Notifications & Activity
 settings-section-privacy = Privacy & Security
 settings-section-account = Data & Account
-# LC-482: personal custom emoji panel.
+# personal custom emoji panel.
 settings-section-emoji = Custom emoji
 settings-emoji-heading = Your custom emoji
 settings-emoji-help-1 = Personal emoji you can use anywhere with
@@ -227,13 +227,13 @@ settings-emoji-empty = You have no personal emoji yet.
 settings-emoji-shortcode-label = Shortcode
 settings-emoji-image-label = Image
 settings-emoji-formats = PNG, GIF, or WebP, up to
-# LC-740: client-side rejection copy for the personal-emoji picker.
+# client-side rejection copy for the personal-emoji picker.
 settings-emoji-err-type = Use a PNG, GIF, or WebP image.
 settings-emoji-err-size = Image must be under 256 KiB.
 settings-emoji-add = Add emoji
 settings-emoji-delete = Delete
 settings-emoji-delete-confirm = Delete this emoji?
-# LC-487: canned responses / saved replies panel.
+# canned responses / saved replies panel.
 settings-section-canned = Saved replies
 settings-canned-heading = Your saved replies
 settings-canned-help-1 = Reusable snippets you post from the composer by typing
@@ -247,7 +247,7 @@ settings-canned-add = Add saved reply
 settings-canned-delete = Delete
 settings-canned-delete-confirm = Delete this saved reply?
 settings-saved = Saved.
-# LC-426: per-action feedback (inline status + toast)
+# per-action feedback (inline status + toast)
 settings-fb-saved = Saved
 settings-fb-profile = Profile saved
 settings-fb-avatar = Profile picture updated
@@ -274,14 +274,14 @@ settings-avatar-formats = PNG, JPEG, or WebP. Max 1 MiB.
 settings-avatar-err-size = Image must be under 1 MiB.
 settings-avatar-err-type = Unsupported format - use PNG, JPEG, or WebP.
 settings-display-name = Display name
-# LC-809: name the scope so this reads as the everywhere name, distinct from a
+# name the scope so this reads as the everywhere name, distinct from a
 # per-room nickname.
 settings-display-name-help = Shown everywhere, in every room, and used for your avatar letter. Synced from your Bunyip name each time you sign in. A per-room nickname (set from a room's Preferences) overrides it in that one room.
-# LC-766: editable chat handle
+# editable chat handle
 settings-handle = Handle
 settings-handle-help = Your @mention name in lets-chat. It is separate from your Bunyip username and Bunyip never changes it. Up to 18 characters: letters, numbers, and _ only. You can change it once every 30 days.
 settings-handle-locked = You can change your handle again on
-# LC-766: first-entry handle prompt
+# first-entry handle prompt
 welcome-handle-title = Choose your handle
 welcome-handle-heading = Choose your handle
 welcome-handle-intro = This is the name others see and mention you by. We have suggested one from your account; keep it or pick your own.
@@ -336,7 +336,7 @@ settings-pref-email-activity-help = One email per event (not batched like the di
 settings-pref-kudos-optout = Hide me from the kudos leaderboard
 settings-pref-kudos-optout-help = You can still give and receive kudos; you just won't appear on the /kudos leaderboard.
 settings-save-preferences = Save preferences
-# LC-304: highlight words
+# highlight words
 settings-keyword-heading = Highlight words
 settings-keyword-help = Get notified and have the message highlighted when one of these words appears, just like an @mention. Case-insensitive, whole-word match.
 settings-keyword-placeholder = Add a word
@@ -445,7 +445,7 @@ blocked-block-button = Block
 blocked-empty = You haven't blocked anyone.
 blocked-unblock = Unblock
 
-## LC-718: support chat bubble (epic LC-717)
+## support chat bubble (epic)
 support-bubble-open = Need help? Ask our assistant
 support-bubble-title = Support
 support-bubble-subtitle = Answers from our docs
@@ -458,17 +458,17 @@ support-stage-stuck = Didn't find what you needed?
 support-stage-filed-title = We've filed your request
 support-stage-filed-body = An admin will follow up. Reference
 support-sources-label = Sources:
-# LC-732: welcome + starter chips shown when the panel first opens (empty thread).
+# welcome + starter chips shown when the panel first opens (empty thread).
 support-welcome-title = Hi! How can we help?
 support-welcome-sub = Ask the assistant a question, or reach a person.
 support-starter-start = How do I get started?
 support-starter-docs = Where can I find the docs?
-# LC-730: staged wording for the "checking the docs" loader (rotated client-side).
+# staged wording for the "checking the docs" loader (rotated client-side).
 support-thinking-search = Searching the docs...
 support-thinking-read = Reading the relevant pages...
 support-thinking-write = Writing your answer...
-# LC-724: waiting-for-a-human stage + add-details form.
-# LC-862: lead the waiting card with an explicit confirmation that a request was
+# waiting-for-a-human stage + add-details form.
+# lead the waiting card with an explicit confirmation that a request was
 # created, carrying the reference (the ticket number is appended after this).
 support-waiting-ref = Your request was filed. Reference
 support-waiting-live = An admin has been notified. Waiting for a reply...

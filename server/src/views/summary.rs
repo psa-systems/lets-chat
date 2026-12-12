@@ -1,6 +1,6 @@
-//! LC-484: view structs for the AI "catch me up" summaries (threads + channel).
+//! view structs for the AI "catch me up" summaries (threads + channel).
 
-use crate::i18n::filters; // LC-188: in-scope for the |t/|tn template filters.
+use crate::i18n::filters; // in-scope for the |t/|tn template filters.
 use askama::Template;
 
 /// A generated summary, swapped into a container by id (the thread panel's

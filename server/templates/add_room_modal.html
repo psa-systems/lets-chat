@@ -1,8 +1,8 @@
-{# LC-400: "Add room" modal. Lives in the persistent shell (layout.html),
+{# "Add room" modal. Lives in the persistent shell (layout.html),
    OUTSIDE the live-swapped #sidebar / #sidebar-nav region, so a WebSocket
    sidebar OOB swap (EnclaveRoomAdded etc.) can no longer destroy the open form
    and the half-typed name mid-typing - the bug that made the second room in an
-   enclave impossible to create after LC-336 moved create-chat into the live
+   enclave impossible to create after moved create-chat into the live
    sidebar nav. The sidebar `+` button opens it via window.__lcOpenAddRoom().
 
    Native POST (no fetch): a full-page submit preserves the existing
@@ -77,12 +77,12 @@
   // navigates to post_create_room's redirect, which lands the user in the new
   // room and re-renders a fresh sidebar that includes it.
   window.__lcOpenAddRoom = function(enclaveId){
-    // LC-1067: retarget to the enclave being viewed NOW. The modal lives in the
+    // retarget to the enclave being viewed NOW. The modal lives in the
     // shell and is not re-rendered on a boosted enclave switch, so its baked
     // action goes stale; the opener (the live sidebar + button) passes the
     // current enclave id each time.
     //
-    // LC-1077: the sidebar is swapped out-of-band over the WS (live.js's
+    // the sidebar is swapped out-of-band over the WS (live.js's
     // PageChanged round-trip), decoupled from the boosted #main navigation
     // that lands first. Opening the modal in that window read the passed-in
     // id from the sidebar's own last-rendered markup, still the PREVIOUS

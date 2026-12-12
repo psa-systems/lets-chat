@@ -1,4 +1,4 @@
-//! LC-665: scheduled per-room AI activity digest.
+//! scheduled per-room AI activity digest.
 //!
 //! A slow background tick (`main::spawn_room_digest_dispatcher`) posts a
 //! once-per-interval recap of a busy room's recent activity as the `assistant`
@@ -46,14 +46,14 @@ pub async fn run_digest_tick(state: &AppState) -> Result<DigestStats, AppError> 
     let Some(llm) = state.llm_client.clone() else {
         return Ok(stats);
     };
-    // LC-679: the runtime kill switch also halts the room-digest tick.
+    // the runtime kill switch also halts the room-digest tick.
     if !crate::routes::ai_gate::flag_on(state).await {
         return Ok(stats);
     }
 
     let due = db::chat::rooms_due_for_digest(&state.chat, DIGEST_INTERVAL_HOURS).await?;
     for room_id in due {
-        // LC-941: a room manager who opts a room out of AI must also stop the
+        // a room manager who opts a room out of AI must also stop the
         // scheduled digest from summarizing that room's content.
         if !crate::routes::ai_gate::room_ai_enabled(state, room_id).await? {
             continue;

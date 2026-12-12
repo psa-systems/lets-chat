@@ -30,7 +30,7 @@ async fn list_returns_only_owners_sessions_with_origin() {
         .await
         .unwrap();
     assert_eq!(rows.len(), 2);
-    // LC-514: create_session* returns the raw cookie token, but the stored
+    // create_session* returns the raw cookie token, but the stored
     // `sessions.id` (hence SessionRow.id) is SHA-256(token). Correlate on the
     // hash, the same way the settings UI marks the current session.
     let a1_id = db::auth::hash_session_token(&a1);
@@ -89,7 +89,7 @@ async fn expired_sessions_are_filtered_out() {
     let dead = db::auth::create_session(&pool, &alice).await.unwrap();
 
     // Force one session into the past so list_sessions_for_user must skip it.
-    // LC-514: the row key is SHA-256(token), so hash the raw token returned by
+    // the row key is SHA-256(token), so hash the raw token returned by
     // create_session before matching it in a WHERE id = ? clause.
     sqlx::query("UPDATE sessions SET expires_at = datetime('now', '-1 day') WHERE id = ?")
         .bind(db::auth::hash_session_token(&dead))
@@ -110,7 +110,7 @@ async fn touch_last_seen_updates_column() {
     let alice = db::auth::create_user(&pool, "alice", "hash").await.unwrap();
     let s = db::auth::create_session(&pool, &alice).await.unwrap();
 
-    // LC-514: the row key is SHA-256(token). touch_session_last_seen takes the
+    // the row key is SHA-256(token). touch_session_last_seen takes the
     // raw cookie and hashes it internally, but the direct backdate UPDATE and
     // the row correlation below must hash the token themselves.
     let s_id = db::auth::hash_session_token(&s);

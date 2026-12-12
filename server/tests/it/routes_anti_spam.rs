@@ -1,4 +1,4 @@
-//! LC-94 integration: anti-spam rate limits, link filter, honeypot,
+//! integration: anti-spam rate limits, link filter, honeypot,
 //! quarantine review.
 //!
 //! Each subsystem has its own block of tests so a regression points
@@ -117,7 +117,7 @@ async fn send(
     (status, String::from_utf8_lossy(&bytes).into_owned())
 }
 
-// LC-22 cutover: send_with_ip / send_with_ip_full helpers deleted with the
+// cutover: send_with_ip / send_with_ip_full helpers deleted with the
 // per-IP register/login/2FA rate-limit tests they fed.
 
 // ── Rate limits ───────────────────────────────────────────────────────────
@@ -171,7 +171,7 @@ async fn message_rate_limit_disabled_when_cap_is_zero() {
     }
 }
 
-// ── Message length cap (LC-153) ───────────────────────────────────────────
+// ── Message length cap ───────────────────────────────────────────
 
 #[tokio::test]
 async fn message_over_length_cap_returns_400() {
@@ -204,7 +204,7 @@ async fn message_at_length_cap_is_accepted() {
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
-// LC-358: the site-wide message rate-limit must be clamped, like the
+// the site-wide message rate-limit must be clamped, like the
 // per-enclave burst, so an operator typo cannot store an absurd value.
 #[cfg(feature = "standalone")]
 #[tokio::test]
@@ -234,12 +234,12 @@ async fn rate_limit_messages_is_clamped_to_max() {
 
 // ── Honeypot + register ───────────────────────────────────────────────────
 
-// LC-22 cutover: registration / login / 2FA rate-limit tests deleted with the
+// cutover: registration / login / 2FA rate-limit tests deleted with the
 // password path. The site-wide rate_limit_messages knob (exercised above) is
 // the only anti-spam surface lets-chat still owns; per-IP login throttling is
 // upstream at Bunyip.
 
-// LC-94 follow-up TODO: end-to-end /forgot rate-limit test needs a
+// follow-up TODO: end-to-end /forgot rate-limit test needs a
 // stub `Mailer` in the test AppState. The current AppState literal
 // hard-codes `mailer: None`, which makes `state.mail_available()`
 // false and 404s before the rate-limit gate runs. Wiring a
@@ -292,7 +292,7 @@ async fn link_filter_quarantine_hides_message_until_approved() {
         "body=see https://foo.spammy.net",
     )
     .await;
-    assert_eq!(status, StatusCode::NO_CONTENT, "post returns 204 (LC-228)");
+    assert_eq!(status, StatusCode::NO_CONTENT, "post returns 204");
     // The message exists but is invisible to readers.
     let visible = db::chat::list_messages(&t.chat, 1).await.unwrap();
     assert!(

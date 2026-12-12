@@ -1,4 +1,4 @@
-//! LC-486: cached per-message LLM translations, keyed by (message_id, locale).
+//! cached per-message LLM translations, keyed by (message_id, locale).
 
 use sqlx::{Row, SqlitePool};
 

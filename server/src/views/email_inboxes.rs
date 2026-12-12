@@ -1,11 +1,11 @@
-//! LC-77 admin views: per-room email-ingress inbox management.
+//! admin views: per-room email-ingress inbox management.
 //! Mirrors `crate::views::webhooks` field-for-field; the only template
 //! shape divergence is the help text + the "address shown once" affordance
-//! (full `<token>@<domain>` instead of LC-74's `<base>/webhook/<secret>`).
+//! (full `<token>@<domain>` instead of's `<base>/webhook/<secret>`).
 
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::models::{Room, User};
 use crate::views::layout::{SidebarCategoryGroup, SidebarPeer, SidebarRoom, SwitcherEntry};

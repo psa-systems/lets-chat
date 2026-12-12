@@ -17,7 +17,7 @@
             class="btn btn-secondary btn-sm">{{ "room-cancel"|t }}</button>
   </div>
 </form>
-{# LC-498: wiki-editing presence heartbeat. While the editor textarea is
+{# wiki-editing presence heartbeat. While the editor textarea is
    focused, send a `wiki_editing` frame on focus + every 3s + on input, so other
    viewers see an "X is editing the wiki" banner. The server evicts the presence
    ~5s after the last frame, so blurring / saving / navigating clears the banner

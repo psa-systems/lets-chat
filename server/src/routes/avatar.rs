@@ -9,7 +9,7 @@ use crate::db;
 use crate::error::AppError;
 use crate::state::AppState;
 
-/// LC-781 (F11): a `?v=<token>` marks a versioned avatar URL. A well-formed token (see
+/// (F11): a `?v=<token>` marks a versioned avatar URL. A well-formed token (see
 /// `avatar_version::is_token`) flips the response to `immutable`; the token only has to differ
 /// across uploads, which `crate::avatar_version` guarantees.
 #[derive(Deserialize)]
@@ -20,7 +20,7 @@ pub struct AvatarQuery {
 
 /// Cache-Control for the avatar response. A versioned request (`?v=...`) is safe
 /// to cache forever - the URL changes when the image does - so it skips
-/// revalidation entirely. A bare request keeps LC-348's `no-cache` + ETag, so a
+/// revalidation entirely. A bare request keeps's `no-cache` + ETag, so a
 /// not-yet-versioned URL still reflects an upload on the next request.
 fn cache_control(versioned: bool) -> &'static str {
     if versioned {
@@ -40,7 +40,7 @@ pub async fn get_avatar(
         .v
         .as_deref()
         .is_some_and(crate::avatar_version::is_token);
-    // LC-701: an unknown id (a message author who is a bot or a since-deleted
+    // an unknown id (a message author who is a bot or a since-deleted
     // user, e.g. surfaced in search results) must still resolve to an image, not
     // 404. `/avatars/{id}` is referenced unconditionally by chat rows, the voice
     // grid, and the search result rows, none of which can branch on existence;
@@ -54,7 +54,7 @@ pub async fn get_avatar(
         // No custom avatar: serve a generated initial-on-color SVG so
         // `/avatars/{id}` always resolves to an image (used by the voice
         // grid and DM call overlay, which can't branch on avatar presence).
-        // LC-1050: initial of the display label (display_name, else handle),
+        // initial of the display label (display_name, else handle),
         // matching the CSS placeholder in `partials/avatar.html`.
         let label = match user.display_name.as_deref() {
             Some(n) if !n.trim().is_empty() => n,
@@ -63,7 +63,7 @@ pub async fn get_avatar(
         return Ok(default_avatar(label, &headers));
     };
     let path = db::avatars_dir().join(format!("{user_id}.{ext}"));
-    // LC-348: stat first so the ETag reflects the current file. The bare
+    // stat first so the ETag reflects the current file. The bare
     // `/avatars/{id}` URL is shared by chat rows, the sidebar, hovercards, and
     // the voice grid; without revalidation a `max-age` cache showed the old
     // avatar (or the previously-cached default initial) for the whole TTL after
@@ -111,7 +111,7 @@ fn default_avatar(label: &str, headers: &HeaderMap) -> Response {
          <text x=\"64\" y=\"64\" font-family=\"sans-serif\" font-size=\"60\" font-weight=\"600\" \
          fill=\"#334155\" text-anchor=\"middle\" dominant-baseline=\"central\">{initial}</text></svg>"
     );
-    // LC-348: content-based ETag, prefixed `d` so it can never collide with a
+    // content-based ETag, prefixed `d` so it can never collide with a
     // real file ETag. The moment the user uploads an avatar this route switches
     // to the file branch, whose ETag differs, so the browser refetches.
     let etag = format!("\"d{:x}\"", hash_str(&svg));
@@ -123,7 +123,7 @@ fn default_avatar(label: &str, headers: &HeaderMap) -> Response {
         [
             (header::CONTENT_TYPE, "image/svg+xml".to_string()),
             // Default SVG is username-derived, not file-versioned: always no-cache
-            // so a username change reflects immediately (LC-781 F11 keeps LC-348).
+            // so a username change reflects immediately ( F11 keeps).
             (header::CACHE_CONTROL, cache_control(false).to_string()),
             (header::ETAG, etag),
         ],

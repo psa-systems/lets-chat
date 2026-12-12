@@ -1,15 +1,15 @@
-//! LC-77 render fixture pins.
+//! render fixture pins.
 //!
-//! The MessageActor enum (commit 1B) replaced the original LC-74
+//! The MessageActor enum (commit 1B) replaced the original
 //! `author_is_webhook` boolean + `webhook_avatar_url` pair with a sum
 //! type. The fixture files committed alongside this test are the
 //! load-bearing baseline that proved the refactor was behavior-preserving
-//! for LC-74 webhooks; they also pin the new LC-77 EmailInbox arm so a
+//! for webhooks; they also pin the new EmailInbox arm so a
 //! future change cannot silently break the third actor's render shape.
 //!
 //! Cases (each with and without an avatar URL):
-//!   - Webhook (LC-74).
-//!   - EmailInbox (LC-77).
+//!   - Webhook.
+//!   - EmailInbox.
 //!
 //! Generation mode: set `FIXTURE_WRITE=1` to (re)write the fixture files.
 //! Verification mode (default): reads the committed fixture, asserts the
@@ -89,8 +89,8 @@ fn email_inbox_view(with_avatar: bool) -> MessageView {
 }
 
 fn render_fragment(view: &MessageView) -> String {
-    // LC-230: client_id is None here, so the rendered wrapper is byte-identical
-    // to the pre-LC-230 shape and the existing fixtures stay valid.
+    // client_id is None here, so the rendered wrapper is byte-identical
+    // to the pre- shape and the existing fixtures stay valid.
     NewMessageFragment {
         message: view,
         client_id: None,
@@ -106,7 +106,7 @@ fn fixture_path(name: &str) -> std::path::PathBuf {
 
 /// Whether the caller asked to regenerate the golden files.
 ///
-/// LC-605: this used to be `env::var("FIXTURE_WRITE").is_ok()`, which treats a
+/// this used to be `env::var("FIXTURE_WRITE").is_ok()`, which treats a
 /// variable that is *present but empty* as opt-in. `dev/cargo` forwards
 /// `-e "FIXTURE_WRITE=${FIXTURE_WRITE:-}"`, so under the standard local wrapper
 /// the variable was always present and always empty - every local run silently

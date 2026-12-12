@@ -1,12 +1,12 @@
-{# Single thread reply row. LC-576: mirrors the redesigned main-timeline message
+{# Single thread reply row. mirrors the redesigned main-timeline message
    row 1:1 - inset rounded card (px-3 py-2 rounded-[10px]), h-9 avatar, gap-3
    header, font-semibold author, .lc-msg-time timestamp, pl-12 body gutter - so
    the thread panel and the main timeline are the same object at the same scale.
-   (It previously used the pre-LC-569 metrics - h-6 avatar, gap-2, font-medium,
+   (It previously used the pre- metrics - h-6 avatar, gap-2, font-medium,
    pl-8 - and drifted the moment the timeline was restyled.) Kept as a separate
    lightweight partial (no full action toolbar).
 
-   LC-595: the row id is `threadmsg-{id}`, NOT `msg-{id}`. The old comment here
+   the row id is `threadmsg-{id}`, NOT `msg-{id}`. The old comment here
    claimed this partial avoided that duplicate, but it emitted `msg-{id}` anyway.
    For replies that was harmless-by-accident, since the timeline query filters
    replies out (`parent_id IS NULL`) - but this same partial also renders the
@@ -14,12 +14,12 @@
    duplicated for as long as a thread was open. Everything here is namespaced
    now.
 
-   LC-806: rows GROUP like the timeline's. A follow-up (same author, inside the
+   rows GROUP like the timeline's. A follow-up (same author, inside the
    grouping window, same UTC day - `is_follow_up`, computed against the row
    above by `build_thread_reply_views` / the live-reply render) drops the avatar
    and author header and shows only the hover-revealed HH:MM in the gutter, as
-   room/message.html does (LC-377); a UTC day change renders the timeline's day
-   separator (LC-244) above the row. The `threadrow-{id}` wrapper carries the
+   room/message.html does; a UTC day change renders the timeline's day
+   separator above the row. The `threadrow-{id}` wrapper carries the
    separator + the row as ONE unit so the load-older fragment can re-render a
    page-boundary row against its new predecessor with a single out-of-band
    outerHTML swap (`row_oob`, set by that fragment only): the grouping AND the
@@ -33,8 +33,8 @@
 </div>
 {% endif %}
 <div id="threadmsg-{{ message.id }}"{% if !message.is_follow_up %} data-lc-density-tight="row"{% endif %} class="relative px-3 rounded-[10px] {% if message.is_follow_up %}py-0{% else %}py-2{% endif %} hover:bg-surface-sunken group">
-  {# LC-595: reactions are started from the hover bar, exactly as in the timeline
-     (LC-553), which is what makes a thread reply reactable at all. Only the
+  {# reactions are started from the hover bar, exactly as in the timeline
+, which is what makes a thread reply reactable at all. Only the
      emoji-select is carried over: reply / open-thread / overflow actions either
      belong to the timeline row or are meaningless inside an open thread. #}
   <span class="lc-msg-actions absolute right-2 top-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center gap-0.5 text-xs bg-surface-elevated shadow-md px-1 py-0.5 rounded-lg">
@@ -46,7 +46,7 @@
     </button>
   </span>
   {% if message.is_follow_up %}
-  {# LC-806 / LC-377: grouped row - no header; compact HH:MM in the gutter on hover. #}
+  {# grouped row - no header; compact HH:MM in the gutter on hover. #}
   <time data-lc-ts data-lc-ts-mode="time" datetime="{{ message.created_at_iso() }}" title="{{ message.created_at }}" class="lc-followup-ts">{{ message.created_at }}</time>
   {% else %}
   <div class="flex items-center gap-3">
@@ -71,7 +71,7 @@
   </div>
   {% endif %}
   <div class="lc-md leading-snug mt-1 pl-12">{{ message.body_html()|safe }}</div>
-  {# LC-595: the reaction bar in the thread's own id namespace, so it coexists
+  {# the reaction bar in the thread's own id namespace, so it coexists
      with the timeline's bar for the same message instead of colliding with it. #}
   <div class="pl-12">
     {% let message_id = message.id %}

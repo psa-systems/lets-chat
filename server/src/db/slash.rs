@@ -1,4 +1,4 @@
-//! LC-76: admin-defined custom slash commands (`slash_commands_custom`).
+//! admin-defined custom slash commands (`slash_commands_custom`).
 //! Built-in commands live in `crate::commands`; these are operator additions
 //! resolved at dispatch time. v1 manages the global scope only.
 
@@ -110,7 +110,7 @@ pub async fn delete(pool: &SqlitePool, id: i64) -> sqlx::Result<()> {
     Ok(())
 }
 
-// LC-487: per-user canned responses live in `canned_responses` (user-scoped)
+// per-user canned responses live in `canned_responses` (user-scoped)
 // but are surfaced as `CustomCommand`s so the existing slash dispatch +
 // autocomplete handle them like personal static_text commands. They are never
 // admin-only and always StaticText.

@@ -1,4 +1,4 @@
--- LC-74: incoming webhooks. An external system POSTs JSON to
+-- incoming webhooks. An external system POSTs JSON to
 -- /webhook/<secret> and it appears in a room as a message attributed to a
 -- synthetic webhook actor (messages.user_id = '' + messages.webhook_id set).
 --

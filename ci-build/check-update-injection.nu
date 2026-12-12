@@ -1,12 +1,12 @@
 #!/usr/bin/env nu
 
-# Guard the desktop self-updater's release contract (LC-831).
+# Guard the desktop self-updater's release contract.
 #
 # The updater resolves a registry coordinate and a per-platform tag that only
 # the release workflow creates, and it compiles those coordinates in at build
 # time. Nothing tied the two halves together, so they drifted in silence: the
 # workflow injected LETS_CHAT_UPDATE_BASE_URL, a name no Rust source has read
-# since LC-733, while the names update.rs does read were injected by nothing and
+# since, while the names update.rs does read were injected by nothing and
 # every release shipped the in-source fallback. The client then resolved
 # `latest-{os}-x86_64` tags that no step had ever pushed, and a 404 on every
 # check looked like a transient outage.
@@ -175,7 +175,7 @@ def main [] {
         print --stderr "Desktop update injection guard failed:"
         for p in $problems { print --stderr $"  ($p)" }
         print --stderr ""
-        print --stderr $"The client half lives in ($UPDATE_SOURCE); the publisher half in ($RELEASE_WORKFLOW). See LC-831."
+        print --stderr $"The client half lives in ($UPDATE_SOURCE); the publisher half in ($RELEASE_WORKFLOW). See."
         exit 1
     }
 

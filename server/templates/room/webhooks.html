@@ -53,7 +53,7 @@
   {% if webhooks.is_empty() %}
   {% let empty_text_key = "room-webhooks-empty" %}
   {% if available %}
-  {# LC-744: the empty state carries the action, pointing at the create form
+  {# the empty state carries the action, pointing at the create form
      above; with no secret key configured there is no form to point at. #}
   {% let empty_action_href = "#room-webhooks-create" %}
   {% let empty_action_key = "room-webhooks-create-button" %}

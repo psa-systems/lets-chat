@@ -1,4 +1,4 @@
-//! LC-526: kudos leaderboard page. Aggregates the `kudos` table over the
+//! kudos leaderboard page. Aggregates the `kudos` table over the
 //! enclaves the viewer belongs to (so cross-enclave tallies never leak), for
 //! the past 30 days. Kudos are given via the `/kudos` slash command
 //! (`routes::slash`).
@@ -30,13 +30,13 @@ pub async fn get_leaderboard(
         .map(|e| e.id)
         .collect();
 
-    // LC-526 follow-up: hide users who opted out of the public board.
+    // follow-up: hide users who opted out of the public board.
     let excluded = db::auth::kudos_opted_out_ids(&state.auth).await?;
     let receivers =
         db::kudos::top_receivers(&state.chat, &enclave_ids, WINDOW, LIMIT, &excluded).await?;
     let givers = db::kudos::top_givers(&state.chat, &enclave_ids, WINDOW, LIMIT, &excluded).await?;
 
-    // LC-691: resolve each ranked user's record once (label + avatar + presence)
+    // resolve each ranked user's record once (label + avatar + presence)
     // so the leaderboard can show avatars like the other people-listing surfaces.
     // The lists are small (LIMIT each), so per-id lookups are fine.
     let mut records: HashMap<String, UserRecord> = HashMap::new();

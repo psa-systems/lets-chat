@@ -1,4 +1,4 @@
-//! LC-494: stage control-plane unit tests - the ephemeral hub roster and the
+//! stage control-plane unit tests - the ephemeral hub roster and the
 //! per-room toggle. (The WS frames + per-viewer render are integration-level;
 //! these cover the state machine + persistence.)
 
@@ -7,7 +7,7 @@ use lets_chat::ws::hub::Hub;
 
 mod common;
 
-/// LC-596/LC-610: both LiveKit tests mutate the process-global
+/// both LiveKit tests mutate the process-global
 /// `LETS_CHAT_LIVEKIT_*` env, which `livekit::available()` reads. Tests in one
 /// binary run on parallel threads, so they must not overlap. Each locks this for
 /// its whole body. A `tokio::sync::Mutex` (not `std`) because the guard is held
@@ -81,7 +81,7 @@ async fn room_stage_toggle_roundtrips() {
     assert!(chat::get_room_stage_enabled(&pool, room).await.unwrap());
 }
 
-/// LC-597: the stage panel is what gates the transcribe control in the UI, and
+/// the stage panel is what gates the transcribe control in the UI, and
 /// it re-renders on every roster change. Speakers get the toggle; listeners must
 /// not, because the server would refuse their session anyway
 /// (`require_participant` -> `is_stage_speaker`) and offering a dead button is
@@ -193,13 +193,13 @@ async fn stage_panel_offers_transcription_to_speakers_only() {
     );
 }
 
-/// LC-596: the SFU token gate for a huddle.
+/// the SFU token gate for a huddle.
 ///
 /// Covers the four states that matter and are cheap to reach without a LiveKit
 /// server: unconfigured (the mesh-fallback signal), configured but not in the
 /// call, and finally a real token for a member.
 ///
-/// LC-610: there is deliberately no participant-count threshold. A configured
+/// there is deliberately no participant-count threshold. A configured
 /// huddle is entirely SFU regardless of size, so a lone member gets a token.
 #[tokio::test]
 async fn huddle_sfu_token_gate() {
@@ -303,7 +303,7 @@ async fn huddle_sfu_token_gate() {
     );
 
     // 3. A member of a configured huddle gets a token even when alone: the
-    //    transport is fixed by config, not by count (LC-610). A huddle LiveKit
+    //    transport is fixed by config, not by count. A huddle LiveKit
     //    room, with publish rights (symmetric - no listener role).
     let (conn, _rx, _) = hub.connect(&uid, "huddler");
     hub.voice_join(conn, room);
@@ -328,7 +328,7 @@ async fn huddle_sfu_token_gate() {
     }
 }
 
-/// LC-610: the huddle root advertises its transport so voice.js can pick mesh
+/// the huddle root advertises its transport so voice.js can pick mesh
 /// vs SFU before joining. The flag is a pure `livekit::available()` read, so it
 /// flips with the env and nothing else.
 #[tokio::test]
@@ -438,7 +438,7 @@ async fn huddle_root_advertises_the_sfu_transport() {
     }
 }
 
-/// LC-612: the in-call indicator is correct on initial page load, not only on
+/// the in-call indicator is correct on initial page load, not only on
 /// later events - the sidebar seeds the count from the live hub. Renders the
 /// badge for a room with an active huddle and an empty target otherwise.
 #[tokio::test]

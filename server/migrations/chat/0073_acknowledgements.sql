@@ -1,4 +1,4 @@
--- LC-490: message acknowledgement / required-read tracking.
+-- message acknowledgement / required-read tracking.
 --
 -- Two tables mirroring the existing precedents:
 --   * message_ack_required is the pin-shaped "this message needs ack" flag

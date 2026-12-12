@@ -1,4 +1,4 @@
-# LC-188: Cadenas de la interfaz de enclaves (locale es). Las claves deben
+# Cadenas de la interfaz de enclaves (locale es). Las claves deben
 # coincidir con las del locale fuente (en).
 
 ## Branding
@@ -27,7 +27,7 @@ enclave-discover-name-placeholder = Nombre del enclave
 enclave-discover-description-placeholder = Descripcion (opcional)
 enclave-discover-create-button = Crear
 enclave-discover-join-heading = Unirse con un codigo de invitacion
-# LC-750 (F25): visible label for a form control that was placeholder-only
+# (F25): visible label for a form control that was placeholder-only
 # and so had nowhere to hang a required marker.
 enclave-discover-join-code-label = Código de invitación
 enclave-discover-join-code-placeholder = codigo de invitacion
@@ -57,17 +57,17 @@ enclave-room-type-public = publica
 enclave-room-type-private = privada
 enclave-add-room = Anadir sala
 enclave-invite-placeholder = Invitar por nombre de usuario...
-# LC-767: la busqueda de invitacion alojada en el panel lateral compartido,
+# la busqueda de invitacion alojada en el panel lateral compartido,
 # abierta desde el encabezado de la sala y el panel de miembros.
 invite-panel-title = Invitar personas
 invite-panel-sub = Busca por nombre para agregar a alguien a este espacio.
-# LC-1080: selector de miembros para una sala privada (agregar miembros del enclave).
+# selector de miembros para una sala privada (agregar miembros del enclave).
 room-member-add = Agregar miembro
 room-member-panel-title = Agregar personas a esta sala
 room-member-panel-sub = Agrega miembros del enclave a esta sala privada.
 room-member-placeholder = Buscar miembros del enclave
 room-member-in-room = En la sala
-# LC-516: agregar un bot (que no puede aceptar invitaciones) directamente al enclave.
+# agregar un bot (que no puede aceptar invitaciones) directamente al enclave.
 enclave-add-bot-title = Agregar un bot
 enclave-add-bot-button = Agregar bot
 enclave-empty-no-rooms = Aun no hay chats.
@@ -149,7 +149,7 @@ enclave-settings-group-delete-confirm-prefix = Eliminar @
 enclave-settings-group-delete-confirm-suffix = ?
 enclave-settings-group-add-member = Anadir miembro
 enclave-settings-group-search-placeholder = Buscar por nombre de usuario o nombre visible...
-# LC-750 (F25): visible label for a form control that was placeholder-only
+# (F25): visible label for a form control that was placeholder-only
 # and so had nowhere to hang a required marker.
 enclave-settings-group-name-label = Nombre del grupo
 enclave-settings-create-group-placeholder = nombre-de-grupo
@@ -158,13 +158,13 @@ enclave-settings-branding-heading = Personalizacion
 enclave-settings-branding-link = Editar el logotipo, los colores y el texto de la pagina de inicio de sesion
 enclave-settings-branding-text-1 = para este enclave. Estas anulaciones se aplican solo cuando un miembro visualiza una URL dentro de
 enclave-settings-branding-text-2 = ; en cualquier otro lugar se recurre a la personalizacion para todo el despliegue.
-# LC-542: control de icono del enclave integrado en la pagina de ajustes.
+# control de icono del enclave integrado en la pagina de ajustes.
 enclave-settings-icon-heading = Icono del enclave
 enclave-settings-icon-desc = Se muestra en la barra de enclaves. Sin un icono personalizado, la barra muestra la inicial del enclave.
 enclave-settings-icon-current-alt = Icono actual del enclave
 enclave-settings-icon-choose = Elegir imagen
 enclave-settings-icon-help = PNG, JPG, WebP o GIF cuadrado, hasta 1 MiB.
-# LC-740: mensajes de rechazo del selector de icono de enclave.
+# mensajes de rechazo del selector de icono de enclave.
 enclave-settings-icon-err-type = Usa una imagen PNG, JPEG, WebP o GIF.
 enclave-settings-icon-err-size = La imagen debe pesar menos de 1 MiB.
 enclave-settings-icon-save = Guardar icono
@@ -175,7 +175,7 @@ enclave-settings-delete-confirm = Eliminar permanentemente este enclave y todas 
 enclave-settings-member-demote = Degradar
 enclave-settings-member-promote = Ascender
 enclave-settings-member-kick = Expulsar
-# LC-551: confianza de miembro graduada.
+# confianza de miembro graduada.
 enclave-settings-member-trust-new = Nuevo
 enclave-settings-member-new-title = Los miembros nuevos tienen un límite de frecuencia hasta que publican lo suficiente para graduarse.
 enclave-settings-member-trust = Dar confianza
@@ -184,7 +184,7 @@ enclave-settings-member-transfer = Transferir
 enclave-settings-member-transfer-confirm-prefix = Transferir la propiedad a
 enclave-settings-member-transfer-confirm-suffix = ?
 
-# LC-463: rediseno de ajustes del enclave (pestanas, copiar, interruptores, zona de peligro, feedback)
+# rediseno de ajustes del enclave (pestanas, copiar, interruptores, zona de peligro, feedback)
 enclave-settings-back = Volver al enclave
 enclave-settings-tabs-aria = Secciones de ajustes del enclave
 enclave-settings-tab-general = General
@@ -217,7 +217,7 @@ enclave-flash-unbanned = Usuario desbloqueado
 enclave-flash-transferred = Propiedad transferida
 enclave-flash-icon-updated = Icono actualizado
 
-# LC-469: rediseno de la pagina de marca
+# rediseno de la pagina de marca
 enclave-branding-back = Volver a ajustes
 enclave-branding-colors-heading = Colores
 enclave-branding-login-card-heading = Pagina de inicio de sesion
@@ -228,7 +228,7 @@ enclave-branding-logo-err-type = Usa una imagen PNG, JPEG, WebP o GIF.
 enclave-branding-logo-err-size = La imagen debe pesar menos de 1 MiB.
 enclave-branding-saving = Guardando...
 
-# LC-1059: welcome message on join
+# welcome message on join
 enclave-settings-welcome-heading = Mensajes de bienvenida
 enclave-settings-welcome-help = Cuando alguien se une, publica una bienvenida en este canal para que los miembros puedan saludar.
 enclave-settings-welcome-channel = Canal de bienvenida

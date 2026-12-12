@@ -1,12 +1,12 @@
-//! LC-205: email-ingress posts fire the LC-75 `message.posted` outgoing
+//! email-ingress posts fire the `message.posted` outgoing
 //! webhook with the email-inbox actor block.
 //!
-//! Before LC-205, `finalize_email_inbox_message_send` broadcast to WS and
+//! Before, `finalize_email_inbox_message_send` broadcast to WS and
 //! fanned mentions but never enqueued `message.posted`, so every
 //! outgoing-webhook subscriber (bridge daemons etc.) silently missed every
 //! email-ingress message. This file is the regression guard: it drives the
 //! real email-ingress post path (`email_ingress::actor::post_email_message`)
-//! and reads the enqueued delivery row, mirroring the LC-78
+//! and reads the enqueued delivery row, mirroring the
 //! `outgoing_webhook_actor_payload` test shape.
 
 use axum::body::{to_bytes, Body};
@@ -127,7 +127,7 @@ async fn setup() -> Fixture {
 }
 
 /// Latest enqueued delivery payload, decoded. Same helper shape as the
-/// LC-78 actor-payload test.
+/// actor-payload test.
 async fn latest_payload(chat: &SqlitePool) -> Value {
     let body: String = sqlx::query_scalar(
         "SELECT payload FROM outgoing_webhook_deliveries ORDER BY id DESC LIMIT 1",

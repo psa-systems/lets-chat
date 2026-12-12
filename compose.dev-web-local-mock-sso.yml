@@ -9,12 +9,12 @@
 #   docker compose -f compose.dev-web-local-saas.yml -f compose.dev-web-local-mock-sso.yml up
 #   (or: `just dev-web-local-saas-mock`)
 #
-# Since the LC-22 cutover the server refuses to start unless a Bunyip SSO OP
+# Since the cutover the server refuses to start unless a Bunyip SSO OP
 # answers discovery + JWKS at boot. This overlay adds a tiny mock OP
 # (dev/mock-oidc.py) and points the four LETS_CHAT_BUNYIP_SSO_* vars at it, so
 # the server boots without the full bunyip dev-sso stack.
 #
-# LC-577: the mock now implements a real authorization-code flow, so a login
+# the mock now implements a real authorization-code flow, so a login
 # COMPLETES and every authenticated page (room view, /settings, the home
 # dashboard, the thread and details panels) renders and is screenshot-verifiable
 # here. It previously could not authenticate at all, which left only
@@ -23,7 +23,6 @@
 # It authenticates one fixed identity with no password and no consent screen.
 # NEVER use this overlay outside local dev.
 services:
-
   app:
     environment:
       LETS_CHAT_BUNYIP_SSO_ISSUER: http://mock-oidc:9000
@@ -34,13 +33,13 @@ services:
       - mock-oidc
 
   mock-oidc:
-    # LC-577: signing a real EdDSA id_token needs `cryptography`, which has no
+    # signing a real EdDSA id_token needs `cryptography`, which has no
     # prebuilt musl wheel - on alpine it would compile from source on every
     # boot. `slim` is glibc, so both deps land as wheels in a second or two.
     image: python:3-slim
     container_name: dev-lets-chat-mock-oidc-${USER}
     restart: "no"
-    # LC-577: the issuer is the compose-internal host `mock-oidc:9000`, which the
+    # the issuer is the compose-internal host `mock-oidc:9000`, which the
     # app resolves via compose DNS. A browser on the HOST cannot resolve that, and
     # the browser is what follows the /authorize redirect. Publish the same port on
     # the host and point the browser's resolver at it:

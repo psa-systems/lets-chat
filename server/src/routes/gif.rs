@@ -1,4 +1,4 @@
-//! LC-488: GIF picker routes.
+//! GIF picker routes.
 //!
 //! - `GET /api/gifs?q=` searches Giphy (trending when `q` is empty) and renders
 //!   a result grid.
@@ -103,7 +103,7 @@ pub async fn post_gif(
     if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
         return Err(AppError::Forbidden);
     }
-    // LC-1016: the same send gates the text/API post paths enforce (rate
+    // the same send gates the text/API post paths enforce (rate
     // limit, per-enclave burst, enclave ban, posting policy, slowmode,
     // new-member cooldown, DM block), previously missing here.
     crate::routes::room::check_send_gates(&state, &user, &room).await?;
@@ -122,7 +122,7 @@ pub async fn post_gif(
 }
 
 /// Fetch `url` (already host-allowlisted), stream it with a hard byte cap,
-/// sniff + re-encode through the uploads pipeline (LC-206 decode limits), and
+/// sniff + re-encode through the uploads pipeline ( decode limits), and
 /// store a content-addressed `file_uploads` row. Returns the new file id.
 async fn fetch_and_store_gif(
     state: &AppState,

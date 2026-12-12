@@ -1,4 +1,4 @@
-//! LC-668: auto thread titles.
+//! auto thread titles.
 //!
 //! Once a thread reaches a few replies and has no title yet, a background task
 //! summarizes it (root + replies) into a short label shown as the thread panel
@@ -47,12 +47,12 @@ pub async fn run_thread_title(
     let Some(llm) = state.llm_client.clone() else {
         return Ok(None);
     };
-    // LC-679: the runtime kill switch silences background thread-titling too
+    // the runtime kill switch silences background thread-titling too
     // (flag-only; no user context on this path).
     if !super::ai_gate::flag_on(state).await {
         return Ok(None);
     }
-    // LC-941: honor the room's own AI toggle - a thread's title should not be
+    // honor the room's own AI toggle - a thread's title should not be
     // generated from a room's content when its manager has opted it out.
     if !super::ai_gate::room_ai_enabled(state, room_id).await? {
         return Ok(None);
@@ -76,7 +76,7 @@ pub async fn run_thread_title(
     }
 
     let mut msgs = vec![root];
-    // LC-797: deliberately the unbounded read. Titling is a digest, not a
+    // deliberately the unbounded read. Titling is a digest, not a
     // render; a title drawn from one page of a thread would misname the rest.
     msgs.extend(db::chat::list_thread_replies(&state.chat, parent_id).await?);
     let labels = summary::author_labels(state, &msgs).await?;

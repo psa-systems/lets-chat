@@ -1,4 +1,4 @@
-//! LC-62: unit tests for `db::scheduled` CRUD + dispatcher helpers.
+//! unit tests for `db::scheduled` CRUD + dispatcher helpers.
 //!
 //! Hand-rolled `setup_chat_pool()`: the array form keeps a new migration to a
 //! one-line append.

@@ -124,7 +124,7 @@ async fn test_dm_messages() {
     assert_eq!(msgs[1].body, "hi back");
 }
 
-// LC-909: `create_dm_room`'s second, racing insert must fail the `dm_pairs`
+// `create_dm_room`'s second, racing insert must fail the `dm_pairs`
 // UNIQUE constraint and hand back the winner's room instead of erroring or
 // leaving a second `dm` room behind for the pair.
 #[tokio::test]
@@ -151,7 +151,7 @@ async fn test_create_dm_room_loses_race_returns_existing_room() {
     assert_eq!(dm_count, 1, "only one dm room must exist for the pair");
 }
 
-// LC-909: the exact race the assistant-bot support bubble hits - a WS-driven
+// the exact race the assistant-bot support bubble hits - a WS-driven
 // re-render and an in-flight HTTP request both resolving `support_dm_room`
 // for a user with no bot DM yet. Both concurrent `find_or_create_dm_room`
 // calls must return the same room, and exactly one `dm` room must exist

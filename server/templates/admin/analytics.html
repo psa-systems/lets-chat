@@ -2,7 +2,7 @@
 
 {% block title %}{{ "admin-analytics-title"|t }} - Admin - Let's Chat{% endblock %}
 
-{# LC-572: date range + recompute moved into the shared header's filter slot
+{# date range + recompute moved into the shared header's filter slot
    (.lc-toolbar). The page-title is rendered once by the admin shell, so the
    old in-body page title is dropped. Inactive pills go ghost (no fill) so they read
    correctly on the toolbar's sunken background; the active pill keeps accent. #}
@@ -53,7 +53,7 @@
     {% let empty_text_key = "admin-analytics-no-cohorts" %}
     {% include "partials/empty_state.html" %}
     {% else %}
-    {# LC-756: the shared table component, column-count agnostic, so the week
+    {# the shared table component, column-count agnostic, so the week
        columns still vary; the cells take their padding from `.lc-table`. #}
     <div class="card lc-table-wrap">
       <table class="lc-table">

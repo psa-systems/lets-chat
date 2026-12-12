@@ -1,4 +1,4 @@
-// LC-858: run with `just test-js` (node --test). Loads the real
+// run with `just test-js` (node --test). Loads the real
 // composer_focus.js over a hand-built fake document (test_dom.js has no focus /
 // activeElement support), the same idiom as nav.test.js, and drives the
 // htmx:afterSettle events a room navigation fires.
@@ -69,7 +69,7 @@ function load(opts) {
   };
 }
 
-test('LC-858: entering a room (initial load) focuses the composer', () => {
+test('entering a room (initial load) focuses the composer', () => {
   const t = load({ readyState: 'complete' });
   assert.equal(t.composer().focuses, 1, 'the composer is focused on entry');
   assert.equal(t.document.activeElement, t.composer());
@@ -80,14 +80,14 @@ test('LC-858: entering a room (initial load) focuses the composer', () => {
   );
 });
 
-test('LC-858: switching rooms refocuses the freshly rendered composer', () => {
+test('switching rooms refocuses the freshly rendered composer', () => {
   const t = load();
   t.swapRoom();
   assert.equal(t.composer().focuses, 1, 'the new room’s composer is focused after the swap');
   assert.equal(t.document.activeElement, t.composer());
 });
 
-test('LC-858: focus holds across repeated room switches, not just the first', () => {
+test('focus holds across repeated room switches, not just the first', () => {
   const t = load();
   t.swapRoom();
   const first = t.composer();
@@ -98,7 +98,7 @@ test('LC-858: focus holds across repeated room switches, not just the first', ()
   assert.equal(t.document.activeElement, second);
 });
 
-test('LC-858: an out-of-band swap (not #main) never steals focus', () => {
+test('an out-of-band swap (not #main) never steals focus', () => {
   const t = load();
   // The user is typing somewhere else; a WS-driven OOB row/badge settles.
   const elsewhere = { tagName: 'INPUT' };
@@ -110,7 +110,7 @@ test('LC-858: an out-of-band swap (not #main) never steals focus', () => {
   assert.equal(t.document.activeElement, elsewhere, 'focus stayed where the user put it');
 });
 
-test('LC-858: a later-mounting component that steals focus is beaten by the settle', () => {
+test('a later-mounting component that steals focus is beaten by the settle', () => {
   const t = load();
   t.swapRoom();
   assert.equal(t.document.activeElement, t.composer());
@@ -122,18 +122,18 @@ test('LC-858: a later-mounting component that steals focus is beaten by the sett
   assert.equal(t.document.activeElement, t.composer(), 'focus is restored to the composer');
 });
 
-test('LC-858: a read-only room (no composer) is a no-op, not a crash', () => {
+test('a read-only room (no composer) is a no-op, not a crash', () => {
   const t = load({ noComposer: true });
   assert.doesNotThrow(() => t.fire('htmx:afterSettle', { id: 'main' }));
 });
 
-test('LC-858: a disabled composer is left alone', () => {
+test('a disabled composer is left alone', () => {
   const t = load({ disabled: true });
   t.fire('htmx:afterSettle', { id: 'main' });
   assert.equal(t.composer().focuses, 0);
 });
 
-test('LC-858: already in the composer - no redundant refocus', () => {
+test('already in the composer - no redundant refocus', () => {
   const t = load();
   const ta = t.composer();
   assert.equal(ta.focuses, 1); // initial

@@ -1,4 +1,4 @@
-//! LC-537: image alt text. Covers the storage round-trip (`db::uploads`) and
+//! image alt text. Covers the storage round-trip (`db::uploads`) and
 //! the author-gated POST /api/files/{id}/alt editor. Harness mirrors
 //! routes_stats / routes_hovercard.
 
@@ -180,7 +180,7 @@ async fn post_alt_draft(app: &Router, sess: Option<&str>, file_id: i64) -> Statu
         .status()
 }
 
-// LC-667: the auto-draft route is uploader-only and only functions when an
+// the auto-draft route is uploader-only and only functions when an
 // operator vision endpoint is configured. The test env sets none, so a valid
 // uploader request 400s ("not configured"); a non-uploader is refused first.
 #[tokio::test]
@@ -189,7 +189,7 @@ async fn alt_draft_is_uploader_only_and_needs_a_vision_endpoint() {
     db::settings::set_setting(&s.settings, "llm_enabled", "true")
         .await
         .unwrap();
-    // LC-1028: this test isn't exercising the room toggle, so opt the room in.
+    // this test isn't exercising the room toggle, so opt the room in.
     db::chat::set_room_assistant_enabled(&s.chat, 1, true)
         .await
         .unwrap();
@@ -211,11 +211,11 @@ async fn alt_draft_is_uploader_only_and_needs_a_vision_endpoint() {
     );
 }
 
-// LC-992: the route honors the AI flag and audience, and is rate-limited.
+// the route honors the AI flag and audience, and is rate-limited.
 #[tokio::test]
 async fn alt_draft_honors_ai_flag_audience_and_rate_limit() {
     let s = setup().await;
-    // LC-1028: this test isn't exercising the room toggle, so opt the room in.
+    // this test isn't exercising the room toggle, so opt the room in.
     db::chat::set_room_assistant_enabled(&s.chat, 1, true)
         .await
         .unwrap();
@@ -252,7 +252,7 @@ async fn alt_draft_honors_ai_flag_audience_and_rate_limit() {
     );
 }
 
-// LC-1028: alt-draft must honor the upload's own room's AI toggle, same as
+// alt-draft must honor the upload's own room's AI toggle, same as
 // every other room-scoped LLM entry point, even when the global flag is on.
 #[tokio::test]
 async fn alt_draft_honors_the_rooms_own_ai_toggle() {
@@ -290,7 +290,7 @@ async fn author_sets_alt_and_gets_rerendered_message() {
         body.contains("a napping cat"),
         "re-rendered alt missing: {body}"
     );
-    // LC-660: the saved text lands on the real image `alt` attribute (the
+    // the saved text lands on the real image `alt` attribute (the
     // accessibility payoff), and the state badge flips to the "set" variant.
     assert!(
         body.contains(r#"alt="a napping cat""#),

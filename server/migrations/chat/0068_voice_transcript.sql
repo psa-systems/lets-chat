@@ -1,4 +1,4 @@
--- LC-483: server-side transcription of voice messages.
+-- server-side transcription of voice messages.
 -- When LETS_CHAT_STT_* is configured, an uploaded voice message (an audio
 -- attachment carrying a waveform) is transcribed off the request path via the
 -- same OpenAI-compatible STT endpoint used for call transcription, and the

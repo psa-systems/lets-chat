@@ -1,4 +1,4 @@
-//! LC-95 integration: admin backup / restore.
+//! integration: admin backup / restore.
 //!
 //! Covers the round-trip (`build_archive` -> `verify_archive`), the
 //! swap-on-startup helper (`apply_pending_restore`), and the two
@@ -36,7 +36,7 @@ async fn file_pool(dir: &std::path::Path, domain: &str) -> SqlitePool {
         .unwrap()
         .create_if_missing(true)
         .journal_mode(SqliteJournalMode::Wal)
-        // LC-1111 / CLAUDE-528 technique: this is a throwaway test DB, so it has
+        // technique: this is a throwaway test DB, so it has
         // no reason to pay commit fsync latency. `synchronous = OFF` drops the
         // fsyncs that make the pool-open + migration slow on a disk-saturated
         // runner (the PoolTimedOut that failed unrelated PRs during an LVM

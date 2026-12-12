@@ -1,5 +1,5 @@
-//! LC-546: per-thread mute. The mute/unmute endpoints flip state and swap the
-//! toggle button; muting coexists with the LC-310 auto-follow so a participant
+//! per-thread mute. The mute/unmute endpoints flip state and swap the
+//! toggle button; muting coexists with the auto-follow so a participant
 //! stays subscribed in the table yet is dropped from the reply fan-out.
 
 use axum::body::Body;

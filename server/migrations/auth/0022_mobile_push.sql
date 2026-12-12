@@ -1,4 +1,4 @@
--- LC-91: native mobile push channels, kept as separate tables from the
+-- native mobile push channels, kept as separate tables from the
 -- Web Push `push_subscriptions` (Option B in the ticket). The subscription
 -- shapes differ enough per kind that one polymorphic table would be either
 -- wide-and-nullable or an opaque JSON blob; three narrow tables keep each

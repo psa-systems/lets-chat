@@ -25,13 +25,13 @@ and `just check` compiles and lints both.
 
 ## Repository layout
 
-| Path | What lives there |
-|---|---|
-| `server/` | the server binary: routes, templates, assets, Fluent locales, migrations |
-| `desktop/` | the Tauri 2 desktop wrapper and its self-updater |
-| `ip-policy/` | the shared `is_globally_routable` SSRF/net-guard IP policy, used by both `server/` and `desktop/` |
-| `services/transcription-agent/` | the LiveKit transcription agent sidecar (TypeScript), published as its own image |
-| `dev/` | containerized `cargo` / `bun` wrappers and the mock OIDC provider |
-| `ci-build/` | Dockerfiles and the Nushell convention guards `just check` runs |
-| `common/` | the shared `psa-systems/common` submodule (hook, release recipes) |
-| `docs/` | this documentation |
+| Path                            | What lives there                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `server/`                       | the server binary: routes, templates, assets, Fluent locales, migrations                          |
+| `desktop/`                      | the Tauri 2 desktop wrapper and its self-updater                                                  |
+| `ip-policy/`                    | the shared `is_globally_routable` SSRF/net-guard IP policy, used by both `server/` and `desktop/` |
+| `services/transcription-agent/` | the LiveKit transcription agent sidecar (TypeScript), published as its own image                  |
+| `dev/`                          | containerized `cargo` / `bun` wrappers and the mock OIDC provider                                 |
+| `ci-build/`                     | Dockerfiles and the Nushell convention guards `just check` runs                                   |
+| `common/`                       | the shared `psa-systems/common` submodule (hook, release recipes)                                 |
+| `docs/`                         | this documentation                                                                                |

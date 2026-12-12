@@ -1,4 +1,4 @@
-//! Per-scope branding (LC-96).
+//! Per-scope branding.
 //!
 //! See `chat/0034_branding.sql` for the schema. A row is identified
 //! by `(scope_kind, scope_id)`; the global scope sits at
@@ -12,7 +12,7 @@ use sqlx::{Row, SqlitePool};
 /// Default brand colors when the global row was never touched.
 /// These match the Tailwind `blue-600` / `blue-700` pair the rest of
 /// the UI uses, so a deployment with no operator-set branding looks
-/// the same as it did before LC-96 landed.
+/// the same as it did before landed.
 pub const DEFAULT_PRIMARY: &str = "#2563eb";
 pub const DEFAULT_ACCENT: &str = "#1d4ed8";
 
@@ -40,7 +40,7 @@ pub struct Branding {
     pub scope_kind: String,
     pub scope_id: i64,
     pub logo_upload_id: Option<i64>,
-    /// LC-142: uploads.id of the custom favicon, or `None` to use the
+    /// uploads.id of the custom favicon, or `None` to use the
     /// static `/assets/favicon.svg`. Global-only in v1.
     pub favicon_upload_id: Option<i64>,
     pub primary_color: String,

@@ -1,4 +1,4 @@
-//! LC-902: the bearer-token API POST must refuse exactly what the web
+//! the bearer-token API POST must refuse exactly what the web
 //! composer refuses. Covers the send gates that `routes::api::post_message`
 //! previously skipped: posting policy, DM block, enclave ban, rate limit,
 //! and the link filter.

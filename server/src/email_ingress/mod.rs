@@ -1,4 +1,4 @@
-//! LC-77 email-to-room ingress. An operator-configured IMAP mailbox is
+//! email-to-room ingress. An operator-configured IMAP mailbox is
 //! polled; each unseen message addressed to `<token>@<ingress-domain>`
 //! posts to its room as a synthetic "Email" actor.
 //!
@@ -54,7 +54,7 @@ pub enum DropReason {
     /// so an operator can tell a late reply ("user replied 2 weeks after
     /// the notification") from a garbage `reply-` address.
     ReplyExpired,
-    /// LC-77-MID-DEDUP: the message's RFC 5322 Message-ID has already
+    /// email-message-id-dedup: the message's RFC 5322 Message-ID has already
     /// been processed in a prior tick (recorded in
     /// `chat.db::processed_message_ids`). Drops without re-posting so a
     /// crash between (process) and (STORE +Seen) on the same UID can't

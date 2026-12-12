@@ -1,4 +1,4 @@
--- LC-629: AI-corrected live transcript with the raw transcript retained.
+-- AI-corrected live transcript with the raw transcript retained.
 --
 -- The `text` column now holds the DISPLAY text: when an operator LLM is
 -- configured, each recognized line is passed (with a rolling window of recent

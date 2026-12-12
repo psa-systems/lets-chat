@@ -7,7 +7,7 @@
 # Image tag must stay aligned with `ci-build/Dockerfile.desktop-linux`.
 #
 # Cargo registry and target volumes are shared with dev/cargo so a build
-# triggered by either wrapper picks up the other's compiled deps. LC-773
+# triggered by either wrapper picks up the other's compiled deps.
 # namespaces those volumes by the invoking uid, so that sharing holds within
 # one host user; a build by a different uid on the same machine mounts its own
 # volumes and cannot corrupt this one's cargo state. As in dev/cargo, the
@@ -71,7 +71,7 @@ EXTRA_ARGS+=(
     -e "HOST_GID=$HOST_GID"
 )
 
-# LC-773: namespace the cache/target volumes by the invoking uid. Must match
+# namespace the cache/target volumes by the invoking uid. Must match
 # dev/cargo's expression exactly so a same-uid build through either wrapper
 # shares the compiled deps, while a build by another uid mounts its own volumes.
 vol_prefix="lets-chat-rewrite-${HOST_UID}"

@@ -1,4 +1,4 @@
-//! LC-22: env-derived Bunyip SSO configuration.
+//! env-derived Bunyip SSO configuration.
 //!
 //! Pure-RP cutover: the four `LETS_CHAT_BUNYIP_SSO_*` vars are mandatory at
 //! startup. There is no `_ENABLED` flag; lets-chat refuses to start without
@@ -47,7 +47,7 @@ fn required_var(name: &str) -> Result<String, String> {
     }
 }
 
-/// LC-826: the development-only opt-out of the mandatory RP. When
+/// the development-only opt-out of the mandatory RP. When
 /// `LETS_CHAT_DEV_NO_SSO` is `1` / `true` / `yes` (case-insensitive) the server
 /// boots with no Bunyip client at all: nobody can sign in and the SSO routes
 /// answer with a "not configured" login error. It exists so the local smoke

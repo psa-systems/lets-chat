@@ -1,4 +1,4 @@
-//! LC-76: built-in slash-command registry (metadata).
+//! built-in slash-command registry (metadata).
 //!
 //! Execution lives in `routes::slash`; this module is the single source of
 //! truth for the built-in command list used by `/help` and the autocomplete
@@ -11,7 +11,7 @@ pub struct BuiltinCommand {
     pub description: &'static str,
     /// Usage hint shown in `/help` and the autocomplete dropdown.
     pub usage: &'static str,
-    /// LC-674: a concrete example, shown under the abstract usage for commands
+    /// a concrete example, shown under the abstract usage for commands
     /// with non-trivial syntax (a filled-in `/remind 1h ...` teaches faster than
     /// `<15m|1h|3h|1d> <text>`). `None` for commands with no arguments.
     pub example: Option<&'static str>,
@@ -19,12 +19,12 @@ pub struct BuiltinCommand {
     /// built-ins are admin-only; the flag exists so the registry + dispatch
     /// honor it uniformly with custom commands.
     pub admin_only: bool,
-    /// LC-686: when true, the command is part of the LLM/AI surface and is
+    /// when true, the command is part of the LLM/AI surface and is
     /// listed only when AI is available for the viewer's room (runtime flag on,
     /// an LLM configured, and the viewer privileged) - the same gate the
     /// per-message AI menu items use. Dispatch still enforces this server-side.
     pub llm_only: bool,
-    /// LC-731: when true, the command still dispatches if typed but is omitted
+    /// when true, the command still dispatches if typed but is omitted
     /// from the `/` autocomplete list and `/help`. Used for `/human`, whose
     /// escalation now lives on the support bubble's "Talk to a human" button, so
     /// it need not clutter the browsable command list (typing it still works).
@@ -78,7 +78,7 @@ pub const BUILTINS: &[BuiltinCommand] = &[
         llm_only: false,
         hidden: false,
     },
-    // LC-526: recognition. Posts a kudos card and tallies the leaderboard.
+    // recognition. Posts a kudos card and tallies the leaderboard.
     BuiltinCommand {
         name: "kudos",
         description: "Give someone kudos (see the leaderboard at /kudos).",
@@ -88,9 +88,9 @@ pub const BUILTINS: &[BuiltinCommand] = &[
         llm_only: false,
         hidden: false,
     },
-    // LC-492: in-channel AI assistant. Functions only when the operator has
+    // in-channel AI assistant. Functions only when the operator has
     // configured an LLM and the room has the assistant enabled.
-    // LC-686: llm_only, so it is hidden from the slash list when AI is off.
+    // llm_only, so it is hidden from the slash list when AI is off.
     BuiltinCommand {
         name: "ask",
         description: "Ask the AI about this room's conversation.",
@@ -100,7 +100,7 @@ pub const BUILTINS: &[BuiltinCommand] = &[
         llm_only: true,
         hidden: false,
     },
-    // LC-712: AI help desk. Answers from the product documentation knowledge
+    // AI help desk. Answers from the product documentation knowledge
     // base (not this room's messages), posting the reply as the assistant bot.
     // llm_only, so it is hidden from the slash list when AI is off.
     BuiltinCommand {
@@ -112,7 +112,7 @@ pub const BUILTINS: &[BuiltinCommand] = &[
         llm_only: true,
         hidden: false,
     },
-    // LC-713: AI help desk human escalation. Notifies the admins that the user
+    // AI help desk human escalation. Notifies the admins that the user
     // wants a person, and tells them whether one is available right now.
     BuiltinCommand {
         name: "human",
@@ -121,7 +121,7 @@ pub const BUILTINS: &[BuiltinCommand] = &[
         example: Some("/human my account is locked and the docs didn't help"),
         admin_only: false,
         llm_only: true,
-        // LC-731: escalation now lives on the support bubble's "Talk to a human"
+        // escalation now lives on the support bubble's "Talk to a human"
         // button, so keep the command working but omit it from the browsable list.
         hidden: true,
     },
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn human_is_hidden_from_the_list_but_still_registered() {
-        // LC-731: /human is dropped from the browsable list (its escalation now
+        // /human is dropped from the browsable list (its escalation now
         // lives on the support bubble) but is still in the registry, so typing it
         // dispatches. Every other command stays visible.
         let human = find_builtin("human").expect("human command exists");
@@ -148,7 +148,7 @@ mod tests {
 
     #[test]
     fn ask_and_support_descriptions_read_as_distinct() {
-        // LC-731: sharpen the two AI commands so it is obvious /ask answers from
+        // sharpen the two AI commands so it is obvious /ask answers from
         // this room's conversation while /support answers from the product docs.
         let ask = find_builtin("ask").expect("ask exists");
         assert!(!ask.hidden);

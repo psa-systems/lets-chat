@@ -1,4 +1,4 @@
-//! Per-user starred (favorited) rooms (LC-80).
+//! Per-user starred (favorited) rooms.
 //!
 //! Stars are private: each user maintains their own list and ordering.
 //! Lives in auth.db. The `room_id` references a chat.db rooms row; the

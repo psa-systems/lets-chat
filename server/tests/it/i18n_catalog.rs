@@ -1,4 +1,4 @@
-//! LC-100: i18n catalog integrity (the CI gate).
+//! i18n catalog integrity (the CI gate).
 //!
 //! 1. Every translation key referenced in a template (`"key"|t` / `"key"|tn(` /
 //!    `"key"|ta(`) must be defined in the English source catalog.
@@ -131,7 +131,7 @@ fn every_referenced_key_exists_in_english() {
 #[test]
 fn locales_have_full_coverage_against_english() {
     let en = locale_keys("en");
-    // Derived from the `locales/` directory (LC-942), so a new locale is
+    // Derived from the `locales/` directory, so a new locale is
     // gated the moment it lands with no edit to this test.
     for locale in other_locales() {
         let other = locale_keys(&locale);
@@ -150,7 +150,7 @@ fn locales_have_full_coverage_against_english() {
 
 #[test]
 fn every_shipped_locale_has_a_native_name() {
-    // LC-942: a locale that reaches the Settings picker with a blank
+    // a locale that reaches the Settings picker with a blank
     // native-name label is a shipping defect, not just a cosmetic gap.
     for locale in other_locales() {
         assert!(

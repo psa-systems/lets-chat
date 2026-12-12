@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# LC-837: boosted navigation is per anchor, and every anchor in the persistent
+# boosted navigation is per anchor, and every anchor in the persistent
 # shell says which side it is on.
 #
 # Links in the nav panel (enclave switcher, sidebar, account menu) carry the
@@ -8,14 +8,14 @@
 # move keeps the socket, the sidebar and every running script. A link that must
 # stay a real navigation carries `hx-boost="false"`. An anchor with neither is
 # the bug this guard exists for: it silently reloads the page, which drops a
-# live call (LC-832) and cycles the socket, and nothing in the UI says so.
+# live call and cycles the socket, and nothing in the UI says so.
 #
 # Boost is never allowed on a container: `hx-select` and `hx-swap` inherit, and
 # the sidebar's own hx-post / hx-get controls (mark read, star, category moves,
 # search) would inherit them and blank themselves. So `hx-boost="true"` may
 # appear in exactly one template, the include itself.
 #
-# The same inheritance bites INSIDE a boosted anchor (LC-842): a control nested
+# The same inheritance bites INSIDE a boosted anchor: a control nested
 # in the anchor (the admin support badge's hx-get on load) inherits
 # hx-target="#main" hx-select="#main" hx-swap="outerHTML" and, since its
 # response has no #main, replaces <main> with nothing. Every hx-get / hx-post /
@@ -23,7 +23,7 @@
 # hx-target and hx-swap.
 #
 # Carries a self-test over its own rule so a hollowed-out rule fails before a
-# single template is read (the LC-835 pattern).
+# single template is read (the pattern).
 
 const NAV_PARTIALS = [
     "server/templates/partials/enclave_switcher.html"
@@ -32,7 +32,7 @@ const NAV_PARTIALS = [
     "server/templates/partials/sidebar_nav.html"
     "server/templates/partials/sidebar_room_row.html"
     "server/templates/partials/sidebar_peer_row.html"
-    # LC-1213: the Home dashboard is a navigation surface too - its room / DM /
+    # the Home dashboard is a navigation surface too - its room / DM /
     # mention / draft rows and the stat and action links move you between pages.
     # Unboosted they reload the page, which drops a live call exactly like a nav-
     # panel link does (the ticket: opening a room from Home mid-call kicked the
@@ -157,7 +157,7 @@ def main [] {
     }
 
     # 4. A control nested in a boosted anchor declares its own target and swap
-    #    (LC-842), so it cannot inherit the anchor's #main / outerHTML pair.
+    #, so it cannot inherit the anchor's #main / outerHTML pair.
     for file in $NAV_PARTIALS {
         if not ($file | path exists) { continue }
         let text = (open --raw $file | decode utf-8)

@@ -1,4 +1,4 @@
-//! LC-323: composer `#channel` autocomplete popover + the render-time room
+//! composer `#channel` autocomplete popover + the render-time room
 //! reference. Mirrors `views::emoji_complete` / `views::mentions`: a small
 //! `<ul role="listbox">` the composer swaps into `#lc-channel-popover`, each
 //! row inserting a `#name` token. `ChannelRef` also rides on `MessageView` so

@@ -1,4 +1,4 @@
-//! LC-348: the `/avatars/{id}` route must let a changed avatar appear promptly
+//! the `/avatars/{id}` route must let a changed avatar appear promptly
 //! on every surface that shares the bare URL (chat rows, sidebar, hovercards,
 //! voice grid). It serves `Cache-Control: no-cache` + an `ETag` and answers a
 //! matching `If-None-Match` with `304`, so the browser revalidates instead of
@@ -119,8 +119,8 @@ fn header_str(resp: &axum::response::Response, name: header::HeaderName) -> Stri
         .to_string()
 }
 
-/// LC-781 (F11): a versioned request (`?v=...`) for a real avatar file is
-/// immutable, while the bare URL keeps LC-348's `no-cache` + ETag so any URL not
+/// (F11): a versioned request (`?v=...`) for a real avatar file is
+/// immutable, while the bare URL keeps's `no-cache` + ETag so any URL not
 /// yet carrying a token still reflects an upload on the next request.
 #[tokio::test]
 async fn versioned_avatar_is_immutable_bare_stays_no_cache() {
@@ -138,7 +138,7 @@ async fn versioned_avatar_is_immutable_bare_stays_no_cache() {
     assert_eq!(
         header_str(&bare, header::CACHE_CONTROL),
         "no-cache",
-        "bare URL keeps LC-348 revalidation"
+        "bare URL keeps revalidation"
     );
 
     let versioned = get_avatar_versioned(&s.app, &s.session, &s.user_id, "12345").await;
@@ -150,7 +150,7 @@ async fn versioned_avatar_is_immutable_bare_stays_no_cache() {
     );
 }
 
-/// LC-781 (F11): the generated default SVG is username-derived, not
+/// (F11): the generated default SVG is username-derived, not
 /// file-versioned, so it stays `no-cache` even when the URL carries a `?v` - a
 /// later username change must still reflect immediately.
 #[tokio::test]
@@ -185,7 +185,7 @@ async fn default_avatar_revalidates_with_etag() {
     assert_eq!(resp.status(), StatusCode::NOT_MODIFIED);
 }
 
-// LC-701: an unknown id (a bot or a since-deleted user, e.g. a search-result
+// an unknown id (a bot or a since-deleted user, e.g. a search-result
 // author) must resolve to the generated default image, not 404. Chat rows, the
 // voice grid, and search rows reference /avatars/{id} unconditionally.
 #[tokio::test]
@@ -243,7 +243,7 @@ async fn uploaded_avatar_serves_etag_then_304() {
     let _ = tokio::fs::remove_file(dir.join(format!("{}.jpg", s.user_id))).await;
 }
 
-/// LC-1050: the generated default SVG shows the display name's initial
+/// the generated default SVG shows the display name's initial
 /// (uppercased), falling back to the handle when no display name is set.
 #[tokio::test]
 async fn default_avatar_initial_follows_display_label() {

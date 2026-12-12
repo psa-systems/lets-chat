@@ -1,4 +1,4 @@
-//! LC-712: AI help desk, Phase 1. A support assistant (`/support`) that answers
+//! AI help desk, Phase 1. A support assistant (`/support`) that answers
 //! questions from a multi-product documentation knowledge base (Mokosh, Bunyip,
 //! Let's Chat, ...) via retrieval-augmented generation.
 //!
@@ -16,7 +16,7 @@
 //! chunks actually retrieved, so the source links are always real (never
 //! model-invented). A retrieval that finds nothing above the relevance floor is
 //! the Phase 1 confidence signal: the assistant says it could not find an answer
-//! rather than guessing (Phase 2, LC-713, hooks the human handoff onto exactly
+//! rather than guessing (Phase 2,, hooks the human handoff onto exactly
 //! this branch).
 
 use futures::stream::{StreamExt, TryStreamExt};
@@ -38,7 +38,7 @@ pub const HELP_DOCS_SOURCES_KEY: &str = "help_docs_sources";
 /// run (shown read-only on `/admin/settings`).
 pub const HELP_DOCS_STATUS_KEY: &str = "help_docs_last_status";
 
-// LC-724: marker substrings embedded in the bot replies this module formats,
+// marker substrings embedded in the bot replies this module formats,
 // so the support panel (`routes::support_panel`) can derive its stage machine
 // from the reply text without re-typing the sentences. Each constant is
 // referenced by both the `format!` call that produces the reply here and the
@@ -73,21 +73,21 @@ const MAX_PAGES_PER_SOURCE: usize = 100;
 const MAX_PAGE_BYTES: usize = 512 * 1024;
 /// Per-fetch timeout for the docs HTTP GETs.
 const FETCH_TIMEOUT_SECS: u64 = 15;
-/// LC-1024 (F14): number of embedding calls a single page's chunks issue
+/// (F14): number of embedding calls a single page's chunks issue
 /// concurrently. Polite to a self-hosted embeddings endpoint while cutting the
 /// wall clock of a first index or forced reindex roughly by this factor.
 const EMBED_CONCURRENCY: usize = 4;
-/// LC-713: per-user support escalations (`/human`) per minute. Tighter than the
+/// per-user support escalations (`/human`) per minute. Tighter than the
 /// ask cap because each escalation fans a DM + push + email to every admin.
 const ESCALATE_RATE_PER_MIN: u32 = 3;
-/// LC-713: an admin who interacted within this many minutes counts as available
+/// an admin who interacted within this many minutes counts as available
 /// "right now". Admins are notified regardless; this only picks which
 /// confirmation the user sees.
 const ADMIN_AVAILABLE_MINUTES: i64 = 5;
-/// LC-713: max characters kept from the user's escalation note.
+/// max characters kept from the user's escalation note.
 const MAX_ESCALATE_CHARS: usize = 1000;
 
-/// LC-712: the INVARIANT half of the support system prompt - always applied
+/// the INVARIANT half of the support system prompt - always applied
 /// (the global [`crate::llm`] guardrail is prepended by `complete_guarded`). It
 /// keeps the RAG contract (answer only from the provided docs), makes a
 /// no-answer outcome honest + helpful rather than a guess, and keeps safety
@@ -108,7 +108,7 @@ fenced code block and always close the fence.";
 /// the answer. Italic so it reads as a transient status.
 const THINKING_BODY: &str = "_The support assistant is checking the docs\u{2026}_";
 
-/// LC-730: true when a bot message body is the in-progress "checking the docs"
+/// true when a bot message body is the in-progress "checking the docs"
 /// placeholder above (compared after the panel has stripped the attribution
 /// header), so the support panel can render the animated skeleton loader in its
 /// place instead of the flat italic line.
@@ -123,7 +123,7 @@ pub struct DocSource {
     pub index_url: String,
 }
 
-/// LC-946: a `help_docs_sources` line the parser rejected. `line` is 1-based,
+/// a `help_docs_sources` line the parser rejected. `line` is 1-based,
 /// `text` is the raw (untrimmed-of-content) line, and `reason` names why it was
 /// dropped, so the admin save path can report it instead of silently discarding
 /// it like the two background callers do.
@@ -417,11 +417,11 @@ pub struct IndexReport {
     pub unchanged: usize,
     pub errors: usize,
     pub removed: u64,
-    /// LC-917: chunks deleted because their page left its source's index
+    /// chunks deleted because their page left its source's index
     /// (dropped or renamed), counted separately from `removed` (whole products
     /// dropped from the configured sources).
     pub removed_pages: u64,
-    /// LC-946: `help_docs_sources` lines the parser rejected as malformed (no
+    /// `help_docs_sources` lines the parser rejected as malformed (no
     /// `|`, empty product, or non-http(s) URL), so the scheduled/manual reindex
     /// carries the same "a line was silently dropped" fact the admin save path
     /// reports.
@@ -452,7 +452,7 @@ pub async fn reindex_all_unchecked(
     reindex_all_guarded(state, force, Some(client)).await
 }
 
-/// LC-927: single-flight guard around [`reindex_all_inner`]. The admin-forced
+/// single-flight guard around [`reindex_all_inner`]. The admin-forced
 /// reindex (`routes::admin::post_help_docs_reindex`) and the scheduled tick
 /// (`run_refresh_tick`) both funnel through here; without it, two overlapping
 /// runs could interleave `delete_by_source`/`upsert` writes and race the
@@ -545,7 +545,7 @@ async fn reindex_all_inner(
             }
         }
 
-        // LC-917: the index fetch for this source just succeeded (a failed
+        // the index fetch for this source just succeeded (a failed
         // fetch `continue`s above, skipping this), so this source is
         // authoritative for its product right now - any page previously
         // stored for the product that this run did not visit has left the
@@ -601,7 +601,7 @@ async fn index_page(
         .map_err(|e| AppError::Internal(format!("fetch {page_url}: {e}")))?;
     let page = parse_page(&html);
     if page.sections.is_empty() {
-        // LC-917: a page that lost its sections (markup change, blanked page) is
+        // a page that lost its sections (markup change, blanked page) is
         // not "indexed with zero chunks" - it must not keep citing stale content
         // that no longer exists on the page, so its old chunks are removed and
         // this counts as an error rather than a successful (empty) index.
@@ -623,7 +623,7 @@ async fn index_page(
 
     // Build the flat chunk list first so a mid-page embed error does not leave a
     // page half-updated (chunks are only written after all embeds succeed).
-    // LC-1024 (F14): the embed calls run through a bounded-concurrency stream
+    // (F14): the embed calls run through a bounded-concurrency stream
     // rather than one at a time, so one page's several hundred chunks do not
     // serialise into that many sequential round trips; `try_collect` still
     // aborts and propagates the first error, preserving the all-or-nothing
@@ -733,7 +733,7 @@ pub(crate) async fn handle_support(
             "The help desk documentation search is not configured on this server.".into(),
         ));
     }
-    // LC-1020: flag + audience gate, not the room-toggle-inclusive
+    // flag + audience gate, not the room-toggle-inclusive
     // `require_llm_in_room` - the docs helper is a global surface, not a
     // per-room feature, so a room's `assistant_enabled = 0` must not block it.
     super::ai_gate::require_help_desk(state, room.id, asker).await?;
@@ -757,7 +757,7 @@ pub(crate) async fn handle_support(
         ));
     }
 
-    // LC-991: the support panel echoes the question as the asker's own message.
+    // the support panel echoes the question as the asker's own message.
     // Done only after every gate above so a rejected request writes no row.
     if echo_asker {
         db::chat::insert_message(&state.chat, room.id, &asker.id, question).await?;
@@ -780,7 +780,7 @@ pub(crate) async fn handle_support(
     let room_id = room.id;
     let question = question.to_string();
     let is_admin = asker.role == "admin";
-    // LC-719: when this /support runs inside a DM (the support bubble backs the
+    // when this /support runs inside a DM (the support bubble backs the
     // panel with the assistant-bot DM), push the refreshed panel thread to the
     // asker so the answer lands live without polling.
     let notify_panel = room.room_type == "dm";
@@ -855,7 +855,7 @@ pub async fn build_support_answer(
         }
     };
 
-    // LC-715: empty knowledge base is a distinct state from a real no-match. If
+    // empty knowledge base is a distinct state from a real no-match. If
     // no documentation has been indexed yet, say so explicitly instead of the
     // generic "couldn't find anything" reply (which reads as if the docs were
     // searched and came up empty). Admins get a direct link to the settings
@@ -889,7 +889,7 @@ pub async fn build_support_answer(
         .filter(|(s, _)| *s >= MIN_SIMILARITY)
         .collect();
     if mismatched > 0 {
-        // LC-911: a stale (pre-model-swap) chunk vector cannot be compared to
+        // a stale (pre-model-swap) chunk vector cannot be compared to
         // the current query vector; cosine_similarity would score it 0.0 and it
         // would be silently dropped below the relevance floor with no signal,
         // which is exactly the "I couldn't find anything, forever" failure mode.
@@ -910,7 +910,7 @@ pub async fn build_support_answer(
         );
     }
 
-    // LC-1024 (F13): only the winning chunks' bodies are fetched, an indexed
+    // (F13): only the winning chunks' bodies are fetched, an indexed
     // `WHERE id IN (...)` lookup, instead of materialising the whole corpus's
     // body text on every question.
     let winning_ids: Vec<i64> = scored_ids.iter().map(|(_, id)| *id).collect();
@@ -966,7 +966,7 @@ pub async fn build_support_answer(
     format!("{header}\n\n{answer}\n\n**Sources:**{sources}")
 }
 
-// LC-713: human escalation ("talk to a human") ----------------------------
+// human escalation ("talk to a human") ----------------------------
 
 /// Result of a `/human` escalation: how many admins were notified, and whether
 /// at least one was active recently (the "available right now" signal that only
@@ -976,7 +976,7 @@ pub struct EscalationOutcome {
     pub available: bool,
 }
 
-/// LC-724: format the `/human` confirmation posted by [`handle_human`]. Pulled
+/// format the `/human` confirmation posted by [`handle_human`]. Pulled
 /// out as its own function (rather than inlined) so tests - both this
 /// module's and the support panel's - can assert the panel's matcher against
 /// the handler's real output instead of a hand-typed copy of it. The wording
@@ -1009,7 +1009,7 @@ pub(crate) async fn handle_human(
     asker: &User,
     message: &str,
 ) -> Result<(), AppError> {
-    // LC-1020: same flag + audience gate as /support (the escalation is part
+    // same flag + audience gate as /support (the escalation is part
     // of the one help desk surface, so it toggles with it) - not the room
     // toggle, since escalating to a person must work even when a room has
     // opted its own AI content generation off.
@@ -1031,7 +1031,7 @@ pub(crate) async fn handle_human(
         Some(n) if !n.trim().is_empty() => n,
         _ => &asker.username,
     };
-    // LC-716: always file a durable support ticket so an admin can claim it from
+    // always file a durable support ticket so an admin can claim it from
     // the /admin/support queue (claiming opens a dedicated support channel joining
     // the requester and that admin). The escalation DMs above are the live ping;
     // the ticket is the claimable record, needed even when an admin is online now.
@@ -1049,7 +1049,7 @@ pub(crate) async fn handle_human(
     let bot = super::assistant::assistant_bot(state).await?;
     let msg_id = db::chat::insert_message(&state.chat, room.id, &bot.id, &confirmation).await?;
     super::room::finalize_message_send(state, room, &bot, msg_id, &confirmation, None).await?;
-    // LC-719: push the refreshed support panel when driven from the bubble (DM).
+    // push the refreshed support panel when driven from the bubble (DM).
     if room.room_type == "dm" {
         state.hub.broadcast_to_user(
             &asker.id,
@@ -1061,7 +1061,7 @@ pub(crate) async fn handle_human(
     Ok(())
 }
 
-/// LC-719: the ticket number a `/human` fallback confirmation carries, if any.
+/// the ticket number a `/human` fallback confirmation carries, if any.
 /// The support-bubble panel uses this to render an explicit "we've filed this
 /// (ref #N)" stage. Kept next to the message it parses (the `handle_human`
 /// confirmation above) so the two stay in sync; the confirmations are English
@@ -1076,7 +1076,7 @@ pub(crate) fn ticket_ref(body: &str) -> Option<i64> {
     digits.parse().ok()
 }
 
-/// LC-719: true when a bot reply is a low-confidence / cannot-answer outcome, so
+/// true when a bot reply is a low-confidence / cannot-answer outcome, so
 /// the panel can surface a prominent "Still stuck? Talk to a human" affordance.
 /// Matches the decline copy from [`build_support_answer`] (empty knowledge base
 /// and no-match) - all of which point the user at a human.
@@ -1120,13 +1120,13 @@ pub async fn escalate_to_admins(
     } else {
         format!("\n\n> {message}")
     };
-    // LC-721: the origin-room link is only useful to an admin who can actually
+    // the origin-room link is only useful to an admin who can actually
     // open it. A request raised from the support bubble originates in the
     // requester's private assistant-bot DM, which no admin is a member of, so
     // linking it produced a 403 for the admin ("Reply in that channel" pointed at
     // a channel they could not access). For a DM origin, point admins at the
     // support queue instead, where claiming the ticket opens a shared channel with
-    // the requester (LC-716). A request from a normal room keeps the direct link.
+    // the requester. A request from a normal room keeps the direct link.
     let dm_body = if origin_room.room_type == "dm" {
         format!(
             "\u{1f198} **Help requested** by {requester_label} via the support assistant.{quoted}\n\nClaim it in the [support queue](/admin/support) to open a channel with them."
@@ -1153,10 +1153,10 @@ pub async fn escalate_to_admins(
     })
 }
 
-/// LC-714: send `body` as a DM from the assistant bot to `recipient_id`,
+/// send `body` as a DM from the assistant bot to `recipient_id`,
 /// resolving the bot and recipient username. Used to tell a requester their
 /// support ticket was claimed or resolved (from `routes::admin`). No-op if the
-/// recipient no longer exists. LC-720: since this DM lands in the room that backs
+/// recipient no longer exists. since this DM lands in the room that backs
 /// the support bubble, it also pushes the panel so the claim/resolve update
 /// surfaces live in the requester's bubble on whatever page they are on.
 // Only the standalone admin support queue calls this; without the allow, the
@@ -1173,12 +1173,12 @@ pub(crate) async fn notify_user_from_bot(
         None => return Ok(()),
     };
     // dm_from_bot pushes SupportThreadChanged to the recipient's bubble itself
-    // (LC-725), so the claim/resolve notice surfaces live without a second push.
+    //, so the claim/resolve notice surfaces live without a second push.
     dm_from_bot(state, &bot, recipient_id, &recipient_username, body).await?;
     Ok(())
 }
 
-/// LC-718: find-or-create the assistant-bot <-> `user` DM room that backs the
+/// find-or-create the assistant-bot <-> `user` DM room that backs the
 /// support chat bubble. This is the same DM the escalation notices use, so the
 /// bubble thread and any `/support` answers persist across page loads and rooms.
 /// A freshly created room nudges the user's sidebar (mirrors [`dm_from_bot`]).
@@ -1226,7 +1226,7 @@ async fn dm_from_bot(
     }
     let msg_id = db::chat::insert_message(&state.chat, room.id, &bot.id, body).await?;
     super::room::finalize_message_send(state, &room, bot, msg_id, body, None).await?;
-    // LC-725: this bot DM is the room that backs the recipient's support bubble
+    // this bot DM is the room that backs the recipient's support bubble
     // (support_dm_room resolves to the same bot<->recipient DM), so tell their
     // bubble to refresh and flag an unread badge. Covers the admin escalation
     // pings (which previously updated no bubble) as well as the claim/resolve
@@ -1246,7 +1246,7 @@ mod tests {
 
     #[test]
     fn ticket_ref_extracts_the_filed_ticket_number() {
-        // LC-724: both /human confirmations now carry the ticket id (so the panel
+        // both /human confirmations now carry the ticket id (so the panel
         // can key its waiting stage on it).
         assert_eq!(
             ticket_ref(&format_human_confirmation("alice", false, 42)),

@@ -1,4 +1,4 @@
--- LC-62: scheduled message delivery.
+-- scheduled message delivery.
 --
 -- A row sits here from compose time until the dispatcher delivers it. State
 -- derives from delivered_at + failed_reason at every query site (no enum

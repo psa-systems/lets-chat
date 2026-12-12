@@ -1,4 +1,4 @@
--- LC-487: per-user canned responses / saved replies.
+-- per-user canned responses / saved replies.
 --
 -- Reusable message snippets a user invokes from the composer as a personal
 -- slash command (`/name [args]`), expanded via the same static_text path as

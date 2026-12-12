@@ -16,19 +16,19 @@ async fn app_with_user_in_general() -> (Router, String, String, SqlitePool) {
     app_with_user(true).await
 }
 
-/// LC-600: `/` has two branches and they need different fixtures. `show_dashboard`
+/// `/` has two branches and they need different fixtures. `show_dashboard`
 /// (routes/home.rs) is `!room_counts.is_empty() || !dm_counts.is_empty()`, so a
-/// user with any accessible room gets the LC-575 dashboard and only a user with
-/// none gets the LC-372 onboarding empty state.
+/// user with any accessible room gets the dashboard and only a user with
+/// none gets the onboarding empty state.
 ///
-/// LC-603: this fixture used to need `DELETE FROM rooms` to reach the empty
+/// this fixture used to need `DELETE FROM rooms` to reach the empty
 /// state, because `list_room_unread_counts` read "public" as public to the
 /// whole instance and the migration seeds the public rooms `general` and
 /// `random`. Every user on a seeded instance therefore had an accessible room
-/// and the LC-372 branch was effectively dead in production.
+/// and the branch was effectively dead in production.
 ///
-/// LC-604 replaced that predicate with `accessible_rooms_sql`, which requires
-/// enclave membership before a channel counts as visible, and LC-516 had
+/// replaced that predicate with `accessible_rooms_sql`, which requires
+/// enclave membership before a channel counts as visible, and had
 /// already removed the auto-join-to-General behaviour. So a fresh non-admin
 /// user is now a member of no enclave, sees no rooms, and reaches the
 /// onboarding page on a fully seeded instance. The `DELETE FROM rooms` crutch
@@ -101,21 +101,21 @@ async fn get_home(app: &Router, sess: &str) -> String {
 
 #[tokio::test]
 async fn home_renders_welcome_when_no_cookie() {
-    // LC-600: a user with no accessible room - the only case that still reaches
-    // the onboarding empty state since LC-575.
+    // a user with no accessible room - the only case that still reaches
+    // the onboarding empty state since.
     let (app, sess, _id, _) = app_with_user(false).await;
     let s = get_home(&app, &sess).await;
     assert!(s.contains("Welcome"), "should render welcome page");
 }
 
-// LC-575: a user who has an accessible room gets the dashboard instead of the
+// a user who has an accessible room gets the dashboard instead of the
 // onboarding empty state. This branch was previously untested, which is how the
-// two tests below kept asserting the pre-LC-575 page (LC-600).
+// two tests below kept asserting the pre- page.
 #[tokio::test]
 async fn home_renders_dashboard_when_user_has_rooms() {
     let (app, sess, _id, _) = app_with_user_in_general().await;
     let s = get_home(&app, &sess).await;
-    // LC-706: the dashboard now leads with a personal greeting (the old "Catch up"
+    // the dashboard now leads with a personal greeting (the old "Catch up"
     // heading was removed); its client-side enhancement hook is a stable marker.
     assert!(
         s.contains("data-lc-greeting"),
@@ -133,7 +133,7 @@ async fn home_renders_dashboard_when_user_has_rooms() {
     );
 }
 
-// LC-372: the welcome empty state renders the quick-action cards (Start a DM,
+// the welcome empty state renders the quick-action cards (Start a DM,
 // Discover/create an enclave, View invitations) and the supporting subtitle.
 #[tokio::test]
 async fn home_welcome_renders_quick_actions() {
@@ -160,7 +160,7 @@ async fn home_welcome_renders_quick_actions() {
 #[tokio::test]
 async fn home_redirects_to_last_visited_room_when_safe() {
     let (app, sess, id, auth) = app_with_user_in_general().await;
-    // LC-621: the last-visited redirect is opt-in now (the default landing is the
+    // the last-visited redirect is opt-in now (the default landing is the
     // Home dashboard), so set the "last-room" preference to exercise the redirect.
     db::auth::set_user_home_landing(&auth, &id, Some("last-room"))
         .await

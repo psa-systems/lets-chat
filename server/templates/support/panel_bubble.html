@@ -1,11 +1,11 @@
-{# LC-795: one support-panel bubble, in `m`. Extracted from panel_thread.html so
+{# one support-panel bubble, in `m`. Extracted from panel_thread.html so
    the newest page and a load-older page (panel_older.html) emit identical rows.
-   Grouping (`show_avatar`) is decided per page; LC-807 re-renders the bubble at
+   Grouping (`show_avatar`) is decided per page; re-renders the bubble at
    a page join out of band (`oob`), targeting it by its stable id, so a bot run
    split exactly at the join still shows one avatar. #}
 <div id="lc-support-msg-{{ m.id }}" class="lc-support-msg{% if m.mine %} lc-support-msg-mine{% endif %}"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
   {% if !m.mine %}
-  {# LC-732: bot avatar on the first message of a consecutive assistant run; a
+  {# bot avatar on the first message of a consecutive assistant run; a
      spacer keeps grouped replies aligned under it. #}
   {% if m.show_avatar %}
   <span class="lc-support-avatar" aria-hidden="true">
@@ -20,8 +20,8 @@
   {% endif %}
   <div class="lc-support-col">
     {% if m.pending %}
-    {# LC-730: animated "working" state. Reuses the shared AI skeleton component
-       (lc-ai-skel / lc-skel-bar, LC-654) so it matches the other AI surfaces and
+    {# animated "working" state. Reuses the shared AI skeleton component
+       (lc-ai-skel / lc-skel-bar,) so it matches the other AI surfaces and
        inherits the prefers-reduced-motion fallback. The label rotates through
        staged wording client-side (base.html, keyed on data-since); the three
        phrases are passed as data attributes so they stay translated server-side.
