@@ -46,7 +46,7 @@ jobs:
 
       - name: Classify diff
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@2c4c2c8e494fd78ab49452e9a5c1f1d66be8032e # main
 
   agent-test:
     name: transcription agent (bun test)
@@ -60,10 +60,10 @@ jobs:
         uses: https://code.forgejo.org/actions/checkout@v5
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@2c4c2c8e494fd78ab49452e9a5c1f1d66be8032e # main
 
       - name: Build parallelism from the runner
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@2c4c2c8e494fd78ab49452e9a5c1f1d66be8032e # main
 
       - name: Bun unit tests (in the agent's Dockerfile test stage)
         run: docker buildx build --target test -f services/transcription-agent/Dockerfile services/transcription-agent
@@ -73,4 +73,4 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@2c4c2c8e494fd78ab49452e9a5c1f1d66be8032e # main
