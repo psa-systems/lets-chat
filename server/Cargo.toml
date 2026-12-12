@@ -152,7 +152,7 @@ tokio-tungstenite = "0.29"
 # LlmClient double (input-dependent, unlike the crate's fixed MockLlmClient).
 # Already a normal dependency; this only makes it visible to the test crates.
 async-trait = "0.1"
-kamadak-exif = "0.5"
+kamadak-exif = "0.6.2"
 # image-decode-limits (#284): craft a valid PNG decompression-bomb fixture
 # (tiny file, huge decoded dimensions) by streaming zero scanlines through a
 # real zlib encoder, to prove the decode Limits reject it. Already in the tree
