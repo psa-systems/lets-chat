@@ -1,4 +1,4 @@
-{# LC-298: user profile hovercard body. Injected into the body-appended
+{# user profile hovercard body. Injected into the body-appended
    #lc-hovercard container by the delegated controller in layout.html, which
    handles positioning and dismissal. Bio + Message are already gated by the
    handler. #}
@@ -16,7 +16,7 @@
       {% if is_bot %}
       <span class="text-[10px] font-bold uppercase tracking-wide border border-border bg-surface-elevated text-content-muted rounded px-1 py-0.5" title="{{ "room-msg-bot-title"|t }}">{{ "room-msg-bot-badge"|t }}</span>
       {% endif %}
-      {# LC-533: pronouns sit next to the name, de-emphasised. #}
+      {# pronouns sit next to the name, de-emphasised. #}
       {% if let Some(p) = pronouns.as_ref() %}
       <span class="text-xs text-content-muted truncate">{{ p }}</span>
       {% endif %}
@@ -25,7 +25,7 @@
     {% if let Some(cs) = custom_status.as_ref() %}
     <div class="mt-0.5 text-xs text-content truncate">{{ cs }}</div>
     {% endif %}
-    {# LC-533: current local time in the profile owner's timezone. #}
+    {# current local time in the profile owner's timezone. #}
     {% if let Some(lt) = local_time.as_ref() %}
     <div class="mt-0.5 text-xs text-content-muted truncate">{{ "hovercard-local-time"|t }}: {{ lt }}</div>
     {% endif %}
@@ -34,7 +34,7 @@
 {% if let Some(b) = bio.as_ref() %}
 <p class="mt-2 text-xs text-content-muted whitespace-pre-wrap break-words max-h-24 overflow-y-auto">{{ b }}</p>
 {% endif %}
-{# LC-533: profile links. Rendered as same-tab-blocking external anchors; the
+{# profile links. Rendered as same-tab-blocking external anchors; the
    http(s) scheme was enforced on write and re-checked on read. #}
 {% if !links.is_empty() %}
 <ul class="mt-2 space-y-0.5">
@@ -44,7 +44,7 @@
 </ul>
 {% endif %}
 {% if is_self %}
-{# LC-809: your own card. Link straight to the display-name control (the profile
+{# your own card. Link straight to the display-name control (the profile
    section of settings) so "how do I change my name" is answered in place. #}
 <a href="/settings#profile" class="btn btn-primary mt-3 w-full">{{ "hovercard-edit-profile"|t }}</a>
 {% else if can_message %}

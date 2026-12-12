@@ -1,4 +1,4 @@
-//! LC-296: composer `:shortcode:` emoji autocomplete popover fragment.
+//! composer `:shortcode:` emoji autocomplete popover fragment.
 //!
 //! Mirrors `views::mentions` in shape: a small `<ul role="listbox">` the
 //! composer swaps into `#lc-emoji-popover`. Two row kinds:
@@ -8,7 +8,7 @@
 //! - `unicode`: a Unicode emoji from the `emojis` crate; inserts the literal
 //!   glyph (rendered as plain text, no pipeline change needed).
 #[allow(unused_imports)]
-use crate::i18n::filters; // LC-316: in-scope for the `|t` filter in emoji_picker.html.
+use crate::i18n::filters; // in-scope for the `|t` filter in emoji_picker.html.
 use askama::Template;
 
 /// One autocomplete row. `insert` is the exact string the composer splices in
@@ -59,7 +59,7 @@ pub struct EmojiPopoverFragment<'a> {
     pub results: &'a [EmojiSuggestion],
 }
 
-/// LC-389: one labeled category in the composer picker - a section header + a
+/// one labeled category in the composer picker - a section header + a
 /// grid of click-to-insert buttons. `slug` is the `data-lc-emoji-cat` /
 /// `data-lc-emoji-tab` hook (shared with the reaction picker's JS); `label` is
 /// already translated; `tab_glyph` is the strip icon that scrolls to it.
@@ -70,12 +70,12 @@ pub struct EmojiCategory {
     pub suggestions: Vec<EmojiSuggestion>,
 }
 
-/// LC-316 / LC-389: the composer emoji picker panel. Originally a small "popular"
-/// grid (LC-316); LC-389 expands it to the full `emojis`-crate set organized
+/// the composer emoji picker panel. Originally a small "popular"
+/// grid; expands it to the full `emojis`-crate set organized
 /// into the eight standard categories (browsable via the tab strip + scroll)
 /// plus the room's custom emojis, matching the reaction picker. Filtered
-/// client-side (LC-274 + the LC-389 section-collapse) and inserted at the
-/// textarea cursor; the `:shortcode:` autocomplete (LC-296) remains the
+/// client-side ( + the section-collapse) and inserted at the
+/// textarea cursor; the `:shortcode:` autocomplete remains the
 /// search-by-typing surface.
 #[derive(Template)]
 #[template(path = "partials/emoji_picker.html")]

@@ -1,6 +1,6 @@
-//! LC-484: AI "catch me up" summaries for threads and channels.
+//! AI "catch me up" summaries for threads and channels.
 //!
-//! Reuses the operator LLM client (`crate::llm`, LC-396) with a chat-specific
+//! Reuses the operator LLM client (`crate::llm`,) with a chat-specific
 //! system prompt. The generated markdown is rendered through the same
 //! `views::markdown` pipeline as messages. No persistent cache: unlike an
 //! immutable call transcript, a thread keeps growing and an unread range is
@@ -31,7 +31,7 @@ discussed and decided) followed by an '## Action items' section as a bullet list
 questions, or follow-ups directed at people (write 'None.' if there are none). Be concise and \
 faithful to the messages; do not invent details. Refer to people by the names shown.";
 
-/// LC-705: workspace catch-up system prompt. The per-channel grouping means the
+/// workspace catch-up system prompt. The per-channel grouping means the
 /// summary spans many conversations, so it names channels where that helps,
 /// unlike the single-conversation `CHAT_SYSTEM_PROMPT`.
 const WORKSPACE_SYSTEM_PROMPT: &str = "You help a chat user catch up on everything they missed across \
@@ -48,7 +48,7 @@ const MAX_PROMPT_CHARS: usize = 48_000;
 const MAX_SUMMARY_MESSAGES: i64 = 300;
 /// Fallback count when there is nothing unread (summarize the recent tail).
 const RECENT_FALLBACK: i64 = 50;
-/// LC-705: how many recent unread messages (workspace-wide, newest-first) to
+/// how many recent unread messages (workspace-wide, newest-first) to
 /// pull into the Home catch-up prompt before the `MAX_PROMPT_CHARS` cap trims.
 const WORKSPACE_SCAN: i64 = 200;
 
@@ -109,7 +109,7 @@ async fn require_access(state: &AppState, user: &User, room_id: i64) -> Result<(
     if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
         return Err(AppError::Forbidden);
     }
-    // LC-679: every caller of this helper is an LLM catch-up route, so fold in
+    // every caller of this helper is an LLM catch-up route, so fold in
     // the runtime flag + role gate here - 403 for an unprivileged/flag-off user.
     super::ai_gate::require_llm_in_room(state, room_id, user).await?;
     Ok(())
@@ -217,7 +217,7 @@ pub async fn summarize_thread(
         return Err(AppError::NotFound);
     }
     let mut msgs = vec![parent];
-    // LC-797: deliberately the unbounded read. This is a digest, not a render:
+    // deliberately the unbounded read. This is a digest, not a render:
     // a summary of a page of the thread would be wrong. The prompt builder caps
     // the text it sends, so thread length bounds the query, not the LLM call.
     msgs.extend(db::chat::list_thread_replies(&state.chat, parent_id).await?);
@@ -231,7 +231,7 @@ pub async fn summarize_thread(
     .await
 }
 
-/// LC-705: resolve display labels for every distinct author across unread inbox
+/// resolve display labels for every distinct author across unread inbox
 /// rows in one bulk auth query (the `InboxRow` counterpart of `author_labels`).
 async fn workspace_labels(
     state: &AppState,
@@ -249,7 +249,7 @@ async fn workspace_labels(
         .collect())
 }
 
-/// LC-705: build the cross-room catch-up prompt from unread inbox rows. Groups
+/// build the cross-room catch-up prompt from unread inbox rows. Groups
 /// by room in first-seen order (which is newest-activity first, since
 /// `list_unread` is newest-first), each room's messages in chronological order
 /// under a "## {room}" header as "Label: body" lines. Skips empty bodies and is
@@ -305,10 +305,10 @@ fn build_workspace_prompt(rows: &[InboxRow], labels: &HashMap<String, String>) -
     text
 }
 
-/// POST /home/summary - LC-705: one-click "Catch me up" across the whole
+/// POST /home/summary - one-click "Catch me up" across the whole
 /// workspace. Gathers the viewer's recent unread from every accessible room and
 /// DM (access enforced by `list_unread`), groups it per channel, and summarizes
-/// in a single pass. Gated on the workspace AI flag + audience (LC-702/LC-705).
+/// in a single pass. Gated on the workspace AI flag + audience.
 /// No cache, like the per-room summary: each click regenerates.
 pub async fn summarize_home(
     State(state): State<AppState>,

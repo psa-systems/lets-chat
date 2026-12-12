@@ -1,4 +1,4 @@
-//! LC-207-OBSERVABILITY (#278): runtime health of the IMAP poll loop.
+//! ingress-observability (#278): runtime health of the IMAP poll loop.
 //!
 //! `spawn_email_poll` writes a singleton row (`id = 1`) on every tick so the
 //! admin settings page can show "last poll at T, last success at T, N

@@ -1,4 +1,4 @@
-//! LC-667: optional operator VISION endpoint for auto-drafting image alt text.
+//! optional operator VISION endpoint for auto-drafting image alt text.
 //!
 //! Separate from the text LLM (`crate::llm`): describing an image needs a
 //! multimodal model (llava, llama3.2-vision, ...), which is heavier and usually

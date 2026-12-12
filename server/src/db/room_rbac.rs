@@ -1,4 +1,4 @@
-//! LC-84: per-room role overrides.
+//! per-room role overrides.
 //!
 //! Stores rows in `room_role_overrides` that elevate a user's effective
 //! role inside one room without changing their org-wide role. The

@@ -1,4 +1,4 @@
-//! LC-529: reaction highlights recap. A per-room page listing the most-reacted
+//! reaction highlights recap. A per-room page listing the most-reacted
 //! messages over a recent window. Non-LLM (a plain aggregate over
 //! `message_reactions`), so it works with no AI configured. Mirrors the pins
 //! page shape (`routes::pinned::get_room_pins`).
@@ -133,7 +133,7 @@ pub async fn get_room_highlights(
 mod tests {
     use super::*;
 
-    // LC-918: the room highlights recap redacts spoilers rather than
+    // the room highlights recap redacts spoilers rather than
     // printing the hidden text.
     #[test]
     fn snippet_for_redacts_spoiler() {

@@ -1,15 +1,15 @@
-//! LC-718: the support chat bubble (epic LC-717, Phase 1). A discoverable
+//! the support chat bubble (epic, Phase 1). A discoverable
 //! floating launcher + docked panel that drives the existing support assistant
 //! without the user having to know the `/support` and `/human` slash commands.
 //!
 //! It is a thin front-end over the existing backend: the panel is backed by the
 //! viewer's assistant-bot DM room (`help_docs::support_dm_room`), the composer
 //! runs `help_docs::handle_support` in that room (placeholder-then-edit answer),
-//! and the "Talk to a human" action runs `help_docs::handle_human` (the LC-713
-//! escalation + LC-714 ticket fallback + LC-716 claim). No new commands, no new
+//! and the "Talk to a human" action runs `help_docs::handle_human` (the
+//! escalation + ticket fallback + claim). No new commands, no new
 //! storage. The thread fetches once on open and stays live via the
-//! `SupportThreadChanged` WS push (LC-719); that phase also adds the stage-aware
-//! footer and the closed-panel attention dot. LC-720 lifts cited Sources into
+//! `SupportThreadChanged` WS push; that phase also adds the stage-aware
+//! footer and the closed-panel attention dot. lifts cited Sources into
 //! link chips and pushes the panel on claim/resolve notifications.
 
 use askama::Template;
@@ -31,24 +31,24 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/support/bubble", get(get_bubble))
         .route("/support/panel/thread", get(get_thread))
-        // LC-795: one older page of bubbles for the panel's load-older sentinel.
+        // one older page of bubbles for the panel's load-older sentinel.
         .route("/support/panel/thread/older", get(get_older_thread))
         .route("/support/panel/send", post(post_send))
         .route("/support/panel/ticket", post(post_ticket_details))
 }
 
-/// LC-795: bubbles the panel renders per page. Matches the thread panel's
+/// bubbles the panel renders per page. Matches the thread panel's
 /// `THREAD_REPLY_PAGE_LIMIT`: the panel is short, and older pages arrive through
 /// the top-of-list sentinel, so nothing is out of reach.
 const PANEL_PAGE_LIMIT: i64 = 50;
 
-/// LC-724: substring that marks the "you added details" confirmation, so the
+/// substring that marks the "you added details" confirmation, so the
 /// panel derives the ticket-filed stage from it. Referenced by both
 /// [`format_details_filed_confirmation`] (the producer, below) and
 /// [`derive_stage`] (the matcher), so the two can't drift apart.
 const DETAILS_FILED_MARKER: &str = "added your details";
 
-/// LC-724: format the "you added details" confirmation posted by
+/// format the "you added details" confirmation posted by
 /// [`post_ticket_details`]. Pulled out as its own function so tests can
 /// assert the matcher against the real producer output.
 fn format_details_filed_confirmation(ticket_id: i64) -> String {
@@ -57,7 +57,7 @@ fn format_details_filed_confirmation(ticket_id: i64) -> String {
     )
 }
 
-/// LC-724: true when a bot message is a `/human` waiting confirmation (an admin
+/// true when a bot message is a `/human` waiting confirmation (an admin
 /// was notified, or none were available). Matches the stable marker phrases in
 /// [`help_docs::handle_human`] via the shared [`help_docs::HUMAN_AVAILABLE_MARKER`]
 /// / [`help_docs::HUMAN_UNAVAILABLE_MARKER`] constants; both variants also carry
@@ -67,7 +67,7 @@ fn is_waiting_confirmation(body: &str) -> bool {
         || body.contains(help_docs::HUMAN_UNAVAILABLE_MARKER)
 }
 
-/// LC-724: turn a SQLite `datetime('now')` UTC timestamp ("YYYY-MM-DD HH:MM:SS")
+/// turn a SQLite `datetime('now')` UTC timestamp ("YYYY-MM-DD HH:MM:SS")
 /// into an ISO-8601 UTC string ("YYYY-MM-DDTHH:MM:SSZ") that browsers parse as
 /// UTC, so the panel's client-side "waiting" elapsed timer starts from the right
 /// instant regardless of the viewer's timezone.
@@ -79,7 +79,7 @@ fn to_iso_utc(sqlite_ts: &str) -> String {
     format!("{}Z", t.replace(' ', "T"))
 }
 
-/// LC-724: derive the panel stage from the last assistant message and its time.
+/// derive the panel stage from the last assistant message and its time.
 /// Order matters: an "added details" confirmation is the filed stage; a `/human`
 /// waiting confirmation (which carries the ticket id) is the waiting stage; a
 /// low-confidence decline is the stuck stage; anything else needs no affordance.
@@ -112,30 +112,30 @@ struct SourceChip {
 
 /// One rendered row in the compact panel thread.
 struct PanelMsg {
-    /// LC-807: the message id, rendered as a stable `lc-support-msg-{id}` element
+    /// the message id, rendered as a stable `lc-support-msg-{id}` element
     /// id so an older page can re-render the page-boundary bubble out of band.
     id: i64,
     /// Posted by the viewer (right-aligned bubble) vs. the assistant/admin.
     mine: bool,
     body_html: String,
-    /// LC-720: cited sources lifted out of the reply body and rendered as chips.
+    /// cited sources lifted out of the reply body and rendered as chips.
     sources: Vec<SourceChip>,
-    /// LC-730: this is the transient "checking the docs" placeholder (see
+    /// this is the transient "checking the docs" placeholder (see
     /// [`help_docs::is_thinking_placeholder`]); the template renders the animated
     /// skeleton loader instead of `body_html`, and it is replaced in place by the
     /// real answer via the `SupportThreadChanged` push.
     pending: bool,
-    /// LC-730: ISO-UTC time the placeholder was posted, so the client can rotate
+    /// ISO-UTC time the placeholder was posted, so the client can rotate
     /// the staged "searching -> reading -> writing" wording by elapsed time. Empty
     /// unless `pending`.
     pending_since: String,
-    /// LC-732: show the assistant avatar beside this bubble. True only for the
+    /// show the assistant avatar beside this bubble. True only for the
     /// first message of a consecutive assistant run (and never for the viewer's own
     /// messages), so a grouped set of bot replies shows one avatar, not one each.
     show_avatar: bool,
 }
 
-/// LC-720: split a bot reply into its prose and its cited `Sources`, so the panel
+/// split a bot reply into its prose and its cited `Sources`, so the panel
 /// can render the citations as first-class link chips instead of a trailing
 /// markdown bullet list. Matches the `\n\n**Sources:**\n- {product}: {title}
 /// ({url})` block appended by [`help_docs::build_support_answer`]. A body without
@@ -152,7 +152,7 @@ fn split_sources(body: &str) -> (&str, Vec<SourceChip>) {
     (&body[..idx], chips)
 }
 
-/// LC-723: drop a leading `> ...` blockquote paragraph. Support answers are
+/// drop a leading `> ...` blockquote paragraph. Support answers are
 /// stored with a `> {asker}: {question}` attribution header (see
 /// [`help_docs::build_support_answer`]); in the panel the asker's own question is
 /// already shown as their own bubble, so echoing it back in the bot reply is
@@ -182,7 +182,7 @@ fn parse_source_line(line: &str) -> Option<SourceChip> {
     })
 }
 
-/// LC-719: the conversation stage reflected in the panel, derived from the last
+/// the conversation stage reflected in the panel, derived from the last
 /// assistant reply. Drives the affordance rendered under the thread.
 enum Stage {
     /// A normal answer (or the opening state): the composer's actions suffice.
@@ -190,7 +190,7 @@ enum Stage {
     /// The bot could not answer from the docs: surface a prominent "Still stuck?
     /// Talk to a human" call to action.
     Stuck,
-    /// LC-724: the user asked for a human and a ticket was opened (ref #N), but no
+    /// the user asked for a human and a ticket was opened (ref #N), but no
     /// details have been added yet: show the live "waiting for a human" state (an
     /// elapsed timer keyed on the ISO-UTC start time, a timeout re-prompt, and an
     /// "add details" form). The `String` is the ISO-UTC time the wait began.
@@ -205,11 +205,11 @@ struct PanelThreadView {
     messages: Vec<PanelMsg>,
     empty: bool,
     stage: Stage,
-    /// LC-795: the endpoint that returns the page before this one, or `None`
+    /// the endpoint that returns the page before this one, or `None`
     /// when this page already reaches the start of the conversation. `Some`
     /// renders the top-of-list load-older sentinel.
     older_page_url: Option<String>,
-    /// LC-807: on an older page, the bubble that was the top of the list before
+    /// on an older page, the bubble that was the top of the list before
     /// this page landed above it, re-rendered against its new predecessor. Only
     /// `Some` when the join splits a consecutive assistant run (this page ends
     /// with an assistant bubble and the cursor row is one too), in which case
@@ -218,7 +218,7 @@ struct PanelThreadView {
     boundary: Option<PanelMsg>,
 }
 
-/// LC-795: one older page of bubbles, swapped in over the sentinel that fetched
+/// one older page of bubbles, swapped in over the sentinel that fetched
 /// it. Carries no stage: the stage is derived from the LAST assistant reply,
 /// which is always on the newest page.
 #[derive(Template)]
@@ -226,24 +226,24 @@ struct PanelThreadView {
 struct PanelOlderView {
     messages: Vec<PanelMsg>,
     older_page_url: Option<String>,
-    /// LC-807: see [`PanelThreadView::boundary`]; emitted as an
+    /// see [`PanelThreadView::boundary`]; emitted as an
     /// `hx-swap-oob="outerHTML"` copy of the on-screen boundary bubble.
     boundary: Option<PanelMsg>,
 }
 
 /// Build one panel bubble from a raw row. `mine` is whether the viewer posted
-/// it; `show_avatar` is the LC-732 grouping decision made by the caller, which
+/// it; `show_avatar` is the grouping decision made by the caller, which
 /// knows the row above.
 fn panel_msg(m: &db::chat::RawMessage, mine: bool, show_avatar: bool) -> PanelMsg {
     let (main, sources) = split_sources(&m.body);
-    // LC-723: strip the redundant attribution header from bot replies (the
+    // strip the redundant attribution header from bot replies (the
     // asker's question already shows as their own bubble in the panel).
     let main = if mine {
         main
     } else {
         strip_leading_quote(main)
     };
-    // LC-730: the "checking the docs" placeholder renders as an animated
+    // the "checking the docs" placeholder renders as an animated
     // skeleton rather than flat italic text; skip the markdown render and
     // carry its start time so the client can stage the wording.
     let pending = !mine && help_docs::is_thinking_placeholder(main);
@@ -269,7 +269,7 @@ fn panel_msg(m: &db::chat::RawMessage, mine: bool, show_avatar: bool) -> PanelMs
 /// True when the support assistant is usable for `user`: the LLM and embeddings
 /// are configured, the runtime flag is on, and the viewer is within the AI
 /// audience. Mirrors what `/support` itself requires, so the bubble is shown only
-/// when clicking it would actually work. LC-1079: also gates the support entry
+/// when clicking it would actually work. also gates the support entry
 /// points (rail tile + admin nav tab) via inject_branding_css.
 pub(crate) async fn bubble_enabled(state: &AppState, user: &User) -> bool {
     state.llm_available()
@@ -278,7 +278,7 @@ pub(crate) async fn bubble_enabled(state: &AppState, user: &User) -> bool {
         && ai_gate::allowed_workspace(state, user).await
 }
 
-/// LC-926: the launcher + panel markup for `user`, or an empty string when the
+/// the launcher + panel markup for `user`, or an empty string when the
 /// assistant is not usable for them. Shared by the `GET /support/bubble`
 /// fragment endpoint and `inject_branding_css` (routes/branding.rs), which
 /// splices this into `#lc-support-slot` on every full-page response so first
@@ -291,7 +291,7 @@ pub(crate) async fn bubble_html(state: &AppState, user: &User) -> String {
 }
 
 /// `GET /support/bubble` - the launcher + panel markup. Nothing fetches this on
-/// load anymore (LC-926 inlines it server-side instead), kept as a direct
+/// load anymore ( inlines it server-side instead), kept as a direct
 /// fragment endpoint.
 async fn get_bubble(State(state): State<AppState>, AuthUser(user): AuthUser) -> Html {
     Html(bubble_html(&state, &user).await)
@@ -302,7 +302,7 @@ async fn get_bubble(State(state): State<AppState>, AuthUser(user): AuthUser) -> 
 /// endpoint, the send response, and the WS OOB push, so all three render
 /// identically.
 ///
-/// LC-795: reads ONE page of [`PANEL_PAGE_LIMIT`] messages. `before_id` is the
+/// reads ONE page of [`PANEL_PAGE_LIMIT`] messages. `before_id` is the
 /// load-older cursor; `None` is the newest page, which is what a fresh panel
 /// open renders. `older_page_url` on the result is `Some` exactly when the read
 /// saw a row behind the page, and is what renders the sentinel.
@@ -339,7 +339,7 @@ async fn build_thread_view(
         .map(|m| derive_stage(&m.body, &m.created_at))
         .unwrap_or(Stage::Normal);
 
-    // LC-732: `prev_bot` tracks whether the previously pushed bubble was the
+    // `prev_bot` tracks whether the previously pushed bubble was the
     // assistant, so the avatar shows once per consecutive assistant run.
     let mut messages: Vec<PanelMsg> = Vec::new();
     let mut prev_bot = false;
@@ -353,7 +353,7 @@ async fn build_thread_view(
         messages.push(panel_msg(m, mine, show_avatar));
     }
 
-    // LC-807: grouping is decided per page, so the bubble that was the top of
+    // grouping is decided per page, so the bubble that was the top of
     // the newer page kept the avatar it was given as the top of the list. When
     // this older page ends with an assistant bubble and the cursor row (the
     // newer page's first row) is an assistant bubble too, the join splits one
@@ -373,7 +373,7 @@ async fn build_thread_view(
         }
     }
 
-    // LC-795: only a conversation with nothing in it anywhere gets the welcome
+    // only a conversation with nothing in it anywhere gets the welcome
     // block. A page whose rows all filtered out still has history behind it.
     let empty = messages.is_empty() && older_page_url.is_none();
     Ok(PanelThreadView {
@@ -390,7 +390,7 @@ async fn render_thread(state: &AppState, user: &User) -> Result<Html, AppError> 
     html(&build_thread_view(state, user, None).await?)
 }
 
-/// LC-719: render the thread as an OOB fragment for a WS push. Wraps the same
+/// render the thread as an OOB fragment for a WS push. Wraps the same
 /// partial in the `#lc-support-thread` target so htmx's WS extension swaps it in
 /// place. Returns `None` on any error - the WS send task then sends nothing, so
 /// the failure is logged here at `warn` with its cause; a push that silently
@@ -429,7 +429,7 @@ struct OlderQuery {
     before: Option<i64>,
 }
 
-/// `GET /support/panel/thread/older?before={id}` - LC-795: the page of bubbles
+/// `GET /support/panel/thread/older?before={id}` - the page of bubbles
 /// OLDER than `before`, preceded by the next sentinel while history remains.
 /// The panel's top-of-list sentinel swaps this in over itself, so each fetched
 /// page carries the cursor for the one behind it until the first turn is on
@@ -490,7 +490,7 @@ async fn post_send(
     render_thread(&state, &user).await
 }
 
-/// LC-724: the in-panel "add details" form. Enriches the ticket opened when the
+/// the in-panel "add details" form. Enriches the ticket opened when the
 /// user asked for a human; every field is optional.
 #[derive(serde::Deserialize)]
 struct DetailForm {
@@ -532,7 +532,7 @@ fn compose_ticket_body(form: &DetailForm) -> String {
     parts.join("\n\n")
 }
 
-/// `POST /support/panel/ticket` - LC-724: the requester enriches their still-open
+/// `POST /support/panel/ticket` - the requester enriches their still-open
 /// support ticket with the structured detail from the in-panel form. The update
 /// is scoped in the DB to the caller and to the open state, so it can only touch
 /// the user's own not-yet-handled ticket. On success it refreshes the admin queue
@@ -668,7 +668,7 @@ mod tests {
 
     #[test]
     fn waiting_stage_confirms_creation_and_shows_the_reference() {
-        // LC-862: a request filed with no admin online must show the submitter an
+        // a request filed with no admin online must show the submitter an
         // explicit confirmation carrying a reference they can return to - not a
         // vague "waiting" line. The no-admin /human confirmation derives the
         // waiting stage keyed on the ticket, and the rendered status card names

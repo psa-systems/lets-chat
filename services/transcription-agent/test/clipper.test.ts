@@ -34,7 +34,7 @@ test('flush emits the tail, then nothing', () => {
   expect(c.flush()).toBeNull();
 });
 
-test('a muted participant (no frames) yields zero clips (LC-626)', () => {
+test('a muted participant (no frames) yields zero clips', () => {
   const c = mk();
   // No push() calls at all: nothing accumulates, flush is empty.
   expect(c.flush()).toBeNull();

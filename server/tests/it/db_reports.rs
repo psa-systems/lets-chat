@@ -1,4 +1,4 @@
-//! LC-334: message-report db layer (create idempotency, open queue, handling).
+//! message-report db layer (create idempotency, open queue, handling).
 
 use lets_chat::db;
 

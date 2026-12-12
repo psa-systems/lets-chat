@@ -1,4 +1,4 @@
-//! LC-186: remote-control session audit storage.
+//! remote-control session audit storage.
 
 use crate::common;
 

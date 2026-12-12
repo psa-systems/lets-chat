@@ -1,4 +1,4 @@
--- LC-76: admin-defined custom slash commands. Built-in commands (/help,
+-- admin-defined custom slash commands. Built-in commands (/help,
 -- /me, /shrug, /poll, /remind) live in code; this table holds operator
 -- additions.
 --

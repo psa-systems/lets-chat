@@ -1,4 +1,4 @@
--- LC-207-OBSERVABILITY (#278): rolling log of email-ingress message drops so
+-- ingress-observability (#278): rolling log of email-ingress message drops so
 -- an operator can answer "why didn't my email post?" from the admin settings
 -- page instead of grepping container logs. Stores the structured drop reason,
 -- the IMAP UID, and a bounded non-body diagnostic detail only - never the

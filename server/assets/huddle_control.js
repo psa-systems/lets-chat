@@ -1,13 +1,13 @@
-// LC-853 phase 1: huddle remote-control consent flow (request -> Allow/Deny ->
+// phase 1: huddle remote-control consent flow (request -> Allow/Deny ->
 // active banner -> revoke). Consent and state machine only - no input capture
-// or replay rides this module; that is the LC-854 transport phase, which plugs
+// or replay rides this module; that is the transport phase, which plugs
 // in underneath without changing this handshake.
 //
 // The DOM it drives lives in partials/huddle_control.html, included in the
 // huddle/voice control bar only while the workspace switch is on (the server
 // refuses signals independently - this module is presentation). Signals ride
 // the chat WS as `remote_control_signal` frames, exactly like the 1:1 DM flow
-// (LC-183); answers come back as data-lc-control-event nodes on #lc-control-bus.
+//; answers come back as data-lc-control-event nodes on #lc-control-bus.
 // call.js watches the same bus for its DM calls: both consumers filter by room,
 // and a MutationObserver delivers each record to every observer, so the shared
 // bus needs no ownership handoff.
@@ -40,7 +40,7 @@
   var phase = 'idle';
   // The user id whose screen we are controlling (the sharer), while controlling.
   var controllingSharer = null;
-  // Controller-side: the active capture unbind fn (LC-854), or null.
+  // Controller-side: the active capture unbind fn, or null.
   var captureStop = null;
   // Sharer-side: the controller holding our grant, and the pending requester.
   var grantedTo = null;
@@ -50,13 +50,13 @@
   var requestTimer = null;
   var promptTimer = null;
   // Controller-side: whether the sharer's machine has a native injector
-  // (LC-640). null = not yet announced, true/false = known. A web sharer has
+  //. null = not yet announced, true/false = known. A web sharer has
   // none, so the controller's input reaches no OS - surface that, do not leave
   // it a mystery.
   var sharerNative = null;
 
-  // LC-931: the bar can be re-rendered by an htmx page swap (LC-837 nav boost)
-  // AND, once joined, popped out into a PiP window or floated (LC-822/LC-832) -
+  // the bar can be re-rendered by an htmx page swap ( nav boost)
+  // AND, once joined, popped out into a PiP window or floated -
   // moved into a different document than the one a query against the global
   // `document` would search. So `root` is a captured reference to the live
   // [data-lc-huddle-control] node, following voice.js's own captured-root
@@ -87,7 +87,7 @@
   function joined() {
     return !!(window.LetsChatVoice && window.LetsChatVoice.isJoined());
   }
-  // LC-854: v1 transport is the LiveKit data channel, so control is offered
+  // v1 transport is the LiveKit data channel, so control is offered
   // only on SFU huddles. A mesh huddle (no LiveKit configured) has no data
   // channel; the affordance stays hidden there rather than granting a session
   // whose input would go nowhere.
@@ -125,7 +125,7 @@
     window.LetsChatRtc.setLabel(btn, text);
   }
 
-  // ---- LC-854 transport + input replay ------------------------------
+  // ---- transport + input replay ------------------------------
   // The sharer's tile <video> the controller drives (the shared surface). The
   // roster keys tiles by user id, exactly as voice.js builds them.
   function tileEl(uid) {
@@ -137,7 +137,7 @@
     var t = tileEl(uid);
     return t ? t.querySelector('[data-lc-voice-video]') : null;
   }
-  // LC-855: the room-wide "{name} is controlling" label on the sharer's tile,
+  // the room-wide "{name} is controlling" label on the sharer's tile,
   // seen by every viewer (the injected cursor already shows in the pixels; this
   // names who). `info` null clears whatever label is up. Only one tile is ever
   // labelled at a time (one controller per room), so a new label clears the old.
@@ -175,7 +175,7 @@
     var s = sfu();
     if (!s || !s.sendControl) return; // mesh huddle: no data channel (unavailable)
     controllingSharer = sharerId;
-    // Learn the sharer's injector capability from their cap frame (LC-640):
+    // Learn the sharer's injector capability from their cap frame:
     // this is our only inbound data as the controller.
     if (s.onControlData) {
       s.onControlData(function (fromId, text) {
@@ -201,13 +201,13 @@
     updateNoInject();
   }
   // Sharer: receive the controller's frames and hand each to the native
-  // injector (LC-185) via the same DOM event the 1:1 flow uses; a web sharer
+  // injector via the same DOM event the 1:1 flow uses; a web sharer
   // has no injector and the event is unobserved. Only frames from the granted
   // controller are honored.
   function armInjection() {
     var s = sfu();
     if (!s || !s.onControlData) return;
-    // LC-931: arm the native injector (desktop/src/inject.rs) for the life of
+    // arm the native injector (desktop/src/inject.rs) for the life of
     // this grant, matching call.js's grantControl(). Dispatched before the
     // data callback is registered so the injector is armed before any frame
     // can possibly arrive.
@@ -221,7 +221,7 @@
       } catch (e) {}
     });
     // Announce our injector capability so the controller learns whether their
-    // input will land, without any server involvement (LC-640). Sent now and
+    // input will land, without any server involvement. Sent now and
     // once more shortly after: the grant rides the WS while this rides the
     // LiveKit data channel, so the controller may not have armed its receiver
     // by the first send. Both are idempotent.
@@ -304,7 +304,7 @@
     announce(pendingFromName + ' ' + str('huddleControlActiveSuffix', 'is controlling your screen'));
     hidePrompt();
     send('grant');
-    // LC-854: begin accepting the controller's input frames and hand them to
+    // begin accepting the controller's input frames and hand them to
     // the native injector. Must arm before the grant signal could race a first
     // frame back, so onControlData is registered first.
     armInjection();
@@ -336,7 +336,7 @@
         if (phase !== 'requesting') return;
         if (requestTimer) { clearTimeout(requestTimer); requestTimer = null; }
         phase = 'controlling';
-        // LC-854: the grant names the sharer (from_user_id); begin capturing
+        // the grant names the sharer (from_user_id); begin capturing
         // over their tile and shipping input over the data channel.
         startCapture(fromId);
         setRequestBtn();
@@ -351,7 +351,7 @@
         break;
       case 'unavailable':
         if (phase === 'requesting') endControlling(str('callControlUnavailable', 'Remote control is not available in this call'));
-        // LC-905: the sharer's own grant was refused server-side (e.g. the
+        // the sharer's own grant was refused server-side (e.g. the
         // requester and sharer now block each other) after the optimistic
         // grant already armed the injector and showed the banner - undo it.
         if (grantedTo) endGrant(str('huddleControlRefused', 'Control could not be granted'));
@@ -399,12 +399,12 @@
         announce('');
       } else {
         if (uid === grantedTo) endGrant(str('huddleControlEnded', 'Control ended'));
-        // LC-905: mirrors the grantedTo line above for the controller side -
+        // mirrors the grantedTo line above for the controller side -
         // the sharer we control left without sending a revoke (hard drop),
         // so end our own controlling role rather than waiting on a server
         // frame that a dropped socket never sends.
         if (uid === controllingSharer) endControlling(str('huddleControlEnded', 'Control ended'));
-        // LC-855: the pending requester left before we answered - dismiss the
+        // the pending requester left before we answered - dismiss the
         // sharer's prompt so it does not linger naming someone who is gone.
         if (uid === pendingFrom) hidePrompt();
       }
@@ -412,7 +412,7 @@
     } else if (kind === 'joined') {
       setRequestBtn();
     } else if (kind === 'control') {
-      // LC-855: room-wide "who is controlling" label. user_id is the sharer's
+      // room-wide "who is controlling" label. user_id is the sharer's
       // tile to label, username the controller's display name, payload active.
       var activeCtl = node.getAttribute('data-payload') === '1';
       var ctlName = node.getAttribute('data-username') || str('callAContact', 'A contact');
@@ -425,13 +425,13 @@
   // reads the module-level `root` voice.js's bindRoot() sets live, never a
   // value captured once at init.
   if (!window.LetsChatRtc) return;
-  // LC-931: the shared lc:control-* event names (rtc_common.js), so this file
+  // the shared lc:control-* event names (rtc_common.js), so this file
   // and call.js dispatch/listen for byte-identical strings. Read here, after
   // the guard above, since window.LetsChatRtc is what the guard confirms.
   var CONTROL_EVENTS = window.LetsChatRtc.control.events;
   window.LetsChatRtc.watchBus('lc-control-bus', 'data-lc-control-event', onControlEvent);
   window.LetsChatRtc.watchBus('lc-voice-bus', 'data-lc-voice-event', onVoiceEvent);
-  // LC-931: the desktop app's global kill hotkey (Ctrl/Cmd+Alt+F9, LC-186) ends
+  // the desktop app's global kill hotkey (Ctrl/Cmd+Alt+F9,) ends
   // a huddle grant exactly like the Stop button, so the sharer is never stuck
   // with an armed injector the hotkey cannot reach.
   document.addEventListener(CONTROL_EVENTS.KILL, function () {

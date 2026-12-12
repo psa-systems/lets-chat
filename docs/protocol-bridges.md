@@ -32,19 +32,19 @@ Protocol bridges let an out-of-process daemon translate between lets-chat and a 
 
 ## v1 + v2 scope (what works, what does not)
 
-| Capability | Status | Notes |
-|---|---|---|
-| Matrix → lets-chat new messages | yes (v1) | Daemon POSTs `/api/v1/bridges/{id}/messages` with `body` + `foreign_name`. |
-| lets-chat → Matrix new messages | yes (v1) | Daemon subscribes to `message.posted` and translates. |
-| Matrix per-user actor identity in lets-chat | yes (v1) | `foreign_name` snapshots on the row; "alice (via matrix)" renders. |
-| Foreign avatars | **proxied (v2)** | Server fetches once via `bridge_avatar::fetch_and_cache`, magic-byte-sniffs, re-encodes through the uploads pipeline (EXIF / XMP / IPTC strip), stores on disk, serves from `/media/bridge-avatar-proxy/{hash}`. Pending fetch and failed fetch both 404 from the proxy endpoint; the `<img onerror>` falls back to initials. v1's reject behavior is restored by `LETS_CHAT_BRIDGE_AVATAR_PROXY_ENABLED=false`. |
-| Edits / deletes (either direction) | **deferred** | The outgoing-webhook stream fires `message.edited` and `message.deleted` with the `actor` block, so the daemon CAN see them; v1 daemons are expected to ignore. Pushing Matrix `m.replace` events to lets-chat needs an `/api/v1/bridges/{id}/messages/{mid}/edit` endpoint that v1 does not ship. |
-| Reactions | **deferred** | The outgoing-webhook stream fires `reaction.added`; v1 daemon ignores. Matrix reaction model differs from lets-chat's. |
-| Threads | **deferred** | Matrix threading model differs. |
-| File / attachment relay | **deferred** | Each direction is its own sub-protocol. |
-| Identity mapping (`@alice:matrix.org` → lets-chat user) | **rejected** | Account linking is a security surface (impersonation). v1 keeps foreign users as display-only synthetic actors. |
-| Encrypted Matrix rooms | **rejected** | Key management is its own sub-feature. |
-| IRC / XMPP daemons | **out of scope** | Schema is `kind`-agnostic; their daemons land on the same registration surface as Matrix when written. |
+| Capability                                              | Status           | Notes                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Matrix → lets-chat new messages                         | yes (v1)         | Daemon POSTs `/api/v1/bridges/{id}/messages` with `body` + `foreign_name`.                                                                                                                                                                                                                                                                                                                                       |
+| lets-chat → Matrix new messages                         | yes (v1)         | Daemon subscribes to `message.posted` and translates.                                                                                                                                                                                                                                                                                                                                                            |
+| Matrix per-user actor identity in lets-chat             | yes (v1)         | `foreign_name` snapshots on the row; "alice (via matrix)" renders.                                                                                                                                                                                                                                                                                                                                               |
+| Foreign avatars                                         | **proxied (v2)** | Server fetches once via `bridge_avatar::fetch_and_cache`, magic-byte-sniffs, re-encodes through the uploads pipeline (EXIF / XMP / IPTC strip), stores on disk, serves from `/media/bridge-avatar-proxy/{hash}`. Pending fetch and failed fetch both 404 from the proxy endpoint; the `<img onerror>` falls back to initials. v1's reject behavior is restored by `LETS_CHAT_BRIDGE_AVATAR_PROXY_ENABLED=false`. |
+| Edits / deletes (either direction)                      | **deferred**     | The outgoing-webhook stream fires `message.edited` and `message.deleted` with the `actor` block, so the daemon CAN see them; v1 daemons are expected to ignore. Pushing Matrix `m.replace` events to lets-chat needs an `/api/v1/bridges/{id}/messages/{mid}/edit` endpoint that v1 does not ship.                                                                                                               |
+| Reactions                                               | **deferred**     | The outgoing-webhook stream fires `reaction.added`; v1 daemon ignores. Matrix reaction model differs from lets-chat's.                                                                                                                                                                                                                                                                                           |
+| Threads                                                 | **deferred**     | Matrix threading model differs.                                                                                                                                                                                                                                                                                                                                                                                  |
+| File / attachment relay                                 | **deferred**     | Each direction is its own sub-protocol.                                                                                                                                                                                                                                                                                                                                                                          |
+| Identity mapping (`@alice:matrix.org` → lets-chat user) | **rejected**     | Account linking is a security surface (impersonation). v1 keeps foreign users as display-only synthetic actors.                                                                                                                                                                                                                                                                                                  |
+| Encrypted Matrix rooms                                  | **rejected**     | Key management is its own sub-feature.                                                                                                                                                                                                                                                                                                                                                                           |
+| IRC / XMPP daemons                                      | **out of scope** | Schema is `kind`-agnostic; their daemons land on the same registration surface as Matrix when written.                                                                                                                                                                                                                                                                                                           |
 
 ## Threat model
 
@@ -64,11 +64,11 @@ Protocol bridges let an out-of-process daemon translate between lets-chat and a 
 
 ## API surface
 
-| Endpoint | Method | Scope | Auth | Body | Returns |
-|---|---|---|---|---|---|
-| `/api/v1/bridges/{id}/messages` | POST | `bridge:post` | Bearer (bot must own bridge) | `{body, foreign_name, foreign_avatar?}` | `ApiMessage` JSON |
-| `/api/v1/bridges/{id}/heartbeat` | POST | `bridge:heartbeat` | Bearer (bot must own bridge) | `{error?}` (optional, empty OK) | `{ok, status}` |
-| `/api/v1/me` | GET | (any token) | Bearer | - | `ApiMe` |
+| Endpoint                         | Method | Scope              | Auth                         | Body                                    | Returns           |
+| -------------------------------- | ------ | ------------------ | ---------------------------- | --------------------------------------- | ----------------- |
+| `/api/v1/bridges/{id}/messages`  | POST   | `bridge:post`      | Bearer (bot must own bridge) | `{body, foreign_name, foreign_avatar?}` | `ApiMessage` JSON |
+| `/api/v1/bridges/{id}/heartbeat` | POST   | `bridge:heartbeat` | Bearer (bot must own bridge) | `{error?}` (optional, empty OK)         | `{ok, status}`    |
+| `/api/v1/me`                     | GET    | (any token)        | Bearer                       | -                                       | `ApiMe`           |
 
 The bridge bot's token grants exactly the two `bridge:*` scopes. `messages:write` is NEVER mixed in: the bridge endpoint sits on its own scope to keep per-message actor override out of reach of generic `messages:write` callers.
 

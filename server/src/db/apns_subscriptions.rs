@@ -1,4 +1,4 @@
-//! LC-91: APNs (iOS) device-token storage. Mirrors `push_subscriptions`
+//! APNs (iOS) device-token storage. Mirrors `push_subscriptions`
 //! but keyed by the Apple-issued `device_token` instead of a Web Push
 //! endpoint, and carries the APNs `topic` (app bundle id) the token was
 //! registered against.
@@ -46,7 +46,7 @@ pub async fn insert_or_replace(
     Ok(row.get("id"))
 }
 
-/// LC-147: keep at most `MAX_PUSH_SUBSCRIPTIONS_PER_USER` apns rows for
+/// keep at most `MAX_PUSH_SUBSCRIPTIONS_PER_USER` apns rows for
 /// `user_id`, dropping the least-recently-seen first. See the Web Push
 /// `evict_over_cap` for the tie-break rationale.
 async fn evict_over_cap(pool: &SqlitePool, user_id: &str) -> Result<(), sqlx::Error> {

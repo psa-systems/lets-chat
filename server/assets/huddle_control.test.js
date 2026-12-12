@@ -1,4 +1,4 @@
-// LC-853: run with `just test-js` (node --test). huddle_control.js is a
+// run with `just test-js` (node --test). huddle_control.js is a
 // browser IIFE; it is evaluated in a VM sandbox with just enough DOM stubbed
 // for its load-time wiring (no huddle bar present, so it exports and stops),
 // then the pure request-eligibility decision is pinned. The matrix is the
@@ -6,12 +6,12 @@
 // participant sharing - zero sharers, several sharers, or "the sharer is me"
 // all refuse, mirroring the server's fail-closed routing.
 //
-// LC-931: two further tests build control markup in a DETACHED tree (never
+// two further tests build control markup in a DETACHED tree (never
 // reachable from the sandbox's own `document`, standing in for a huddle
 // dock popped into a PiP window's separate document) and point the module at
 // it via bindRoot(). They only pass if every lookup resolves through the
 // captured root rather than a `document.querySelector` call: run against the
-// pre-LC-931 module (root() re-queried `document` on every call) they fail,
+// pre- module (root() re-queried `document` on every call) they fail,
 // either on the missing `bindRoot` export or on the assertion that follows.
 const test = require('node:test');
 const assert = require('node:assert/strict');

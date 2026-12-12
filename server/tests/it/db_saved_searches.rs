@@ -1,4 +1,4 @@
-//! LC-312: saved_searches db layer - add/list/remove/dedup, recent-first order.
+//! saved_searches db layer - add/list/remove/dedup, recent-first order.
 
 use lets_chat::db;
 

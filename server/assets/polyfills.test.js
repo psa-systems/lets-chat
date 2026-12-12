@@ -1,4 +1,4 @@
-// LC-1162: run with `just test-js` (node --test). polyfills.js augments
+// run with `just test-js` (node --test). polyfills.js augments
 // HTMLFormElement.prototype at load, so (like sw.test.js) evaluate the source in
 // a VM sandbox over a tiny fake form/input and assert: it defines requestSubmit
 // when missing, fires a real submit event (the path htmx relies on), clicks an
@@ -64,7 +64,7 @@ function loadPolyfill(opts = {}) {
   return { HTMLFormElement, makeInput, counters };
 }
 
-test('LC-1162: defines requestSubmit when missing and fires a submit event', () => {
+test('defines requestSubmit when missing and fires a submit event', () => {
   const { HTMLFormElement } = loadPolyfill();
   const form = new HTMLFormElement();
   let submits = 0;
@@ -76,7 +76,7 @@ test('LC-1162: defines requestSubmit when missing and fires a submit event', () 
   assert.equal(form.children.length, 0, 'the temporary submit control was cleaned up');
 });
 
-test('LC-1162: requestSubmit(submitter) clicks the given submitter', () => {
+test('requestSubmit(submitter) clicks the given submitter', () => {
   const { HTMLFormElement, makeInput } = loadPolyfill();
   const form = new HTMLFormElement();
   let submits = 0;
@@ -89,7 +89,7 @@ test('LC-1162: requestSubmit(submitter) clicks the given submitter', () => {
   assert.equal(submits, 1, 'clicking the submitter dispatched submit');
 });
 
-test('LC-1162: a submitter owned by another form throws', () => {
+test('a submitter owned by another form throws', () => {
   const { HTMLFormElement, makeInput } = loadPolyfill();
   const form = new HTMLFormElement();
   const foreign = makeInput();
@@ -98,7 +98,7 @@ test('LC-1162: a submitter owned by another form throws', () => {
   assert.throws(() => form.requestSubmit(foreign));
 });
 
-test('LC-1162: a native requestSubmit is left untouched', () => {
+test('a native requestSubmit is left untouched', () => {
   const { HTMLFormElement, counters } = loadPolyfill({ native: true });
   const form = new HTMLFormElement();
   let submits = 0;

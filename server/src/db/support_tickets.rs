@@ -1,6 +1,6 @@
-//! LC-714: support tickets filed by the AI help desk (`/human`) when no admin
+//! support tickets filed by the AI help desk (`/human`) when no admin
 //! is available. Site admins triage the open queue at `/admin/support`. Modeled
-//! on `db::reports` (LC-334): the same open -> resolved lifecycle, an
+//! on `db::reports`: the same open -> resolved lifecycle, an
 //! admin-topic live badge driven by `count_open`, and a `set_status` that only
 //! transitions an open row so two admins cannot double-handle one.
 
@@ -35,7 +35,7 @@ pub async fn create(
     Ok(result.last_insert_rowid())
 }
 
-/// LC-724: replace an open ticket's body with the richer context the requester
+/// replace an open ticket's body with the richer context the requester
 /// added from the support panel ("what you need / tried / urgency / contact").
 /// Scoped to the owner and to the open state so a user can only enrich their own
 /// still-open ticket (not one already claimed/resolved, and not someone else's).

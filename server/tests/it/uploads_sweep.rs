@@ -202,7 +202,7 @@ async fn preview_file_removed_alongside_original() {
 
 #[tokio::test]
 async fn orphan_referenced_by_pending_scheduled_message_is_protected() {
-    // LC-62: a scheduled message may reference an attachment uploaded days
+    // a scheduled message may reference an attachment uploaded days
     // before delivery. The sweep must skip uploads still referenced by a
     // pending scheduled_messages row, and resume sweeping them once the
     // scheduled row is cancelled or delivered.

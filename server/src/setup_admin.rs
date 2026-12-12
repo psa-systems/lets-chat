@@ -1,18 +1,18 @@
-//! DEV-300: the fleet-standard `SETUP_DEFAULT_ADMIN` bootstrap, adapted to a
+//! the fleet-standard `SETUP_DEFAULT_ADMIN` bootstrap, adapted to a
 //! pure-RP app.
 //!
 //! menkent (`api/src/main.rs`), bunyip (`bunyip-api/src/main.rs`) and eform all
 //! read one `SETUP_DEFAULT_ADMIN=email:password` variable and seed an admin
 //! while no admin exists. lets-chat keeps the same variable so the fleet stays
-//! greppable, but has no local password path since the LC-22 cutover: the
+//! greppable, but has no local password path since the cutover: the
 //! password half is accepted for format compatibility and never stored.
 //!
 //! What the seed produces is an UNLINKED, verified-email admin row - exactly
 //! the shape `routes::bunyip_sso::resolve_or_provision_user` adopts on first
-//! sign-in (the LC-588 path). The developer signs in through the OP and lands
+//! sign-in (the path). The developer signs in through the OP and lands
 //! on the pre-made admin account instead of racing to be the first user.
 //!
-//! The seed alone is not sufficient: `mirror_bunyip_admin_role` (LC-413) makes
+//! The seed alone is not sufficient: `mirror_bunyip_admin_role` makes
 //! the OP the source of truth for the role on every login, so the OP must also
 //! claim `bunyip_role: admin` for that identity or the adopted row is demoted
 //! back to `user`. `dev/mock-oidc.py` claims it for its primary identity.
@@ -119,16 +119,16 @@ pub async fn seed_default_admin(pool: &SqlitePool, dev_build: bool, raw: Option<
 /// First free handle at or near `base`, mirroring `pick_username` in
 /// `routes/bunyip_sso.rs`. `None` when every candidate is taken.
 ///
-/// LC-1019: uses `handle_available_for` rather than bare `username_exists` so
+/// uses `handle_available_for` rather than bare `username_exists` so
 /// this seed path honors `reserved_usernames` like every other
-/// username-assignment path since LC-913. No account exists yet, so pass an
+/// username-assignment path since. No account exists yet, so pass an
 /// id no live user can ever have; a standing reservation on the candidate is
 /// then treated exactly like a taken handle.
 async fn pick_handle(pool: &SqlitePool, base: &str) -> Result<Option<String>, sqlx::Error> {
     if db::auth::handle_available_for(pool, base, "").await? {
         return Ok(Some(base.to_string()));
     }
-    // LC-1050/LC-1011: `_N` not `-N` (passes `validate_handle`), and
+    // `_N` not `-N` (passes `validate_handle`), and
     // `collision_candidate` trims the base so `_N` still fits the length cap.
     for n in 2..=5u32 {
         let candidate = crate::models::user::collision_candidate(base, n);
@@ -191,8 +191,8 @@ mod tests {
         pool
     }
 
-    // LC-1019: the debug seed path must honor a standing `reserved_usernames`
-    // row exactly like every other assignment path since LC-913, so a
+    // the debug seed path must honor a standing `reserved_usernames`
+    // row exactly like every other assignment path since, so a
     // reserved handle is never handed to the seeded admin.
     #[tokio::test]
     async fn seeding_a_reserved_handle_retries_instead_of_creating_it() {

@@ -1,4 +1,4 @@
-//! LC-393: call transcription endpoints. Phase 1 covered 1:1 DM calls; Phase 2
+//! call transcription endpoints. Phase 1 covered 1:1 DM calls; Phase 2
 //! adds enclave voice channels (N participants).
 //!
 //! Calls are P2P (the server never sees audio), so each participant's browser
@@ -44,7 +44,7 @@ async fn label_for(state: &AppState, user_id: &str) -> String {
     }
 }
 
-/// LC-928: like [`label_for`], but for the live-caption hot path, where the
+/// like [`label_for`], but for the live-caption hot path, where the
 /// same speaker's label would otherwise be re-resolved on every single
 /// caption of a call. Caches the result in the hub for the rest of this call
 /// session (`transcript_id`); the cache is dropped when the session finalizes
@@ -62,8 +62,8 @@ async fn cached_label_for(state: &AppState, transcript_id: i64, user_id: &str) -
 }
 
 /// Fetch the room and confirm it is a call-capable surface: a DM (1:1 calls,
-/// LC-393 Phase 1), a voice channel (`is_voice`, Phase 2), or a group room
-/// hosting an ad-hoc huddle (LC-553).
+/// Phase 1), a voice channel (`is_voice`, Phase 2), or a group room
+/// hosting an ad-hoc huddle.
 ///
 /// A huddle is the SAME WebRTC mesh as a voice channel (voice.js, keyed to the
 /// text room's id) with the same per-participant mic capture transcription
@@ -80,7 +80,7 @@ async fn fetch_call_room(state: &AppState, room_id: i64) -> Result<Room, AppErro
     Ok(room)
 }
 
-/// LC-915: which SFU surface admitted a non-DM caller, mirroring the OR
+/// which SFU surface admitted a non-DM caller, mirroring the OR
 /// precedence in `require_participant` - mesh checked first because it is
 /// in-memory, stage only consulted when mesh does not already admit. A room
 /// hosting both a Stage and a huddle at once therefore resolves to whichever
@@ -101,20 +101,20 @@ fn admitted_surface(in_mesh: bool, is_stage_speaker: bool) -> Option<crate::live
 /// joined to the mesh (so a room member who never joined cannot start
 /// transcription and silently auto-capture everyone who did).
 ///
-/// LC-553: this keyed on `is_voice`, which sent huddles (a non-`is_voice` group
+/// this keyed on `is_voice`, which sent huddles (a non-`is_voice` group
 /// room) down the DM branch, where plain room membership would have been enough.
 /// Now anything that is not a DM is gated on live mesh membership - the hub keys
 /// huddles by the text room's id, so `voice_room_users` covers both.
 ///
-/// LC-597: a Stage carries its audio over the LiveKit SFU, not the mesh, so a
+/// a Stage carries its audio over the LiveKit SFU, not the mesh, so a
 /// Stage speaker is absent from `voice_room_users` and was refused here. The
 /// mesh check runs first because it is in-memory and covers every other
 /// surface; only a caller it rejects pays for the stage lookup.
 ///
-/// LC-915: returns WHICH surface admitted the caller (`None` for a DM, which
+/// returns WHICH surface admitted the caller (`None` for a DM, which
 /// has no SFU surface at all), so a caller that needs to know - the dispatch
 /// gate - can name the room the caller is actually IN instead of guessing.
-/// LC-1056: capture routes (`segment`, `audio`, `agent_clip`) need the
+/// capture routes (`segment`, `audio`, `agent_clip`) need the
 /// transcription rollout ON at all, but not the caller inside its audience:
 /// under "Admins only" an admin opens the session for the whole call, and the
 /// other participants' captions must still land. Opening a session is the
@@ -157,7 +157,7 @@ async fn require_participant(
         .ok_or(AppError::Forbidden)
 }
 
-/// LC-597: does `user` currently hold the floor on `room`'s stage?
+/// does `user` currently hold the floor on `room`'s stage?
 ///
 /// Listeners are deliberately excluded: a Stage is a broadcast format, so the
 /// audience is large and only the people actually speaking are captured. That
@@ -201,13 +201,13 @@ async fn require_access(state: &AppState, user: &User, room: &Room) -> Result<()
 ///   a member who never joined from being auto-captured.
 /// - DM (1:1 call): both members.
 /// - Ad-hoc huddle in a text room: the mesh participants (`voice_room_users`),
-///   same as the `is_voice` branch. LC-791 had unioned in the room's members
+///   same as the `is_voice` branch. had unioned in the room's members
 ///   too (needed because an ENCLAVE room has no `room_members` rows, so
 ///   `list_room_member_ids` alone excluded the actual participants there), but
 ///   that also fanned every caption out to non-participant members of a
 ///   regular group room hosting a small huddle - a privacy exposure, not just
-///   extra cost (LC-928). `voice_room_users` alone already contains every
-///   participant regardless of room type, so it satisfies LC-791 without
+///   extra cost. `voice_room_users` alone already contains every
+///   participant regardless of room type, so it satisfies without
 ///   reintroducing the leak.
 async fn recipients(state: &AppState, room: &Room) -> Vec<String> {
     if room.is_voice {
@@ -240,7 +240,7 @@ async fn broadcast_to_members(
 /// (`segment`) and the server-STT path (`audio`). A blank result is a no-op.
 ///
 /// Live captions are the raw speech recognition, verbatim. An earlier build
-/// (LC-629) ran every line through a per-segment LLM "correction" pass before
+/// ran every line through a per-segment LLM "correction" pass before
 /// display, but on a self-hosted model that returned the model's reply to the
 /// line rather than a corrected transcript and added its latency to every
 /// caption. The LLM now only powers the post-call summary / brief (batch), which
@@ -284,8 +284,8 @@ fn is_echo_of(candidate: &str, recent: &[String]) -> bool {
     recent.iter().any(|r| contains_seq(&caption_words(r), &c))
 }
 
-/// LC-860: which artifact a produced segment feeds. The server-capture agent
-/// (LC-810) assembles the transcript OF RECORD; the browser's own Web Speech /
+/// which artifact a produced segment feeds. The server-capture agent
+/// assembles the transcript OF RECORD; the browser's own Web Speech /
 /// clip output is a LIVE caption. Separating the two is the point of this issue:
 /// the fast-but-loose browser text must never land in the stored record while an
 /// accurate server pipeline is covering the room. With no agent on the room the
@@ -334,7 +334,7 @@ async fn record_and_broadcast(
         );
         return Ok(());
     }
-    // LC-860: decide whether this segment is written to the transcript of record.
+    // decide whether this segment is written to the transcript of record.
     // The agent is always the record. Browser output is the record only when no
     // agent is covering this room; while an agent is active it is a live caption
     // only, so the fast browser text never pollutes the accurate stored record.
@@ -366,7 +366,7 @@ async fn record_and_broadcast(
     Ok(())
 }
 
-/// LC-1198: mirror a typed in-call chat message into the room's running
+/// mirror a typed in-call chat message into the room's running
 /// transcript. A message sent in the in-call chat by someone in the call is part
 /// of the meeting, so - when a transcript session is open for the room AND the
 /// author is a live call participant - record it as an attributed segment and fan
@@ -418,7 +418,7 @@ pub(crate) async fn record_typed_chat_line(
     .await;
 }
 
-/// LC-813: the shared core of the two clip-ingest paths - the browser's own-mic
+/// the shared core of the two clip-ingest paths - the browser's own-mic
 /// `audio` route and the trusted server-capture `agent_clip` route. Runs one
 /// audio clip through STT under the existing load caps and records the result as
 /// an attributed segment + live caption. The caller has already resolved the
@@ -427,7 +427,7 @@ pub(crate) async fn record_typed_chat_line(
 /// LiveKit participant. `stt` is passed in (not re-fetched) so each caller keeps
 /// its own "not configured" ordering, and the caller builds the
 /// [`crate::stt::SttRequest`] (it owns the clip bytes + the language hint, which
-/// differ by path). Design notes: LC-810.
+/// differ by path). Design notes:.
 #[allow(clippy::too_many_arguments)]
 async fn ingest_clip(
     state: &AppState,
@@ -439,7 +439,7 @@ async fn ingest_clip(
     origin: Origin,
     fallback_duration_ms: Option<i64>,
 ) -> Result<(), AppError> {
-    // LC-592: live captions are the heaviest producer (one clip per 5 seconds
+    // live captions are the heaviest producer (one clip per 5 seconds
     // per speaker), so they are rate-limited alongside stored attachments.
     if !crate::stt_load::try_admit(&state.rate_limits, room.id) {
         tracing::info!(room_id = room.id, "stt rate limited; dropping clip");
@@ -448,14 +448,14 @@ async fn ingest_clip(
             60,
         ));
     }
-    // LC-592: concurrency. This SHEDS rather than waits - a caption is
+    // concurrency. This SHEDS rather than waits - a caption is
     // latency-bound and worthless once late, and the next clip is 5 seconds
     // away, so queueing would deliver stale captions AND hold the engine longer.
     let Ok(_permit) = crate::stt_load::permits().try_acquire() else {
         tracing::info!(room_id = room.id, "stt at capacity; dropping clip");
         return Err(AppError::TooManyRequests("transcription is busy".into(), 5));
     };
-    // LC-848: single attempt, never the retry ladder. Retrying here held this
+    // single attempt, never the retry ladder. Retrying here held this
     // permit for up to 50s and re-sent the clip to an engine still chewing on
     // the abandoned attempt, so one speaker's hiccup spiralled into every clip
     // being shed. A live caption is stale before a retry could land anyway.
@@ -466,8 +466,8 @@ async fn ingest_clip(
             return Err(AppError::Internal("transcription failed".into()));
         }
     };
-    // LC-591: store the real spoken length from the engine's segment timings so
-    // the WebVTT export can use it instead of a synthetic cue duration. LC-921:
+    // store the real spoken length from the engine's segment timings so
+    // the WebVTT export can use it instead of a synthetic cue duration.:
     // the engine measures speech, so it wins whenever it has a timing; the
     // caller's fallback (the agent's own wall-clock clip duration) only covers
     // engines that return no segments, since it also carries leading/trailing
@@ -490,7 +490,7 @@ async fn ingest_clip(
     .await
 }
 
-/// LC-813: the operator secret shared with the transcription agent, or `None`
+/// the operator secret shared with the transcription agent, or `None`
 /// when unset (the whole server-capture path is then inert). Read from the
 /// environment on each call, matching the `livekit::available()` posture.
 fn transcribe_agent_token() -> Option<String> {
@@ -499,7 +499,7 @@ fn transcribe_agent_token() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-/// LC-813: constant-time byte-equality, so a timing side channel cannot recover
+/// constant-time byte-equality, so a timing side channel cannot recover
 /// the configured agent token one byte at a time. A length mismatch
 /// short-circuits (a token's length is not the secret).
 fn ct_eq(a: &[u8], b: &[u8]) -> bool {
@@ -513,7 +513,7 @@ fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     diff == 0
 }
 
-/// LC-813: the agent-clip trust decision, factored out of env + HTTP so it is
+/// the agent-clip trust decision, factored out of env + HTTP so it is
 /// unit-tested without process env or a live request. `configured` is the
 /// operator secret (`None`/empty = feature off, so no token can ever match);
 /// `presented` is the caller's bearer token.
@@ -524,7 +524,7 @@ fn agent_token_ok(configured: Option<&str>, presented: Option<&str>) -> bool {
     }
 }
 
-/// LC-813: extract a `Bearer <token>` from the Authorization header (scheme
+/// extract a `Bearer <token>` from the Authorization header (scheme
 /// case-insensitive per RFC 7235), mirroring the API-token extractor.
 fn bearer(headers: &HeaderMap) -> Option<&str> {
     headers
@@ -536,7 +536,7 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
         .filter(|s| !s.is_empty())
 }
 
-/// LC-915 (was LC-814): dispatch is attempted only when the session's starter
+/// (was): dispatch is attempted only when the session's starter
 /// was admitted through a real SFU surface - `require_participant` returns
 /// `None` for a DM (no SFU there, just the 1:1 mesh) and `Some` for a Stage or
 /// huddle admission - and only when the agent is fully configured. This used to
@@ -546,13 +546,13 @@ fn should_dispatch_agent(surface: Option<crate::livekit::Surface>, dispatch_read
     dispatch_ready && surface.is_some()
 }
 
-/// LC-814 (LC-810 stage 2), surface-aware since LC-915: best-effort dispatch of
+/// ( stage 2), surface-aware since best-effort dispatch of
 /// the transcription agent for a newly-opened SFU session, into the SAME
 /// LiveKit room `surface` names - the room the session's starter was actually
 /// admitted into, never a guess. Spawned so it never blocks or fails `start`;
 /// on any error the call simply degrades to the existing per-client capture
-/// (and the LC-765 notice). The agent reads the transcript id + callback base
-/// from the job metadata and posts per-track clips back to the LC-813
+/// (and the notice). The agent reads the transcript id + callback base
+/// from the job metadata and posts per-track clips back to the
 /// `agent-clip` route.
 fn maybe_dispatch_agent(
     state: &AppState,
@@ -570,7 +570,7 @@ fn maybe_dispatch_agent(
     let stt_ready = state.stt_available();
     let dispatch_ready = crate::livekit::transcribe_dispatch_ready(stt_ready);
     if !should_dispatch_agent(Some(surface), dispatch_ready) {
-        // LC-943 (F-N3 residual): the success and failure branches below both
+        // (F-N3 residual): the success and failure branches below both
         // log; this was the one silent branch. Name which precondition the
         // agent's own README states and the operator most likely forgot.
         tracing::debug!(
@@ -597,7 +597,7 @@ fn maybe_dispatch_agent(
         match crate::livekit::dispatch_transcription_agent(&cfg, &room_name, metadata, now).await {
             Ok(()) => {
                 tracing::info!(room = %room_name, transcript_id, "transcription agent dispatched");
-                // LC-859: the agent is now the single server-side source. Mark it
+                // the agent is now the single server-side source. Mark it
                 // live and tell present clients to stand their per-client capture
                 // down; late joiners read the same state via .../transcript/active.
                 // We only reach here on a CONFIRMED dispatch, so a dispatch that
@@ -626,7 +626,7 @@ pub async fn start(
     AuthUser(user): AuthUser,
     Path(room_id): Path<i64>,
 ) -> Result<Json<Value>, AppError> {
-    // LC-1056: only a viewer inside the transcription rollout may open a
+    // only a viewer inside the transcription rollout may open a
     // session. Once open, every participant's capture is accepted (see
     // `require_transcription_on`) and everyone saw the "being transcribed" notice.
     if !feature_flags::allows(&state, &feature_flags::TRANSCRIPTION, &user).await {
@@ -634,7 +634,7 @@ pub async fn start(
     }
     let room = fetch_call_room(&state, room_id).await?;
     let surface = require_participant(&state, &user, &room).await?;
-    // LC-814 / LC-914: dispatch the agent only when THIS call opens a NEW
+    // dispatch the agent only when THIS call opens a NEW
     // session, not when a later joiner re-hits start (which joins the
     // already-open one). `start_session` reports this from the same insert
     // that opened (or found) the session, rather than a separate read that
@@ -643,7 +643,7 @@ pub async fn start(
         db::transcripts::start_session(&state.chat, room_id, &user.id).await?;
     let by = label_for(&state, &user.id).await;
     let tid = session.id;
-    // LC-1033: this session is now the one open for the room, so a late
+    // this session is now the one open for the room, so a late
     // dispatch confirmation from a since-ended session must not re-arm the
     // agent marker on its behalf.
     state.hub.set_open_transcript(room_id, tid);
@@ -673,7 +673,7 @@ pub async fn active(
 ) -> Result<Json<Value>, AppError> {
     let room = fetch_call_room(&state, room_id).await?;
     require_participant(&state, &user, &room).await?;
-    // LC-1056: with transcription off, a still-open session is not adopted, so
+    // with transcription off, a still-open session is not adopted, so
     // a late joiner never starts capture the capture routes would refuse.
     let tid = if feature_flags::rollout(&state, &feature_flags::TRANSCRIPTION)
         .await
@@ -685,7 +685,7 @@ pub async fn active(
     } else {
         None
     };
-    // LC-859: tell a late joiner whether the server-side transcription agent is
+    // tell a late joiner whether the server-side transcription agent is
     // already covering this room, so it adopts the session without also starting
     // its own per-client capture (which would double every speaker to whisper).
     let agent_active = state.hub.transcript_agent_active(room_id);
@@ -719,7 +719,7 @@ pub async fn segment(
         return Ok(Html(String::new()));
     }
     // Browser Web Speech path: text only, no engine timings (duration 0 -> the
-    // export uses its synthetic cue length for these). LC-860: browser output is
+    // export uses its synthetic cue length for these). browser output is
     // a live caption; it feeds the stored record only when no agent covers the
     // room (see `Origin`).
     record_and_broadcast(
@@ -736,7 +736,7 @@ pub async fn segment(
 }
 
 /// POST /call/transcript/{id}/audio
-/// LC-393 Phase 3: server-side STT. Accepts one short audio clip (raw body, the
+/// Phase 3: server-side STT. Accepts one short audio clip (raw body, the
 /// browser's MediaRecorder webm/opus), forwards it to the operator's configured
 /// STT endpoint, and records the returned text as a segment + live caption -
 /// same persistence/broadcast path as `segment`, just a different producer.
@@ -768,20 +768,20 @@ pub async fn audio(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("audio/webm")
         .to_string();
-    // LC-591: hint the engine with the speaker's preferred locale (the clip is
+    // hint the engine with the speaker's preferred locale (the clip is
     // this user's own mic). Rooms carry no locale, so the user's is the signal;
     // None lets the engine autodetect.
     //
-    // LC-590: `ingest_clip` retries transient failures and answers non-2xx on
+    // `ingest_clip` retries transient failures and answers non-2xx on
     // exhaustion so the client can show a caption-failed indicator; the clip is
     // still dropped (a call caption is live text, nothing useful to replay), and
-    // the capture loop recovers on the next clip. LC-813: the STT call + load
+    // the capture loop recovers on the next clip. the STT call + load
     // caps + record/broadcast are shared with the server-capture `agent_clip`
     // path via `ingest_clip`.
     let req = crate::stt::SttRequest::new(body.to_vec(), content_type)
         .with_language(user.locale.as_deref())
         .with_timeout_secs(crate::stt::LIVE_CLIP_TIMEOUT_SECS);
-    // LC-860: an own-mic browser clip is a live caption; `Origin::Browser` keeps
+    // an own-mic browser clip is a live caption; `Origin::Browser` keeps
     // it out of the stored record while a server agent is covering the room.
     ingest_clip(
         &state,
@@ -798,8 +798,8 @@ pub async fn audio(
 }
 
 /// POST /call/transcript/{id}/agent-clip
-/// LC-813 (LC-810 stage 1): the trusted server-capture ingest. A sidecar
-/// transcription agent (see the LC-810 design) subscribes to each SFU
+/// ( stage 1): the trusted server-capture ingest. A sidecar
+/// transcription agent (see the design) subscribes to each SFU
 /// participant's audio track and POSTs per-track clips here, attributed to the
 /// track's participant - not to the caller. This is a service-to-service route:
 /// it carries no session, authenticates on a shared bearer token, and is inert
@@ -853,12 +853,12 @@ pub async fn agent_clip(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("audio/webm")
         .to_string();
-    // LC-943 (F-N1): the agent has no per-track language to send (it never sent
+    // (F-N1): the agent has no per-track language to send (it never sent
     // X-Language, so this handler no longer reads it); the speaker's own
     // preferred locale is the only source, mirroring the browser path's
     // fallback.
     let language = speaker.locale.as_deref();
-    // LC-921: the agent measures each clip's real wall-clock duration sample by
+    // the agent measures each clip's real wall-clock duration sample by
     // sample and sends it as X-Duration-Secs. That is a fallback under the
     // engine's own segment timings (see `ingest_clip`), not a replacement,
     // because it includes leading/trailing silence the engine's timings would
@@ -874,7 +874,7 @@ pub async fn agent_clip(
     let req = crate::stt::SttRequest::new(body.to_vec(), content_type)
         .with_language(language)
         .with_timeout_secs(crate::stt::LIVE_CLIP_TIMEOUT_SECS);
-    // LC-860: the server-capture agent is the transcript of record.
+    // the server-capture agent is the transcript of record.
     ingest_clip(
         &state,
         &room,
@@ -913,16 +913,16 @@ async fn finalize(state: &AppState, room: &Room, transcript_id: i64) {
     let transitioned = db::transcripts::end_session(&state.chat, transcript_id)
         .await
         .unwrap_or(false);
-    // LC-859: the session is closing, so any transcription-agent marker for this
+    // the session is closing, so any transcription-agent marker for this
     // room is stale. Clear it before the end broadcast so a later session in the
     // same room starts from a clean (no-agent) state.
     state.hub.clear_transcript_agent(room.id);
-    // LC-1033: also drop this session's open-transcript marker (only if it is
+    // also drop this session's open-transcript marker (only if it is
     // still the one on record; a later session's marker is left alone), so a
     // dispatch confirmation for THIS session that resolves after this point is
     // guaranteed to see it is stale.
     state.hub.clear_open_transcript(room.id, transcript_id);
-    // LC-928: drop this session's cached speaker labels along with it.
+    // drop this session's cached speaker labels along with it.
     state.hub.clear_speaker_labels(transcript_id);
     broadcast_to_members(state, room, |to| ChatEvent::TranscriptEnded {
         room_id: room.id,
@@ -935,9 +935,9 @@ async fn finalize(state: &AppState, room: &Room, transcript_id: i64) {
     }
 }
 
-/// LC-393 Phase 2 backstop: when a voice channel empties, finalize every
+/// Phase 2 backstop: when a voice channel empties, finalize every
 /// session still open for it (save + post the notice) - the equivalent of the
-/// per-user disconnect backstop for the shared-channel case. LC-914: loops
+/// per-user disconnect backstop for the shared-channel case. loops
 /// over every active row rather than only the newest, so a pre-migration
 /// duplicate (or any other path that left more than one active row) is fully
 /// closed out instead of leaving a stale one behind.
@@ -956,8 +956,19 @@ pub async fn finalize_open_for_room(state: &AppState, room_id: i64) {
     }
 }
 
-/// LC-393 backstop: a hard WS drop never sends /end, so close any session the
-/// dropped user started and finalize it (mirrors LC-186's remote-control
+/// end the call a departure emptied, by id, and finalize the room's
+/// transcripts only if that call was still open. A rejoin's `voice_calls::open`
+/// supersedes it first otherwise, and any live session belongs to the new call.
+pub async fn close_call_and_finalize(state: &AppState, room_id: i64, call_id: i64) {
+    match db::voice_calls::close(&state.chat, room_id, Some(call_id)).await {
+        Ok(true) => finalize_open_for_room(state, room_id).await,
+        Ok(false) => {}
+        Err(e) => tracing::warn!(room_id, call_id, error = %e, "voice call close failed"),
+    }
+}
+
+/// backstop: a hard WS drop never sends /end, so close any session the
+/// dropped user started and finalize it (mirrors's remote-control
 /// backstop). Called from the WS disconnect cleanup.
 pub async fn finalize_open_for_user(state: &AppState, user_id: &str) {
     let closed = db::transcripts::end_open_sessions_started_by(&state.chat, user_id)
@@ -967,8 +978,8 @@ pub async fn finalize_open_for_user(state: &AppState, user_id: &str) {
         if let Ok(Some(session)) = db::transcripts::get(&state.chat, tid).await {
             if let Ok(Some(room)) = db::chat::get_room(&state.chat, session.room_id).await {
                 // end_session already transitioned (it's in `closed`), so just
-                // broadcast end + post the notice. LC-859: also clear any
-                // agent marker, mirroring finalize(). LC-928: same for the
+                // broadcast end + post the notice. also clear any
+                // agent marker, mirroring finalize(). same for the
                 // cached speaker labels.
                 state.hub.clear_transcript_agent(room.id);
                 state.hub.clear_open_transcript(room.id, tid);
@@ -1047,15 +1058,15 @@ async fn post_saved_message(state: &AppState, room: &Room, transcript_id: i64) {
 }
 
 /// GET /transcripts
-/// LC-394: the archive of every transcript the viewer can access (DM calls +
+/// the archive of every transcript the viewer can access (DM calls +
 /// voice channels they belong to), newest first. Each candidate is gated with
 /// the same `is_room_accessible` check the single-transcript page uses, so no
 /// transcript from a room the viewer cannot see is ever listed.
-/// LC-440: build the visible archive rows for `user`, honoring the search query
+/// build the visible archive rows for `user`, honoring the search query
 /// (matches the resolved title / date / transcript content) and the hide-empty
 /// filter. Each candidate is gated with the same `is_room_accessible` check the
 /// single-transcript page uses, so no transcript from a room the viewer cannot
-/// see is ever listed. `can_delete` follows the LC-441 rule: the starter or a
+/// see is ever listed. `can_delete` follows the rule: the starter or a
 /// site admin.
 async fn build_index_rows(
     state: &AppState,
@@ -1067,7 +1078,7 @@ async fn build_index_rows(
     const SHOW: usize = 100;
     let is_admin = user.role == "admin";
     let q_lower = query.to_lowercase();
-    // Content-match ids (LC-395 SQL search), so a query also matches transcript
+    // Content-match ids ( SQL search), so a query also matches transcript
     // body text - not just the title/date we resolve below.
     let content_ids: std::collections::HashSet<i64> = if query.is_empty() {
         std::collections::HashSet::new()
@@ -1114,7 +1125,7 @@ async fn build_index_rows(
                 crate::i18n::translate_current("transcript-kind-voice"),
             )
         };
-        // LC-445: a query matches the resolved title, the date, or the content.
+        // a query matches the resolved title, the date, or the content.
         if !query.is_empty()
             && !title.to_lowercase().contains(&q_lower)
             && !c.started_at.to_lowercase().contains(&q_lower)
@@ -1122,7 +1133,7 @@ async fn build_index_rows(
         {
             continue;
         }
-        // LC-441: only the starter or a site admin may delete a shared record.
+        // only the starter or a site admin may delete a shared record.
         let can_delete = is_admin || can_delete_transcript(&state.chat, c.id, &user.id).await;
         rows.push(TranscriptIndexRow {
             id: c.id,
@@ -1138,7 +1149,7 @@ async fn build_index_rows(
     Ok(rows)
 }
 
-/// LC-441: the destructive-delete predicate beyond view access - the user who
+/// the destructive-delete predicate beyond view access - the user who
 /// started the transcript (or, at the call site, a site admin) may delete it.
 async fn can_delete_transcript(chat: &sqlx::SqlitePool, id: i64, user_id: &str) -> bool {
     matches!(db::transcripts::get(chat, id).await, Ok(Some(t)) if t.started_by == user_id)
@@ -1154,7 +1165,7 @@ pub async fn index(
     let hide_empty = hide_empty.is_some();
     let rows = build_index_rows(&state, &user, &query, hide_empty).await?;
 
-    // LC-445: htmx search / filter swaps just the list body. LC-837: a boosted
+    // htmx search / filter swaps just the list body. a boosted
     // navigation to this page (and a history restore of it) is an htmx request
     // too, and needs the whole page.
     if super::wants_fragment(&headers) {
@@ -1193,7 +1204,7 @@ pub async fn index(
     })
 }
 
-/// LC-441: DELETE /transcripts/{id}. Removes a saved transcript (+ its segments).
+/// DELETE /transcripts/{id}. Removes a saved transcript (+ its segments).
 /// Authz: the same read-access gate (`require_access`) AND the destructive rule -
 /// only the user who started it, or a site admin, may delete a shared record.
 /// Returns an empty body (htmx swaps the row out) plus an out-of-band toast.
@@ -1218,7 +1229,7 @@ pub async fn delete_transcript(
     Ok(toast.into_response())
 }
 
-/// LC-442: DELETE /transcripts - bulk-delete the viewer's empty (0-line)
+/// DELETE /transcripts - bulk-delete the viewer's empty (0-line)
 /// transcripts. Only rows the viewer may delete (started, or admin) and can
 /// access are removed. Returns the re-rendered list body + a toast with the count.
 pub async fn delete_empty(
@@ -1293,13 +1304,13 @@ pub async fn show(
         });
     }
 
-    // LC-396: render the cached summary markdown (if any) to HTML.
+    // render the cached summary markdown (if any) to HTML.
     let summary_html = session
         .summary
         .as_deref()
         .filter(|s| !s.trim().is_empty())
         .map(|md| crate::views::markdown::render(md, &[], &[]));
-    // LC-527: offer the "Create follow-up tasks" button only when the summary
+    // offer the "Create follow-up tasks" button only when the summary
     // has parseable action items.
     let has_action_items = session
         .summary
@@ -1318,12 +1329,12 @@ pub async fn show(
         sidebar_current_enclave,
     ) = super::load_chrome(&state, &user, None).await?;
 
-    // LC-679/LC-702: audience-scoped AI gate for the transcript "Summarize" action.
+    // audience-scoped AI gate for the transcript "Summarize" action.
     let ai_flag_on = super::ai_gate::flag_on(&state).await;
     let ai_allowed = super::ai_gate::allowed_in_room(&state, room.id, &user).await?;
     let ai_llm = ai_flag_on && state.llm_available() && ai_allowed;
-    // LC-1135: the "Proposed issues" panel. Review is scoped by the AI gate (it
-    // uses the LLM); filing additionally needs the staff set. LC-1170: inlined
+    // the "Proposed issues" panel. Review is scoped by the AI gate (it
+    // uses the LLM); filing additionally needs the staff set. inlined
     // from `youtrack::can_review`/`can_file` to reuse `ai_allowed` and the single
     // `flag_on` read below instead of each re-running its own `allowed_in_room`/
     // `flag_on` chain.
@@ -1368,7 +1379,7 @@ pub async fn show(
     })
 }
 
-/// LC-1135: map stored proposal rows to the review-panel view. `dismissed` rows
+/// map stored proposal rows to the review-panel view. `dismissed` rows
 /// are hidden; `filed` rows carry their issue link when the base URL is known.
 fn build_proposal_views(
     rows: Vec<db::transcript_proposals::IssueProposal>,
@@ -1397,7 +1408,7 @@ fn build_proposal_views(
 }
 
 /// POST /transcripts/{id}/propose-issues
-/// LC-1135: ask the LLM for issue proposals (summary, assignee, source lines)
+/// ask the LLM for issue proposals (summary, assignee, source lines)
 /// from the transcript and store them. Gated like the summary (room member +
 /// AI gate) plus the YouTrack-issues flag. Returns the review-panel fragment.
 pub async fn propose_issues(
@@ -1443,7 +1454,7 @@ pub async fn propose_issues(
         .await
         .map(|c| c.base_url);
     let rows = db::transcript_proposals::list_for_transcript(&state.chat, transcript_id).await?;
-    // LC-1170: reuse the `youtrack_flag_on` already read above instead of
+    // reuse the `youtrack_flag_on` already read above instead of
     // `can_file` re-reading it.
     let can_file =
         youtrack_flag_on && super::ai_gate::privileged_in_room(&state, room.id, &user).await?;
@@ -1455,7 +1466,7 @@ pub async fn propose_issues(
 }
 
 /// POST /transcripts/{id}/file-issues
-/// LC-1135: create YouTrack issues for the accepted proposals in one step.
+/// create YouTrack issues for the accepted proposals in one step.
 /// Gated by the flag AND the staff set (403 otherwise). Per-row: an API failure
 /// leaves that row `proposed` with its error shown; a row already filed is
 /// skipped (idempotent). The form carries `accept_{id}` checkboxes plus the
@@ -1475,7 +1486,7 @@ pub async fn file_issues(
     if !youtrack_flag_on {
         return Err(AppError::Forbidden);
     }
-    // LC-1170: inlined from `youtrack::require_file`/`can_file` to reuse
+    // inlined from `youtrack::require_file`/`can_file` to reuse
     // `youtrack_flag_on` and share this single `privileged_in_room` read with
     // the fragment's `can_file` below instead of each re-reading both.
     let can_file =
@@ -1585,7 +1596,7 @@ fn build_issue_description(
     )
 }
 
-/// LC-396: assemble the `Speaker: text` transcript prompt for the model, bounded
+/// assemble the `Speaker: text` transcript prompt for the model, bounded
 /// so the prompt stays a reasonable size. Shared by the on-demand summary handler
 /// and the per-viewer "what did I miss" brief.
 async fn build_transcript_prompt_text(
@@ -1595,7 +1606,7 @@ async fn build_transcript_prompt_text(
     const MAX_PROMPT_CHARS: usize = 48_000;
     let segments = db::transcripts::list_segments(&state.chat, transcript_id).await?;
     // Resolve a display name per distinct speaker, preserving first-appearance
-    // order. LC-663: a leading `Participants:` roster gives the model the exact
+    // order. a leading `Participants:` roster gives the model the exact
     // name set to attribute decisions + action items against.
     let mut names: HashMap<String, String> = HashMap::new();
     let mut order: Vec<String> = Vec::new();
@@ -1625,7 +1636,7 @@ async fn build_transcript_prompt_text(
 }
 
 /// POST /transcripts/{id}/summary
-/// LC-396: generate (or regenerate) the transcript's LLM summary, store it, and
+/// generate (or regenerate) the transcript's LLM summary, store it, and
 /// return the rendered summary fragment. Gated like the transcript page; 400
 /// when no LLM endpoint is configured.
 pub async fn summary(
@@ -1638,7 +1649,7 @@ pub async fn summary(
         .ok_or(AppError::NotFound)?;
     let room = fetch_call_room(&state, session.room_id).await?;
     require_access(&state, &user, &room).await?;
-    // LC-679: runtime flag + role gate (403 for unprivileged/flag-off).
+    // runtime flag + role gate (403 for unprivileged/flag-off).
     super::ai_gate::require_llm_in_room(&state, room.id, &user).await?;
     let Some(llm) = state.llm_client.clone() else {
         return Err(AppError::BadRequest(
@@ -1668,7 +1679,7 @@ pub async fn summary(
     })
 }
 
-/// LC-664: the personal-brief system prompt. Frames the transcript as data and
+/// the personal-brief system prompt. Frames the transcript as data and
 /// asks for a short, second-person brief of only what concerns the named viewer.
 const BRIEF_SYSTEM: &str = "You brief one participant on a call they may have missed or joined \
 late. You are given the call transcript (each line is 'Name: what they said', led by a \
@@ -1680,11 +1691,11 @@ and give a one-sentence gist of the call. Use only what is in the transcript; ne
 names, or details.";
 
 /// POST /transcripts/{id}/brief
-/// LC-664: a per-viewer "what did I miss" brief - decisions, action items aimed
+/// a per-viewer "what did I miss" brief - decisions, action items aimed
 /// at the viewer, and anything that mentioned or concerns them. Gated like the
 /// summary page (any member can read it). Personalized to the viewer, so unlike
 /// the shared summary it is NOT cached: it is per-viewer and cheap to regenerate,
-/// the same posture as the chat catch-me-up (LC-484).
+/// the same posture as the chat catch-me-up.
 pub async fn brief(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
@@ -1695,7 +1706,7 @@ pub async fn brief(
         .ok_or(AppError::NotFound)?;
     let room = fetch_call_room(&state, session.room_id).await?;
     require_access(&state, &user, &room).await?;
-    // LC-679: runtime flag + role gate (403 for unprivileged/flag-off).
+    // runtime flag + role gate (403 for unprivileged/flag-off).
     super::ai_gate::require_llm_in_room(&state, room.id, &user).await?;
     let Some(llm) = state.llm_client.clone() else {
         return Err(AppError::BadRequest(
@@ -1726,7 +1737,7 @@ pub async fn brief(
 }
 
 /// POST /transcripts/{id}/follow-ups
-/// LC-527: turn the transcript summary's "## Action items" into a trackable
+/// turn the transcript summary's "## Action items" into a trackable
 /// checklist posted to the call's room. Gated like the summary; 400 when the
 /// summary has no action items yet. Returns a small confirmation fragment.
 pub async fn create_followups(
@@ -1764,7 +1775,7 @@ pub async fn create_followups(
 pub struct IndexQuery {
     #[serde(default)]
     pub q: Option<String>,
-    /// LC-442: present ("1") to hide 0-line transcripts.
+    /// present ("1") to hide 0-line transcripts.
     #[serde(default)]
     pub hide_empty: Option<String>,
 }
@@ -1773,13 +1784,13 @@ pub struct IndexQuery {
 pub struct ExportQuery {
     #[serde(default)]
     pub format: Option<String>,
-    /// LC-629: present ("1") to export the RAW, uncorrected recognition instead
+    /// present ("1") to export the RAW, uncorrected recognition instead
     /// of the AI-corrected display text - the preserved record is retrievable.
     #[serde(default)]
     pub raw: Option<String>,
 }
 
-/// Parse a stored transcript timestamp. LC-752 writes millisecond precision
+/// Parse a stored transcript timestamp. writes millisecond precision
 /// ("%Y-%m-%d %H:%M:%S%.f"); the whole-second `datetime('now')` form is kept as
 /// a fallback so rows written before that still export.
 fn parse_dt(s: &str) -> Option<chrono::NaiveDateTime> {
@@ -1788,7 +1799,7 @@ fn parse_dt(s: &str) -> Option<chrono::NaiveDateTime> {
         .ok()
 }
 
-/// LC-752: the timestamp as shown to a human - the stored value without its
+/// the timestamp as shown to a human - the stored value without its
 /// sub-second fraction, which is precision for the cue maths, not for the page.
 fn display_dt(s: &str) -> String {
     match s.split_once('.') {
@@ -1823,7 +1834,7 @@ fn fmt_vtt(secs: f64) -> String {
 }
 
 /// GET /transcripts/{id}/export?format=txt|vtt
-/// LC-395: download a saved transcript as plain text or WebVTT. Gated like the
+/// download a saved transcript as plain text or WebVTT. Gated like the
 /// transcript page; served as an attachment.
 pub async fn export(
     State(state): State<AppState>,
@@ -1843,7 +1854,7 @@ pub async fn export(
     // start, in seconds.
     let start = parse_dt(&session.started_at);
     let mut names: HashMap<String, String> = HashMap::new();
-    // (offset_secs, speaker, text, duration_ms) - LC-591 threads the real
+    // (offset_secs, speaker, text, duration_ms) - threads the real
     // per-segment duration through for the VTT cue length.
     let mut lines: Vec<(f64, String, String, i64)> = Vec::with_capacity(segments.len());
     for s in &segments {
@@ -1857,7 +1868,7 @@ pub async fn export(
         };
         let off = match (start, parse_dt(&s.spoken_at)) {
             (Some(a), Some(b)) => (b - a).num_milliseconds().max(0) as f64 / 1000.0,
-            // LC-752: an unparseable timestamp still exports (0.0 keeps the cue
+            // an unparseable timestamp still exports (0.0 keeps the cue
             // ordered) but is NOT silently a real offset - it is a wrong answer
             // presented as a real one, so say so.
             _ => {
@@ -1871,7 +1882,7 @@ pub async fn export(
                 0.0
             }
         };
-        // LC-629: raw export emits the uncorrected recognition; the default
+        // raw export emits the uncorrected recognition; the default
         // emits the AI-corrected display text.
         let text = if want_raw {
             s.raw().to_string()
@@ -1911,9 +1922,9 @@ fn build_txt(room_name: &str, started_at: &str, lines: &[(f64, String, String, i
 }
 
 /// WebVTT transcript. Cue times are forced monotonic (segments can still share
-/// an offset, and pre-LC-752 rows are only second-resolution): each cue starts
+/// an offset, and pre- rows are only second-resolution): each cue starts
 /// at `max(real_offset, prev_end)`. Its END is the real spoken duration
-/// (LC-591, from the engine's segment timings) when known, else the pre-LC-591
+/// (, from the engine's segment timings) when known, else the pre-
 /// synthetic length: the next cue's start, floored to keep the cue non-zero.
 /// Either way cues stay valid, ordered, and non-overlapping.
 fn build_vtt(lines: &[(f64, String, String, i64)]) -> String {
@@ -1968,7 +1979,7 @@ mod agent_token_tests {
 
     #[test]
     fn unconfigured_token_makes_the_gate_inert() {
-        // LC-813 AC(d): with no operator secret, no presented token can pass -
+        // AC(d): with no operator secret, no presented token can pass -
         // the route is dark regardless of what a caller sends.
         assert!(!agent_token_ok(None, Some("anything")));
         assert!(!agent_token_ok(None, None));
@@ -2000,7 +2011,7 @@ mod dispatch_tests {
         assert!(!should_dispatch_agent(None, false));
     }
 
-    /// LC-915: a session opened by a stage speaker resolves the Stage's own
+    /// a session opened by a stage speaker resolves the Stage's own
     /// LiveKit room, not the huddle's - the defect this issue closes (the old
     /// gate hardcoded `Surface::Huddle` for every non-DM caller).
     #[test]
@@ -2026,7 +2037,7 @@ mod dispatch_tests {
         assert!(!should_dispatch_agent(None, true));
     }
 
-    /// LC-915: a room hosting both a Stage and a huddle at once - the surface
+    /// a room hosting both a Stage and a huddle at once - the surface
     /// follows whichever gate actually admitted the starter, not the room's
     /// shape. Mesh is checked first (it's in-memory), so a starter who is BOTH
     /// a live mesh participant and a stage speaker lands in the huddle they
@@ -2096,7 +2107,7 @@ mod echo_tests {
     }
 }
 
-/// LC-914: `finalize_open_for_room` is a private route-layer fn (called from
+/// `finalize_open_for_room` is a private route-layer fn (called from
 /// `ws.rs`'s room-empty backstop), so it is exercised here directly rather
 /// than through the full HTTP + WS stack an external integration test would
 /// need to simulate a voice channel emptying.
@@ -2156,7 +2167,65 @@ mod finalize_open_for_room_tests {
         }
     }
 
-    /// LC-914 AC: `finalize_open_for_room` must close EVERY active session for
+    /// A's leave emptied the room, but B rejoined (opening a new call)
+    /// and started a transcript before A's deferred close ran. Closing A's call
+    /// by id must leave B's call and transcript live.
+    #[tokio::test]
+    async fn superseded_call_close_leaves_the_new_call_and_transcript_live() {
+        let state = test_state().await;
+        let room_id = db::chat::create_room(&state.chat, "voicechan", None, "public", None, None)
+            .await
+            .unwrap();
+        let a_call = db::voice_calls::open(&state.chat, room_id).await.unwrap();
+        let b_call = db::voice_calls::open(&state.chat, room_id).await.unwrap();
+        let (b_session, _) = db::transcripts::start_session(&state.chat, room_id, "bob")
+            .await
+            .unwrap();
+
+        close_call_and_finalize(&state, room_id, a_call).await;
+
+        assert_eq!(
+            db::voice_calls::open_id(&state.chat, room_id)
+                .await
+                .unwrap(),
+            Some(b_call),
+            "B's call stays open"
+        );
+        let b_now = db::transcripts::get(&state.chat, b_session.id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(b_now.status, "active", "B's transcript stays active");
+    }
+
+    /// with no rejoin, the emptied call closes and its transcript ends.
+    #[tokio::test]
+    async fn emptied_call_close_finalizes_its_transcript() {
+        let state = test_state().await;
+        let room_id = db::chat::create_room(&state.chat, "voicechan", None, "public", None, None)
+            .await
+            .unwrap();
+        let call = db::voice_calls::open(&state.chat, room_id).await.unwrap();
+        let (session, _) = db::transcripts::start_session(&state.chat, room_id, "alice")
+            .await
+            .unwrap();
+
+        close_call_and_finalize(&state, room_id, call).await;
+
+        assert_eq!(
+            db::voice_calls::open_id(&state.chat, room_id)
+                .await
+                .unwrap(),
+            None
+        );
+        let now = db::transcripts::get(&state.chat, session.id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(now.status, "ended");
+    }
+
+    /// AC: `finalize_open_for_room` must close EVERY active session for
     /// the room, not only the newest. In steady state the
     /// `idx_call_transcripts_one_open` unique index makes more than one active
     /// row per room impossible, so this constructs the pre-migration-style
@@ -2210,7 +2279,7 @@ mod finalize_open_for_room_tests {
     }
 }
 
-/// LC-1033: a dispatch confirmation for a session that has already ended, and
+/// a dispatch confirmation for a session that has already ended, and
 /// whose room has since opened a new session, must never affect the new
 /// session's persist decision. `finalize` and `record_and_broadcast` are
 /// private route-layer fns, so exercised here directly rather than through
@@ -2272,7 +2341,7 @@ mod stale_dispatch_confirmation_tests {
         }
     }
 
-    /// LC-1033 AC: session A opens and ends before its dispatch confirmation
+    /// AC: session A opens and ends before its dispatch confirmation
     /// resolves; session B then opens in the same room. A's confirmation
     /// resolving late must be a no-op, so `transcript_agent_active` stays
     /// false and a browser-origin caption for B is still persisted.
@@ -2340,7 +2409,7 @@ mod stale_dispatch_confirmation_tests {
     }
 }
 
-/// LC-928: `recipients`' huddle branch (a non-`is_voice`, non-DM room) and the
+/// `recipients`' huddle branch (a non-`is_voice`, non-DM room) and the
 /// speaker-label cache used by the live-caption hot path.
 #[cfg(test)]
 mod huddle_recipients_and_label_cache_tests {
@@ -2398,7 +2467,7 @@ mod huddle_recipients_and_label_cache_tests {
         }
     }
 
-    /// LC-928 AC: a huddle in a group room must deliver captions only to
+    /// AC: a huddle in a group room must deliver captions only to
     /// `voice_room_users`, not to every room member. Regression test for the
     /// bug: a non-participant room member ("carol") who never joined the
     /// huddle must be absent from `recipients`, while the actual participant
@@ -2435,7 +2504,7 @@ mod huddle_recipients_and_label_cache_tests {
         );
     }
 
-    /// LC-928 AC: a speaker's label is resolved at most once per call
+    /// AC: a speaker's label is resolved at most once per call
     /// session. Verified by changing the username AFTER the first resolution
     /// and confirming the second call still returns the cached (stale) value
     /// instead of re-querying auth.db.
@@ -2476,7 +2545,7 @@ mod huddle_recipients_and_label_cache_tests {
         assert_eq!(fourth, "renamed");
     }
 
-    /// LC-1198: a call participant typing in the in-call chat during a transcribed
+    /// a call participant typing in the in-call chat during a transcribed
     /// call has their text recorded into the open transcript (trimmed, attributed).
     #[tokio::test]
     async fn typed_chat_is_mirrored_into_the_open_transcript_for_a_participant() {
@@ -2512,7 +2581,7 @@ mod huddle_recipients_and_label_cache_tests {
         assert_eq!(segs[0].user_id, "u-alice", "attributed to the sender");
     }
 
-    /// LC-1198: with no transcript session open for the room there is nothing to
+    /// with no transcript session open for the room there is nothing to
     /// record into, so a typed message is not captured.
     #[tokio::test]
     async fn typed_chat_is_not_recorded_without_an_open_transcript() {
@@ -2539,7 +2608,7 @@ mod huddle_recipients_and_label_cache_tests {
         assert!(segs.is_empty(), "no open transcript -> nothing recorded");
     }
 
-    /// LC-1198: a message from someone who is NOT in the call never enters the
+    /// a message from someone who is NOT in the call never enters the
     /// meeting record, even while a transcript is open.
     #[tokio::test]
     async fn typed_chat_from_a_non_participant_is_not_recorded() {

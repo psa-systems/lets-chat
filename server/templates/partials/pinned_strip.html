@@ -1,6 +1,6 @@
 <div id="lc-pinned-strip-{{ room_id }}" data-lc-pinned-strip data-room-id="{{ room_id }}" data-lc-pin-latest="{{ latest_pin_id }}"{% if oob %} hx-swap-oob="outerHTML"{% endif %} class="{% if total_count > 0 %}border-b border-warning-border bg-warning-surface{% endif %}">
   {% if total_count > 0 %}
-  {# LC-264: header carries the collapse toggle. Folding hides the list below
+  {# header carries the collapse toggle. Folding hides the list below
      (persisted per-room in localStorage by the script). #}
   <div class="flex items-center gap-2 px-4 pt-2 pb-1 text-xs text-warning">
     <span class="shrink-0" aria-hidden="true">
@@ -18,7 +18,7 @@
           <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.085l3.71-3.855a.75.75 0 111.08 1.04l-4.25 4.41a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
         </svg>
       </button>
-      {# LC-481: dismiss the whole banner for the CURRENT latest pin (device-local,
+      {# dismiss the whole banner for the CURRENT latest pin (device-local,
          per-room). A later pin changes data-lc-pin-latest, so the banner returns. #}
       <button type="button" data-lc-pin-dismiss
               title="{{ "partials-pinned-dismiss"|t }}" aria-label="{{ "partials-pinned-dismiss"|t }}"
@@ -48,13 +48,13 @@
   {% endif %}
 </div>
 <script data-lc-guard="flag">
-// LC-264: per-room collapse for the pinned strip. State is device-local
+// per-room collapse for the pinned strip. State is device-local
 // (localStorage), re-applied on initial load and after every live OOB
 // re-render (htmx:afterSettle), so collapsing does not pop back open when
 // someone pins/unpins. Once-guarded: the strip re-renders on pin changes, so
 // the handler registers a single delegated listener and just re-applies state
 // on subsequent runs.
-// LC-481: dismiss hides the WHOLE banner for the current latest pin
+// dismiss hides the WHOLE banner for the current latest pin
 // (device-local, per-room, keyed on data-lc-pin-latest). A later pin changes
 // that id, so the stored dismissal no longer matches and the banner returns -
 // Telegram-style. Collapse (fold the list) and dismiss (hide the banner) are

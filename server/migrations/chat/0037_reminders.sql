@@ -1,4 +1,4 @@
--- LC-63: message reminders. A user picks a time to be pinged about a
+-- message reminders. A user picks a time to be pinged about a
 -- specific message; a background poller fires due reminders through the
 -- existing notification pipeline (Web Push + on-screen banner) with a
 -- deep link back to the message.

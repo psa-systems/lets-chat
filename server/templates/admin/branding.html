@@ -23,7 +23,7 @@
         <h3 class="lc-set-card-title">{{ "admin-branding-primary-color"|t }} &amp; {{ "admin-branding-accent-color"|t }}</h3>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {# LC-746: same swatch/hex pair as enclave/branding.html. The hex field is
+        {# same swatch/hex pair as enclave/branding.html. The hex field is
            editable and two-way synced by branding.js ([data-lc-color-pair]); it
            carries an sr-only <label for> so voice control can address it too.
            It posts nothing - the swatch's `primary_color` is the submitted value. #}
@@ -59,7 +59,7 @@
             <span class="text-xs text-content-muted">{{ "admin-branding-current-logo"|t }}</span>
           </div>
           {% endif %}
-          {# LC-740: max_bytes mirrors the 1 MiB cap persist_brand_file
+          {# max_bytes mirrors the 1 MiB cap persist_brand_file
              enforces in routes/branding.rs. #}
           {% let input_id = "logo" %}
           {% let name = "logo" %}
@@ -81,7 +81,7 @@
             <span class="text-xs text-content-muted">{{ "admin-branding-current-favicon"|t }}</span>
           </div>
           {% endif %}
-          {# LC-740: same 1 MiB cap; persist_brand_file only widens the accepted
+          {# same 1 MiB cap; persist_brand_file only widens the accepted
              types for a favicon, not the size. #}
           {% let input_id = "favicon" %}
           {% let name = "favicon" %}

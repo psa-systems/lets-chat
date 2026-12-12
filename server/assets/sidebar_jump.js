@@ -1,4 +1,4 @@
-// LC-81: jump-to-unread keybind + sidebar button.
+// jump-to-unread keybind + sidebar button.
 //
 // Alt+Shift+ArrowDown navigates to the next sidebar room with an
 // unread badge (chip / pill rendered by partials/unread_badge.html).

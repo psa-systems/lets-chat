@@ -1,4 +1,4 @@
-{# LC-76: ephemeral /help result. OOB-swapped into #lc-command-result so it
+{# ephemeral /help result. OOB-swapped into #lc-command-result so it
    shows only to the invoker (never broadcast). Dismissible. #}
 <div id="lc-command-result" hx-swap-oob="innerHTML">
   <div class="mb-1 rounded border border-border bg-surface p-2 text-xs">
@@ -13,7 +13,7 @@
       <li>
         <span class="font-mono text-content">{{ c.usage }}</span>
         <span class="text-content-muted">- {{ c.description }}</span>
-        {# LC-674: a filled-in example under the abstract syntax. #}
+        {# a filled-in example under the abstract syntax. #}
         {% if let Some(ex) = c.example.as_ref() %}<span class="block font-mono text-[11px] text-content-subtle">e.g. {{ ex }}</span>{% endif %}
       </li>
       {% endfor %}

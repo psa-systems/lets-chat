@@ -1,5 +1,5 @@
--- LC-77: per-room email-ingress inboxes. The email-shaped sibling of the
--- LC-74 incoming-webhooks table (chat/0041_incoming_webhooks.sql).
+-- per-room email-ingress inboxes. The email-shaped sibling of the
+-- incoming-webhooks table (chat/0041_incoming_webhooks.sql).
 --
 -- A room admin issues an inbox address (token@<ingress-domain>); only the
 -- HMAC of the token is stored (keyed by the server secret, via
@@ -10,7 +10,7 @@
 -- to the inbox's room as a synthetic "Email" actor (messages.user_id = '',
 -- messages.email_inbox_id set, see chat/0049_messages_email_inbox_id.sql).
 --
--- Mirrors LC-74 schema choices: ON DELETE CASCADE on room_id, soft-delete
+-- Mirrors schema choices: ON DELETE CASCADE on room_id, soft-delete
 -- via revoked_at, optional avatar_url, audit columns for created_by and
 -- last_used_at.
 CREATE TABLE IF NOT EXISTS email_inboxes (

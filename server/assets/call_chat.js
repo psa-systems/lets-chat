@@ -1,11 +1,11 @@
-// LC-1127: in-call chat message behaviour (Enter-to-send + the new-message cue).
+// in-call chat message behaviour (Enter-to-send + the new-message cue).
 //
-// The chat lives inside the unified call dock now (LC-1195); voice_dock.js owns
+// The chat lives inside the unified call dock now; voice_dock.js owns
 // the container - opening, closing, which tab shows - so this file no longer
 // toggles or drags a standalone drawer. It keeps the two things that are about
 // the MESSAGES rather than the container: Enter submits the composer, and a new
 // message that arrives while the chat tab is not showing flashes, plays a soft
-// sound, and badges the Chat tab (the unread cue, LC-1181).
+// sound, and badges the Chat tab (the unread cue,).
 //
 // External (not an inline <script>) so its delegated document listeners survive
 // htmx boosted navigation into the voice room. Everything no-ops on pages without
@@ -15,7 +15,7 @@
   if (typeof document === 'undefined') return;
 
   function panel() { return document.getElementById('lc-call-chat'); }
-  // LC-1214: the in-call chat list is room-scoped (id lc-call-messages-{room}),
+  // the in-call chat list is room-scoped (id lc-call-messages-{room}),
   // not the generic #messages, so it never collides with the room you navigate
   // to while the dock floats. Find it by its stable attribute within the dock.
   function messagesEl() { return document.querySelector('#lc-call-chat [data-lc-messages]'); }
@@ -36,7 +36,7 @@
     }
   }
 
-  // LC-1210: a new message while the chat is hidden bumps the unread COUNT on the
+  // a new message while the chat is hidden bumps the unread COUNT on the
   // Chat bubble (how many), rather than just lighting a dot.
   function bumpUnread() {
     if (window.LetsChatDock && typeof window.LetsChatDock.bumpUnread === 'function') {
@@ -60,7 +60,7 @@
   // Keep the log pinned to newest while the chat is showing.
   document.addEventListener('htmx:wsAfterMessage', function () { if (chatVisible()) setMessagesBottom(); });
 
-  // ---- LC-1181: new-message cue -----------------------------------------
+  // ---- new-message cue -----------------------------------------
   // During a call the chat is easy to miss (another tab showing, or you are
   // watching the video), so a new message gave no sign. Flash the row (your own
   // send included - the confirmation the report asked for), and when the message

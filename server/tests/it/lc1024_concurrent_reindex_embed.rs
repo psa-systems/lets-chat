@@ -1,4 +1,4 @@
-//! LC-1024 (F14): the docs reindex now embeds a page's chunks through a
+//! (F14): the docs reindex now embeds a page's chunks through a
 //! bounded-concurrency stream instead of one at a time. This must preserve the
 //! existing all-or-nothing guarantee: a page whose embedding fails partway
 //! through still leaves that page's previously stored chunks untouched, and

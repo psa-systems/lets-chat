@@ -1,5 +1,5 @@
-//! LC-621: General is the authoritative auto-default enclave again, so the
-//! LC-516 "create your first enclave" prompt and its two tests are gone.
+//! General is the authoritative auto-default enclave again, so the
+//! "create your first enclave" prompt and its two tests are gone.
 //!
 //! Remaining coverage: an enclave manager can add a bot directly as a member
 //! (bots cannot accept invitations), a non-manager cannot, and POST /enclaves

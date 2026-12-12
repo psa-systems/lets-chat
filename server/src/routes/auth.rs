@@ -1,4 +1,4 @@
-//! LC-22 pure-RP cutover: the auth surface is the SSO shell + logout.
+//! pure-RP cutover: the auth surface is the SSO shell + logout.
 //!
 //! The local username + password handlers are gone. `routes/bunyip_sso.rs`
 //! mints the session via `db::auth::create_session_with_origin` +
@@ -47,10 +47,10 @@ fn map_sso_error(code: &str) -> &'static str {
         "banned" => "login-sso-error-banned",
         "identity_conflict" => "login-sso-error-identity-conflict",
         "internal" => "login-sso-error-internal",
-        // LC-826: the development-only LETS_CHAT_DEV_NO_SSO opt-out booted with
+        // the development-only LETS_CHAT_DEV_NO_SSO opt-out booted with
         // no RP at all.
         "unconfigured" => "login-sso-error-unconfigured",
-        // LC-939: the emailed approval code (LC-587) expired, was already used,
+        // the emailed approval code expired, was already used,
         // or hit the attempt cap. Distinct from a generic SSO failure because the
         // recovery is just signing in again.
         "approval" => "login-sso-error-approval",
@@ -114,7 +114,7 @@ pub async fn get_logout(
         )
             .into_response());
     }
-    // LC-472: land on the public marketing page (LC-470) after logout, not the
+    // land on the public marketing page after logout, not the
     // bare SSO /login shell. The landing carries the "Sign in with Bunyip" CTA.
     Ok((jar, Redirect::to("/")).into_response())
 }
@@ -136,7 +136,7 @@ mod tests {
     use regex::Regex;
     use std::collections::HashSet;
 
-    // LC-939: `bunyip_sso.rs` redirects to `/login?sso_error=<code>` from
+    // `bunyip_sso.rs` redirects to `/login?sso_error=<code>` from
     // several call sites via a string literal, not through `sso_error_code`,
     // so a new one can silently take `map_sso_error`'s catch-all (as happened
     // with "approval"). Enumerate every literal in that file and require a

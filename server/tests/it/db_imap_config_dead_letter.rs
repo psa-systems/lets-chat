@@ -1,4 +1,4 @@
-//! LC-77-DEAD-LETTER (#203): round-trip test for the new
+//! email-dead-letter (#203): round-trip test for the new
 //! `dead_letter_folder` column on `imap_inbox_config`.
 //!
 //! The COPY-before-Seen wiring itself runs over the live async-imap

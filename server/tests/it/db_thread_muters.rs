@@ -1,4 +1,4 @@
-//! LC-546: thread_muters db layer - mute/unmute/is_muted/muters and FK cascade
+//! thread_muters db layer - mute/unmute/is_muted/muters and FK cascade
 //! when the thread root is deleted. Mirrors the thread_followers suite.
 
 use lets_chat::db;

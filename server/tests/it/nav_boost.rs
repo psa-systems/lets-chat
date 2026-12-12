@@ -1,4 +1,4 @@
-//! LC-837: boosted navigation, the server half.
+//! boosted navigation, the server half.
 //!
 //! Links in the nav panel carry `hx-boost` targeting `#main` (rendered from
 //! `partials/nav_boost.html`), so a boosted GET carries `HX-Request: true` like
@@ -28,7 +28,7 @@ struct App {
     app: Router,
     session: String,
     room_id: i64,
-    /// LC-842: the app's auth pool and the logged-in user, for role changes.
+    /// the app's auth pool and the logged-in user, for role changes.
     auth: sqlx::SqlitePool,
     user_id: String,
 }
@@ -121,7 +121,7 @@ const BOOST: &str =
 async fn a_boosted_get_renders_the_whole_page_where_a_fragment_get_does_not() {
     let a = setup_app().await;
 
-    // The LC-445 search/filter path: a bare htmx GET still gets the list body.
+    // The search/filter path: a bare htmx GET still gets the list body.
     let (status, fragment) = get(&a, "/transcripts", &[("HX-Request", "true")]).await;
     assert_eq!(status, StatusCode::OK);
     assert!(
@@ -209,7 +209,7 @@ async fn nav_links_are_boosted_per_anchor_and_the_exemptions_are_real_navigation
             "expected a boosted anchor `{needle}`, got:\n{page}"
         );
     }
-    // LC-1051: the Navigation block (Inbox, ...) is Home-only, so an enclave
+    // the Navigation block (Inbox, ...) is Home-only, so an enclave
     // room's sidebar no longer carries it; check its boost on a global page.
     let (status, global) = get(&a, "/transcripts", &[]).await;
     assert_eq!(status, StatusCode::OK);
@@ -263,7 +263,7 @@ async fn main_is_the_history_element_so_a_restore_never_touches_the_socket() {
 }
 
 // ---------------------------------------------------------------------------
-// LC-924: a boosted nav does not pay for chrome the client discards.
+// a boosted nav does not pay for chrome the client discards.
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -299,7 +299,7 @@ async fn a_boosted_get_skips_the_sidebar_chrome_a_full_load_still_renders() {
 }
 
 // ---------------------------------------------------------------------------
-// LC-842: a control nested in a boosted anchor never inherits its target.
+// a control nested in a boosted anchor never inherits its target.
 // ---------------------------------------------------------------------------
 
 #[tokio::test]

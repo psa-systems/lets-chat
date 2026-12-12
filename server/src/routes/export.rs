@@ -202,7 +202,7 @@ struct FileUploadExport {
 #[derive(Serialize)]
 struct CustomEmojiExport {
     id: i64,
-    // LC-482: None for personal (user-scoped) emoji.
+    // None for personal (user-scoped) emoji.
     enclave_id: Option<i64>,
     shortcode: String,
     mime_type: String,

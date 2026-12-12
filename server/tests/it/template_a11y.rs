@@ -1,4 +1,4 @@
-//! LC-746: every interactive form control in a template resolves an accessible
+//! every interactive form control in a template resolves an accessible
 //! name. A screen reader announces an unnamed `<input>` / `<select>` /
 //! `<textarea>` by its `placeholder` where there is one (not a name, and it
 //! disappears the moment the user types) and by nothing at all where there is

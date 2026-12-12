@@ -1,4 +1,4 @@
-//! LC-1135: gates for turning transcript action items into YouTrack issues.
+//! gates for turning transcript action items into YouTrack issues.
 //! The success path of the YouTrack HTTP call is covered by `youtrack`'s unit
 //! tests; here we pin the route gates (flag off, non-staff file) and that a
 //! generation with the flag + AI on stores and renders proposals.
@@ -236,7 +236,7 @@ async fn file_issues_is_forbidden_for_a_non_staff_member() {
 }
 
 /// A loopback YouTrack stub: POST /api/issues returns `status` with
-/// `{"idReadable":"LC-7"}` on 2xx, counting hits. Project is configured as an
+/// `{"idReadable":"PROJ-7"}` on 2xx, counting hits. Project is configured as an
 /// internal id so no projects GET is made.
 async fn youtrack_stub(status: u16) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
     use axum::routing::post;
@@ -251,7 +251,7 @@ async fn youtrack_stub(status: u16) -> (String, Arc<std::sync::atomic::AtomicUsi
                 (
                     StatusCode::from_u16(status).unwrap(),
                     [(header::CONTENT_TYPE, "application/json")],
-                    r#"{"idReadable":"LC-7"}"#,
+                    r#"{"idReadable":"PROJ-7"}"#,
                 )
             }
         }),
@@ -314,7 +314,7 @@ async fn file_issues_creates_marks_and_audits_then_skips_double_submit() {
         .unwrap()
         .unwrap();
     assert_eq!(row.status, "filed");
-    assert_eq!(row.youtrack_issue_id.as_deref(), Some("LC-7"));
+    assert_eq!(row.youtrack_issue_id.as_deref(), Some("PROJ-7"));
     assert_eq!(hits.load(std::sync::atomic::Ordering::SeqCst), 1);
 
     // Second submit of the same (now filed) proposal makes no YouTrack call.
@@ -399,7 +399,7 @@ async fn file_issues_passes_the_staff_gate_then_400s_when_unconfigured() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
-/// LC-1170: pins the `show` page's `ai_llm`/`youtrack_can_review`/
+/// pins the `show` page's `ai_llm`/`youtrack_can_review`/
 /// `youtrack_can_file` render-path booleans (the regression gate named by
 /// the issue's acceptance criteria) now that they are computed from a single
 /// `allowed_in_room`/`flag_on` read instead of each re-deriving its own.

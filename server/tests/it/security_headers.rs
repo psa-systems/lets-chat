@@ -1,4 +1,4 @@
-//! LC-504: assert the six security response headers are present on every
+//! assert the six security response headers are present on every
 //! response shape - a public 200, an authed page 200 and an unauthenticated
 //! redirect - since `set_security_headers` is the outermost router layer.
 
@@ -11,7 +11,7 @@ use tower::ServiceExt;
 
 use crate::common;
 
-/// The exact header names LC-504 requires on every response.
+/// The exact header names requires on every response.
 const REQUIRED_HEADERS: &[&str] = &[
     "strict-transport-security",
     "x-content-type-options",
@@ -141,7 +141,7 @@ async fn csp_and_framing_values_are_locked_down() {
     assert!(csp.contains("frame-ancestors 'none'"), "csp: {csp}");
     assert!(csp.contains("object-src 'none'"), "csp: {csp}");
     assert!(csp.contains("base-uri 'self'"), "csp: {csp}");
-    // LC-507: the GIF picker grid hotlinks Giphy CDN thumbnails, so img-src must
+    // the GIF picker grid hotlinks Giphy CDN thumbnails, so img-src must
     // allow the Giphy CDN (and must not still point at the dead Tenor CDN).
     assert!(csp.contains("https://*.giphy.com"), "csp: {csp}");
     assert!(!csp.contains("tenor.com"), "csp: {csp}");

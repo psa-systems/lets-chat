@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard the design-token layer in browser assets and templates (LC-735, LC-741).
+# Guard the design-token layer in browser assets and templates.
 #
 # tailwind.config.js uses `extend`, so the raw numbered palette (text-slate-700,
 # bg-blue-500, ...) still compiles and still ships. A raw shade is fixed for all
@@ -10,7 +10,7 @@
 # active search row), which is exactly why they need a mechanical check. Vendor
 # bundles carry their own styling and are out of scope.
 #
-# LC-741: templates are in scope too, now that the last of them (the call
+# templates are in scope too, now that the last of them (the call
 # overlays in layout.html: a hard-white remote-control consent card with an
 # unbrandable indigo grant button, and a bg-red-600 control banner) is
 # tokenized. "It gets eyeballed in the theme gallery" only covers what someone
@@ -24,7 +24,7 @@
 const PREFIXES = "bg|text|border|divide|ring|ring-offset|outline|decoration|placeholder|caret|accent|shadow|fill|stroke|from|via|to"
 const HUES = "slate|gray|grey|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose"
 
-# LC-736: the same defect also lives one layer down. The keyboard-highlight rule
+# the same defect also lives one layer down. The keyboard-highlight rule
 # for `[role="option"][aria-selected="true"]` shipped a literal `rgb(241 245 249)`
 # in main.css and outranked the tokenized `.lc-search-row` rule, so tokenizing the
 # JS half alone left the highlight fixed at slate-100 in all four modes. Every

@@ -56,7 +56,7 @@ pub async fn post_notify_prefs(
     };
     state.hub.broadcast_to_user(&user.id, &event);
 
-    // LC-84: re-resolve the override-manage flag so the rendered header
+    // re-resolve the override-manage flag so the rendered header
     // keeps (or hides) the "Moderators" link consistently with the
     // initial page render.
     let current_enclave = super::enclave_for_room(&state, room_id).await?;
@@ -69,7 +69,7 @@ pub async fn post_notify_prefs(
     };
     let can_manage_overrides = crate::perms::room_can_manage_overrides(enclave_role, &user.role);
 
-    // LC-553: recompute the header member stack (mirrors RoomPage) so it
+    // recompute the header member stack (mirrors RoomPage) so it
     // survives this notify-prefs header swap. Public rooms use enclave members.
     let member_ids: Vec<String> = if room.room_type != "private" {
         if let Some(eid) = current_enclave {
@@ -86,7 +86,7 @@ pub async fn post_notify_prefs(
     };
 
     let is_starred = db::starred_rooms::is_starred(&state.auth, &user.id, room.id).await?;
-    // LC-679/LC-702: audience-scoped AI gate for the room-header AI affordances.
+    // audience-scoped AI gate for the room-header AI affordances.
     let ai_flag_on = super::ai_gate::flag_on(&state).await;
     let ai_llm = ai_flag_on
         && state.llm_available()

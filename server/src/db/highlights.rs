@@ -1,4 +1,4 @@
-//! LC-529: reaction "highlights" recap. A non-LLM aggregate over
+//! reaction "highlights" recap. A non-LLM aggregate over
 //! `message_reactions`: the most-reacted messages in a room over a recent
 //! window, so a member who was heads-down can catch up on what popped. Ranked
 //! by reactions RECEIVED IN THE WINDOW (not message age), so an older message

@@ -28,7 +28,7 @@ pub mod login_alert;
 pub mod login_approval;
 pub mod mail;
 pub mod models;
-/// LC-22: "Log in with Bunyip" SSO client.
+/// "Log in with Bunyip" SSO client.
 pub mod oidc;
 pub mod outgoing;
 pub mod perms;
@@ -40,7 +40,7 @@ pub mod room_digest;
 pub mod routes;
 pub mod scheduled;
 pub mod security_headers;
-/// DEV-300: the dev-only `SETUP_DEFAULT_ADMIN` bootstrap.
+/// the dev-only `SETUP_DEFAULT_ADMIN` bootstrap.
 pub mod setup_admin;
 pub mod ssrf;
 pub mod state;

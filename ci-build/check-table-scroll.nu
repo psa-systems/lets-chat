@@ -1,12 +1,12 @@
 #!/usr/bin/env nu
 
-# Guard the horizontal scroll container around every table (LC-737).
+# Guard the horizontal scroll container around every table.
 #
 # The 13 admin list pages wrapped `.lc-table` in `.card.overflow-hidden`, which
 # clips an overflowing table instead of scrolling it: nothing upstream provides
 # horizontal scroll, so at 375px the trailing columns (including the nowrap
 # actions cell) were unreachable, with no scrollbar and no drag. The wrapper is
-# now `.lc-table-wrap` (`overflow-x: auto`, main.css). LC-756 moved the last two
+# now `.lc-table-wrap` (`overflow-x: auto`, main.css). moved the last two
 # admin tables onto the shared component and deleted the exemption list, so every
 # table under `server/templates/` outside the email templates uses it, with no
 # exemptions.

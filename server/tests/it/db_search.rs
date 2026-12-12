@@ -408,7 +408,7 @@ async fn test_search_home_admin_sees_all_non_dm_rooms() {
 }
 
 // ----------------------------------------------------------------------
-// LC-280: operator filters (from: / before: / after:) via SearchFilters.
+// operator filters (from: / before: / after:) via SearchFilters.
 // ----------------------------------------------------------------------
 
 #[tokio::test]
@@ -519,7 +519,7 @@ async fn search_filters_by_date_range() {
     assert_eq!(res[0].message_id, new);
 }
 
-// LC-530: has:file / has:link / in:thread search refinements.
+// has:file / has:link / in:thread search refinements.
 #[tokio::test]
 async fn test_search_filters_has_file_link_thread() {
     use lets_chat::db::chat::{
@@ -636,7 +636,7 @@ async fn test_search_filters_has_file_link_thread() {
     assert_eq!(r[0].message_id, reply);
 }
 
-// LC-676: the /ask RAG retrieval must find room context for a natural-language
+// the /ask RAG retrieval must find room context for a natural-language
 // question. The old AND semantics ("who" AND "is" AND "david") missed a room
 // full of David; `fts_query_any` drops stopwords + ORs the rest so it matches.
 

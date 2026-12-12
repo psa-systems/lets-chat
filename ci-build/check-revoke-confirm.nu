@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard the confirmation in front of every revoke control (LC-738).
+# Guard the confirmation in front of every revoke control.
 #
 # Revoking a credential is irreversible: the token or secret is gone and every
 # integration using it breaks on the next request. Five of the six revoke

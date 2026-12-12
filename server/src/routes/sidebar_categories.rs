@@ -1,4 +1,4 @@
-//! HTMX endpoints for per-enclave room categorization (LC-79 redesign).
+//! HTMX endpoints for per-enclave room categorization ( redesign).
 //!
 //! All mutations require enclave admin / owner (or site admin) RBAC via
 //! `enclave_can_manage`. The per-user collapsed toggle is the exception
@@ -248,7 +248,7 @@ async fn assert_room_in_enclave(
     Ok(())
 }
 
-// LC-250: reused by `routes::read_all` to return the re-rendered sidebar after
+// reused by `routes::read_all` to return the re-rendered sidebar after
 // "mark all as read", enclave-aware via the HX-Current-URL header. Used only by
 // routes that have NO enclave in their own path (read-all, mark-room-read);
 // the enclave-scoped category mutations below call
@@ -274,7 +274,7 @@ pub(crate) async fn render_sidebar_fragment(
 /// a WS swap raced the submit). A `None` re-render collapses the sidebar to its
 /// DM-only shape - which has no categories and no add-category form - so the
 /// just-created category and the input both vanished and the user saw "nothing
-/// happened" (LC-415). The path `enclave_id` is the enclave the form was
+/// happened". The path `enclave_id` is the enclave the form was
 /// rendered in, so it is always the correct context for the re-render.
 pub(crate) async fn render_sidebar_with_enclave(
     state: &AppState,

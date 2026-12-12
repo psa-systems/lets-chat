@@ -1,4 +1,4 @@
-//! LC-551 integration: graduated member trust.
+//! integration: graduated member trust.
 //!
 //! Covers the new-member posting cooldown over HTTP (a freshly-joined member's
 //! rapid second post is refused; the owner is exempt) and the graduation +

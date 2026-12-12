@@ -17,21 +17,21 @@ use crate::views::home::{
 };
 use crate::views::html;
 
-/// LC-575: how many rows each dashboard card shows at a glance.
+/// how many rows each dashboard card shows at a glance.
 const CARD_CAP: usize = 6;
-/// LC-575: how deep into the unread inbox to scan for channel/DM previews.
+/// how deep into the unread inbox to scan for channel/DM previews.
 const PREVIEW_SCAN: i64 = 80;
 
-/// LC-575 / LC-703: collapse a message body to a single short preview line via
+/// collapse a message body to a single short preview line via
 /// the shared markdown one-liner (link -> label text, emphasis/heading/code
 /// markers dropped), so raw markdown never leaks into the dashboard. Returns an
 /// empty string for a message with no text body (an attachment-only message);
-/// the caller then substitutes a per-type attachment label (LC-704).
+/// the caller then substitutes a per-type attachment label.
 fn preview_text(body: &str) -> String {
     crate::views::markdown::plain_line(body, 120)
 }
 
-/// LC-704: i18n key for the label shown in place of a bodyless message's
+/// i18n key for the label shown in place of a bodyless message's
 /// preview. Mirrors the timeline's own render precedence (audio -> video ->
 /// image -> file; see `templates/partials/attachment.html`), classifying by the
 /// first attachment so the label matches what the message leads with. An empty
@@ -47,7 +47,7 @@ fn attachment_preview_key(atts: &[crate::models::Attachment]) -> &'static str {
     }
 }
 
-/// LC-704: resolve a per-type attachment label key for each of `message_ids` by
+/// resolve a per-type attachment label key for each of `message_ids` by
 /// bulk-loading their attachments once. Callers pass only the ids of bodyless
 /// rows, so a dashboard whose previews are all text costs no extra query.
 async fn attachment_preview_keys(
@@ -82,14 +82,14 @@ pub async fn get_home(
     headers: HeaderMap,
     Query(q): Query<HomeQuery>,
 ) -> Result<Response, AppError> {
-    // LC-470: logged-out visitors get the public marketing landing page
+    // logged-out visitors get the public marketing landing page
     // instead of being bounced to /login. Authenticated users fall through
     // to the existing chat-home behavior below.
     let user = match maybe_user {
         Some(u) => u,
         None => return render_landing(&state),
     };
-    // LC-575: honor the "Open on" preference. `home` skips the last-visited
+    // honor the "Open on" preference. `home` skips the last-visited
     // redirect so login lands on the dashboard; "last-room" (the NULL default)
     // keeps today's behavior for everyone who never opts in. `?home=1` (the
     // rail Home tile) forces the dashboard regardless of the pref.
@@ -112,32 +112,32 @@ pub async fn get_home(
         can_manage_sidebar_categories,
         sidebar_current_enclave,
     ) = super::load_chrome(&state, &user, None).await?;
-    // LC-372: pending-invitation count for the welcome quick-action badge.
+    // pending-invitation count for the welcome quick-action badge.
     let pending_invites = crate::db::enclave::list_invitations_for_user(&state.chat, &user.id)
         .await?
         .len();
-    // LC-575: build the Home dashboard. These aggregate queries are workspace-
+    // build the Home dashboard. These aggregate queries are workspace-
     // wide (unlike the enclave-scoped sidebar chrome above), so the dashboard
     // answers "what did I miss?" across every enclave. All read-only, capped,
     // and only run on this fall-through path (not on the last-room redirect).
     let (catch_up, mentions, threads, dms, drafts, show_dashboard) =
         build_dashboard(&state, &user).await?;
-    // LC-705: offer the workspace "Catch me up" AI summary only when the surface
+    // offer the workspace "Catch me up" AI summary only when the surface
     // is available to this viewer AND there is unread to summarize. The card's
     // POST re-checks the gate, so this is a UI affordance, not the access check.
     let has_unread =
         !catch_up.is_empty() || !mentions.is_empty() || !threads.is_empty() || !dms.is_empty();
     let ai_catch_up = has_unread && super::ai_gate::llm_catch_up_available(&state, &user).await;
-    // LC-707: personal "your week" glance for the greeting - the same two cheap
+    // personal "your week" glance for the greeting - the same two cheap
     // scalar aggregates the weekly recap DM uses, scoped to this user only.
     let week_messages = db::stats::weekly_message_count(&state.chat, &user.id).await?;
     let week_kudos = db::stats::weekly_kudos_received(&state.chat, &user.id).await?;
 
-    // LC-726: admin-only pending-support glance for the dashboard card. The admin
+    // admin-only pending-support glance for the dashboard card. The admin
     // support queue is standalone-only, so this only runs there and only for an
     // admin; everyone else gets an empty, zero-count card that renders nothing.
-    // LC-1085: also gated on `bubble_enabled`, matching the rail tile and admin
-    // nav tab (LC-1079), so the card renders empty when the AI help desk is off
+    // also gated on `bubble_enabled`, matching the rail tile and admin
+    // nav tab, so the card renders empty when the AI help desk is off
     // instead of shipping ticket text the other two entry points are hiding.
     // `mut` is only exercised in the standalone block below; saas leaves them at
     // the zero/empty defaults, so silence the lint there.
@@ -183,7 +183,7 @@ pub async fn get_home(
     Ok(body.into_response())
 }
 
-/// LC-575: assemble the Home dashboard cards for `user`. Returns the five card
+/// assemble the Home dashboard cards for `user`. Returns the five card
 /// row lists plus `show_dashboard` (false when the user has no accessible room
 /// or DM, so the onboarding welcome renders instead). Faithful to the existing
 /// helpers: workspace-wide unread counts drive the pills, the shared unread
@@ -227,7 +227,7 @@ async fn build_dashboard(
         db::inbox::list_unread(chat, &user.id, is_admin, &blocked, PREVIEW_SCAN, None).await?;
     let mut room_names: HashMap<i64, String> = HashMap::new();
     let mut catch_up: Vec<CatchUpRow> = Vec::new();
-    // LC-704: source message id per catch-up row, kept parallel so a bodyless
+    // source message id per catch-up row, kept parallel so a bodyless
     // preview can be back-filled with a per-type attachment label below.
     let mut catch_up_msg_ids: Vec<i64> = Vec::new();
     let mut dms: Vec<DmRow> = Vec::new();
@@ -265,7 +265,7 @@ async fn build_dashboard(
                 unread: *dm_counts.get(&row.room_id).unwrap_or(&0),
             });
         } else if catch_up.len() < CARD_CAP {
-            // LC-707: resolve the newest unread message's author for the row
+            // resolve the newest unread message's author for the row
             // avatar. One lookup per shown row (cap 6), mirroring how the DM rows
             // above resolve their peer. A deleted author falls back to initials.
             let author = db::auth::find_user_by_id(&state.auth, &row.author_user_id).await?;
@@ -273,7 +273,7 @@ async fn build_dashboard(
             {
                 Some(a) => {
                     let status = super::effective_status(state, &row.author_user_id, &a.status);
-                    // LC-1050: the avatar initial follows the display label.
+                    // the avatar initial follows the display label.
                     let label = match a.display_name.as_deref() {
                         Some(n) if !n.trim().is_empty() => n.to_string(),
                         _ => a.username,
@@ -303,7 +303,7 @@ async fn build_dashboard(
         }
     }
 
-    // LC-704: bodyless catch-up rows (attachment-only messages) show a per-type
+    // bodyless catch-up rows (attachment-only messages) show a per-type
     // label ("🖼 Image", "🎞 Video", "🎤 Voice message", "📎 File") in place of
     // the empty preview. One bulk attachment lookup for just the empty rows.
     let empty_catch: Vec<i64> = catch_up
@@ -359,7 +359,7 @@ async fn build_dashboard(
                 unread: d.unread_replies,
             })
             .collect();
-    // LC-704: a bodyless thread root (attachment-only) shows a per-type label,
+    // a bodyless thread root (attachment-only) shows a per-type label,
     // keyed off the root message id the row already carries (`parent_id`).
     let empty_threads: Vec<i64> = threads
         .iter()
@@ -410,7 +410,7 @@ async fn build_dashboard(
     Ok((catch_up, mentions, threads, dms, drafts, show_dashboard))
 }
 
-/// LC-470: render the public marketing landing page. The Bunyip issuer host
+/// render the public marketing landing page. The Bunyip issuer host
 /// is shown in the "you'll be redirected to ..." note, mirroring the login
 /// page; it falls back to "Bunyip" when SSO is not configured.
 fn render_landing(state: &AppState) -> Result<Response, AppError> {

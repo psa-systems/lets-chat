@@ -30,6 +30,7 @@ surfaces is in [configuration.md](configuration.md).
 - Consent-gated remote control: during a 1:1 call, request keyboard/mouse control of a peer's screen (desktop app, Windows only; verified-email gated, revocable at any time). Off by default; an admin must enable it at `/admin/remote-control` before users can request control, and can review the consent history on a dedicated audit page.
 - In-call text chat: a Chat tab inside the call's unified dock (alongside Transcript and Diagnostics) shows a panel where anyone in the call can send and read messages live during the call, posted to the voice room's own message channel
 - Screen-share alongside the audio/video stream, with a Change source control to switch to a different screen, window, or (in a Chromium browser) tab mid-share without stopping; the desktop app offers screens and windows only, since its webview cannot capture a browser tab.
+- Per-participant local volume and "mute for me": each listener privately sets how loud another participant sounds to them, or mutes them for themselves only, with no effect on anyone else and no signal sent to peers; the preference is remembered per participant across the call and future calls.
 - Active voice rooms show a live in-call participant count in the sidebar
 - Mesh calls show a connection-quality signal-bars indicator on every tile, including your own, flagging a bad link only when most peers agree it is shared trouble (not one struggling peer)
 
@@ -90,13 +91,14 @@ Every one of these is off until an operator points it at an endpoint they run, a
 ## Administration
 
 - Admin panel: user management, room management, settings
-- Feature flags: Off / Admins only / On rollout control for AI surfaces, remote control, server-side transcription, and in-call diagnostics (admin-only), at `/admin/feature-flags`
+- Feature flags: Off / Admins only / On rollout control for AI surfaces, remote control, server-side transcription, in-call diagnostics (admin-only), and YouTrack issue filing (privileged users), at `/admin/feature-flags`
+- A site admin, enclave owner/admin, or room moderator can file a call transcript's action items into an org-wide YouTrack: configure the base URL, an API token, and a default project at `/admin/settings`; the token is sealed at rest
 - Analytics dashboard: DAU/MAU, messages, rooms, signups, retention
 - Branding: custom logo, colors, login text, and favicon
 - Anti-spam: rate limits, link filter, and honeypot
 - Backup and restore archive
 - Moderator tools: mute, ban, kick, delete messages
-- Single sign-on: "Sign in with Bunyip" (OIDC) is the sole authentication path (LC-22); there is no local username/password, registration, password reset, or 2FA
+- Single sign-on: "Sign in with Bunyip" (OIDC) is the sole authentication path; there is no local username/password, registration, password reset, or 2FA
 - New-country sign-in alerts, and an optional notify-and-approve gate for suspicious logins
 - Installable PWA with an offline message outbox
 - Role-based access: Admin > Moderator > User

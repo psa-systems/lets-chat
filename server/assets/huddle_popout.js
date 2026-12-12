@@ -1,4 +1,4 @@
-// LC-821 / LC-822 / LC-823: pop the huddle dock out of the room foot.
+// pop the huddle dock out of the room foot.
 //
 // The dock (room/huddle.html, driven by voice.js) is rendered inside the page it
 // belongs to, so on its own it cannot outlive that page or stay in view while
@@ -19,17 +19,17 @@
 // voice session per tab). Delegated click handlers reach the pop-out window
 // through LetsChatDelegate (live.js), which attaches them to any document the
 // dock is moved into.
-// LC-832: two entry points, both landing in the same state. popOut() is the Pop
+// two entry points, both landing in the same state. popOut() is the Pop
 // out click and prefers PiP; floatOut() is the automatic one voice.js takes when
 // a swap leaves no dock in the page, and goes straight to the floating panel
 // (see floatOut for why it must not try PiP).
-// LC-1058: the floating panel carries its own Back to call / Minimize / Expand
+// the floating panel carries its own Back to call / Minimize / Expand
 // toolbar, and Back to call (also Bring back off-room) navigates to the call's
 // room and docks it there.
 (function () {
   'use strict';
 
-  // LC-1058: size is the floating panel's 'normal' | 'max' | 'min' state, and
+  // size is the floating panel's 'normal' | 'max' | 'min' state, and
   // dockOnArrival asks adoptPageDock() to re-dock as soon as Back to call has
   // navigated to the call's room.
   var st = { mode: null, root: null, roomId: null, pip: null, ro: null, size: 'normal', dockOnArrival: false };
@@ -88,7 +88,7 @@
     });
   }
 
-  // ---- LC-1058: floating-panel toolbar ----------------------------------
+  // ---- floating-panel toolbar ----------------------------------
   // Back to call, Minimize and Expand, top-right of the floating panel. Built
   // here rather than in the templates so every floated dock gets it: the huddle
   // (room/huddle.html) and the enclave voice channel (voice/page.html), which
@@ -230,7 +230,7 @@
   function saveGeometry() {
     var root = st.root;
     if (!root || st.mode !== 'float') return;
-    // LC-1058: Expand / Minimize are views, not the user's chosen geometry.
+    // Expand / Minimize are views, not the user's chosen geometry.
     if (st.size !== 'normal') return;
     var r = root.getBoundingClientRect();
     try {
@@ -242,7 +242,7 @@
   function stopWatch() {
     if (st.ro) { try { st.ro.disconnect(); } catch (e) {} st.ro = null; }
   }
-  // LC-832: a swap detaches the dock before floatOut() re-parents it, and the
+  // a swap detaches the dock before floatOut() re-parents it, and the
   // HTML spec pauses a media element that is removed from its document - which
   // would leave the call live but silent. Re-play whatever the removal paused;
   // it is a no-op for the Pop out path, where the dock is moved, never detached.
@@ -287,8 +287,8 @@
   // Drag the floating panel by its bar (not by the controls in it).
   document.addEventListener('pointerdown', function (e) {
     if (st.mode !== 'float' || !st.root || e.button !== 0) return;
-    if (st.size !== 'normal') return; // LC-1058: Expand / Minimize pin the panel
-    // LC-832: the enclave voice channel page floats too, and its bar is
+    if (st.size !== 'normal') return; // Expand / Minimize pin the panel
+    // the enclave voice channel page floats too, and its bar is
     // .lc-callbar rather than the huddle dock's .lc-huddle-bar.
     var bar = e.target.closest && e.target.closest('.lc-huddle-bar, .lc-callbar');
     if (!bar || !st.root.contains(bar)) return;
@@ -352,7 +352,7 @@
       toFloat();
     });
   }
-  // LC-832: the automatic path, taken by voice.js scan() when a swap leaves no
+  // the automatic path, taken by voice.js scan() when a swap leaves no
   // dock in the page. Straight to the floating panel, never PiP: requestWindow()
   // must run inside a click's user activation (see popOut), which a swap does not
   // carry, and its rejection would strand the dock half-detached.
@@ -376,7 +376,7 @@
     if (!st.mode || !st.root) return;
     var ph = placeholderInPage();
     if (ph) { dockInto(ph); return; }
-    // Not on the huddle's page. LC-1058: from a PiP window come back to the
+    // Not on the huddle's page. from a PiP window come back to the
     // floating panel; from the floating panel go to the call's room and dock.
     if (st.mode === 'pip') toFloat(); else goToCall();
   }
@@ -416,7 +416,7 @@
       // the live one docks back into.
       if (placeholderInPage()) freshEl.remove();
       else if (freshEl.parentNode) freshEl.parentNode.replaceChild(makePlaceholder(), freshEl);
-      // LC-1058: Back to call brought us here; finish the job.
+      // Back to call brought us here; finish the job.
       var ph = st.dockOnArrival && placeholderInPage();
       if (ph) dockInto(ph);
     } else {

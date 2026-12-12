@@ -1,54 +1,108 @@
 ---
 
-# Validate code on every push and pull request: fmt, clippy, build, tests.
-# Mirrors the local `just check` + `just test` recipes for the SERVER (which use
-# ./dev/cargo). The server + saas targets compile natively on the runner, so this
-# job runs on the HEAVY label (RUNS_ON_OPENSUSE_HEAVY, the opensuse-dev
-# image), which carries a C toolchain; the opensuse-base image has no `cc` and
-# every cargo build there dies with `linker cc not found` (LC-642).
+# Tiered gate (modeled on mokosh-server / storefront). develop is the
+# integration branch and main is the release branch. PSTD-1.3.10 bars any
+# compile on a develop-base PR, so a feature merge into develop runs only the
+# no-compile gates; the full compile-and-test suite runs once per release batch
+# on the PR that promotes develop -> main.
 #
-# The desktop crate is intentionally NOT checked here (desktop-check.yml gates it, LC-997). The ./dev/cargo-desktop
-# wrapper cannot run on this runner: the runner executes inside a container while
-# the docker daemon runs on the host, so the wrapper's `-v $PWD:/work` bind mount
-# resolves against the host filesystem and lands on an empty directory. The
-# desktop crate is validated by build-desktop-linux.yml (docker buildx, which
-# ships a build context instead of bind-mounting) on push to main / release.
+# Jobs (contexts read `Check / ...` so the `Check / * (pull_request)` branch
+# protection wildcard covers every one of them; a job that does not apply to a
+# PR is skipped by an `if:`, not removed, so the same contexts appear on every
+# PR and a skip still satisfies the required check, PSTD-1.3.15):
+#   - classify:        every non-spec PR. Shared classify-diff action -> `result`.
+#   - guards:          every trigger except a spec-head PR. Nu/grep guards + browser JS tests. MEDIUM, no cargo.
+#   - check-full:      PRs into main only (and only a code diff). fmt + both clippy feature sets + saas build + both test suites. HEAVY.
+#   - specification:   PRs into main only. Shared check-specification action. MEDIUM.
+#   - dependency-scan: every non-spec PR. cargo-audit against Cargo.lock. MEDIUM.
+#   - secrets:         every trigger. Shared secret scanners. MEDIUM.
+#   - spelling:        every trigger. Shared check-spelling (cspell). MEDIUM.
+#   - dprint:          every trigger. `just check-dprint` over YAML + Markdown. MEDIUM.
+#
+# So a develop PR runs: classify + guards + dependency-scan + secrets + spelling
+# + dprint - no cargo at all. The develop -> main release PR adds check-full and
+# specification. A specification-head PR runs only specification + spelling +
+# dprint + secrets (PSTD-1.1.9). check-full needs the HEAVY label (the
+# opensuse-dev image's cc/linker; the base image dies with `linker cc not
+# found`). The desktop crate is gated by desktop-check.yml, not here; its
+# wrapper cannot bind-mount on this runner.
 name: Check
 
 on:
   push:
     branches:
+      - develop
       - main
   pull_request:
+    # PSTD-1.1.14: check-specification must re-evaluate on a title/label edit, so
+    # trigger on edited/labeled/unlabeled too; every job but check-specification
+    # skips those actions (below), so a title fix does not rerun the pipeline.
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+      - labeled
+      - unlabeled
     branches:
+      - develop
       - main
 
+# Supersede an obsolete PR run when a newer push lands: `github.ref` is unique
+# per PR (refs/pull/<N>/merge), so two open PRs never share a group. Only cancel
+# on pull_request, so a push to develop or main always runs to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  check:
-    name: clippy + fmt + tests
-    # HEAVY: compiles and tests the server natively (needs the dev image's cc).
-    runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
+  classify:
+    name: classify diff
+    # PSTD-1.1.9: a specification-head PR runs only check-specification, spelling,
+    # dprint and secrets, so this (and every other non-those job) skips it.
+    if: ${{ github.event_name == 'pull_request' && github.head_ref != 'specification' && github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
+    # MEDIUM: classify-diff runs `nu` against the diff, no compile.
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    outputs:
+      result: ${{ steps.classify-diff.outputs.result }}
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+
+      - name: Classify diff
+        id: classify-diff
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+
+  # The nu/grep guards + browser JS tests. Ungated (several guards exist to run
+  # on doc/template/asset changes, so this must not depend on classify) and on
+  # the MEDIUM label: nothing here invokes cargo, so it runs in parallel with
+  # the HEAVY compile job rather than queueing behind it.
+  guards:
+    name: guards + migrations + conventions
+    # PSTD-1.1.9: skipped on a specification-head PR (which runs only
+    # check-specification, spelling, dprint, secrets); runs on every other
+    # trigger, including a push.
+    if: ${{ github.head_ref != 'specification' && github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    timeout-minutes: 15
 
     steps:
       - name: Clone the repository
         uses: https://code.forgejo.org/actions/checkout@v5
         with:
           # Full history so the migration-immutability guard can compute the
-          # merge-base with origin/main (LC-515).
+          # merge-base with origin/main.
           fetch-depth: 0
-          # The justfile imports common/common.just (LC-761); without this a
+          # The justfile imports common/common.just; without this a
           # submodule-less checkout errors on the very first `just` call below,
-          # and a plain checkout never surfaces that (LC-934).
+          # and a plain checkout never surfaces that.
           submodules: true
-
-      - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
 
       - name: Justfile guard
         # A checkout that cannot resolve the common/common.just import (an
         # uninitialized submodule, or a root justfile that shadows one of its
         # protected recipes) must fail here, loudly, instead of silently never
-        # being exercised by CI. See docs/quickstart.md and LC-934.
+        # being exercised by CI. See docs/quickstart.md and.
         run: |
           just --list
           just check-justfile
@@ -57,12 +111,16 @@ jobs:
         # Committed migrations are immutable: sqlx verifies each migration's
         # checksum on startup, so editing, renaming, or deleting one already on
         # main breaks every deployed database. Reject such changes at PR time.
-        # See ci-build/check-migration-immutability.nu and LC-515 / DEV-395.
-        run: nu ci-build/check-migration-immutability.nu
+        # See ci-build/check-migration-immutability.nu and.
+        # The third arg is a one-time allow-list (ci-build/migration-scrub-allow.txt)
+        # for the one-time comment scrub of already-shipped migrations, reconciled
+        # on deploy by `lets-chat refresh-migration-checksums`; emptied once the
+        # scrub reaches main.
+        run: nu ci-build/check-migration-immutability.nu origin/main server/migrations ci-build/migration-scrub-allow.txt
 
       - name: Runner label guard
         # Keep the base/dev split honest: a job that compiles must request the
-        # dev label, and no job may install a toolchain at run time (LC-647).
+        # dev label, and no job may install a toolchain at run time.
         run: nu ci-build/check-runner-labels.nu
 
       - name: Desktop update injection guard
@@ -71,16 +129,16 @@ jobs:
         # once (the injected build arg named a variable no Rust source read, and
         # nothing published the tags the client asked for), and the desktop
         # crate's own tests cannot run on this runner. See
-        # ci-build/check-update-injection.nu and LC-831 / LC-594.
+        # ci-build/check-update-injection.nu and.
         run: nu ci-build/check-update-injection.nu
 
       - name: Changelog section guard
         # A release/v* branch's Cargo.toml version must have grown a matching
         # `## [vX.Y.Z]` CHANGELOG.md heading before its release PR can merge;
         # a no-op on every other branch. Three consecutive tagged releases
-        # (v0.3.0 / LC-968, v0.4.0 / LC-1038, v0.4.1 / LC-1046) each skipped
+        # (v0.3.0 /, v0.4.0 /, v0.4.1 /) each skipped
         # this step at least once before an audit or a human caught it. See
-        # ci-build/check-changelog-section.nu and LC-1047.
+        # ci-build/check-changelog-section.nu and.
         run: nu ci-build/check-changelog-section.nu
 
       - name: Asset color-token guard
@@ -90,41 +148,41 @@ jobs:
         # [aria-selected="true"] highlight in main.css, only visible while a
         # keyboard user is arrowing through a listbox, and for the templates,
         # whose last raw shades sat on the call overlays. See
-        # ci-build/check-asset-color-tokens.nu, LC-735, LC-736 and LC-741.
+        # ci-build/check-asset-color-tokens.nu, and.
         run: nu ci-build/check-asset-color-tokens.nu
 
       - name: File-picker shape guard
         # A raw <input type="file"> opts out of the filename echo, the
         # client-side type/size rejection and the inline error slot that
         # partials/file_picker.html provides. See
-        # ci-build/check-file-pickers.nu and LC-740.
+        # ci-build/check-file-pickers.nu and.
         run: nu ci-build/check-file-pickers.nu
 
       - name: Avatar cache-token guard
         # A bare /avatars/{id} URL forces a conditional request (plus a user
         # lookup and a stat) per author per navigation. Templates render the
         # versioned /avatars/{id}?v={token} via the avatar_url filter so the
-        # route answers immutable. See ci-build/check-avatar-cache.nu, LC-781 F11.
+        # route answers immutable. See ci-build/check-avatar-cache.nu, F11.
         run: nu ci-build/check-avatar-cache.nu
 
       - name: Table scroll-wrapper guard
         # A wrapper that clips instead of scrolling makes the trailing columns
         # unreachable on a 375px viewport: no scrollbar, no drag, and the
         # actions cell is the one that overflows. See
-        # ci-build/check-table-scroll.nu and LC-737.
+        # ci-build/check-table-scroll.nu and.
         run: nu ci-build/check-table-scroll.nu
 
       - name: Table shape guard
         # A hand-rolled table re-derives the row height, header color and row
         # rules that .lc-table already owns, so the same list rendered at two
         # different heights depending on the surface. See
-        # ci-build/check-table-shape.nu and LC-745.
+        # ci-build/check-table-shape.nu and.
         run: nu ci-build/check-table-shape.nu
 
       - name: Locale ellipsis guard
         # One ellipsis spelling in the catalogs: three periods, never U+2026.
         # The mixed spelling put "Search..." beside "Search…" in the same
-        # sidebar. See ci-build/check-locale-ellipsis.nu and LC-750.
+        # sidebar. See ci-build/check-locale-ellipsis.nu and.
         run: nu ci-build/check-locale-ellipsis.nu
 
       - name: Config doc env var guard
@@ -132,7 +190,7 @@ jobs:
         # truth for every server env var. Five fabricated LETS_CHAT_* names
         # (plus a wrong default and a wrong behavioral claim) sat in it with
         # no effect and no error for an operator who set them. See
-        # ci-build/check-config-doc-env-vars.nu and LC-1211.
+        # ci-build/check-config-doc-env-vars.nu and.
         run: nu ci-build/check-config-doc-env-vars.nu
 
       - name: Boolean-setting control guard
@@ -140,21 +198,21 @@ jobs:
         # .lc-toggle checkbox that carries role="switch" itself. A copy of the
         # switch markup drifts away from the shared feedback contract, and a
         # bare checkbox announces differently from the identical-looking switch
-        # one page over. See ci-build/check-boolean-settings.nu and LC-747.
+        # one page over. See ci-build/check-boolean-settings.nu and.
         run: nu ci-build/check-boolean-settings.nu
 
       - name: Single tab controller guard
         # Three copies of the tablist controller had already drifted: one reset
         # the visible panel on any hashchange, so an in-page anchor jumped the
         # user to a different tab. See
-        # ci-build/check-single-tab-controller.nu and LC-747.
+        # ci-build/check-single-tab-controller.nu and.
         run: nu ci-build/check-single-tab-controller.nu
 
       - name: Revoke confirmation guard
         # Revoking a credential cannot be undone and breaks every integration
         # using it on the next request. Five of the six revoke surfaces fired
         # on one click of a text link in a table row. See
-        # ci-build/check-revoke-confirm.nu and LC-738.
+        # ci-build/check-revoke-confirm.nu and.
         run: nu ci-build/check-revoke-confirm.nu
 
       - name: Inline confirm() apostrophe guard
@@ -163,11 +221,11 @@ jobs:
         # the string ends the JS literal early and the confirmation never runs.
         # The webhook rotate and DM block dialogs were disabled that way, with
         # no console error the operator sees. See
-        # ci-build/check-confirm-apostrophe.nu and LC-753.
+        # ci-build/check-confirm-apostrophe.nu and.
         run: nu ci-build/check-confirm-apostrophe.nu
 
       - name: Swap-safe inline script guard
-        # LC-837 boosts navigation, swapping <main id="main"> instead of
+        # boosts navigation, swapping <main id="main"> instead of
         # loading a new page, so every inline <script> inside it re-runs on
         # every navigation. A handler registered on document, a repeating
         # timer or an observer stacks a second copy each time, and nothing
@@ -176,11 +234,11 @@ jobs:
         # data-lc-guard="none|flag|teardown", and
         # "none" must contain no surviving-host registration. The script carries
         # its own self-test so a hollow rule engine fails before the scan. See
-        # ci-build/check-swap-safe-scripts.nu and LC-835.
+        # ci-build/check-swap-safe-scripts.nu and.
         run: nu ci-build/check-swap-safe-scripts.nu
 
       - name: Nav boost guard
-        # Boosted navigation is per anchor (LC-837): every link in the nav
+        # Boosted navigation is per anchor: every link in the nav
         # panel carries the partials/nav_boost.html include or an explicit
         # hx-boost="false", and hx-boost="true" lives in that include only. A
         # container-level boost is inherited by the sidebar's own htmx
@@ -188,14 +246,14 @@ jobs:
         # page and drops a live call. See ci-build/check-nav-boost.nu.
         run: nu ci-build/check-nav-boost.nu
 
-      - name: Workflow secrets stay out of argv (LC-987)
+      - name: Workflow secrets stay out of argv
         shell: nu {0}
         run: nu ci-build/check-workflow-secrets.nu
 
-      - name: Release workflow pin matches common submodule (LC-1049)
+      - name: Release workflow pin matches common submodule
         # create-release.yml pins the common reusable workflow by SHA, with a
         # comment stating that SHA must equal `git ls-tree HEAD common`. A
-        # submodule bump that forgets the pin (LC-1044 did, silently) now
+        # submodule bump that forgets the pin ( did, silently) now
         # fails here instead of waiting for the next parity audit. See
         # ci-build/check-release-pin.nu.
         run: nu ci-build/check-release-pin.nu
@@ -208,16 +266,44 @@ jobs:
         # page's mode bootstrap and brand name, and the em-dash
         # ban. A rule whose class is not clear yet reports its hits without
         # failing, and names the issue that enables it. See
-        # ci-build/check-ui-conventions.nu and LC-749.
+        # ci-build/check-ui-conventions.nu and.
         run: nu ci-build/check-ui-conventions.nu
 
       - name: Browser-asset tests
-        # LC-774: the PWA / browser JS carries node:test suites (sw.js precache
+        # the PWA / browser JS carries node:test suites (sw.js precache
         # failure logging, the device picker, media constraints, mute state).
-        # Node's built-in runner, no dependency; mirrors `just test-js`. Placed
-        # with the other fast guards so a JS regression fails before the long
-        # cargo build. Node ships in the opensuse-dev runner image, like nu.
+        # Node's built-in runner, no dependency; mirrors `just test-js`. Node
+        # ships in the opensuse runner image, like nu.
         run: node --test 'server/assets/**/*.test.js'
+
+  # The only compile/test tier, and PRs into main only (the develop -> main
+  # release promotion): fmt + both clippy feature sets + the saas build + the
+  # standalone and saas test suites. PSTD-1.3.10 bars any compile on a
+  # develop-base PR, so a feature merge into develop runs no cargo at all; the
+  # full suite runs once per release batch here. Gated on classify so a
+  # docs-only promotion skips the compile (PSTD-1.3.2), skipped on a
+  # specification-head PR (PSTD-1.1.9), and a skipped job still satisfies the
+  # required `Check / * (pull_request)` wildcard (PSTD-1.3.15). Branch
+  # protection on main requires this status, so a failing full suite holds the
+  # release until it is green.
+  check-full:
+    needs: classify
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref != 'specification' && github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' && needs.classify.outputs.result == 'code' }}
+    name: fmt + clippy + build + tests
+    # HEAVY: native compile + test of the full server, both feature sets.
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
+    # Backstop, not a target: cold full build + both suites on a loaded runner.
+    timeout-minutes: 90
+
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 1
+          submodules: true
+
+      - name: Start job metrics sampler
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
 
       - name: Cache Rust build
         uses: https://github.com/Swatinem/rust-cache@v2
@@ -226,7 +312,7 @@ jobs:
 
       - name: Build parallelism from the runner
         # Exports CARGO_BUILD_JOBS; warns and falls back low when the runner did not set it.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
 
       - name: Check formatting
         run: cargo fmt --check
@@ -240,11 +326,11 @@ jobs:
       - name: Build (server, saas)
         run: cargo build -p lets-chat-server --no-default-features --features saas
 
-      # LC-605: run the full server suite, not just `--lib`. `cargo test -p
+      # run the full server suite, not just `--lib`. `cargo test -p
       # lets-chat-server` compiles AND runs every server target - the 266
       # in-crate unit tests plus the ~177 integration binaries under
       # server/tests/ - so an integration-level breakage fails the pipeline
-      # (three reached main when CI ran only `--lib`; see LC-600 / LC-605). The
+      # (three reached main when CI ran only `--lib`; see). The
       # test compile builds those binaries itself, so no separate build step is
       # needed to cover them.
       #
@@ -254,14 +340,14 @@ jobs:
       # now mirrors `just check` (server only) and never links desktop. The
       # desktop crate is validated by build-desktop-linux.yml on push to main /
       # release (see the header comment for why it cannot run here).
-      # LC-1111: `--test-threads 4` caps the libtest harness so the many SQLite
+      # `--test-threads 4` caps the libtest harness so the many SQLite
       # pools each integration test opens do not storm a high-core runner and
       # time out (PoolTimedOut, seen on unrelated PRs). This is runtime test
       # concurrency, separate from CARGO_BUILD_JOBS (build/link parallelism).
       - name: Tests (server, standalone)
         run: cargo test -p lets-chat-server -- --test-threads 4
 
-      # LC-785: the saas build ships (BUILD_MODE=saas) but CI only compiled it
+      # the saas build ships (BUILD_MODE=saas) but CI only compiled it
       # (Clippy/Build steps above) and never ran its tests, so `just test-saas`
       # rotted red on main - two admin-surface tests assumed the standalone-only
       # /admin routes. Run the saas suite here so it cannot silently break again.
@@ -270,19 +356,115 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+
+  # Fail the build when cargo-audit finds a known advisory against Cargo.lock,
+  # so a vulnerable dependency cannot land silently ( follow-up: ported
+  # from storefront's dependency scan). No compile - this downloads a pinned
+  # static binary and scans the lockfile only, so it runs on the MEDIUM label.
+  # Advisories with no reachable fix are accepted, with a reason and a review
+  # date, in .cargo/audit.toml; anything else fails. Unmaintained / yanked
+  # crates are informational and do not fail the scan.
+  dependency-scan:
+    name: Dependency scan
+    # Every PR except a specification-head one (PSTD-1.1.9) and a title/label-only
+    # re-run (PSTD-1.1.14).
+    if: ${{ github.event_name == 'pull_request' && github.head_ref != 'specification' && github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    timeout-minutes: 20
+
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download cargo-audit
+        # Official upstream release binary, pinned by sha256; a mismatch fails the job.
+        env:
+          CARGO_AUDIT_VERSION: "0.22.2"
+          CARGO_AUDIT_SHA256: 7fb9497f8594b389e5fce5ef9b92db08432996895b2e0c5a0167a69ed445c428
+        run: |
+          set -euo pipefail
+          asset="cargo-audit-x86_64-unknown-linux-musl-v${CARGO_AUDIT_VERSION}"
+          curl --silent --show-error --fail --location --output cargo-audit.tgz \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v${CARGO_AUDIT_VERSION}/${asset}.tgz"
+          echo "${CARGO_AUDIT_SHA256}  cargo-audit.tgz" | sha256sum --check --strict
+          tar --extract --gzip --file cargo-audit.tgz --strip-components=1 "${asset}/cargo-audit"
+          ./cargo-audit --version
+
+      - name: cargo audit
+        # Reads .cargo/audit.toml for the accepted advisories.
+        run: ./cargo-audit audit --file Cargo.lock
 
   secrets:
-    # LC-977: kingfisher, trufflehog and noseyparker from the shared workflow, so
-    # the contexts read `Check / ...` and match branch protection.
-    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/check-secrets.yml@main
+    # kingfisher, trufflehog and noseyparker from the shared workflow, so
+    # the contexts read `Check / ...` and match branch protection. Runs on every
+    # push and PR including a specification-head one (PSTD-1.1.9), but skips a
+    # title/label-only re-run (PSTD-1.1.14).
+    if: ${{ github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
+    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/check-secrets.yml@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     with:
       # Brand favicons wrap a base64-encoded PNG; a substring of that blob trips
-      # KINGFISHER.CRATESIO.1 as a false positive (LC-471).
+      # KINGFISHER.CRATESIO.1 as a false positive.
       kingfisher_excludes: server/assets/favicon.svg server/assets/favicon-dot.svg
       # `docker run --user $(id -u):$(id -g)` in a historical .claude/settings.local.json
-      # reads as curl basic auth once Claude Code writes it as __CMDSUB_OUTPUT__ (LC-977).
+      # reads as curl basic auth once Claude Code writes it as __CMDSUB_OUTPUT__.
       kingfisher_skip_regex: __CMDSUB_OUTPUT__
       noseyparker_ignore_file: .noseyparker-ignore.txt
     secrets: inherit
+
+  spelling:
+    name: spelling
+    # Every trigger, no compile (MEDIUM): the shared check-spelling action runs a
+    # pinned cspell over every tracked file's content and path name against the
+    # repo-root cspell.json. Skip only the title/label-only re-runs, never gated
+    # on classify, so a docs/locale/comment-only change is still spell-checked.
+    if: github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+
+      - name: Check spelling
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        with:
+          # Pinned MAJOR.MINOR.PATCH, never a range or `latest`.
+          version: "10.5.2"
+
+  dprint:
+    name: dprint
+    # Every trigger, no compile (MEDIUM): `just check-dprint` runs dprint over
+    # the YAML and Markdown the shared dprint-base.json governs. Skip only the
+    # title/label-only re-runs, never gated on classify (a docs/yaml-only change
+    # must still be formatted). The recipe (never dprint directly) reads the
+    # root dprint.json, which extends common/dprint-base.json.
+    if: github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          submodules: true
+
+      - name: Check dprint
+        run: just check-dprint
+
+  specification:
+    name: specification scope
+    # PSTD-1.1.8 / SPEC-11.2.5: every pull request into main runs the shared
+    # check-specification action, including a specification-head PR (PSTD-1.1.9),
+    # and is never skipped on a main-base PR. Skipped on a develop-base PR (a
+    # skipped job still satisfies the required wildcard, PSTD-1.3.15). The shared
+    # action owns the check (PSTD-1.3.1); this repo carries no copy of its logic.
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Check specification scope
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main

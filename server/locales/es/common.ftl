@@ -1,8 +1,8 @@
-# LC-188: Catálogo en español para el chrome de nivel raíz y la página de
+# Catálogo en español para el chrome de nivel raíz y la página de
 # Configuración. Debe definir los mismos ids de mensaje que en/common.ftl
 # (CI comprueba la cobertura).
 
-## A11y (LC-197): textos para lectores de pantalla / navegación por teclado.
+## A11y: textos para lectores de pantalla / navegación por teclado.
 a11y-skip-to-content = Saltar al contenido principal
 a11y-messages-region-label = Mensajes del chat
 a11y-composer-message-input = Escribir un mensaje
@@ -33,7 +33,7 @@ admin-nav-bridges = Puentes
 admin-nav-version-release = Versión
 admin-nav-version-built = compilado
 admin-nav-label = Navegación de administración
-# LC-510: encabezados de grupo de la barra lateral
+# encabezados de grupo de la barra lateral
 admin-nav-group-overview = Resumen
 admin-nav-group-people = Personas
 admin-nav-group-spaces = Espacios
@@ -66,7 +66,7 @@ call-hang-up = Colgar
 call-controlling-suffix = está controlando tu pantalla.
 call-stop-control = Detener control
 call-stop-control-hint = o pulsa Ctrl+Alt+F9
-# LC-1063: resumen posterior a la llamada.
+# resumen posterior a la llamada.
 call-ended = Llamada finalizada
 call-duration = Duración de la llamada
 call-close = Cerrar
@@ -85,7 +85,7 @@ not-found-exists-suffix = .
 not-found-generic = La página que buscabas no existe.
 not-found-back-home = Volver al inicio
 
-## LC-220: standalone error page (themed, no sidebar chrome). The router-
+## standalone error page (themed, no sidebar chrome). The router-
 ## level 404 still uses not_found.html with sidebar context; these strings
 ## cover the handler-returned AppError variants.
 error-status-not-found = No encontrado
@@ -97,9 +97,9 @@ error-status-payload-too-large = Carga demasiado grande
 error-status-too-many-requests = Demasiadas solicitudes
 error-status-internal = Error del servidor
 ## (La etiqueta "Volver al inicio" se comparte con el 404 de nivel de router
-## a través de la clave existente `not-found-back-home`; LC-220 no la duplica.)
+## a través de la clave existente `not-found-back-home`; no la duplica.)
 
-## LC-552: descripciones claras y humanas bajo el titulo del estado, para que
+## descripciones claras y humanas bajo el titulo del estado, para que
 ## incluso un 404 / 403 se lea como texto real. El motivo especifico de quien
 ## llama (p. ej. "Pin cap reached (max 50)") aun se muestra como linea
 ## secundaria; solo la variante interna oculta su detalle. Una por variante.
@@ -123,7 +123,7 @@ poll-close-after = Cerrar tras
 poll-close-after-suffix = minutos (0 = nunca)
 poll-post = Publicar encuesta
 
-## Modal de evento (LC-491)
+## Modal de evento
 event-create-title = Crear evento
 event-title-label = Titulo del evento
 event-when-label = Cuando (tu hora local)
@@ -133,13 +133,13 @@ event-rsvp-going = Asistire
 event-rsvp-maybe = Quiza
 event-rsvp-no = No puedo
 
-## Selector de GIF (LC-488)
+## Selector de GIF
 gif-modal-title = Elige un GIF
 gif-search-placeholder = Buscar GIFs...
 gif-no-results = No se encontraron GIFs.
 gif-powered-by = Con tecnologia de GIPHY
 
-## Keyboard shortcuts overlay (LC-252)
+## Keyboard shortcuts overlay
 shortcuts-title = Atajos de teclado
 shortcuts-close-dialog = Cerrar diálogo
 shortcuts-section-messaging = Mensajería
@@ -159,24 +159,24 @@ shortcuts-switcher = Cambio rápido
 shortcuts-toggle-sidebar = Alternar barra lateral
 shortcuts-help = Mostrar esta ayuda
 
-## LC-864: indicador del entorno de despliegue. Solo la etiqueta; el valor del
+## indicador del entorno de despliegue. Solo la etiqueta; el valor del
 ## entorno (staging, dev, ...) es una cadena de configuración del operador.
 env-label = Entorno
 
-## Quick switcher (LC-260)
-# LC-750 (F27): the dialog's accessible name. Separate from the input's
+## Quick switcher
+# (F27): the dialog's accessible name. Separate from the input's
 # placeholder, which is a hint and ends in an ellipsis.
 switcher-dialog-label = Cambio rápido
 switcher-placeholder = Ir a una sala, MD o persona...
 switcher-no-results = Sin coincidencias
 
-## Image lightbox (LC-262)
+## Image lightbox
 lightbox-label = Visor de imágenes
 lightbox-close = Cerrar
 lightbox-prev = Imagen anterior
 lightbox-next = Imagen siguiente
 
-## Code block copy (LC-272)
+## Code block copy
 code-copy = Copiar
 code-copied = Copiado
 
@@ -185,7 +185,7 @@ scheduled-modal-title = Programar mensaje
 scheduled-modal-deliver-at = Entregar el (tu hora local)
 scheduled-modal-repeat = Repetir
 scheduled-modal-submit = Programar
-# LC-485: opciones de recurrencia + insignia de la fila pendiente
+# opciones de recurrencia + insignia de la fila pendiente
 scheduled-repeat-none = No se repite
 scheduled-repeat-daily = Se repite a diario
 scheduled-repeat-weekdays = Se repite cada dia laborable
@@ -213,7 +213,7 @@ settings-section-appearance = Apariencia
 settings-section-notifications = Notificaciones y actividad
 settings-section-privacy = Privacidad y seguridad
 settings-section-account = Datos y cuenta
-# LC-482: panel de emoji personalizado personal.
+# panel de emoji personalizado personal.
 settings-section-emoji = Emoji personalizado
 settings-emoji-heading = Tus emoji personalizados
 settings-emoji-help-1 = Emoji personales que puedes usar en cualquier sitio con
@@ -222,13 +222,13 @@ settings-emoji-empty = Aun no tienes emoji personales.
 settings-emoji-shortcode-label = Codigo corto
 settings-emoji-image-label = Imagen
 settings-emoji-formats = PNG, GIF o WebP, hasta
-# LC-740: mensajes de rechazo del selector de emoji personal.
+# mensajes de rechazo del selector de emoji personal.
 settings-emoji-err-type = Usa una imagen PNG, GIF o WebP.
 settings-emoji-err-size = La imagen debe pesar menos de 256 KiB.
 settings-emoji-add = Anadir emoji
 settings-emoji-delete = Eliminar
 settings-emoji-delete-confirm = Eliminar este emoji?
-# LC-487: panel de respuestas guardadas.
+# panel de respuestas guardadas.
 settings-section-canned = Respuestas guardadas
 settings-canned-heading = Tus respuestas guardadas
 settings-canned-help-1 = Fragmentos reutilizables que publicas desde el redactor escribiendo
@@ -242,7 +242,7 @@ settings-canned-add = Anadir respuesta guardada
 settings-canned-delete = Eliminar
 settings-canned-delete-confirm = Eliminar esta respuesta guardada?
 settings-saved = Guardado.
-# LC-426: feedback por acción (estado en línea + toast)
+# feedback por acción (estado en línea + toast)
 settings-fb-saved = Guardado
 settings-fb-profile = Perfil guardado
 settings-fb-avatar = Foto de perfil actualizada
@@ -269,14 +269,14 @@ settings-avatar-formats = PNG, JPEG o WebP. Máximo 1 MiB.
 settings-avatar-err-size = La imagen debe pesar menos de 1 MiB.
 settings-avatar-err-type = Formato no admitido: usa PNG, JPEG o WebP.
 settings-display-name = Nombre visible
-# LC-809: indica el alcance para que se lea como el nombre global, distinto de un
+# indica el alcance para que se lea como el nombre global, distinto de un
 # apodo por sala.
 settings-display-name-help = Se muestra en todas partes, en cada sala, y se usa para la letra de tu avatar. Se sincroniza con tu nombre de Bunyip cada vez que inicias sesión. Un apodo por sala (configurado en las Preferencias de una sala) lo reemplaza solo en esa sala.
-# LC-766: identificador editable
+# identificador editable
 settings-handle = Identificador
 settings-handle-help = Tu nombre para @menciones en lets-chat. Es independiente de tu usuario de Bunyip y Bunyip nunca lo cambia. Hasta 18 caracteres: solo letras, números y _. Puedes cambiarlo una vez cada 30 días.
 settings-handle-locked = Podrás cambiar tu identificador de nuevo el
-# LC-766: elección del identificador en el primer acceso
+# elección del identificador en el primer acceso
 welcome-handle-title = Elige tu identificador
 welcome-handle-heading = Elige tu identificador
 welcome-handle-intro = Es el nombre con el que otros te ven y te mencionan. Hemos sugerido uno a partir de tu cuenta; consérvalo o elige el tuyo.
@@ -331,7 +331,7 @@ settings-pref-email-activity-help = Un correo por evento (no agrupado como el re
 settings-pref-kudos-optout = Ocultarme de la tabla de kudos
 settings-pref-kudos-optout-help = Podrás seguir dando y recibiendo kudos; solo no aparecerás en la tabla de /kudos.
 settings-save-preferences = Guardar preferencias
-# LC-304: highlight words
+# highlight words
 settings-keyword-heading = Palabras destacadas
 settings-keyword-help = Recibe una notificación y resalta el mensaje cuando aparezca una de estas palabras, igual que una @mención. No distingue mayúsculas; coincide por palabra completa.
 settings-keyword-placeholder = Añadir una palabra
@@ -440,7 +440,7 @@ blocked-block-button = Bloquear
 blocked-empty = No has bloqueado a nadie.
 blocked-unblock = Desbloquear
 
-## LC-718: burbuja de chat de soporte (epic LC-717)
+## burbuja de chat de soporte (epic)
 support-bubble-open = ¿Necesitas ayuda? Pregúntale a nuestro asistente
 support-bubble-title = Soporte
 support-bubble-subtitle = Respuestas de nuestra documentación
@@ -453,17 +453,17 @@ support-stage-stuck = ¿No encontraste lo que necesitabas?
 support-stage-filed-title = Registramos tu solicitud
 support-stage-filed-body = Un administrador te dará seguimiento. Referencia
 support-sources-label = Fuentes:
-# LC-732: bienvenida + sugerencias que aparecen al abrir el panel (hilo vacío).
+# bienvenida + sugerencias que aparecen al abrir el panel (hilo vacío).
 support-welcome-title = ¡Hola! ¿En qué te ayudamos?
 support-welcome-sub = Hazle una pregunta al asistente o habla con una persona.
 support-starter-start = ¿Cómo empiezo?
 support-starter-docs = ¿Dónde está la documentación?
-# LC-730: texto por etapas del indicador "consultando la documentación" (rotado en el cliente).
+# texto por etapas del indicador "consultando la documentación" (rotado en el cliente).
 support-thinking-search = Buscando en la documentación...
 support-thinking-read = Leyendo las páginas relevantes...
 support-thinking-write = Redactando tu respuesta...
-# LC-724: etapa de espera de una persona + formulario de detalles.
-# LC-862: la tarjeta de espera confirma de forma explícita que se creó una
+# etapa de espera de una persona + formulario de detalles.
+# la tarjeta de espera confirma de forma explícita que se creó una
 # solicitud e incluye la referencia (el número de ticket se añade después).
 support-waiting-ref = Registramos tu solicitud. Referencia
 support-waiting-live = Se notificó a un administrador. Esperando respuesta...

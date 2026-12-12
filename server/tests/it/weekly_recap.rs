@@ -1,4 +1,4 @@
-//! LC-671: personal weekly recap DM. Covers candidacy (active + due), the
+//! personal weekly recap DM. Covers candidacy (active + due), the
 //! quiet-week skip, DM delivery as the assistant bot, and the once-per-week
 //! dedupe. Drives `weekly_recap::run_weekly_recap_tick` directly with a mock LLM
 //! (the 6h timer + env gate in main.rs is a thin wrapper).
@@ -30,7 +30,7 @@ async fn setup(llm: Option<Arc<dyn lets_chat::llm::LlmClient>>) -> Setup {
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-679: opt this AI-feature test into the runtime flag (default off).
+    // opt this AI-feature test into the runtime flag (default off).
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
         .unwrap();

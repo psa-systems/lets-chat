@@ -1,4 +1,4 @@
-//! LC-778: a foreground viewer's read-advance no longer rebroadcasts room-wide.
+//! a foreground viewer's read-advance no longer rebroadcasts room-wide.
 //!
 //! `render_new_message_or_bump` advances the watermark of every viewer holding
 //! the room open and announces it with a `DmRead`. That announcement used to go
@@ -257,7 +257,7 @@ async fn dm_read_still_reaches_the_dm_author() {
 }
 
 /// The group "Seen by" bar still ships with the message render for an eligible
-/// viewer, and a viewer with receipts off still gets none (the LC-778 skip of
+/// viewer, and a viewer with receipts off still gets none (the skip of
 /// the room lookup for that viewer must not change what they see).
 #[tokio::test]
 async fn group_seen_bar_still_renders_with_the_message() {

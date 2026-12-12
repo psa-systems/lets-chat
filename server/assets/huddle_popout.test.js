@@ -1,4 +1,4 @@
-// LC-832: run with `just test-js` (node --test). huddle_popout.js is a browser
+// run with `just test-js` (node --test). huddle_popout.js is a browser
 // IIFE, not a module: load the source and evaluate it in a VM sandbox over the
 // shared DOM stub (test_dom.js), the same shape sw.test.js uses. Covers the
 // floatOut() entry point (the automatic path voice.js takes on a swap), the
@@ -52,7 +52,7 @@ function load(opts) {
     innerWidth: 1280,
     innerHeight: 800,
     __lcS: (k, fb) => fb,
-    // LC-875: huddle_popout.js sets its button/placeholder labels through the
+    // huddle_popout.js sets its button/placeholder labels through the
     // shared rtc_common.js implementation now, not a local copy.
     LetsChatRtc: {
       setLabel: (btn, text) => {
@@ -91,7 +91,7 @@ function load(opts) {
 // floatOut() that reached it would hang instead of floating.
 const pendingPip = () => new Promise(() => {});
 
-test('LC-832: floatOut floats the live dock and never touches Picture-in-Picture', () => {
+test('floatOut floats the live dock and never touches Picture-in-Picture', () => {
   const { api, body, pipCalls } = load({ pip: pendingPip });
   const root = makeDock(7);
   body.appendChild(root);
@@ -105,7 +105,7 @@ test('LC-832: floatOut floats the live dock and never touches Picture-in-Picture
   assert.equal(root.classList.contains('lc-huddle--float'), true);
 });
 
-test('LC-832: floatOut leaves the bring-back placeholder popOut leaves', () => {
+test('floatOut leaves the bring-back placeholder popOut leaves', () => {
   const { api, body } = load({ pip: pendingPip });
   const host = new El('div');           // stands in for the room page foot
   body.appendChild(host);
@@ -120,7 +120,7 @@ test('LC-832: floatOut leaves the bring-back placeholder popOut leaves', () => {
   assert.equal(root.parentNode, body);
 });
 
-test('LC-832: floatOut on a dock the swap already detached still floats, and the room re-render becomes the placeholder', () => {
+test('floatOut on a dock the swap already detached still floats, and the room re-render becomes the placeholder', () => {
   const { api, body } = load({ pip: pendingPip });
   const root = makeDock(7);             // never attached: htmx removed it
   api.floatOut(root);
@@ -145,7 +145,7 @@ test('LC-832: floatOut on a dock the swap already detached still floats, and the
   assert.equal(other.querySelector('[data-lc-voice-join]').hasAttribute('disabled'), true);
 });
 
-test('LC-832: floatOut re-plays media the detach paused', () => {
+test('floatOut re-plays media the detach paused', () => {
   const { api, body } = load({ pip: pendingPip });
   const root = makeDock(7);
   const video = root.querySelector('video');
@@ -163,7 +163,7 @@ test('LC-832: floatOut re-plays media the detach paused', () => {
   assert.equal(video2.playCalls, 0);
 });
 
-test('LC-832: floatOut is a no-op once the dock is already lifted out', () => {
+test('floatOut is a no-op once the dock is already lifted out', () => {
   const { api } = load({ pip: pendingPip });
   const root = makeDock(7);
   api.floatOut(root);
@@ -173,7 +173,7 @@ test('LC-832: floatOut is a no-op once the dock is already lifted out', () => {
   assert.equal(other.classList.contains('lc-huddle--float'), false);
 });
 
-test('LC-832: release() takes the floating panel down - no orphan survives the call', () => {
+test('release() takes the floating panel down - no orphan survives the call', () => {
   const { api, body } = load({ pip: pendingPip });
   const root = makeDock(7);
   api.floatOut(root);
@@ -187,7 +187,7 @@ test('LC-832: release() takes the floating panel down - no orphan survives the c
   assert.equal(root.classList.contains('lc-huddle--float'), false);
 });
 
-test('LC-832: release() re-docks into the placeholder when the call ends on its own page', () => {
+test('release() re-docks into the placeholder when the call ends on its own page', () => {
   const { api, body } = load({ pip: pendingPip });
   const host = new El('div');
   body.appendChild(host);
@@ -202,7 +202,7 @@ test('LC-832: release() re-docks into the placeholder when the call ends on its 
   assert.equal(api.isPopped(), false);
 });
 
-test('LC-822 regression: the Pop out click still prefers a Picture-in-Picture window', async () => {
+test(' regression: the Pop out click still prefers a Picture-in-Picture window', async () => {
   const pip = {
     document: {
       head: new El('head'),
@@ -228,7 +228,7 @@ test('LC-822 regression: the Pop out click still prefers a Picture-in-Picture wi
   assert.equal(api.isPopped(), true);
 });
 
-test('LC-822 regression: Pop out falls back to the floating panel without PiP support', () => {
+test(' regression: Pop out falls back to the floating panel without PiP support', () => {
   const { api, body } = load({});       // no window.documentPictureInPicture
   const root = makeDock(7);
   body.appendChild(root);
@@ -237,7 +237,7 @@ test('LC-822 regression: Pop out falls back to the floating panel without PiP su
   assert.equal(api.isPopped(), true);
 });
 
-// ---- LC-1058: floating-panel toolbar ----------------------------------------
+// ---- floating-panel toolbar ----------------------------------------
 function withNav(env) {
   const clicks = [];
   const processed = [];
@@ -247,7 +247,7 @@ function withNav(env) {
   return { clicks, processed };
 }
 
-test('LC-1058: a floated dock gets Back to call / Minimize / Expand, and docking removes them', () => {
+test('a floated dock gets Back to call / Minimize / Expand, and docking removes them', () => {
   const env = load({ pip: pendingPip });
   const host = new El('div');
   env.body.appendChild(host);
@@ -264,7 +264,7 @@ test('LC-1058: a floated dock gets Back to call / Minimize / Expand, and docking
   assert.equal(root.querySelector('[data-lc-float-tools]'), null, 'no toolbar in the page dock');
 });
 
-test('LC-1058: Back to call from another room navigates (boosted) and docks on arrival', () => {
+test('Back to call from another room navigates (boosted) and docks on arrival', () => {
   const env = load({ pip: pendingPip });
   const nav = withNav(env);
   const root = makeDock(7);
@@ -289,7 +289,7 @@ test('LC-1058: Back to call from another room navigates (boosted) and docks on a
   assert.equal(root.parentNode, host, 'the live dock took the fresh one\'s place');
 });
 
-test('LC-1058: Bring back off-room takes the same path; another room\'s dock does not dock', () => {
+test('Bring back off-room takes the same path; another room\'s dock does not dock', () => {
   const env = load({ pip: pendingPip });
   const nav = withNav(env);
   const root = makeDock(7);
@@ -303,7 +303,7 @@ test('LC-1058: Bring back off-room takes the same path; another room\'s dock doe
   assert.equal(env.api.isPopped(), true, 'a different room is only marked busy');
 });
 
-test('LC-1058: Expand and Minimize are exclusive views that never overwrite the saved geometry', () => {
+test('Expand and Minimize are exclusive views that never overwrite the saved geometry', () => {
   const env = load({ pip: pendingPip });
   const root = makeDock(7);
   env.api.floatOut(root);

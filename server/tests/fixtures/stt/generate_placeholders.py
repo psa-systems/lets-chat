@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# LC-861: deterministic PLACEHOLDER audio for the STT comparison harness.
+# deterministic PLACEHOLDER audio for the STT comparison harness.
 #
 # These are synthetic tones, NOT speech - this environment has no TTS engine, so
 # real recordings cannot be produced here. They exist so the fixture layout is

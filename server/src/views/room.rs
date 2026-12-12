@@ -1,6 +1,6 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::db;
 use crate::db::mentions::MentionRef;
@@ -29,7 +29,7 @@ pub struct MessageView {
     pub viewer_id: String,
     /// UTC peer-read timestamp (the stored `read_at`) shown as "Seen HH:MM"
     /// under this message in a DM, or None. Only one own-authored message in a
-    /// DM should have this set at a time. LC-1057: rendered through
+    /// DM should have this set at a time. rendered through
     /// `seen_at_iso` / `seen_at_hhmm` so the browser shows the viewer's local
     /// time; the raw value is UTC.
     pub seen_caption: Option<String>,
@@ -64,7 +64,7 @@ pub struct MessageView {
     /// page render path looks it up in bulk for the current viewer and
     /// per-message renders query it for the specific viewer.
     pub is_bookmarked: bool,
-    /// LC-490: `Some(_)` when this message requires acknowledgement; carries the
+    /// `Some(_)` when this message requires acknowledgement; carries the
     /// per-viewer ack roster state. `None` for ordinary messages. Full-bubble
     /// re-renders (edit/pin/bookmark/ack) must populate this or they would wipe
     /// the ack bar for a required message; `load_message_view_for_viewer`
@@ -74,7 +74,7 @@ pub struct MessageView {
     /// rewrite `:shortcode:` tokens into `<img>` tags. Empty for DM messages
     /// and any non-enclave room; unknown shortcodes pass through as text.
     pub custom_emojis: Vec<EmojiRef>,
-    /// LC-323: rooms in the message's enclave the viewer can `#`-link, used by
+    /// rooms in the message's enclave the viewer can `#`-link, used by
     /// `body_html()` to rewrite `#name` tokens into links to `/room/{id}`.
     /// Empty for DM / non-enclave messages; unknown tokens pass through as text.
     pub channels: Vec<ChannelRef>,
@@ -82,7 +82,7 @@ pub struct MessageView {
     /// renders as an inline chip above the body that links back to the
     /// original. `None` for plain top-level messages.
     pub quote_preview: Option<QuotePreview>,
-    /// LC-462: when true, the inline "Replying to" stub is omitted because the
+    /// when true, the inline "Replying to" stub is omitted because the
     /// quoted parent is the message rendered immediately above this one in the
     /// same view (Slack-style adjacency suppression). Only set by the main
     /// timeline list builder, which has previous-row context; every other
@@ -93,7 +93,7 @@ pub struct MessageView {
     /// The template renders these as a centered, non-interactive line with
     /// no avatar, hover menu, reactions, or thread affordances.
     pub is_system: bool,
-    /// LC-680: `Some(_)` on the FIRST row of a collapsed run of consecutive
+    /// `Some(_)` on the FIRST row of a collapsed run of consecutive
     /// call/system events (>= [`SYS_GROUP_MIN`]); carries the summary count and
     /// the run's transcript links. The timeline template opens a `<details>`
     /// (after any divider) so the run reads as one quiet, expandable block.
@@ -101,40 +101,40 @@ pub struct MessageView {
     /// single-message), which show the event ungrouped. Set by
     /// [`group_system_events`] after the list is built.
     pub sysgroup_open: Option<SysGroup>,
-    /// LC-680: true on the LAST row of a collapsed run; the timeline template
+    /// true on the LAST row of a collapsed run; the timeline template
     /// closes the `<details>` after it. See [`sysgroup_open`](Self::sysgroup_open).
     pub sysgroup_close: bool,
-    /// LC-66: `Some(...)` when this message is a poll. Renders an
+    /// `Some(...)` when this message is a poll. Renders an
     /// interactive options block beneath the body (the question lives in
     /// the body). `None` for ordinary messages.
     pub poll: Option<PollView>,
-    /// LC-527: `Some(...)` when this message anchors a follow-up task list.
+    /// `Some(...)` when this message anchors a follow-up task list.
     /// Renders an interactive checklist beneath the body. `None` otherwise.
     pub follow_up: Option<FollowUpView>,
-    /// LC-73: true when the author is a bot. Renders a "bot" badge next to
+    /// true when the author is a bot. Renders a "bot" badge next to
     /// the username.
     pub author_is_bot: bool,
-    /// LC-77: actor identity for branching the avatar + label affordances
-    /// in `room/message.html`. Carries the LC-74 webhook avatar URL
+    /// actor identity for branching the avatar + label affordances
+    /// in `room/message.html`. Carries the webhook avatar URL
     /// inline; the User variant is unit because the user-identity scalars
     /// already live on this struct.
     pub actor: MessageActor,
-    /// LC-244: `Some(label)` renders a day separator row ("Today" /
+    /// `Some(label)` renders a day separator row ("Today" /
     /// "Yesterday" / absolute date) ABOVE this message. Set by the page
     /// builder on the first message and on every UTC day change; `None`
     /// for the per-message WS fragments (the client inserts live dividers).
     pub day_label: Option<String>,
-    /// LC-342: true when shame-tagging is enabled for this room's enclave, so
+    /// true when shame-tagging is enabled for this room's enclave, so
     /// the message renders the "Flag" control. False on every non-room-timeline
     /// surface (DM / thread / WS fragments) in the prototype.
     pub shame_enabled: bool,
-    /// LC-342: `Some(_)` when the message is default-hidden by community tags or
+    /// `Some(_)` when the message is default-hidden by community tags or
     /// a moderator override; the body renders behind a "show anyway"
     /// click-through. `None` = shown normally.
     pub shame_hidden: Option<crate::db::shame_tags::HiddenState>,
 }
 
-/// LC-66: a poll rendered beneath its anchor message. Built by
+/// a poll rendered beneath its anchor message. Built by
 /// [`build_poll_view`]; the template branches on `closed` and `anonymous`.
 pub struct PollView {
     pub message_id: i64,
@@ -144,7 +144,7 @@ pub struct PollView {
     pub closes_at: Option<String>,
     pub total_voters: i64,
     pub options: Vec<PollOptionView>,
-    /// LC-491: when set, render as an event card (RSVP). `event_at` is the
+    /// when set, render as an event card (RSVP). `event_at` is the
     /// start time (UTC), `event_location` an optional place.
     pub event_at: Option<String>,
     pub event_location: Option<String>,
@@ -163,7 +163,7 @@ pub struct PollOptionView {
     pub voters: Vec<String>,
 }
 
-/// LC-798: best-effort attachment of an optional message block (poll,
+/// best-effort attachment of an optional message block (poll,
 /// follow-up). One failed block must not blank a whole timeline for everyone
 /// in the room, so a failure degrades to "no block" - but it is logged at warn
 /// with the message id, because a block that silently stops rendering looks
@@ -242,7 +242,7 @@ pub async fn build_poll_view(
     }))
 }
 
-/// LC-527: a follow-up task list rendered beneath its anchor message. Built by
+/// a follow-up task list rendered beneath its anchor message. Built by
 /// [`build_follow_up_view`]; the template renders each item as a checkbox row
 /// with a self-claim control. `done_count`/`total` drive the progress caption.
 pub struct FollowUpView {
@@ -321,12 +321,12 @@ pub struct QuotePreview {
     pub deleted: bool,
 }
 
-/// LC-244: human label for the UTC calendar day of `created_at`
+/// human label for the UTC calendar day of `created_at`
 /// (`YYYY-MM-DD HH:MM:SS`). Returns the localized "Today"/"Yesterday" for
 /// those days relative to UTC `now`, otherwise an English long-form date
 /// (`June 9, 2026`). Day boundaries are UTC to match the app's UTC inline
 /// timestamps; viewer-local boundaries and month-name localization are
-/// deferred to a future timezone pass (LC-244). Falls back to the raw date
+/// deferred to a future timezone pass. Falls back to the raw date
 /// prefix if `created_at` is malformed.
 pub(crate) fn day_label_for(created_at: &str) -> String {
     use chrono::{Duration, NaiveDate, Utc};
@@ -344,13 +344,13 @@ pub(crate) fn day_label_for(created_at: &str) -> String {
     }
 }
 
-/// LC-314: convert a SQLite `YYYY-MM-DD HH:MM:SS` UTC timestamp to a JS-safe
+/// convert a SQLite `YYYY-MM-DD HH:MM:SS` UTC timestamp to a JS-safe
 /// RFC3339 (`YYYY-MM-DDTHH:MM:SSZ`). Non-standard input passes through.
-/// LC-319: also reused by the status picker for the auto-clear expiry hint.
-/// LC-746: also accepts the minute-precision `YYYY-MM-DD HH:MM` shape, which a
+/// also reused by the status picker for the auto-clear expiry hint.
+/// also accepts the minute-precision `YYYY-MM-DD HH:MM` shape, which a
 /// space alone would leave invalid as a `<time datetime>` value.
 /// Extract the HH:MM portion from a timestamp string. Accepts both the
-/// "YYYY-MM-DD HH:MM:SS" SQLite format and RFC3339 strings. LC-1057: only the
+/// "YYYY-MM-DD HH:MM:SS" SQLite format and RFC3339 strings. only the
 /// no-JS fallback for the DM Seen time (moved here from `routes::dm`).
 pub(crate) fn format_hhmm(read_at: &str) -> String {
     let after_date = read_at
@@ -375,12 +375,12 @@ pub(crate) fn to_iso_utc(created_at: &str) -> String {
 }
 
 impl MessageView {
-    /// LC-1057: the Seen timestamp as ISO UTC for `<time data-lc-ts>`.
+    /// the Seen timestamp as ISO UTC for `<time data-lc-ts>`.
     pub fn seen_at_iso(&self) -> Option<String> {
         self.seen_caption.as_deref().map(to_iso_utc)
     }
 
-    /// LC-1057: the UTC `HH:MM` no-JS fallback text for the Seen time.
+    /// the UTC `HH:MM` no-JS fallback text for the Seen time.
     pub fn seen_at_hhmm(&self) -> Option<String> {
         self.seen_caption.as_deref().map(format_hhmm)
     }
@@ -392,7 +392,7 @@ impl MessageView {
         }
     }
 
-    /// LC-244: the message's UTC calendar day (`YYYY-MM-DD`), the prefix of
+    /// the message's UTC calendar day (`YYYY-MM-DD`), the prefix of
     /// `created_at`. Rendered as `data-lc-day` so the client can insert a day
     /// divider above a live-arriving message that crosses a day boundary.
     pub fn day(&self) -> &str {
@@ -401,7 +401,7 @@ impl MessageView {
             .unwrap_or(self.created_at.as_str())
     }
 
-    /// LC-314: `created_at` as a JS-safe RFC3339 UTC string for the relative-
+    /// `created_at` as a JS-safe RFC3339 UTC string for the relative-
     /// time `<time datetime>` attribute. SQLite stores `YYYY-MM-DD HH:MM:SS`
     /// (UTC); `new Date("YYYY-MM-DD HH:MM:SS")` is parsed as LOCAL (or rejected)
     /// across browsers, so emit `YYYY-MM-DDTHH:MM:SSZ` which is unambiguously
@@ -411,7 +411,7 @@ impl MessageView {
     }
 
     /// True when the message has no body text and exactly one image
-    /// attachment. The template renders this as an unbubbled image (LC-3).
+    /// attachment. The template renders this as an unbubbled image.
     pub fn is_image_only(&self) -> bool {
         self.body.trim().is_empty() && self.attachments.len() == 1 && self.attachments[0].is_image()
     }
@@ -430,7 +430,7 @@ impl MessageView {
         )
     }
 
-    /// LC-434: inline HTML for a system / call-event body. These are
+    /// inline HTML for a system / call-event body. These are
     /// server-authored, so the only markup is an optional single `[label](url)`
     /// link (the transcript-saved notice) with an internal `url`; everything
     /// else is escaped plain text. Rendering it inline (not through full
@@ -441,13 +441,13 @@ impl MessageView {
         render_system_inline(&self.body)
     }
 
-    /// LC-1059: a server-posted enclave welcome ("**alice** just showed up!").
+    /// a server-posted enclave welcome ("**alice** just showed up!").
     /// Only the server writes system rows, so a body match is unspoofable.
     pub fn is_welcome(&self) -> bool {
         self.is_system && crate::db::enclave_welcome::is_welcome_line(&self.body)
     }
 
-    /// LC-284: true when this message directly `@`-mentions the viewer, so the
+    /// true when this message directly `@`-mentions the viewer, so the
     /// template can highlight it. The resolved mention set is already loaded for
     /// chip rendering, so this is a cheap membership check (no extra query).
     pub fn mentions_viewer(&self) -> bool {
@@ -490,7 +490,7 @@ pub(crate) fn html_escape(s: &str) -> String {
     out
 }
 
-/// LC-434: render a server-authored system-event body inline. Recognizes a
+/// render a server-authored system-event body inline. Recognizes a
 /// single leading `[label](url)` markdown link with an internal (`/...`) `url`
 /// and emits a real anchor; any other body is escaped plain text. Server-only
 /// input, but the url is still gated to internal paths and both parts are
@@ -518,7 +518,7 @@ pub(crate) fn render_system_inline(body: &str) -> String {
     html_escape(body)
 }
 
-/// LC-680: parse a system-event body of the form `[label](/internal/path)` into
+/// parse a system-event body of the form `[label](/internal/path)` into
 /// its `(href, label)`. Returns `None` for a plain-text event (a call
 /// start/cancel notice) or a non-internal URL. Mirrors the link gate in
 /// [`render_system_inline`]; used to surface transcript links in a collapsed
@@ -537,14 +537,14 @@ pub(crate) fn parse_internal_link(body: &str) -> Option<(String, String)> {
     }
 }
 
-/// LC-680: a transcript link surfaced in a collapsed call-group summary so the
+/// a transcript link surfaced in a collapsed call-group summary so the
 /// genuinely useful transcript stays one click away without expanding.
 pub struct TranscriptLink {
     pub href: String,
     pub label: String,
 }
 
-/// LC-680: summary shown on a collapsed run of call/system events - the event
+/// summary shown on a collapsed run of call/system events - the event
 /// count plus the run's transcript links.
 pub struct SysGroup {
     /// Preformatted "N call events" (count substituted server-side, matching the
@@ -553,13 +553,13 @@ pub struct SysGroup {
     pub transcripts: Vec<TranscriptLink>,
 }
 
-/// LC-680: minimum consecutive call/system events to collapse into a group. A
+/// minimum consecutive call/system events to collapse into a group. A
 /// lone start/cancel or a start+transcript pair stays inline; a back-and-forth
 /// (start / cancel / transcript, or several calls) collapses so it reads as one
 /// quiet block instead of many stacked lines.
 pub const SYS_GROUP_MIN: usize = 3;
 
-/// LC-680: pure run-finder for [`group_system_events`]. Given each row as
+/// pure run-finder for [`group_system_events`]. Given each row as
 /// `(is_system, has_divider)`, return the `(start, end_exclusive)` ranges of
 /// maximal runs of >= [`SYS_GROUP_MIN`] consecutive system rows to collapse. A
 /// run stops before any later row carrying a divider (so a day/unread divider is
@@ -587,7 +587,7 @@ fn system_group_ranges(rows: &[(bool, bool)]) -> Vec<(usize, usize)> {
     ranges
 }
 
-/// LC-680: collapse maximal runs of >= [`SYS_GROUP_MIN`] consecutive
+/// collapse maximal runs of >= [`SYS_GROUP_MIN`] consecutive
 /// system-event rows into one collapsible group. Sets [`MessageView::sysgroup_open`]
 /// on the first row of a qualifying run (with the count + transcript links) and
 /// [`MessageView::sysgroup_close`] on the last, so a run of stacked call events
@@ -597,7 +597,7 @@ fn system_group_ranges(rows: &[(bool, bool)]) -> Vec<(usize, usize)> {
 pub fn group_system_events(messages: &mut [MessageView]) {
     let rows: Vec<(bool, bool)> = messages
         .iter()
-        // LC-1059: a welcome row is not a call event; it breaks a call run.
+        // a welcome row is not a call event; it breaks a call run.
         .map(|m| {
             (
                 m.is_system && !m.is_welcome(),
@@ -724,13 +724,13 @@ pub(crate) fn render_body(
         .iter()
         .map(|m| (m.username.to_ascii_lowercase(), m))
         .collect();
-    // LC-323: `#name` -> room link map, keyed by lowercased name.
+    // `#name` -> room link map, keyed by lowercased name.
     let channel_map: HashMap<String, &ChannelRef> = channels
         .iter()
         .map(|c| (c.name.to_ascii_lowercase(), c))
         .collect();
     // Boundary-anchored token regex. The `@` arm matches the server-side
-    // mention parser shape; the `#` arm (LC-323) shares the same boundary
+    // mention parser shape; the `#` arm shares the same boundary
     // anchoring so it never fires mid-word or inside a URL fragment. The sigil
     // is captured so the loop can branch.
     use std::sync::OnceLock;
@@ -749,7 +749,7 @@ pub(crate) fn render_body(
         let lead = cap.get(1).unwrap();
 
         if sigil == "#" {
-            // LC-323: resolve `#name` to a same-enclave room the viewer can
+            // resolve `#name` to a same-enclave room the viewer can
             // access. Unresolved tokens fall through to the trailing linkify
             // pass as literal text (no leak about inaccessible rooms).
             if let Some(c) = channel_map.get(&token_lower) {
@@ -815,7 +815,7 @@ pub struct ReactionView {
     /// `<img>` tags; unicode emojis become the escaped text glyph. The
     /// template renders this with `|safe`.
     pub display_html: String,
-    /// LC-266: comma-joined display names of everyone who reacted with this
+    /// comma-joined display names of everyone who reacted with this
     /// emoji, rendered as the pill's `title` (the "who reacted" tooltip).
     /// Empty when names could not be resolved (best-effort: no tooltip).
     pub reactors_title: String,
@@ -995,7 +995,7 @@ pub fn strip_shortcode(s: &str) -> Option<&str> {
 mod tests {
     use super::*;
 
-    /// LC-798: a failed block degrades to "no block" instead of propagating,
+    /// a failed block degrades to "no block" instead of propagating,
     /// and an absent block stays distinguishable from a present one.
     #[test]
     fn optional_block_swallows_err_and_passes_ok_through() {
@@ -1016,7 +1016,7 @@ mod tests {
         assert_eq!(to_iso_utc("2026-06-15 14:23:01"), "2026-06-15T14:23:01Z");
     }
 
-    /// LC-746: every `<time datetime>` in the templates goes through this, so
+    /// every `<time datetime>` in the templates goes through this, so
     /// the minute-precision stamps and the already-RFC3339 ones have to survive
     /// it. Anything unrecognized passes through rather than becoming garbage.
     #[test]
@@ -1294,7 +1294,7 @@ mod tests {
         );
     }
 
-    // LC-323: #channel link rewrite.
+    // #channel link rewrite.
     #[test]
     fn render_body_rewrites_known_channel_to_link() {
         let channels = vec![ChannelRef {
@@ -1379,7 +1379,7 @@ mod tests {
 pub struct RoomPage<'a> {
     pub user: &'a User,
     pub room: &'a Room,
-    /// LC-576: whether the VIEWER has starred this room, for the header's
+    /// whether the VIEWER has starred this room, for the header's
     /// favorite star. The sidebar rows take `is_starred` as a per-section
     /// literal, so this is the only per-room source of truth on the page.
     pub is_starred: bool,
@@ -1400,83 +1400,83 @@ pub struct RoomPage<'a> {
     /// zero pins). Built by the route handler from `db::pinned` so the
     /// template just inlines the markup verbatim with `|safe`.
     pub pinned_strip_html: String,
-    /// LC-84: viewer is allowed to grant/revoke per-room role overrides.
+    /// viewer is allowed to grant/revoke per-room role overrides.
     /// Drives the "Moderators" link in the room header.
     pub can_manage_overrides: bool,
-    /// LC-1233: whether this viewer may lower other participants' raised hands in
+    /// whether this viewer may lower other participants' raised hands in
     /// a huddle - exactly `is_room_moderator`, matching the WS lower-hand gate.
     /// Exposed as `data-lc-can-manage` so the moderator controls show for exactly
     /// the users the server honors. See [`crate::views::voice::VoicePage`].
     pub can_moderate_call: bool,
-    /// LC-85: viewer is allowed to post in this room given the room's
+    /// viewer is allowed to post in this room given the room's
     /// `posting_allowed_for` policy and their effective role. Drives the
     /// compose-box render: when false the composer is replaced with a
     /// read-only notice.
     pub can_post: bool,
-    /// LC-480: raw posting policy (`all` / `moderators_only` / `admins_only`).
+    /// raw posting policy (`all` / `moderators_only` / `admins_only`).
     /// Drives the announcement banner above the timeline and the localized
     /// read-only notice when `can_post` is false. The template maps the value
     /// to the right `|t` string so the copy is translatable.
     pub posting_policy: &'a str,
-    /// LC-64: the user's persisted draft body for this room, if any.
+    /// the user's persisted draft body for this room, if any.
     /// Empty string means "no draft" (whether absent, stale, or just
     /// purged by the 60-day lazy-cleanup rule). The composer template
     /// inlines it as the textarea's initial inner content.
     pub initial_draft: &'a str,
-    /// LC-484: gates the header "Catch me up" action (operator LLM configured).
+    /// gates the header "Catch me up" action (operator LLM configured).
     pub llm_available: bool,
-    /// LC-549: an operator embeddings endpoint is configured; drives
+    /// an operator embeddings endpoint is configured; drives
     /// `data-lc-embeddings` for the "Find related" and semantic-search gates.
     pub embeddings_available: bool,
-    /// LC-667: an operator vision endpoint is configured; drives `data-lc-vision`
+    /// an operator vision endpoint is configured; drives `data-lc-vision`
     /// for the image alt-text auto-draft affordance.
     pub vision_available: bool,
-    /// LC-506: LLM unconfigured but the viewer is a site admin - show the AI
+    /// LLM unconfigured but the viewer is a site admin - show the AI
     /// actions disabled with a "set LETS_CHAT_LLM_URL" hint (discoverability).
     pub llm_teaser: bool,
-    /// LC-500: configured max upload size (bytes), surfaced to the composer so
+    /// configured max upload size (bytes), surfaced to the composer so
     /// client-side validation matches the server cap.
     pub max_upload_bytes: i64,
-    /// LC-488: the GIF picker is configured (LETS_CHAT_GIPHY_API_KEY set).
+    /// the GIF picker is configured (LETS_CHAT_GIPHY_API_KEY set).
     /// Drives the composer GIF button.
     pub gif_available: bool,
-    /// LC-511: Giphy unconfigured but the viewer is a site admin - show the GIF
+    /// Giphy unconfigured but the viewer is a site admin - show the GIF
     /// button disabled with a "set LETS_CHAT_GIPHY_API_KEY" hint
-    /// (discoverability), mirroring the LC-506 AI teaser.
+    /// (discoverability), mirroring the AI teaser.
     pub gif_teaser: bool,
-    /// LC-489: pre-rendered "Seen by" avatar bar (`partials/room_seen_bar.html`),
+    /// pre-rendered "Seen by" avatar bar (`partials/room_seen_bar.html`),
     /// empty string when the room is not eligible. Threaded as HTML like
     /// `pinned_strip_html` so the page handler owns the per-viewer query.
     pub room_seen_bar_html: String,
-    /// LC-493: huddle support. `huddle_enabled` is true for non-DM rooms (the
+    /// huddle support. `huddle_enabled` is true for non-DM rooms (the
     /// ad-hoc audio mesh attaches to the text room); `ice_servers` is the JSON
     /// ICE config for the WebRTC mesh; `huddle_participants` seeds the bar with
     /// anyone already on the line so a fresh page load shows the active huddle.
     pub huddle_enabled: bool,
-    /// LC-853: workspace remote-control switch. Gates the huddle "Request
+    /// workspace remote-control switch. Gates the huddle "Request
     /// control" affordance + consent UI include; the server refuses signals
     /// independently, so this is presentation, not enforcement.
     pub remote_control_enabled: bool,
     pub ice_servers: &'a str,
-    /// LC-610: true when huddles run over the LiveKit SFU (server has LiveKit
+    /// true when huddles run over the LiveKit SFU (server has LiveKit
     /// configured), false when they use the WebRTC mesh. Read by voice.js to
     /// choose the transport before joining.
     pub huddle_sfu: bool,
     pub huddle_participants: Vec<crate::views::voice::VoiceParticipant>,
-    /// LC-494: stage mode (large-audience audio control plane). `stage_enabled`
+    /// stage mode (large-audience audio control plane). `stage_enabled`
     /// gates the panel; `stage_panel_html` is the pre-rendered roster (empty
     /// string when off), threaded as HTML like the seen bar.
     pub stage_enabled: bool,
     pub stage_panel_html: String,
-    /// LC-568: number of rows in `room_members` for this room, surfaced to
+    /// number of rows in `room_members` for this room, surfaced to
     /// the Details panel's "Members" row.
     pub member_count: usize,
-    /// LC-553: up to a few member user-ids that seed the header avatar stack
+    /// up to a few member user-ids that seed the header avatar stack
     /// (rendered as /avatars/{id}); `member_count - header_members.len()` is the
     /// "+N" overflow. For public rooms these are enclave members, since a public
     /// room's access derives from enclave membership, not an explicit roster.
     pub header_members: Vec<String>,
-    /// LC-568: whether the room has at least one pinned message, surfaced
+    /// whether the room has at least one pinned message, surfaced
     /// to the Details panel's "Pinned" row. Computed independently of
     /// `pinned_strip_html` (that fragment always renders a wrapper div even
     /// with zero pins, so it can't be used as an emptiness signal).
@@ -1484,7 +1484,7 @@ pub struct RoomPage<'a> {
 }
 
 impl RoomPage<'_> {
-    /// LC-332: message-length cap surfaced to `room/composer.html` as
+    /// message-length cap surfaced to `room/composer.html` as
     /// `data-lc-maxchars` for the character counter. Single source of truth.
     pub fn max_message_chars(&self) -> usize {
         crate::routes::room::MAX_MESSAGE_CHARS
@@ -1495,7 +1495,7 @@ impl RoomPage<'_> {
 #[template(path = "room/composer.html")]
 pub struct ComposerFragment<'a> {
     pub room: &'a Room,
-    /// LC-64: same field as on `RoomPage` / `DmPage`. Standalone
+    /// same field as on `RoomPage` / `DmPage`. Standalone
     /// composer re-renders (slash command result, link-block result,
     /// post-message success) pass `""` because those paths run AFTER
     /// the action and the user's typed text is either committed
@@ -1503,19 +1503,19 @@ pub struct ComposerFragment<'a> {
     /// to restore from the server here. The next keystroke will
     /// re-create the draft if non-empty.
     pub initial_draft: &'a str,
-    /// LC-500: see `RoomPage::max_upload_bytes`. Required for the shared
+    /// see `RoomPage::max_upload_bytes`. Required for the shared
     /// composer template to compile against this struct.
     pub max_upload_bytes: i64,
-    /// LC-488: see `RoomPage::gif_available`. Required for the shared composer
+    /// see `RoomPage::gif_available`. Required for the shared composer
     /// template to compile against this struct.
     pub gif_available: bool,
-    /// LC-511: see `RoomPage::gif_teaser`. Required for the shared composer
+    /// see `RoomPage::gif_teaser`. Required for the shared composer
     /// template to compile against this struct.
     pub gif_teaser: bool,
 }
 
 impl ComposerFragment<'_> {
-    /// LC-332: see `RoomPage::max_message_chars`. The standalone composer
+    /// see `RoomPage::max_message_chars`. The standalone composer
     /// re-render path needs the same `data-lc-maxchars` value.
     pub fn max_message_chars(&self) -> usize {
         crate::routes::room::MAX_MESSAGE_CHARS
@@ -1536,7 +1536,7 @@ pub struct SingleMessageFragment<'a> {
     pub oob: bool,
 }
 
-/// LC-489: one member in a group room's "Seen by" avatar stack. Avatars resolve
+/// one member in a group room's "Seen by" avatar stack. Avatars resolve
 /// via `/avatars/{user_id}` (the route serves a generated fallback), so only the
 /// id + display label are needed.
 pub struct SeenAvatar {
@@ -1544,7 +1544,7 @@ pub struct SeenAvatar {
     pub label: String,
 }
 
-/// LC-489: the "Seen by" avatar stack pinned below a small group room's message
+/// the "Seen by" avatar stack pinned below a small group room's message
 /// list (`#lc-seen-{room_id}`). Shared by the page render and the live OOB swap;
 /// an empty `members` renders an empty bar (so it clears live).
 #[derive(Template)]
@@ -1555,11 +1555,11 @@ pub struct RoomSeenBar {
     pub oob: bool,
 }
 
-/// LC-595: which surface a reaction control belongs to.
+/// which surface a reaction control belongs to.
 ///
 /// The thread panel renders the same messages as the timeline (the thread ROOT
 /// appears in both), so the two cannot share element ids. A duplicate
-/// `#reactions-{id}` is exactly the LC-553 bug: the first `outerHTML` toggle
+/// `#reactions-{id}` is exactly the bug: the first `outerHTML` toggle
 /// replaced the wrong node. Every id and every reaction URL is therefore
 /// namespaced by surface, and this enum is the single source of that namespace -
 /// templates call the two accessors rather than hardcoding the prefix.
@@ -1595,7 +1595,7 @@ impl ReactionSurface {
     }
 }
 
-/// LC-595: `oob` makes this the live WS twin of itself. It was previously a
+/// `oob` makes this the live WS twin of itself. It was previously a
 /// second template (`ws/reaction_update.html`) carrying a comment demanding it
 /// be kept "byte-aligned" with this one by hand; the namespacing work would have
 /// had to be applied to both, so the twin was folded in here instead.
@@ -1608,7 +1608,7 @@ pub struct ReactionBarFragment<'a> {
     pub oob: bool,
 }
 
-/// LC-490: per-viewer acknowledgement state for a message that requires it.
+/// per-viewer acknowledgement state for a message that requires it.
 /// `None` on `MessageView` means the message does not require acknowledgement
 /// (the common case); `Some(_)` renders the ack bar.
 #[derive(Debug, Clone)]
@@ -1621,7 +1621,7 @@ pub struct AckState {
     pub ackers_title: String,
 }
 
-/// LC-490: initial render of the ack bar, included by `room/message.html` and
+/// initial render of the ack bar, included by `room/message.html` and
 /// returned by the acknowledge handler for the acting tab.
 #[derive(Template)]
 #[template(path = "partials/ack_bar.html")]
@@ -1630,7 +1630,7 @@ pub struct AckBarFragment {
     pub ack: AckState,
 }
 
-/// LC-66: OOB re-render of a poll block after a vote or a close. Swaps the
+/// OOB re-render of a poll block after a vote or a close. Swaps the
 /// innerHTML of `#poll-{message_id}` for every connected room member.
 #[derive(Template)]
 #[template(path = "ws/poll_update.html")]
@@ -1638,7 +1638,7 @@ pub struct PollUpdateFragment<'a> {
     pub poll: &'a PollView,
 }
 
-/// LC-66: the poll block on its own (no OOB wrapper), returned to the voter
+/// the poll block on its own (no OOB wrapper), returned to the voter
 /// as the direct response to `POST /poll/{id}/vote` (hx-swap=innerHTML into
 /// `#poll-{id}`).
 #[derive(Template)]
@@ -1647,7 +1647,7 @@ pub struct PollBlockFragment<'a> {
     pub poll: &'a PollView,
 }
 
-/// LC-527: OOB update of a follow-up block, pushed to the room over the WS
+/// OOB update of a follow-up block, pushed to the room over the WS
 /// after an item is toggled or (un)claimed.
 #[derive(Template)]
 #[template(path = "ws/followup_update.html")]
@@ -1655,7 +1655,7 @@ pub struct FollowUpUpdateFragment<'a> {
     pub follow_up: &'a FollowUpView,
 }
 
-/// LC-527: the follow-up block on its own (no OOB wrapper), returned to the
+/// the follow-up block on its own (no OOB wrapper), returned to the
 /// acting user as the direct response to a toggle / claim (hx-swap=innerHTML
 /// into `#followup-{id}`).
 #[derive(Template)]
@@ -1670,42 +1670,42 @@ pub struct FollowUpBlockFragment<'a> {
 pub struct ThreadPanelFragment<'a> {
     pub room: &'a Room,
     pub parent: &'a MessageView,
-    /// LC-797: the newest page of replies, not the whole thread.
+    /// the newest page of replies, not the whole thread.
     pub replies: &'a [MessageView],
-    /// LC-797: total replies in the thread, for the count divider. `replies`
+    /// total replies in the thread, for the count divider. `replies`
     /// is one page, so its length is the wrong number to label the section
     /// with.
     pub reply_count: i64,
-    /// LC-797: endpoint for the load-older sentinel, already carrying the
+    /// endpoint for the load-older sentinel, already carrying the
     /// `before` cursor. `None` when this page reaches the start of the thread,
     /// in which case no sentinel is emitted. Built in the handler because
     /// Askama does not resolve template variables inside a `format!` argument.
     pub older_page_url: Option<String>,
-    /// LC-797: CSS selector of the panel's reply scroll container, the
+    /// CSS selector of the panel's reply scroll container, the
     /// `intersect` root the sentinel observes.
     pub older_scroll_root: String,
-    /// LC-668: the AI-generated thread title, shown as the panel heading once the
+    /// the AI-generated thread title, shown as the panel heading once the
     /// thread reaches the reply threshold. `None` before then.
     pub thread_title: Option<String>,
-    /// LC-310: whether the viewer follows this thread (drives the toggle).
+    /// whether the viewer follows this thread (drives the toggle).
     pub is_following: bool,
-    /// LC-546: whether the viewer has muted this thread (drives the mute toggle).
+    /// whether the viewer has muted this thread (drives the mute toggle).
     pub is_muted: bool,
-    /// LC-484: gates the "Summarize" action (operator LLM configured).
+    /// gates the "Summarize" action (operator LLM configured).
     pub llm_available: bool,
-    /// LC-549: an operator embeddings endpoint is configured; drives
+    /// an operator embeddings endpoint is configured; drives
     /// `data-lc-embeddings` for the "Find related" and semantic-search gates.
     pub embeddings_available: bool,
 }
 
-/// LC-797: one older page of thread replies, swapped in place of the panel's
+/// one older page of thread replies, swapped in place of the panel's
 /// load-older sentinel (`hx-swap="outerHTML"`). Emits the NEXT sentinel first
 /// so the chain continues until the thread's first reply is on screen.
 #[derive(Template)]
 #[template(path = "room/thread_older_replies.html")]
 pub struct ThreadOlderRepliesFragment<'a> {
     pub replies: &'a [MessageView],
-    /// LC-806: the row that was the oldest on screen, re-rendered against the
+    /// the row that was the oldest on screen, re-rendered against the
     /// page's last reply as its new predecessor and swapped in out of band, so
     /// grouping is right across the page join. `None` when the page is empty.
     pub boundary: Option<&'a MessageView>,
@@ -1715,7 +1715,7 @@ pub struct ThreadOlderRepliesFragment<'a> {
     pub older_scroll_root: String,
 }
 
-/// LC-310: the thread Follow/Following toggle button, included by the thread
+/// the thread Follow/Following toggle button, included by the thread
 /// panel and re-rendered by the follow/unfollow endpoints.
 #[derive(Template)]
 #[template(path = "partials/thread_follow_button.html")]
@@ -1725,7 +1725,7 @@ pub struct ThreadFollowFragment {
     pub following: bool,
 }
 
-/// LC-546: the thread Mute/Muted toggle button, included by the thread panel
+/// the thread Mute/Muted toggle button, included by the thread panel
 /// and re-rendered by the mute/unmute endpoints.
 #[derive(Template)]
 #[template(path = "partials/thread_mute_button.html")]

@@ -1,4 +1,4 @@
-// LC-825: floating reactions in a call (huddle dock, its pop-out hosts, and
+// floating reactions in a call (huddle dock, its pop-out hosts, and
 // the enclave voice page), mirroring Google Meet.
 //
 // A smiley toggle in the call bar opens a quick-tray of the user's top emoji
@@ -18,7 +18,7 @@
 // concurrency cap drops extras so a spam burst cannot fill the DOM.
 //
 // The tray and layer live inside the voice root, so they follow the dock into
-// a pop-out window (LC-821); clicks are delegated through LetsChatDelegate so
+// a pop-out window; clicks are delegated through LetsChatDelegate so
 // they work there too, and the keyboard handler is bound on the tray element
 // itself so it travels with it.
 //
@@ -32,14 +32,14 @@
   var LANES = 8;         // start-x lanes across the bottom band
   var ANNOUNCE_MS = 2000; // at most one live-region announcement per window
   var SWEEP_MS = 6000;   // backstop removal if animationend never fires
-  // LC-827: the device-local recent-reaction MRU, the SAME key the message
+  // the device-local recent-reaction MRU, the SAME key the message
   // quick-react bar records and reads (reactions.js), so a call reaction and a
   // message reaction share one "recently used" history.
   var RECENT_KEY = 'lc-react-recent';
   var RECENT_MAX = 16;
-  // Some emoji render text-style unless followed by VS-16 (U+FE0F). The picker
+  // Some emoji render text-style unless followed by (U+FE0F). The picker
   // grid emits the qualified form while an older MRU entry may hold the bare
-  // code point; canonicalise so the two dedupe (mirrors layout.html, LC-390).
+  // code point; canonicalise so the two dedupe (mirrors layout.html,).
   var VS16 = '❤✊✋✌☝☺☹☕☘✂✈⚠♠♣♥♦';
   function canon(g) {
     if (typeof g !== 'string' || !g) return g;
@@ -48,7 +48,7 @@
   }
 
   // ---- pure helpers (unit-tested) --------------------------------------
-  // Quick-row order: the caller's preferred list first (LC-827: device-local
+  // Quick-row order: the caller's preferred list first (device-local
   // recents, then the cross-device frequent seed), then the defaults,
   // canonicalised, de-duplicated, capped.
   function trayOrder(preferred, defaults, cap) {
@@ -104,7 +104,7 @@
   // ---- DOM ------------------------------------------------------------
   function S(k, fb) { return window.__lcS ? window.__lcS(k, fb) : fb; }
   function cssEscape(s) { return String(s).replace(/["\\]/g, '\\$&'); }
-  // LC-1063: the voice/huddle root, or the 1-1 call overlay (data-lc-call-react),
+  // the voice/huddle root, or the 1-1 call overlay (data-lc-call-react),
   // which reuses the same tray + float engine but routes sends peer-to-peer. The
   // call overlay deliberately does NOT carry data-lc-voice-root: it lives in the
   // global shell and would collide with voice.js's single-voice-root lookup.
@@ -138,7 +138,7 @@
     arr.unshift(glyph);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(arr.slice(0, RECENT_MAX))); } catch (e) { /* storage off */ }
   }
-  // Rebuild the quick row on EVERY open (LC-827; it used to be seeded once per
+  // Rebuild the quick row on EVERY open (; it used to be seeded once per
   // root from the frequent list alone, so the emoji just used never appeared):
   // device-local recents first, so the row changes the instant you react; then
   // the cross-device frequent seed; then the defaults to fill the row.
@@ -258,7 +258,7 @@
           .replace(/\sautofocus\b/g, '');
         slot.innerHTML = html;
         slot.hidden = false;
-        // LC-827: the fragment's root is the composer's floating panel
+        // the fragment's root is the composer's floating panel
         // (`absolute bottom-full w-72`, positioned against its slot), which
         // inside the tray popped OUT above it as a clipped strip. Make it flow
         // in place at the tray's width; main.css does the same in CSS as a
@@ -305,7 +305,7 @@
   // ---- send / receive --------------------------------------------------
   function send(root, emoji) {
     if (!isLikelyEmoji(emoji)) return;
-    // LC-1063: a 1-1 call (data-lc-call-react) has no room to broadcast into.
+    // a 1-1 call (data-lc-call-react) has no room to broadcast into.
     // Float the glyph locally (the server never echoes it back to us as voice
     // does) and hand it to call.js, which relays it to the peer over the
     // call_signal channel.
@@ -319,7 +319,7 @@
     var roomId = parseInt(root.getAttribute('data-room-id'), 10);
     if (!sock || !roomId) return;
     try { sock.send(JSON.stringify({ type: 'voice_reaction', room_id: roomId, emoji: emoji.trim() })); } catch (e) { /* reconnecting */ }
-    recordRecent(emoji); // LC-827: surfaces first in the row on the next open
+    recordRecent(emoji); // surfaces first in the row on the next open
   }
   function spawn(root, emoji) {
     var layer = root.querySelector('[data-lc-react-layer]');
@@ -336,10 +336,10 @@
     el.style.setProperty('--lc-dur', (3000 + Math.random() * 1000).toFixed(0) + 'ms');
     el.style.setProperty('--lc-delay', (Math.random() * 150).toFixed(0) + 'ms');
     el.style.setProperty('--lc-rot', ((Math.random() * 16) - 8).toFixed(1) + 'deg');
-    // LC-828 / LC-829 / LC-830: how much the glyph swells by the top of its rise (2.4x-3.0x),
+    // how much the glyph swells by the top of its rise (2.4x-3.0x),
     // randomised so a burst is not a row of identical balloons.
     el.style.setProperty('--lc-grow', (2.4 + Math.random() * 0.6).toFixed(2));
-    // LC-1167: the glyph rises by the layer's height. The keyframe reads this as
+    // the glyph rises by the layer's height. The keyframe reads this as
     // a plain pixel custom property rather than the container-query unit `cqh`,
     // which is unsupported on Safari < 16 (the macOS 12 desktop webview) and was
     // silently dropping the rise + grow there (the emoji just appeared and

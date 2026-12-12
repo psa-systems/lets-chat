@@ -26,7 +26,7 @@ async fn test_create_user_and_find_by_username() {
 
 #[tokio::test]
 async fn mark_email_verified_if_unset_is_idempotent() {
-    // LC-627: SSO users are provisioned with a NULL email_verified_at; the
+    // SSO users are provisioned with a NULL email_verified_at; the
     // callback stamps it on login so the remote-control gate stops refusing them.
     let pool = setup_pool().await;
     let user_id = lets_chat::db::auth::create_user(&pool, "sso-user", "")
@@ -68,7 +68,7 @@ async fn mark_email_verified_if_unset_is_idempotent() {
 
 #[tokio::test]
 async fn sync_bunyip_display_name_mirrors_idp_over_local_and_skips_noops() {
-    // LC-762: an SSO user's display name is provisioned from the OIDC `name`
+    // an SSO user's display name is provisioned from the OIDC `name`
     // claim, but the resolver returns an existing linked row untouched on
     // re-login, so a name changed at the IdP stayed stale. The callback now
     // mirrors the fresh claim. Bunyip is the authority for identity, so the IdP
@@ -114,7 +114,7 @@ async fn sync_bunyip_display_name_mirrors_idp_over_local_and_skips_noops() {
         Some("New Name")
     );
 
-    // Policy (LC-762): the IdP name wins even over a local settings edit.
+    // Policy: the IdP name wins even over a local settings edit.
     sqlx::query("UPDATE users SET display_name = 'Custom Local' WHERE id = ?")
         .bind(&user_id)
         .execute(&pool)
@@ -262,7 +262,7 @@ async fn test_search_users_matches_username_substring_case_insensitive() {
     assert_eq!(hits[0].username, "Alice");
 }
 
-// LC-533: update_user_profile persists and later clears the three profile
+// update_user_profile persists and later clears the three profile
 // extras (pronouns / links / timezone) alongside display_name + bio.
 #[tokio::test]
 async fn test_update_user_profile_round_trips_extras() {
@@ -523,8 +523,8 @@ async fn test_search_users_self_visible_when_private() {
     assert_eq!(hits[0].id, alice_id);
 }
 
-/// Strip a row's `bunyip_sub` so it looks like a pre-SSO (LC-588) account. The
-/// `create_user` test helper synthesizes a placeholder sub, which the LC-698
+/// Strip a row's `bunyip_sub` so it looks like a pre-SSO account. The
+/// `create_user` test helper synthesizes a placeholder sub, which the
 /// guard correctly treats as already linked. Unlinked is the empty string: the
 /// column is `NOT NULL DEFAULT ''` (migration 0029).
 async fn unlink(pool: &SqlitePool, user_id: &str) {
@@ -535,7 +535,7 @@ async fn unlink(pool: &SqlitePool, user_id: &str) {
         .unwrap();
 }
 
-// LC-698 (restores the LC-588 guard that LC-618 dropped): a row already linked
+// (restores the guard that dropped): a row already linked
 // to a DIFFERENT subject is never relinked. The UPDATE must match zero rows, so
 // an email string - which any user can set on their own profile, unverified -
 // can never re-point an incoming identity onto someone else's account.
@@ -573,7 +573,7 @@ async fn test_link_bunyip_sub_refuses_already_linked_row() {
     );
 }
 
-// LC-588 (must not regress under LC-698): an UNLINKED row is still linked, so a
+// (must not regress under): an UNLINKED row is still linked, so a
 // pre-SSO account can be claimed by its owner's first SSO login.
 #[tokio::test]
 async fn test_link_bunyip_sub_links_unlinked_row() {
@@ -595,7 +595,7 @@ async fn test_link_bunyip_sub_links_unlinked_row() {
     );
 }
 
-// LC-698: linking a row deletes its sessions, so a link can never leave a
+// linking a row deletes its sessions, so a link can never leave a
 // previous holder's cookie live on the account.
 #[tokio::test]
 async fn test_link_bunyip_sub_revokes_sessions() {
@@ -630,7 +630,7 @@ async fn test_link_bunyip_sub_revokes_sessions() {
     );
 }
 
-// LC-698: the admin relink path. Clearing the sub drops the row's sessions and
+// the admin relink path. Clearing the sub drops the row's sessions and
 // makes it linkable again, so the next login adopts it through link_bunyip_sub.
 #[tokio::test]
 async fn test_clear_bunyip_sub_unlinks_and_revokes_sessions() {
@@ -685,7 +685,7 @@ async fn test_clear_bunyip_sub_unlinks_and_revokes_sessions() {
     assert!(!repeat);
 }
 
-// LC-618: bot rows are never linked. link_bunyip_sub returns false so the
+// bot rows are never linked. link_bunyip_sub returns false so the
 // callback raises an identity conflict rather than hijacking a bot identity.
 // clear_bunyip_sub refuses them for the same reason (a bot's placeholder sub is
 // what keeps UNIQUE(bunyip_sub) satisfied).
@@ -713,8 +713,8 @@ async fn test_link_bunyip_sub_refuses_bot_row() {
     );
 }
 
-// LC-698: find_email_owner reports the flags the SSO resolver classifies on -
-// unlike the LC-588 lookup it replaces, a banned row is returned (so the caller
+// find_email_owner reports the flags the SSO resolver classifies on -
+// unlike the lookup it replaces, a banned row is returned (so the caller
 // can refuse) rather than filtered (which let the caller fall through to a
 // colliding INSERT).
 #[tokio::test]
@@ -764,7 +764,7 @@ async fn test_find_email_owner_reports_link_and_verified_state() {
     );
 }
 
-// LC-698: the verified stamp asserts that THIS address was vouched for, so it
+// the verified stamp asserts that THIS address was vouched for, so it
 // never lands on a row holding a different (self-service, unverified) address.
 #[tokio::test]
 async fn test_mark_email_verified_if_unset_requires_matching_email() {
@@ -788,7 +788,7 @@ async fn test_mark_email_verified_if_unset_requires_matching_email() {
         .is_none());
 }
 
-// ── LC-766: deliberate chat handles ────────────────────────────────────────
+// ── deliberate chat handles ────────────────────────────────────────
 
 use lets_chat::db::auth::{
     change_username, confirm_username, create_user, find_user_by_id, ChangeHandleError,
@@ -963,7 +963,7 @@ async fn mention_resolves_to_same_user_after_handle_change() {
     );
 }
 
-// LC-913 AC4: the previous owner can reclaim their own reserved handle
+// AC4: the previous owner can reclaim their own reserved handle
 // through the first-entry prompt's call shape too (reserve_old = false,
 // enforce_cooldown = false), not only the settings editor's.
 #[tokio::test]
@@ -980,7 +980,7 @@ async fn owner_reclaims_reserved_handle_via_first_entry_call_shape() {
     assert_eq!(change.new, "juno");
 }
 
-// LC-913 AC5: an expired reservation blocks nothing on the change_username
+// AC5: an expired reservation blocks nothing on the change_username
 // path either.
 #[tokio::test]
 async fn expired_reservation_does_not_block_change_username() {
@@ -1034,7 +1034,7 @@ async fn bot_handles_are_reserved_and_human_row_is_not_the_bot() {
     assert_eq!(rec.id, bot);
 }
 
-// LC-1027: `create_bot`, the path `/admin/bots` and `/admin/bridges` use to
+// `create_bot`, the path `/admin/bots` and `/admin/bridges` use to
 // mint a bot, refuses a reserved handle (case-insensitively) without ever
 // inserting a row. The built-in bots themselves go through
 // `create_reserved_bot` instead, exercised above.

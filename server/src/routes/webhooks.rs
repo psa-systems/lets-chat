@@ -1,4 +1,4 @@
-//! LC-74: incoming webhooks. The public `POST /webhook/{secret}` route is
+//! incoming webhooks. The public `POST /webhook/{secret}` route is
 //! unauthenticated (the secret in the URL is the credential) and is merged
 //! AFTER the TraceLayer so the secret never lands in request logs. The
 //! room-scoped management routes are cookie-authenticated and gated to room

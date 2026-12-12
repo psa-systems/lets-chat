@@ -1,4 +1,4 @@
-// LC-858: focus the message composer when a room is entered.
+// focus the message composer when a room is entered.
 //
 // The composer <textarea name="body"> (room/composer.html) carries a native
 // `autofocus`, but the browser applies that only on the initial full-page

@@ -1,6 +1,6 @@
 #![cfg(feature = "standalone")]
 
-//! LC-97: admin analytics dashboard. Covers the pre-aggregation math
+//! admin analytics dashboard. Covers the pre-aggregation math
 //! (recompute_day counts, soft-delete / system-message exclusion), the
 //! dashboard route rendering, the recompute button, and the admin auth
 //! gate.

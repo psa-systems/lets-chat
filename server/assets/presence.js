@@ -1,4 +1,4 @@
-// LC-1057: Discord-style presence. The server marks a user idle after 10
+// Discord-style presence. The server marks a user idle after 10
 // minutes without activity, and only these signals count as activity:
 //
 // - real input on a visible page (pointer, key, wheel, touch, a throttled mouse

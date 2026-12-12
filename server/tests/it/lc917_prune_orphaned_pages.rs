@@ -1,8 +1,8 @@
-//! LC-917: a page that leaves its source's docs index must have its stored
+//! a page that leaves its source's docs index must have its stored
 //! chunks pruned on the next index run, not linger forever citing a dead URL.
 //!
 //! Spawns a local docs site (index page + two sub-pages) and points
-//! `help_docs::reindex_all_unchecked` (test seam that skips the LC-152 SSRF
+//! `help_docs::reindex_all_unchecked` (test seam that skips the SSRF
 //! re-resolve so loopback works, mirrors `bridge_avatar_fetch`'s
 //! `fetch_and_cache_unchecked`) at it. First run indexes both pages; the index
 //! HTML is then rewritten to drop the second page's link and the run repeats,

@@ -1,4 +1,4 @@
-//! LC-665: scheduled per-room AI activity digest. Covers the opt-in gate, the
+//! scheduled per-room AI activity digest. Covers the opt-in gate, the
 //! minimum-activity threshold, posting as the assistant bot, and the
 //! once-per-interval dedupe. Drives `room_digest::run_digest_tick` directly with
 //! a mock LLM (the timer loop in main.rs is a thin wrapper over it).
@@ -31,7 +31,7 @@ async fn setup(llm: Option<Arc<dyn lets_chat::llm::LlmClient>>) -> Setup {
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-679: opt this AI-feature test into the runtime flag (default off).
+    // opt this AI-feature test into the runtime flag (default off).
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
         .unwrap();
@@ -50,7 +50,7 @@ async fn setup(llm: Option<Arc<dyn lets_chat::llm::LlmClient>>) -> Setup {
     db::chat::add_room_member(&chat, room_id, &alice)
         .await
         .unwrap();
-    // LC-941: this test exercises the digest opt-in/threshold/dedupe gates, not
+    // this test exercises the digest opt-in/threshold/dedupe gates, not
     // the room AI toggle, so opt the room in (the toggle defaults off).
     db::chat::set_room_assistant_enabled(&chat, room_id, true)
         .await

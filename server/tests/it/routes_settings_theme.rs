@@ -1,8 +1,8 @@
-//! LC-292: the sidebar theme quick-toggle persists via POST /settings/theme.
+//! the sidebar theme quick-toggle persists via POST /settings/theme.
 //! The endpoint saves only `users.theme_mode`, returns 204, and stamps an
 //! `lc-mode` cookie so the next navigation has no flash-of-old-theme. An
 //! invalid value falls back to "system" instead of 500ing, and the route is
-//! auth-gated. LC-541: this file also covers POST /settings/palette.
+//! auth-gated. this file also covers POST /settings/palette.
 
 use axum::body::Body;
 use axum::http::{header, Method, Request, StatusCode};

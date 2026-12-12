@@ -1,4 +1,4 @@
-//! LC-77-SMTP-SEAL: confirms `settings/0006_drop_smtp_settings.sql` clears
+//! email-smtp-seal: confirms `settings/0006_drop_smtp_settings.sql` clears
 //! pre-existing stale SMTP rows from the legacy admin form. Forward-only
 //! check: on a fresh deployment there's nothing to clean, but operators
 //! who used the earlier UI need their plaintext password row dropped.

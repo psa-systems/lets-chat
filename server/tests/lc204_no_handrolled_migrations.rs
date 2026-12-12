@@ -1,4 +1,4 @@
-//! LC-204: structural drift-prevention for test migration setup.
+//! structural drift-prevention for test migration setup.
 //!
 //! Every integration-test pool MUST be built via the drift-immune
 //! `common::auth_pool()` / `common::chat_pool()` / `common::settings_pool()`
@@ -7,12 +7,12 @@
 //! prevents is the hand-rolled `include_str!("../migrations/...)` list: it
 //! pins a test to a specific migration subset that silently goes stale every
 //! time a migration is added, surfacing later as "no such column" 500s in
-//! whatever test touches the missing column. That drift was the LC-204 bug;
+//! whatever test touches the missing column. That drift was the bug;
 //! 35 files had accumulated it.
 //!
 //! ## Allow-list = the load-bearing-partial registry
 //!
-//! Unlike LC-152's exception-free no-bypass ban, an entry HERE is a
+//! Unlike's exception-free no-bypass ban, an entry HERE is a
 //! DECLARATION, not a bypass: "this file is a migration-BEHAVIOR test that
 //! deliberately asserts the effect of a specific migration subset, so the
 //! full-migration helper would change what it tests." A file on this list
@@ -83,7 +83,7 @@ fn no_handrolled_migration_lists_in_tests() {
     if !violations.is_empty() {
         let list = violations.join("\n");
         panic!(
-            "\n\nLC-204: hand-rolled migration list(s) found in tests/.\n\
+            "\n\nHand-rolled migration list(s) found in tests/.\n\
              \n\
              Build the pool via `common::auth_pool()` / `common::chat_pool()` /\n\
              `common::settings_pool()` instead - they run the full migration set\n\
@@ -105,7 +105,7 @@ fn no_handrolled_migration_lists_in_tests() {
 /// (a) exist on disk at that exact path, and (b) actually contain the banned
 /// pattern - otherwise the exemption is dead and a future cleanup that
 /// "removes the rot" from the allow-listed file would not be caught when it
-/// then re-adds drift elsewhere. Same shape as LC-152's grep-ban sanity test.
+/// then re-adds drift elsewhere. Same shape as's grep-ban sanity test.
 #[test]
 fn allow_list_entries_exist_and_are_load_bearing() {
     let pat = banned_pattern();

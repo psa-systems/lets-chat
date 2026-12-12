@@ -1,4 +1,4 @@
-//! LC-529: reaction highlights recap (db layer).
+//! reaction highlights recap (db layer).
 
 use lets_chat::db::highlights::top_reacted;
 use sqlx::SqlitePool;

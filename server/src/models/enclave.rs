@@ -44,18 +44,18 @@ pub struct Enclave {
     /// (other enclaves and DMs). A room's own emojis still win on shortcode
     /// collisions; sharing only expands the universe of resolvable tokens.
     pub share_emojis_globally: bool,
-    /// LC-217: per-enclave message send rate limit (burst per minute,
+    /// per-enclave message send rate limit (burst per minute,
     /// shared 60 s window with the global limit). `0` means "use the
     /// global `rate_limit_messages` setting". A non-zero value chains
     /// IN ADDITION to the global cap; the per-enclave cap never relaxes
     /// the global, only tightens it for posts inside this enclave.
     pub msg_rate_limit_burst: u32,
-    /// LC-339: "Coyote Mode" anti-spam. When true, a member who posts in 3+
+    /// "Coyote Mode" anti-spam. When true, a member who posts in 3+
     /// distinct rooms of this enclave within <=3 seconds is treated as a bot:
     /// banned from the enclave (kick + ban-list) and their last-24h messages
     /// in the enclave's rooms are soft-deleted. Default false.
     pub coyote_mode: bool,
-    /// LC-342: "shame tag" community-moderation prototype, opt-in per enclave.
+    /// "shame tag" community-moderation prototype, opt-in per enclave.
     /// When true, members can vote moderation tags onto messages and
     /// sufficiently-tagged messages render default-hidden. Default false.
     pub shame_tags_enabled: bool,
@@ -78,7 +78,7 @@ pub struct EnclaveInvitation {
     pub created_at: String,
 }
 
-/// LC-772: a pending invitation enriched with the enclave context the invitee
+/// a pending invitation enriched with the enclave context the invitee
 /// needs to decide (name, description, live member count). The inviter id is
 /// still raw here; users live in a separate pool, so the route resolves it to a
 /// friendly name + avatar (see `db::auth::user_identities_for_ids`) rather than

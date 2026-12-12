@@ -1,4 +1,4 @@
-//! LC-712: storage for documentation chunks used by the AI help desk
+//! storage for documentation chunks used by the AI help desk
 //! (`/support`). One row per chunk of a product docs page. Vectors are
 //! little-endian `f32` BLOBs (`embeddings::vec_to_bytes`), same as
 //! `message_embeddings`; ranking loads the corpus and cosine-scans it in Rust
@@ -26,7 +26,7 @@ pub struct DocChunk {
 /// Insert or replace one chunk keyed by `(source_url, chunk_index)`. `vec` is the
 /// little-endian byte encoding from [`crate::embeddings::vec_to_bytes`]; `dim` is
 /// its length. `model` is the configured embeddings model name that produced
-/// `vec` (LC-911): the second cache key alongside `dim`, read back by
+/// `vec`: the second cache key alongside `dim`, read back by
 /// [`source_content_hash`] so a model swap is detected even when the
 /// dimensionality happens to match.
 #[allow(clippy::too_many_arguments)]
@@ -68,7 +68,7 @@ pub async fn upsert(
 }
 
 /// The `content_hash` stored for a page (any chunk of it), if the page is
-/// already indexed AND was embedded with `model` (LC-911). Returns `None` when
+/// already indexed AND was embedded with `model`. Returns `None` when
 /// the page has no rows, or its stored rows carry a different model name, so a
 /// model swap makes the docs indexer's unchanged-skip stop firing and the page
 /// gets re-embedded even though its text did not change.
@@ -188,7 +188,7 @@ pub async fn distinct_products(pool: &SqlitePool) -> Result<Vec<String>, sqlx::E
     Ok(rows.into_iter().map(|r| r.get("product")).collect())
 }
 
-/// Distinct source URLs currently stored for a product (LC-917: the run's prune
+/// Distinct source URLs currently stored for a product (the run's prune
 /// step diffs this against the URLs visited during the run to find pages that
 /// left the product's index).
 pub async fn list_source_urls(

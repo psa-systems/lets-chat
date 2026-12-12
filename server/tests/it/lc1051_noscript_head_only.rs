@@ -1,4 +1,4 @@
-//! LC-1051: `<noscript>` may appear only in `templates/base.html` (`<head>`).
+//! `<noscript>` may appear only in `templates/base.html` (`<head>`).
 //!
 //! htmx parses a boosted response with `DOMParser`, which runs with scripting
 //! disabled, so the contents of a `<noscript>` inside `#main` are parsed as real

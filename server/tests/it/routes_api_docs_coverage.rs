@@ -1,4 +1,4 @@
-//! LC-948: `docs/api.md` and `docs/protocol-bridges.md` together are the
+//! `docs/api.md` and `docs/protocol-bridges.md` together are the
 //! published contract for the `/api/v1` bearer-token API. This test asserts
 //! every path template mounted by `routes::api::router()` is mentioned in at
 //! least one of the two docs, so a new route cannot ship undocumented.

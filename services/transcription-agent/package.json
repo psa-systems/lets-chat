@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "LC-810 stage 3: sidecar LiveKit agent that transcribes every SFU participant by posting per-track clips to lets-chat.",
+  "description": " stage 3: sidecar LiveKit agent that transcribes every SFU participant by posting per-track clips to lets-chat.",
   "module": "src/agent.ts",
   "scripts": {
     "start": "bun run src/agent.ts start",
@@ -12,11 +12,11 @@
     "typecheck": "bunx tsc --noEmit"
   },
   "dependencies": {
-    "@livekit/agents": "0.7.9",
-    "@livekit/rtc-node": "0.13.35"
+    "@livekit/agents": "1.11.1",
+    "@livekit/rtc-node": "1.2.3"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }

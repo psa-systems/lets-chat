@@ -1,4 +1,4 @@
-//! LC-96 integration: branding (logo + colors + login text).
+//! integration: branding (logo + colors + login text).
 //!
 //! Covers the DB layer (resolve fallback, color validation,
 //! round-trip upsert), the public logo route, the admin form
@@ -328,8 +328,8 @@ async fn admin_branding_rejects_invalid_color() {
     assert_eq!(stored.primary_color, db::branding::DEFAULT_PRIMARY);
 }
 
-// LC-355: login_body is rendered through markdown on the public /login page, so
-// it must be length-capped on the write path (LC-153). An over-long body
+// login_body is rendered through markdown on the public /login page, so
+// it must be length-capped on the write path. An over-long body
 // re-renders with an inline error and does not persist.
 #[cfg(feature = "standalone")]
 #[tokio::test]
@@ -386,7 +386,7 @@ fn build_text_multipart(boundary: &str, fields: &[(&str, &str)]) -> Vec<u8> {
     out
 }
 
-// ── LC-141: branding logo in the authenticated switcher ──────────────────
+// ── branding logo in the authenticated switcher ──────────────────
 
 async fn get_with_session(app: &Router, session: &str, uri: &str) -> (StatusCode, String) {
     let req = Request::builder()
@@ -464,7 +464,7 @@ async fn switcher_enclave_entry_shows_enclave_logo_when_set() {
     );
 }
 
-// ── LC-142: per-scope favicon ────────────────────────────────────────────
+// ── per-scope favicon ────────────────────────────────────────────
 
 #[tokio::test]
 async fn favicon_route_falls_back_to_static_svg_when_unset() {
@@ -614,7 +614,7 @@ async fn custom_svg_favicon_served_sandboxed() {
     assert!(body.contains("<svg"), "served the SVG bytes");
 }
 
-// LC-361: every page (via base.html) must emit the JS i18n catalog + helper so
+// every page (via base.html) must emit the JS i18n catalog + helper so
 // client-side scripts can localize. A malformed catalog would break all page
 // JS, so assert it renders with a known English value.
 #[tokio::test]
@@ -645,7 +645,7 @@ async fn page_emits_js_i18n_catalog() {
     );
 }
 
-// ── LC-542: inline enclave-icon control on the settings page ──────────────
+// ── inline enclave-icon control on the settings page ──────────────
 // The icon writes the same per-enclave branding logo the switcher rail renders,
 // so these exercise the settings-side entry point rather than the branding page.
 
@@ -727,7 +727,7 @@ async fn enclave_icon_upload_forbidden_for_non_manager() {
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
 
-// ── LC-826: booted with no Bunyip RP (the LETS_CHAT_DEV_NO_SSO smoke) ─────
+// ── booted with no Bunyip RP (the LETS_CHAT_DEV_NO_SSO smoke) ─────
 // The test state has `bunyip_sso: None`, exactly what the development opt-out
 // produces, so these pin the behaviour the local smoke relies on: the login
 // page still renders (with its sign-in link), and the SSO routes redirect to a
@@ -776,7 +776,7 @@ async fn login_page_without_an_rp_renders_and_explains_the_error() {
     );
 }
 
-// LC-949: the sign-in button and the redirect notice below it must localize
+// the sign-in button and the redirect notice below it must localize
 // like the rest of the page, not stay hardcoded English.
 #[tokio::test]
 async fn login_page_localizes_the_bunyip_button_and_redirect_notice() {

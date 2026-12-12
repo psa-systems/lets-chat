@@ -1,4 +1,4 @@
-//! LC-492 integration: in-channel AI assistant (`/ask`).
+//! integration: in-channel AI assistant (`/ask`).
 //!
 //! Covers gating (disabled room is refused, nothing posted) and the happy path
 //! (enabled room posts the LLM answer as the `assistant` bot) with a mock LLM.
@@ -34,7 +34,7 @@ async fn app() -> TestApp {
     let auth = common::pool("auth").await;
     let chat = common::pool("chat").await;
     let settings = common::pool("settings").await;
-    // LC-679: opt this AI-feature test into the runtime flag (default off).
+    // opt this AI-feature test into the runtime flag (default off).
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
         .unwrap();
@@ -132,7 +132,7 @@ async fn msg_count(chat: &SqlitePool, room: i64) -> i64 {
 async fn ask_refused_when_room_assistant_disabled() {
     let t = app().await;
     let room = make_room(&t).await;
-    // Default off: /ask is refused and nothing is posted. LC-675: the refusal is
+    // Default off: /ask is refused and nothing is posted. the refusal is
     // surfaced ephemerally (200 into #lc-command-result) instead of a 4xx the
     // composer would mask as a generic "could not send" banner.
     let status = post_msg(&t.app, &t.alice_session, room, "/ask what is the answer").await;
@@ -154,7 +154,7 @@ async fn ask_posts_answer_as_assistant_bot_when_enabled() {
         .unwrap();
 
     let status = post_msg(&t.app, &t.alice_session, room, "/ask what is the answer").await;
-    // LC-676: /ask returns immediately (posts the "thinking" placeholder) and the
+    // /ask returns immediately (posts the "thinking" placeholder) and the
     // answer is filled in by a background task, so poll for the resolved body.
     assert_eq!(status, StatusCode::NO_CONTENT);
 
@@ -179,12 +179,12 @@ async fn ask_posts_answer_as_assistant_bot_when_enabled() {
         body.contains("The answer is 42."),
         "carries the LLM answer: {body}"
     );
-    // LC-676 #3: the asker's question is a quiet quote line above the answer.
+    // #3: the asker's question is a quiet quote line above the answer.
     assert!(
         body.contains("> ") && body.contains("what is the answer"),
         "quotes the asker's question: {body}"
     );
-    // LC-676 #1: the "thinking" placeholder was replaced in place by the answer.
+    // #1: the "thinking" placeholder was replaced in place by the answer.
     assert!(
         !body.contains("is thinking"),
         "placeholder was replaced, not left behind: {body}"
