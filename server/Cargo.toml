@@ -42,31 +42,31 @@ tokio = { workspace = true }
 futures = { workspace = true }
 tracing = { workspace = true }
 
-axum = { version = "0.8", features = ["ws", "macros", "multipart"] }
+axum = { version = "0.8.9", features = ["ws", "macros", "multipart"] }
 axum-extra = { version = "0.10", features = ["cookie"] }
-tower = "0.5"
+tower = "0.5.3"
 tower-http = { version = "0.6", features = ["fs", "trace", "compression-gzip", "compression-br"] }
-http = "1"
+http = "1.6.0"
 askama = "0.12"
 # i18n. fluent-templates embeds server/locales/**/*.ftl at compile time
 # (single-binary) and resolves Fluent messages incl. plural selectors.
 fluent-templates = "0.9"
-unic-langid = { version = "0.9", features = ["macros"] }
+unic-langid = { version = "0.9.6", features = ["macros"] }
 sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "migrate", "chrono"] }
 # IP -> country lookup for login-location alerts; reads the same
 # IP2Location LITE .BIN the ecosystem already deploys.
-ip2location = "0.6"
+ip2location = "0.6.1"
 argon2 = "0.5"
 rand = "0.8"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-dashmap = "6"
-time = "0.3"
-mime_guess = "2"
-percent-encoding = "2"
-async-trait = "0.1"
-thiserror = "2"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+dashmap = "6.2.1"
+time = "0.3.55"
+mime_guess = "2.0.5"
+percent-encoding = "2.3.2"
+async-trait = "0.1.92"
+thiserror = "2.0.21"
 infer = "0.16"
-tokio-util = { version = "0.7", features = ["io"] }
+tokio-util = { version = "0.7.20", features = ["io"] }
 sha2 = "0.10"
 sha1 = "0.10" # coturn's TURN REST API credential scheme is HMAC-SHA1
 linkify = "0.10"
@@ -75,14 +75,14 @@ linkify = "0.10"
 emojis = "0.6"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "stream", "json", "multipart"] }
 scraper = "0.20"
-url = "2"
-regex = "1"
-unicode-normalization = "0.1"
+url = "2.5.9"
+regex = "1.13.2"
+unicode-normalization = "0.1.26"
 totp-rs = { version = "6", features = ["qr", "otpauth", "gen_secret"] }
 aes-gcm = "0.10"
 web-push-native = "0.4"
 p256 = { version = "0.13", features = ["pkcs8", "pem", "ecdh"] }
-bytes = "1"
+bytes = "1.12.2"
 base64 = "0.22"
 pulldown-cmark = { version = "0.12", default-features = false, features = ["html"] }
 # server-side LaTeX -> MathML rendering for inline `$...$` and
@@ -96,8 +96,8 @@ pulldown-cmark = { version = "0.12", default-features = false, features = ["html
 # `\def`-family stack overflow (uncatchable by `catch_unwind`).
 # Re-run the spike before merging any version bump.
 pulldown-latex = "=0.7.1"
-syntect = { version = "5", default-features = false, features = ["default-fancy", "html"] }
-lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "tokio1-rustls-tls", "rustls-tls", "hostname"] }
+syntect = { version = "5.3.0", default-features = false, features = ["default-fancy", "html"] }
+lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "builder", "tokio1-rustls-tls", "rustls-tls", "hostname"] }
 # MIME parser for IMAP-polled message bodies.
 #
 # Pinned EXACTLY to 0.10.2 with `=`. mail-parser parses hostile input from
@@ -121,28 +121,28 @@ async-imap = { version = "=0.10.4", default-features = false, features = ["runti
 # TLS for async-imap. ring crypto provider (no aws-lc-rs, no
 # OpenSSL). Pinned to the same line tokio-rustls uses elsewhere; minor
 # bumps within 0.23 are accepted.
-rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
-tokio-rustls = "0.26"
+rustls = { version = "0.23.49", default-features = false, features = ["std", "ring"] }
+tokio-rustls = "0.26.6"
 # Mozilla root CA list for verifying the IMAP server's TLS cert.
 # Pinned ranges, not exact, because the root list is rotated by Mozilla
 # periodically and we want to pick up new CAs on a routine cargo update
 # without re-running the spike. The data is the root list itself, not
 # code: it cannot regress in a way the spike would catch.
-webpki-roots = "1"
+webpki-roots = "1.0.12"
 hmac = { version = "0.12" }
-hex = { version = "0.4" }
+hex = { version = "0.4.3" }
 # used by `bunyip_sso` to verify EdDSA `id_token` signatures against
 # bunyip-api's JWKS, and (when the `saas` feature is on) by `saas_auth.rs` for
 # its existing JWT path. Non-feature-gated so the standalone build that runs
 # SSO has access without re-shuffling features.
 jsonwebtoken = { version = "12", default-features = false, features = ["use_pem", "aws_lc_rs"] }
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
 # Pinned to v2 deliberately. v3+ reshuffled the SimpleFileOptions /
 # ZipWriter API and our backup module is intentionally feature-light
 # (deflate only, no encryption). Revisit if/when grows into
 # encrypted archives or schedule-with-rotation, neither of which is
 # in scope today.
-zip = { version = "9", default-features = false, features = ["deflate"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 # a real WebSocket client for the close-reason log test. Already in the
@@ -151,10 +151,10 @@ tokio-tungstenite = "0.29"
 # name async_trait in an integration test to implement a correcting
 # LlmClient double (input-dependent, unlike the crate's fixed MockLlmClient).
 # Already a normal dependency; this only makes it visible to the test crates.
-async-trait = "0.1"
+async-trait = "0.1.92"
 kamadak-exif = "0.5"
 # image-decode-limits (#284): craft a valid PNG decompression-bomb fixture
 # (tiny file, huge decoded dimensions) by streaming zero scanlines through a
 # real zlib encoder, to prove the decode Limits reject it. Already in the tree
 # transitively (image -> png -> flate2), so this adds no new download.
-flate2 = "1"
+flate2 = "1.1.11"
