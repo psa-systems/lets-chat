@@ -1,4 +1,4 @@
-// LC-825: run with `node --test server/assets/call_reactions.test.js`
+// run with `node --test server/assets/call_reactions.test.js`
 // (or `just test-js`). Covers the pure helpers behind the floating call
 // reactions: quick-row ordering, the client-side emoji gate, lane spread, and
 // the coalesced screen-reader announcement.
@@ -17,7 +17,7 @@ test('trayOrder puts the preferred list first, de-duplicates, and caps at 8', ()
   assert.deepEqual(rx.trayOrder([null, '', 42, '🎉'], ['👍'], 8), ['🎉', '👍']);
 });
 
-test('LC-827: recents lead the row and a just-used emoji displaces the tail', () => {
+test('recents lead the row and a just-used emoji displaces the tail', () => {
   // The caller passes recents concatenated ahead of the frequent seed, so the
   // emoji reacted with a moment ago is the first cell on the next open.
   const recents = ['🙈'];
@@ -28,7 +28,7 @@ test('LC-827: recents lead the row and a just-used emoji displaces the tail', ()
   assert.equal(out.filter((g) => g === '🙈').length, 1, 'recent + frequent copy collapse to one cell');
 });
 
-test('LC-827: canon qualifies bare VS-16 emoji so MRU entries dedupe against the grid', () => {
+test('canon qualifies bare emoji so MRU entries dedupe against the grid', () => {
   assert.equal(rx.canon('❤'), '❤️');
   assert.equal(rx.canon('❤️'), '❤️', 'already qualified is left alone');
   assert.equal(rx.canon('👍'), '👍');

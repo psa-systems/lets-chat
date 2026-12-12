@@ -50,7 +50,7 @@ pub async fn get_autocomplete(
     let room = db::chat::get_room(&state.chat, room_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    // LC-476: only offer @here/@channel when the room's broadcast policy lets
+    // only offer @here/@channel when the room's broadcast policy lets
     // this viewer use them; otherwise the send path would silently drop the
     // tokens, so suggesting them would be misleading.
     let can_broadcast = room.room_type != "dm"
@@ -92,7 +92,7 @@ pub async fn get_autocomplete(
     // User suggestions fill the remainder.
     let candidate_ids = candidate_ids(&state, room_id).await?;
     let viewer_id = viewer.id.clone();
-    // LC-1050: same visibility gates as `db::auth::search_users` (blocks in
+    // same visibility gates as `db::auth::search_users` (blocks in
     // either direction, private profiles), so autocomplete never surfaces a
     // user the people search would hide.
     let blocked = db::auth::list_blocked_ids_either_way(&state.auth, &viewer_id).await?;
@@ -122,7 +122,7 @@ pub async fn get_autocomplete(
         }
         // Resolve presence the same way every other avatar surface does, so
         // the mention row's badge (rendered via partials/avatar.html) matches
-        // user search / the sidebar (LC-169). Candidates exclude the viewer,
+        // user search / the sidebar. Candidates exclude the viewer,
         // so effective_status (offline-when-disconnected) is always correct.
         let status = super::effective_status(&state, &rec.id, &rec.status);
         results.push(MentionSuggestion::user(
@@ -185,7 +185,7 @@ pub async fn get_broadcast_count(
         ));
     }
 
-    // LC-476: when the viewer isn't allowed to broadcast here, the send path
+    // when the viewer isn't allowed to broadcast here, the send path
     // would drop the token, so the honest preview is zero (the fragment renders
     // nothing for count == 0).
     let count = if !super::room::broadcast_allowed_for_user(&state, room_id, &viewer).await? {

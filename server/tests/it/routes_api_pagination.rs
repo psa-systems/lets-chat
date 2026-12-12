@@ -1,8 +1,8 @@
-//! LC-78: cursor pagination on GET /api/v1/rooms/{id}/messages.
+//! cursor pagination on GET /api/v1/rooms/{id}/messages.
 //!
-//! Pre-LC-78 the API returned every top-level message in the room unbounded;
+//! Pre- the API returned every top-level message in the room unbounded;
 //! the bridge daemon's initial-sync needs a deterministic bounded contract.
-//! This file is also the first test coverage for this endpoint (LC-72 shipped
+//! This file is also the first test coverage for this endpoint ( shipped
 //! it without one).
 
 use axum::body::{to_bytes, Body};

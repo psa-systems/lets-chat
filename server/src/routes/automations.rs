@@ -1,4 +1,4 @@
-//! LC-495: workflow-automations config UI (the room manage page section).
+//! workflow-automations config UI (the room manage page section).
 //!
 //! All three mutations re-authorize with `require_can_manage` and return the
 //! re-rendered `#lc-automations` section so HTMX swaps it in place. The engine

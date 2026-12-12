@@ -1,6 +1,6 @@
 <span class="relative inline-block shrink-0"{% if let Some(t) = avatar_custom_status %} title="{{ t }}"{% endif %}>
   {% if avatar_ext.is_some() %}
-  {# LC-781 F7: lazy-load avatars. The box is fully reserved by the fixed
+  {# F7: lazy-load avatars. The box is fully reserved by the fixed
      `avatar_size` class (always `h-N w-N`, a square), so there is no layout
      shift and no HTML width/height is needed; the browser still loads any
      above-fold avatar (sidebar self, room header) eagerly. #}
@@ -8,11 +8,11 @@
   {% else %}
   <div class="{{ avatar_size }} rounded-full bg-surface-sunken text-content flex items-center justify-center font-semibold">{{ avatar_label|avatar_initial }}</div>
   {% endif %}
-  {# LC-198: presence dot uses semantic state tokens (recolor per theme) and
+  {# presence dot uses semantic state tokens (recolor per theme) and
      rings the elevated surface so the dot reads correctly on both light and
      dark backgrounds. The JS in ws/user_status_update.html toggles the same
      four classes; keep them in sync.
-     LC-896: an empty avatar_status means "no presence" (e.g. the invitations
+     an empty avatar_status means "no presence" (e.g. the invitations
      card's inviter, who has no live status and no WS target), so the dot is
      skipped entirely rather than publishing the raw id for nothing. Keyed on
      the status, not on avatar_user_id, because the id above still builds the

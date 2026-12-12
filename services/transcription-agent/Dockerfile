@@ -1,4 +1,4 @@
-# LC-815/LC-816: the sidecar transcription agent (LC-810 stage 3/4). A LiveKit
+# the sidecar transcription agent ( stage 3/4). A LiveKit
 # Agents worker; runs on bun (the toolchain the rest of the repo already uses).
 
 # Production dependencies only.
@@ -7,7 +7,7 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --production --frozen-lockfile
 
-# LC-816: unit tests, run in CI via `docker buildx build --target test` (the CI
+# unit tests, run in CI via `docker buildx build --target test` (the CI
 # runner has no bun; work happens inside docker, like the desktop build). The
 # tests import only local modules - not the LiveKit SDK - so no install is
 # needed here, and a failing `bun test` fails the image build.
@@ -18,7 +18,7 @@ COPY src ./src
 COPY test ./test
 RUN bun test
 
-# LC-841: compile the LiveKit wiring against the pinned SDK. The test stage
+# compile the LiveKit wiring against the pinned SDK. The test stage
 # above imports only the pure modules, never the SDK, which is how agent.ts
 # shipped with two type errors (a type-only import and a WorkerOptions field
 # that does not exist) that no check could see. This stage does the full
@@ -55,5 +55,5 @@ COPY --chmod=0755 gosu-entrypoint.sh /usr/local/bin/gosu-entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/gosu-entrypoint.sh"]
 # `start` is the LiveKit Agents production worker subcommand. The worker connects
 # to LIVEKIT_URL, registers under LETS_CHAT_TRANSCRIBE_AGENT_NAME, and waits for
-# lets-chat to dispatch it into a room (LC-814).
+# lets-chat to dispatch it into a room.
 CMD ["bun", "run", "src/agent.ts", "start"]

@@ -1,12 +1,12 @@
 #!/usr/bin/env nu
 
-# Guard the Forgejo runner-label split (LC-642 / LC-647, DEV-769).
+# Guard the Forgejo runner-label split.
 # Jobs that run cargo natively or `docker build` need RUNS_ON_OPENSUSE_HEAVY
 # (the dev image, with a C toolchain); everything else runs on
 # RUNS_ON_OPENSUSE_MEDIUM. Installing a toolchain at job time is the
 # workaround this guard rejects.
 #
-# The compile-vs-label rule is judged PER JOB, not per file (LC-977). Judging a
+# The compile-vs-label rule is judged PER JOB, not per file. Judging a
 # whole file meant one compiling job anywhere in it condemned every MEDIUM label
 # beside it, so a secret scan that compiles nothing could not sit in `check.yml`
 # next to the cargo job without being told to claim a HEAVY runner it does not

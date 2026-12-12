@@ -1,4 +1,4 @@
-// LC-426: minimal toast notifications.
+// minimal toast notifications.
 //
 // Server form handlers return a small fragment that appends a toast into
 // #lc-toast-region via hx-swap-oob="beforeend:#lc-toast-region". This module

@@ -3,7 +3,9 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::models::Message;
-use crate::routes::render_context::{EditedMessageContext, NewMessageContext, ThreadReplyContext};
+use crate::routes::render_context::{
+    EditedMessageContext, NewMessageContext, SharedRender, ThreadReplyContext,
+};
 
 /// Events fanned out to connected sockets. Recipients render them to HTML; the
 /// enum is never serialised, which is what lets the render-context variants
@@ -13,7 +15,7 @@ pub enum ChatEvent {
     NewMessage {
         message: Message,
         is_dm: bool,
-        /// LC-230: opaque client-generated id echoed from the composer's
+        /// opaque client-generated id echoed from the composer's
         /// `MessageForm.client_id`. The author's own WS render carries it as
         /// a `data-lc-client-id` attribute on the OOB wrapper so the sending
         /// tab can remove its optimistic placeholder when the canonical
@@ -21,7 +23,7 @@ pub enum ChatEvent {
         /// email ingress, bridges, scheduled sends, slash/poll output,
         /// quarantine release, call-started notices).
         client_id: Option<String>,
-        /// LC-780: the viewer-independent render inputs, resolved once by the
+        /// the viewer-independent render inputs, resolved once by the
         /// producer so each recipient skips those queries.
         render: Arc<NewMessageContext>,
     },
@@ -30,7 +32,7 @@ pub enum ChatEvent {
         room_id: i64,
         new_body: String,
         edited_at: String,
-        /// LC-780: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
     /// Emitted by the delete handler when removing a header message exposes a
@@ -39,25 +41,25 @@ pub enum ChatEvent {
     MessageRegrouped {
         message_id: i64,
         room_id: i64,
-        /// LC-780: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
-    /// LC-483: a voice message's server-side transcription finished and was
+    /// a voice message's server-side transcription finished and was
     /// stored. Recipients re-render the referenced message so the transcript
     /// appears under the waveform player (same per-viewer render path as
     /// `MessageEdited`/`MessageRegrouped`).
     VoiceTranscribed {
         message_id: i64,
         room_id: i64,
-        /// LC-780: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
-    /// LC-537: an image's alt text was added/edited; re-render the whole
+    /// an image's alt text was added/edited; re-render the whole
     /// message for every viewer (the alt lives inside the attachment fragment).
     AttachmentAltChanged {
         message_id: i64,
         room_id: i64,
-        /// LC-780: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
     MessageDeleted {
@@ -83,7 +85,7 @@ pub enum ChatEvent {
         room_id: i64,
         user_id: String,
     },
-    /// LC-1066: someone clicked "Wave to say hi" (a 👋 landed on an enclave
+    /// someone clicked "Wave to say hi" (a 👋 landed on an enclave
     /// welcome message). Transient, no DB; broadcast to the whole room INCLUDING
     /// the waver so everyone sees the one-shot animation. The durable 👋
     /// reaction is a separate `ReactionAdded`; this only drives the animation.
@@ -91,7 +93,7 @@ pub enum ChatEvent {
         room_id: i64,
         username: String,
     },
-    /// LC-498: someone is actively editing this room's wiki (presence only -
+    /// someone is actively editing this room's wiki (presence only -
     /// true co-editing is deferred). Broadcast to the room except the editor so
     /// other viewers of the room About page see an "X is editing the wiki"
     /// banner. Transient, no DB; mirrors `UserTyping`.
@@ -100,7 +102,7 @@ pub enum ChatEvent {
         user_id: String,
         username: String,
     },
-    /// LC-498: the wiki editor went idle / blurred / saved; clears the banner.
+    /// the wiki editor went idle / blurred / saved; clears the banner.
     WikiStoppedEditing {
         room_id: i64,
         user_id: String,
@@ -135,7 +137,7 @@ pub enum ChatEvent {
         room_id: i64,
         emoji: String,
         user_id: String,
-        /// LC-783: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
     ReactionRemoved {
@@ -143,32 +145,32 @@ pub enum ChatEvent {
         room_id: i64,
         emoji: String,
         user_id: String,
-        /// LC-783: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
-    /// LC-490: a message's acknowledgement requirement was toggled on or off.
+    /// a message's acknowledgement requirement was toggled on or off.
     /// Re-renders the full bubble per viewer so the ack bar and the
     /// require/clear menu item flip.
     AckRequiredChanged {
         room_id: i64,
         message_id: i64,
-        /// LC-783: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
-    /// LC-490: someone acknowledged a message. Re-renders the ack-bar
+    /// someone acknowledged a message. Re-renders the ack-bar
     /// sub-region (`#ack-{id}`) per viewer so the roster + own state stay correct.
     Acknowledged {
         room_id: i64,
         message_id: i64,
     },
-    /// LC-66: a poll's tallies changed (a vote, or the poll closed). The
+    /// a poll's tallies changed (a vote, or the poll closed). The
     /// per-connection render re-renders the poll block for the viewer so
     /// `voted_by_me` highlighting stays correct across clients.
     PollUpdated {
         message_id: i64,
         room_id: i64,
     },
-    /// LC-527: a follow-up checklist changed (an item toggled or (un)claimed).
+    /// a follow-up checklist changed (an item toggled or (un)claimed).
     /// Re-rendered per-viewer so `assigned_to_me` highlighting stays correct.
     FollowUpUpdated {
         message_id: i64,
@@ -182,7 +184,7 @@ pub enum ChatEvent {
         enclave_id: i64,
         user_id: String,
     },
-    /// LC-170: a member's enclave role changed (member <-> admin). Drives the
+    /// a member's enclave role changed (member <-> admin). Drives the
     /// live member-list refresh on the `enclave:{id}` topic; no sidebar effect.
     EnclaveMemberRoleChanged {
         enclave_id: i64,
@@ -213,7 +215,7 @@ pub enum ChatEvent {
         status: String,
         custom_status: Option<String>,
     },
-    /// LC-173: a user edited their own profile (avatar / display name / bio).
+    /// a user edited their own profile (avatar / display name / bio).
     /// Routed via `broadcast_to_user(user_id, ...)` so every tab of the editor
     /// refreshes their sidebar self block (avatar + name) without a reload.
     /// Cross-surface refresh of OTHER viewers' author rows is a separate
@@ -221,20 +223,20 @@ pub enum ChatEvent {
     UserProfileChanged {
         user_id: String,
     },
-    /// LC-178: the user's saved-message set changed (bookmark / unbookmark).
+    /// the user's saved-message set changed (bookmark / unbookmark).
     /// Routed via `broadcast_to_user(user_id, ...)` so every tab refreshes the
     /// /saved list OOB without a reload. Tabs not on /saved drop the swap.
     SavedChanged {
         user_id: String,
     },
-    /// LC-250: the viewer used "mark all as read", clearing unread + mention
+    /// the viewer used "mark all as read", clearing unread + mention
     /// state across their conversations. Routed via
     /// `broadcast_to_user(user_id, ...)` so every tab re-renders the sidebar
     /// (badges cleared) without a reload.
     ReadAllChanged {
         user_id: String,
     },
-    /// LC-836: this connection's client moved to a different page over a live
+    /// this connection's client moved to a different page over a live
     /// socket (its `page_context` frame changed the room or the enclave). Sent
     /// to that ONE connection via `Hub::send_to_conn`, never broadcast: the
     /// sidebar sits outside the `#main` swap target, so the send task
@@ -243,7 +245,7 @@ pub enum ChatEvent {
     PageChanged {
         user_id: String,
     },
-    /// LC-239: the viewer's draft for `room_id` was saved (`has_draft = true`)
+    /// the viewer's draft for `room_id` was saved (`has_draft = true`)
     /// via the debounced composer PUT, or cleared (`has_draft = false`) by a
     /// send / schedule / empty-body delete. Routed via
     /// `broadcast_to_user(user_id, ...)` so every tab updates the sidebar
@@ -254,7 +256,7 @@ pub enum ChatEvent {
         room_id: i64,
         has_draft: bool,
     },
-    /// LC-175: a user's admin-list row changed (ban / mute / role / quota) or
+    /// a user's admin-list row changed (ban / mute / role / quota) or
     /// was removed (delete). Broadcast on the `admin` topic so every admin's
     /// open user list refreshes the `#user-{id}` row OOB. `removed` swaps the
     /// row out with `hx-swap-oob="delete"`.
@@ -262,7 +264,7 @@ pub enum ChatEvent {
         user_id: String,
         removed: bool,
     },
-    /// LC-177: a room's admin-list row changed (edit / invite / regenerate) or
+    /// a room's admin-list row changed (edit / invite / regenerate) or
     /// was removed (archive). Broadcast on the `admin` topic so every admin's
     /// open room list refreshes the `#room-{id}` row OOB. `removed` swaps the
     /// row out with `hx-swap-oob="delete"`.
@@ -270,21 +272,25 @@ pub enum ChatEvent {
         room_id: i64,
         removed: bool,
     },
-    /// LC-334: the open message-report set changed (a report was filed, resolved,
+    /// the open message-report set changed (a report was filed, resolved,
     /// or dismissed). Broadcast on the `admin` topic; the WS send task re-queries
     /// and renders the `#admin-reports-list` + `#admin-reports-badge` OOB
     /// fragment for each admin. Standalone-only on the render side (the admin
     /// queue is `#[cfg(standalone)]`); in saas it falls through to `render_event`
-    /// (None).
-    AdminReportChanged,
-    /// LC-714: the open support-ticket set changed (a ticket was filed by the AI
+    /// (None). `render` holds the fragment, built once for every admin.
+    AdminReportChanged {
+        render: SharedRender,
+    },
+    /// the open support-ticket set changed (a ticket was filed by the AI
     /// help desk or resolved by an admin). Broadcast on the `admin` topic; the WS
     /// send task re-queries and renders the `#admin-support-list` +
     /// `#admin-support-badge` OOB fragment for each admin. Standalone-only on the
     /// render side (the queue is `#[cfg(standalone)]`); in saas it falls through
     /// to `render_event` (None), mirroring `AdminReportChanged`.
-    AdminSupportChanged,
-    /// LC-859: a voice-call lifecycle event was logged (connect / reconnect /
+    AdminSupportChanged {
+        render: SharedRender,
+    },
+    /// a voice-call lifecycle event was logged (connect / reconnect /
     /// left / dropped / mute / unmute). Broadcast on the `admin` topic; the WS
     /// send task re-queries and renders the `#admin-voice-log-list` OOB fragment
     /// for each admin, so an admin watching `/admin/voice-log` sees new entries
@@ -292,8 +298,10 @@ pub enum ChatEvent {
     /// the recent window), mirroring `AdminReportChanged`. Standalone-only on the
     /// render side (the admin page is `#[cfg(standalone)]`); in saas it falls
     /// through to `render_event` (None).
-    AdminVoiceLogChanged,
-    /// LC-1118: one voice-event row pushed live to the in-call diagnostics
+    AdminVoiceLogChanged {
+        render: SharedRender,
+    },
+    /// one voice-event row pushed live to the in-call diagnostics
     /// drawer. Broadcast to `call_diag:{room}` - only admins with the
     /// call-diagnostics flag on subscribe - so the send task appends it to
     /// `#lc-call-diag-log` for those admins only, never for other participants.
@@ -303,7 +311,7 @@ pub enum ChatEvent {
         kind: String,
         detail: Option<String>,
     },
-    /// LC-719: the support-bubble panel thread for `user_id` changed (a `/support`
+    /// the support-bubble panel thread for `user_id` changed (a `/support`
     /// answer landed or a `/human` confirmation posted in the user's assistant-bot
     /// DM). Broadcast via `broadcast_to_user`, so only that user's connections
     /// receive it; the WS send task re-renders the `#lc-support-thread` OOB
@@ -317,7 +325,7 @@ pub enum ChatEvent {
     ThreadReply {
         parent_id: i64,
         message: Message,
-        /// LC-780: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<ThreadReplyContext>,
     },
     /// Typing indicator scoped to the thread panel.
@@ -361,7 +369,7 @@ pub enum ChatEvent {
         mentioned_user_id: String,
         message_id: i64,
     },
-    /// LC-63: a message reminder fired for its owner. Routed via
+    /// a message reminder fired for its owner. Routed via
     /// `Hub::broadcast_to_user(user_id, ...)` and dispatched to Web Push.
     /// Unlike `Mentioned`, it does not bump the client's unread-mention
     /// counts (the user asked to be pinged; it is not a new message), and
@@ -408,7 +416,7 @@ pub enum ChatEvent {
         room_id: i64,
         message_id: i64,
         pinned_by: String,
-        /// LC-783: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
     /// The inverse of `MessagePinned`. Recipients re-render the strip; the
@@ -418,7 +426,7 @@ pub enum ChatEvent {
     MessageUnpinned {
         room_id: i64,
         message_id: i64,
-        /// LC-783: see `NewMessage::render`.
+        /// see `NewMessage::render`.
         render: Arc<EditedMessageContext>,
     },
     /// WebRTC 1:1 call signaling relayed verbatim between the two members of
@@ -441,11 +449,11 @@ pub enum ChatEvent {
         kind: String,
         payload: Option<String>,
     },
-    /// LC-183: remote-control consent handshake between the two members of a
+    /// remote-control consent handshake between the two members of a
     /// DM call. `kind` is `request` / `grant` / `deny` / `revoke`. Relayed only
     /// after a server-side gate (both peers email-verified, neither blocked).
     /// Carries no input payload - the actual input stream rides a separate
-    /// WebRTC data channel (LC-184); this is consent signaling only. Routed via
+    /// WebRTC data channel; this is consent signaling only. Routed via
     /// `Hub::broadcast_to_user(to_user_id, ...)`.
     RemoteControlSignal {
         room_id: i64,
@@ -469,8 +477,8 @@ pub enum ChatEvent {
         room_id: i64,
         user_id: String,
     },
-    /// LC-612: this room's huddle roster changed size. Addressed to one member
-    /// and fanned out over the room's membership, like the LC-611 ring, so the
+    /// this room's huddle roster changed size. Addressed to one member
+    /// and fanned out over the room's membership, like the ring, so the
     /// sidebar in-call indicator updates for members who do NOT have the room
     /// open - `VoiceJoined`/`VoiceLeft` reach only the room topic. Carries the
     /// post-change count (0 tears the indicator down).
@@ -479,7 +487,7 @@ pub enum ChatEvent {
         to_user_id: String,
         count: i64,
     },
-    /// LC-611: a huddle just started in `room_id`. Unlike `VoiceJoined`, which
+    /// a huddle just started in `room_id`. Unlike `VoiceJoined`, which
     /// goes to the room topic and so only reaches people who already have the
     /// room open, this is addressed to one recipient and fanned out over the
     /// room's membership - the whole point is to reach members who are looking
@@ -492,7 +500,7 @@ pub enum ChatEvent {
         starter_id: String,
         starter_name: String,
     },
-    /// LC-494: the stage control-plane roster changed (join/leave, hand
+    /// the stage control-plane roster changed (join/leave, hand
     /// raised/lowered, promote/demote). Broadcast to the room; each client
     /// re-renders the stage panel for itself (host controls are per-viewer).
     /// Carries no payload - recipients read the current roster from the hub.
@@ -518,7 +526,7 @@ pub enum ChatEvent {
         kind: String,
         payload: Option<String>,
     },
-    /// LC-402: a voice participant toggled their microphone. Broadcast to the
+    /// a voice participant toggled their microphone. Broadcast to the
     /// whole room (like `VoiceJoined`) so every other client shows the mute
     /// indicator on that participant's tile. Active-speaker state is detected
     /// locally from each peer's received audio, so only this discrete mute flag
@@ -528,7 +536,7 @@ pub enum ChatEvent {
         user_id: String,
         muted: bool,
     },
-    /// LC-408: a voice participant started or stopped sharing their screen.
+    /// a voice participant started or stopped sharing their screen.
     /// Broadcast to the room so every client pins that participant's tile to
     /// the stage (and drops it back to the even grid when sharing ends). The
     /// screen video already rides the participant's normal video track; this is
@@ -539,7 +547,7 @@ pub enum ChatEvent {
         user_id: String,
         sharing: bool,
     },
-    /// LC-1232: a participant raised or lowered their hand (or a moderator
+    /// a participant raised or lowered their hand (or a moderator
     /// lowered it, or they left). A persistent per-participant flag like
     /// `VoiceScreenChanged`; broadcast to the room so every tile shows the raised
     /// hand and the host queue stays in sync. The raise ORDER lives in the hub
@@ -550,7 +558,7 @@ pub enum ChatEvent {
         user_id: String,
         raised: bool,
     },
-    /// LC-1246: a host force-muted (or lifted the force-mute on) a participant
+    /// a host force-muted (or lifted the force-mute on) a participant
     /// for the whole call. Broadcast to the room so every receiver silences the
     /// target (mesh has no server media to stop) and the target sees who muted
     /// them. `by` is the moderator's resolved display name (never an id).
@@ -562,7 +570,7 @@ pub enum ChatEvent {
         muted: bool,
         by: String,
     },
-    /// LC-1246: a host asked a (self-muted) participant to unmute. Transient and
+    /// a host asked a (self-muted) participant to unmute. Transient and
     /// advisory: it only prompts the target, never changes their mic or sets any
     /// flag. `by` is the moderator's resolved display name.
     VoiceUnmuteRequested {
@@ -570,7 +578,7 @@ pub enum ChatEvent {
         user_id: String,
         by: String,
     },
-    /// LC-855: a huddle remote-control session started or ended. Broadcast to
+    /// a huddle remote-control session started or ended. Broadcast to
     /// the whole room so every viewer (not just the two parties) can label the
     /// sharer's tile "{controller} is controlling" while it is active - the
     /// injected cursor is already visible in the shared pixels, so the label
@@ -582,7 +590,7 @@ pub enum ChatEvent {
         controller_name: String,
         active: bool,
     },
-    /// LC-825: a call participant fired a floating reaction. Ephemeral: it is
+    /// a call participant fired a floating reaction. Ephemeral: it is
     /// delivered to the call's participants over the voice bus, animated by the
     /// client and discarded - never a message row, a call-event notice, or a
     /// transcript entry. `username` is the sender's display label (resolved
@@ -594,7 +602,7 @@ pub enum ChatEvent {
         username: String,
         emoji: String,
     },
-    /// LC-393: call transcription turned ON for a DM call. Broadcast to each
+    /// call transcription turned ON for a DM call. Broadcast to each
     /// member (mirrors `CallSignal`'s per-recipient `to_user_id` targeting) so
     /// both see the consent banner and their client starts capturing their own
     /// mic. `transcript_id` is the open session the clients post segments to.
@@ -604,7 +612,7 @@ pub enum ChatEvent {
         transcript_id: i64,
         started_by_name: String,
     },
-    /// LC-393: one finalized speech result, broadcast to each member as a live
+    /// one finalized speech result, broadcast to each member as a live
     /// caption line. `speaker_id`/`speaker_name` attribute it (the speaker is
     /// whoever's browser produced it - each transcribes only its own mic).
     TranscriptSegment {
@@ -615,14 +623,14 @@ pub enum ChatEvent {
         speaker_name: String,
         text: String,
     },
-    /// LC-393: transcription turned OFF (hangup / toggle / disconnect backstop).
+    /// transcription turned OFF (hangup / toggle / disconnect backstop).
     /// Clears the banner + stops the client's local capture.
     TranscriptEnded {
         room_id: i64,
         to_user_id: String,
         transcript_id: i64,
     },
-    /// LC-859: the server-side transcription AGENT (LC-814) is now live for this
+    /// the server-side transcription AGENT is now live for this
     /// session, so each client should stand its own per-client clip capture
     /// down - the agent already transcribes every track, and running both puts
     /// the same speaker through whisper twice. Broadcast only when the agent

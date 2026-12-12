@@ -1,4 +1,4 @@
-//! LC-59 server-side LaTeX math rendering.
+//! server-side LaTeX math rendering.
 //!
 //! Detects inline `$...$` and display `$$...$$` math spans in message body
 //! text and renders them to MathML via `pulldown-latex`. Non-math segments
@@ -14,7 +14,7 @@
 //! ## Safety
 //!
 //! `pulldown-latex` implements `\def`-family macros whose unbounded
-//! expansion **stack-overflows the process** (verified in the LC-59 spike
+//! expansion **stack-overflows the process** (verified in the spike
 //! with `\def\x{\x\x}\x`). Stack overflow is **uncatchable by
 //! `catch_unwind`** in Rust; bounded-stack worker threads do not help
 //! either (the runtime's stack-overflow handler is unconditional
@@ -23,7 +23,7 @@
 //! [`blocklist_re`] rejects any span containing a control sequence that
 //! can define, redefine, or alias another control sequence. It is a
 //! denylist, validated against `pulldown-latex` 0.7.1's known macro
-//! surface and the evasions exercised in the LC-59 spike (whitespace
+//! surface and the evasions exercised in the spike (whitespace
 //! tolerance, `\let` aliasing, `\csname`, TeX comments). Strong, not a
 //! proof. The dependency is pinned to `=0.7.1` so a routine `cargo
 //! update` cannot silently invalidate it; re-run the spike before
@@ -91,7 +91,7 @@ const MATH_MAX_TOTAL_CHARS: usize = 4096;
 ///
 /// Word-boundary regex: `\def`, `\def `, `\def{`, `\def\x` all match,
 /// `\definecolor` does NOT match. The boundary matters because the
-/// LC-59 spike confirmed `\def \x{a}\x` (whitespace between command
+/// spike confirmed `\def \x{a}\x` (whitespace between command
 /// and target) is a real evasion against a literal-substring blocklist.
 fn blocklist_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
@@ -434,7 +434,7 @@ mod tests {
         assert_eq!(chunks, vec![Chunk::Text { range: 0..18 }]);
     }
 
-    // ---------- scan: adjacent-delimiter battery (LC-59 explicit pinning) ----------
+    // ---------- scan: adjacent-delimiter battery ( explicit pinning) ----------
 
     #[test]
     fn scan_adjacent_two_inline_spans_no_gap() {
@@ -702,7 +702,7 @@ mod tests {
 
     #[test]
     fn blocklist_rejects_def_with_whitespace() {
-        // LC-59 spike evasion: `\def \x{a}\x` works as a real macro
+        // spike evasion: `\def \x{a}\x` works as a real macro
         // definition under a literal-substring blocklist. Word boundary
         // closes that hole.
         assert_eq!(try_render_math("\\def \\x{a}\\x", false), None);
@@ -710,7 +710,7 @@ mod tests {
 
     #[test]
     fn blocklist_rejects_let_alias() {
-        // LC-59 spike evasion: `\let\foo=\def \foo\x{a}` aliases `\def`
+        // spike evasion: `\let\foo=\def \foo\x{a}` aliases `\def`
         // through `\let`. Blocking `\let` itself closes the chain.
         assert_eq!(try_render_math(r"\let\foo=\def \foo\x{a}\x", false), None);
     }

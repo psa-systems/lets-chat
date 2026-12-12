@@ -1,13 +1,14 @@
-//! LC-1122: `record_voice_event` used to call `db::voice_calls::open_id`
+//! `record_voice_event` used to call `db::voice_calls::open_id`
 //! internally on every voice lifecycle event, including the join that just
 //! opened the call it was about to re-look-up. This test pins the fixed query
 //! shape the fix produces: a huddle-starting join costs zero `voice_calls`
-//! lookups (the id `open` already returned is threaded straight through), and
-//! every other event (diag, leave) costs exactly the one lookup its call site
-//! cannot avoid, never a second one hidden inside `record_voice_event` itself.
+//! lookups (the id `open` already returned is threaded straight through), a
+//! room-emptying leave costs zero (the hub holds the id), and a diag
+//! costs exactly the one lookup its call site cannot avoid, never a second one
+//! hidden inside `record_voice_event` itself.
 //!
-//! Uses a `tracing::Subscriber` installed as the global default (LC-782's
-//! pattern, reused rather than shared since this test - like LC-782's - installs
+//! Uses a `tracing::Subscriber` installed as the global default ('s
+//! pattern, reused rather than shared since this test - like's - installs
 //! a process-wide subscriber and so keeps its own test binary, per the note in
 //! `tests/it/main.rs`): `sqlx-sqlite` runs every query on a dedicated
 //! per-connection worker thread, so a thread-local subscriber never sees it.
@@ -79,7 +80,7 @@ async fn user_row(state: &AppState, id: &str) -> User {
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn one_join_one_diag_pair_and_one_leave_cost_at_most_three_open_id_lookups() {
+async fn one_join_one_diag_pair_and_one_leave_cost_at_most_two_open_id_lookups() {
     install_global_subscriber();
 
     let dir = std::env::temp_dir().join(format!("lc-1122-call-id-{}", std::process::id()));
@@ -169,10 +170,9 @@ async fn one_join_one_diag_pair_and_one_leave_cost_at_most_three_open_id_lookups
         "a second such event costs exactly one lookup too, not zero or two"
     );
 
-    // Leave: resolves the call id once and reuses it for both the departure
-    // event and the subsequent close (alice is the only participant, so this
-    // also closes the call); neither the event nor the close looks the id up
-    // again.
+    // Leave: alice is the only participant, so this closes the call.:
+    // the id comes from the hub (recorded by the join), so neither the
+    // departure event nor the close looks it up.
     handle_voice_leave(&state, conn, "left");
     // handle_voice_leave's DB work runs on a spawned task; wait for the event
     // to land before counting.
@@ -190,7 +190,7 @@ async fn one_join_one_diag_pair_and_one_leave_cost_at_most_three_open_id_lookups
     }
     assert_eq!(
         drain_open_id_queries(),
-        1,
-        "leave resolves the call id once and must not look it up again for close"
+        0,
+        "a room-emptying leave reuses the call id the join recorded"
     );
 }

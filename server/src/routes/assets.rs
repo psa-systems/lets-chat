@@ -1,11 +1,11 @@
-//! LC-794: serve `manifest.webmanifest` and `offline.html` from routes that
+//! serve `manifest.webmanifest` and `offline.html` from routes that
 //! substitute the build's asset version, mirroring `push::get_service_worker`
 //! for `sw.js`.
 //!
 //! Both are otherwise static files served straight off disk by `ServeDir`, so
 //! their icon / favicon references cannot interpolate `asset_version` and had to
 //! be requested bare. That left the icon family on heuristic revalidation - the
-//! exact cost LC-776's immutable cache removed everywhere else. Serving them
+//! exact cost's immutable cache removed everywhere else. Serving them
 //! from a handler that replaces `__ASSET_VERSION__` lets every reference carry
 //! `?v=`, so the immutable header covers the whole `/assets` directory.
 //!

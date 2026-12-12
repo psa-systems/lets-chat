@@ -4,7 +4,7 @@
 </div>
 {% else %}
 <div class="lc-search-panel">
-  {# LC-699/LC-938: results header - makes the scope explicit and gives the
+  {# results header - makes the scope explicit and gives the
      popover a clear top edge. This fragment is shared by the room-header
      popover and the sidebar's workspace-wide popover, so the label comes from
      `scope_key` (set by the route from whether room_id/enclave_id was given)
@@ -24,14 +24,14 @@
           <span class="text-content-subtle">&middot;</span>
           <span class="flex-none"><time data-lc-ts datetime="{{ r.created_at|iso }}" title="{{ r.created_at }}">{{ r.created_at }}</time></span>
         </div>
-        {# LC-699: snippet is pre-escaped server-side with <mark> around the
+        {# snippet is pre-escaped server-side with <mark> around the
            matched terms, so it is rendered safe. #}
         <div class="lc-search-snippet">{{ r.snippet|safe }}</div>
       </div>
     </a>
     {% endfor %}
   </div>
-  {# LC-312 / LC-699: one-click save of the current query. Buttons + hx-include
+  {# one-click save of the current query. Buttons + hx-include
      (not a nested <form>, which is invalid inside the search form) - the button
      swaps this footer to a "Saved" confirmation, so it works in any results
      popover. #}

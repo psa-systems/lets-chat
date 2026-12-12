@@ -27,7 +27,7 @@ use crate::views::settings::SettingsFeedback;
 use crate::views::{html, Html};
 use crate::ws::events::ChatEvent;
 
-/// LC-510: true when the request came from htmx, so a mutating admin handler
+/// true when the request came from htmx, so a mutating admin handler
 /// returns the shared `SettingsFeedback` status fragment (inline status +
 /// toast) instead of a full-page redirect. Mirrors `routes::settings::is_hx`.
 fn is_hx(headers: &HeaderMap) -> bool {
@@ -122,7 +122,7 @@ pub fn router() -> Router<AppState> {
         .route("/admin/remote-control", get(get_remote_control_audit))
         .route("/admin/voice-log", get(get_voice_log))
         .route("/admin/voice-log/call/{id}", get(get_voice_call_detail))
-        // LC-334: message-report review queue.
+        // message-report review queue.
         .route("/admin/reports", get(get_reports))
         .route("/admin/reports/badge", get(get_reports_badge))
         .route("/admin/reports/{id}/resolve", post(post_report_resolve))
@@ -230,7 +230,7 @@ pub async fn get_enclaves(
 
 // Settings ------------------------------------------------------------------
 
-// LC-77-SMTP-SEAL: the SMTP fields used to live here (smtp_host, _port,
+// email-smtp-seal: the SMTP fields used to live here (smtp_host, _port,
 // _user, _pass, _from) and got persisted to `settings.db` by `post_settings`.
 // They were write-only - no code read them back, because
 // `mail::Mailer::from_env` is the actual SMTP loader and reads exclusively
@@ -255,10 +255,10 @@ pub struct SettingsQuery {
     /// (distinct from the SMTP `saved` banner, which uses the in-place
     /// render flag instead of a query param).
     pub imap_saved: Option<i64>,
-    /// LC-1065: set after a successful /admin/settings/giphy POST so the page
+    /// set after a successful /admin/settings/giphy POST so the page
     /// renders the Giphy-saved confirmation banner.
     pub giphy_saved: Option<i64>,
-    /// LC-1135: set after a successful /admin/settings/youtrack POST so the page
+    /// set after a successful /admin/settings/youtrack POST so the page
     /// renders the YouTrack-saved confirmation banner.
     pub youtrack_saved: Option<i64>,
 }
@@ -273,7 +273,7 @@ pub struct ImapSettingsForm {
     pub imap_password: String,
     pub imap_folder: String,
     pub imap_ingress_domain: String,
-    /// LC-77-DEAD-LETTER: optional IMAP folder name that dropped
+    /// email-dead-letter: optional IMAP folder name that dropped
     /// messages are UID COPYd into before being marked Seen on the
     /// source UID. Empty preserves the v1 always-Seen posture.
     #[serde(default)]
@@ -313,7 +313,7 @@ pub async fn get_settings(
     let maintenance_message = db::settings::get_setting(&state.settings, "maintenance_message")
         .await?
         .unwrap_or_default();
-    // LC-712: AI help desk documentation config + index status.
+    // AI help desk documentation config + index status.
     let embeddings_configured = state.embeddings_available();
     let help_docs_sources =
         db::settings::get_setting(&state.settings, super::help_docs::HELP_DOCS_SOURCES_KEY)
@@ -340,7 +340,7 @@ pub async fn get_settings(
         imap_dead_letter_folder,
         imap_enabled,
     ) = load_imap_settings_for_display(&state).await;
-    // LC-207-OBSERVABILITY (#278): poll-loop health + recent drops + retention
+    // ingress-observability (#278): poll-loop health + recent drops + retention
     // sweep status, surfaced read-only next to the config they describe.
     let imap_poll_status =
         db::imap_poll_status::read(&state.settings)
@@ -377,7 +377,7 @@ pub async fn get_settings(
                 runs: s.runs,
                 last_error: s.last_error,
             });
-    // LC-1065: GIF picker (Giphy) config state for the settings card. Never
+    // GIF picker (Giphy) config state for the settings card. Never
     // reads the plaintext key back to the page - only whether one is stored.
     let giphy_key_configured = crate::gif::GifConfig::settings_key_present(&state).await;
     let giphy_env_fallback = !giphy_key_configured
@@ -390,7 +390,7 @@ pub async fn get_settings(
         .filter(|s| matches!(s.as_str(), "g" | "pg" | "pg-13" | "r"))
         .unwrap_or_else(|| "pg-13".to_string());
     let giphy_secret_key_present = state.secret_key.is_some();
-    // LC-1135: org-wide YouTrack connection (base URL + project are plain; the
+    // org-wide YouTrack connection (base URL + project are plain; the
     // token is sealed and only its presence is exposed).
     let youtrack_base_url =
         db::settings::get_setting(&state.settings, crate::youtrack::BASE_URL_KEY)
@@ -549,7 +549,7 @@ pub async fn post_regenerate_thumbnails(
             .acquire()
             .await
             .expect("thumbnail semaphore never closed");
-        // LC-206: preview regen routes through the shared safe helper
+        // preview regen routes through the shared safe helper
         // (spawn_blocking + JoinError panic boundary). Behavior preserved:
         // a normal pipeline failure warns + continues the batch, a decoder
         // panic propagates as 500 (the old code's `?` on the JoinError) -
@@ -626,7 +626,7 @@ pub async fn post_purge_orphans(
     Ok(Redirect::to(&format!("/admin/settings?purged={}", stats.rows_deleted)).into_response())
 }
 
-/// LC-77-SMTP-SEAL: previously wrote the SMTP form into `settings.db`
+/// email-smtp-seal: previously wrote the SMTP form into `settings.db`
 /// (host/port/user/from plain, password plain), but `mail::Mailer::from_env`
 /// is the actual SMTP loader and reads exclusively from `LETS_CHAT_SMTP_*` env vars,
 /// so the writes were dead storage. The form is gone; this handler is
@@ -641,7 +641,7 @@ pub async fn post_settings(
     Ok(Redirect::to("/admin/settings").into_response())
 }
 
-/// LC-77: save the IMAP-poll config. Routes through `db::imap_config::write`
+/// save the IMAP-poll config. Routes through `db::imap_config::write`
 /// so the password is AES-256-GCM-sealed under the process secret key. An
 /// empty password input preserves the existing sealed value; a non-empty
 /// input re-seals and overwrites.
@@ -749,7 +749,7 @@ pub struct GiphySettingsForm {
     pub giphy_clear: Option<String>,
 }
 
-/// LC-1065: save the admin-managed Giphy config. The key is AES-256-GCM-sealed
+/// save the admin-managed Giphy config. The key is AES-256-GCM-sealed
 /// under the process secret key, like the IMAP password: an empty input keeps
 /// the existing sealed value, a non-empty input re-seals, and the clear
 /// checkbox removes it. The DB key wins over the env var at read time.
@@ -814,7 +814,7 @@ pub struct YoutrackSettingsForm {
     pub youtrack_clear_token: Option<String>,
 }
 
-/// LC-1135: save the org-wide YouTrack connection. Base URL and default project
+/// save the org-wide YouTrack connection. Base URL and default project
 /// are plain settings; the token is AES-256-GCM-sealed under the process secret
 /// key like the IMAP password (empty input preserves, non-empty re-seals, the
 /// clear checkbox removes it). The token is never rendered back or logged.
@@ -923,14 +923,14 @@ pub struct LlmFlagForm {
     /// Checkbox: present when on, omitted when off.
     #[serde(default)]
     pub enabled: Option<String>,
-    /// LC-702: audience radio - `"everyone"` (default) or `"staff"`. Absent is
+    /// audience radio - `"everyone"` (default) or `"staff"`. Absent is
     /// treated as `"everyone"` so the surface stays open by default.
     #[serde(default)]
     pub audience: Option<String>,
 }
 
-/// LC-679: flip the runtime LLM/AI feature flag (`settings.llm_enabled`) and
-/// LC-702 the AI audience (`settings.llm_audience`). The flag is the kill switch
+/// flip the runtime LLM/AI feature flag (`settings.llm_enabled`) and
+/// the AI audience (`settings.llm_audience`). The flag is the kill switch
 /// that gates the whole LLM + embeddings surface; config presence
 /// (`LETS_CHAT_LLM_URL`) stays a separate precondition. Both are read live on
 /// every request (see `routes::ai_gate`), so changes take effect with no
@@ -969,15 +969,15 @@ pub async fn post_llm_flag(
     Ok(Redirect::to("/admin/feature-flags").into_response())
 }
 
-/// LC-1056: a three-state rollout radio (`off` / `admins` / `everyone`).
+/// a three-state rollout radio (`off` / `admins` / `everyone`).
 #[derive(Deserialize)]
 pub struct RolloutForm {
     #[serde(default)]
     pub rollout: Option<String>,
 }
 
-/// LC-1056: `GET /admin/feature-flags` - every runtime feature switch in one
-/// tab. Each card posts to its own `/admin/settings/*` handler, so the LC-679
+/// `GET /admin/feature-flags` - every runtime feature switch in one
+/// tab. Each card posts to its own `/admin/settings/*` handler, so the
 /// AI form is unchanged by the move.
 pub async fn get_feature_flags(
     State(state): State<AppState>,
@@ -1025,7 +1025,7 @@ pub async fn get_feature_flags(
     html(&page)
 }
 
-/// LC-1056: persist one three-state rollout and audit it to the moderation log
+/// persist one three-state rollout and audit it to the moderation log
 /// (`{action}_on` / `{action}_off`, detail `rollout=...`), then answer htmx with
 /// the shared feedback fragment and a plain POST with a redirect to the tab.
 async fn save_rollout(
@@ -1056,10 +1056,10 @@ async fn save_rollout(
     Ok(Redirect::to("/admin/feature-flags").into_response())
 }
 
-/// LC-853: set the workspace remote-control rollout. One rollout gates the
-/// whole surface - the 1:1 DM feature (LC-181) and the huddle consent flow
+/// set the workspace remote-control rollout. One rollout gates the
+/// whole surface - the 1:1 DM feature and the huddle consent flow
 /// alike - and is read live per signal in `routes::ws`, so a change needs no
-/// restart. LC-1056: three-state; "admins" lets site admins test it live.
+/// restart. three-state; "admins" lets site admins test it live.
 pub async fn post_remote_control_flag(
     State(state): State<AppState>,
     AdminUser(actor): AdminUser,
@@ -1077,7 +1077,7 @@ pub async fn post_remote_control_flag(
     .await
 }
 
-/// LC-1056: set the transcription rollout (call transcription plus voice-message
+/// set the transcription rollout (call transcription plus voice-message
 /// and clip auto-transcription). Read live, like the other flags.
 pub async fn post_transcription_flag(
     State(state): State<AppState>,
@@ -1096,7 +1096,7 @@ pub async fn post_transcription_flag(
     .await
 }
 
-/// LC-1118: set the in-call live diagnostics rollout. Surfaces the per-call
+/// set the in-call live diagnostics rollout. Surfaces the per-call
 /// voice-event log live inside a call to site admins. Admin-only regardless of
 /// audience (the render, WS subscribe and broadcast all require `role=="admin"`),
 /// so this is effectively an on/off switch. Read live, like the other flags.
@@ -1117,7 +1117,7 @@ pub async fn post_call_diagnostics_flag(
     .await
 }
 
-/// LC-1135: set the transcript -> YouTrack issues rollout. A kill switch for the
+/// set the transcript -> YouTrack issues rollout. A kill switch for the
 /// whole surface (Off vs on); who may review is scoped by the AI gate and who
 /// may file by the staff set, so the audience row is not used as a second
 /// audience. Read live, like the other flags.
@@ -1138,7 +1138,7 @@ pub async fn post_youtrack_issues_flag(
     .await
 }
 
-// Help desk documentation (LC-712) ------------------------------------------
+// Help desk documentation ------------------------------------------
 
 #[derive(Deserialize)]
 pub struct HelpDocsForm {
@@ -1147,7 +1147,7 @@ pub struct HelpDocsForm {
     pub sources: String,
 }
 
-/// LC-712: save the AI help desk documentation sources (settings
+/// save the AI help desk documentation sources (settings
 /// `help_docs_sources`, one `product|url` per line). Audited like the LLM flag.
 /// Saving does not itself re-index; the admin triggers that with the Reindex
 /// button, or the scheduled refresh picks up the change on its next tick.
@@ -1191,7 +1191,7 @@ pub async fn post_help_docs_sources(
     Ok(Redirect::to("/admin/settings").into_response())
 }
 
-/// LC-712: trigger an immediate re-index of the help desk documentation. Fetch +
+/// trigger an immediate re-index of the help desk documentation. Fetch +
 /// embed can take many seconds, so it runs in the background and updates the
 /// `help_docs_last_status` line (shown on the settings page) when done.
 pub async fn post_help_docs_reindex(
@@ -1286,7 +1286,7 @@ pub async fn get_users(
     html(&page)
 }
 
-/// LC-352: refuse an action that would strip admin capability from the last
+/// refuse an action that would strip admin capability from the last
 /// active admin (role=admin, not banned) and lock everyone out of /admin.
 /// `target_id` is the user the action removes admin power from. A no-op when the
 /// target is not an active admin or another active admin remains.
@@ -1319,7 +1319,7 @@ pub async fn post_ban(
     // Read the LiveKit rooms before the broadcast: closing the socket clears
     // the user's hub voice and stage membership.
     let (voice_rooms, stage_rooms) = state.hub.media_rooms_of_user(&user_id);
-    // LC-979: the ws send task closes every socket of this user on this event.
+    // the ws send task closes every socket of this user on this event.
     state.hub.broadcast_global(&ChatEvent::UserBanned {
         user_id: user_id.clone(),
     });
@@ -1353,7 +1353,7 @@ pub async fn post_unban(
     render_user_row(&state, &user_id).await
 }
 
-/// LC-535: mute-duration presets. `permanent` (the default) leaves
+/// mute-duration presets. `permanent` (the default) leaves
 /// `muted_until` NULL; every other value resolves to a UTC
 /// `YYYY-MM-DD HH:MM:SS` expiry `n` from now.
 #[derive(Deserialize, Default)]
@@ -1418,7 +1418,7 @@ pub async fn post_unmute(
     render_user_row(&state, &user_id).await
 }
 
-/// LC-698: the deliberate relink path. SSO never re-points an already-linked
+/// the deliberate relink path. SSO never re-points an already-linked
 /// row at a new subject (that was the takeover primitive), so when the OP
 /// rotates a user's `sub` the login fails with `sso_error=identity_conflict`
 /// until an admin unlinks the row here; the next login then links the new sub
@@ -1456,14 +1456,14 @@ pub async fn post_role(
     if !matches!(role, "user" | "moderator" | "admin") {
         return Err(AppError::BadRequest("invalid role".into()));
     }
-    // LC-352: demoting away from admin must not remove the last active admin.
+    // demoting away from admin must not remove the last active admin.
     if role != "admin" {
         guard_not_last_admin(&state, &user_id).await?;
     }
     db::auth::set_user_role(&state.auth, &user_id, role).await?;
     if role != "admin" {
         state.hub.unsubscribe_user_from_topic(&user_id, "admin");
-        // LC-1148: the admin-only enclave:* topic grants and non-member room
+        // the admin-only enclave:* topic grants and non-member room
         // subscriptions must not outlive demotion.
         state
             .hub
@@ -1472,7 +1472,7 @@ pub async fn post_role(
             .hub
             .unsubscribe_user_from_non_member_rooms(&user_id, &state.chat)
             .await;
-        // LC-1147: also drop every call_diag:{room} subscription the user's
+        // also drop every call_diag:{room} subscription the user's
         // live connections hold, since that gate is checked only once, on
         // subscribe, and never re-checked per broadcast.
         state
@@ -1500,7 +1500,7 @@ pub async fn post_delete_user(
     if user_id == actor.id {
         return Err(AppError::BadRequest("cannot delete yourself".into()));
     }
-    // LC-352: deleting the last active admin would lock everyone out of /admin.
+    // deleting the last active admin would lock everyone out of /admin.
     guard_not_last_admin(&state, &user_id).await?;
     db::auth::delete_user_sessions(&state.auth, &user_id).await?;
     db::auth::delete_user(&state.auth, &user_id).await?;
@@ -1518,7 +1518,7 @@ pub async fn post_delete_user(
     state.hub.broadcast_global(&ChatEvent::UserBanned {
         user_id: user_id.clone(),
     });
-    // LC-175: drop the row from every other admin's open user list.
+    // drop the row from every other admin's open user list.
     state.hub.broadcast_to_topic(
         "admin",
         &ChatEvent::AdminUserChanged {
@@ -1530,7 +1530,7 @@ pub async fn post_delete_user(
 }
 
 /// Build the admin-list view-row for one user, or None if the user is gone.
-/// Shared by the actor's HTTP row response and the LC-175 `admin`-topic WS
+/// Shared by the actor's HTTP row response and the `admin`-topic WS
 /// broadcast so both render an identical row.
 pub(crate) async fn build_admin_user_view(
     state: &AppState,
@@ -1558,8 +1558,8 @@ pub(crate) async fn build_admin_user_view(
 }
 
 /// Render the actor's HTTP row response AND broadcast the same change to the
-/// `admin` topic so every other admin's open user list updates the row live
-/// (LC-175). Call after any mutation that changes a still-existing user row.
+/// `admin` topic so every other admin's open user list updates the row live.
+/// Call after any mutation that changes a still-existing user row.
 async fn render_user_row(state: &AppState, user_id: &str) -> Result<Html, AppError> {
     let view = build_admin_user_view(state, user_id)
         .await?
@@ -1737,7 +1737,7 @@ pub async fn post_archive_room(
         None,
     )
     .await?;
-    // LC-177: drop the row from every other admin's open room list.
+    // drop the row from every other admin's open room list.
     state.hub.broadcast_to_topic(
         "admin",
         &ChatEvent::AdminRoomChanged {
@@ -1773,8 +1773,8 @@ pub async fn post_invite_to_room(
     Path(room_id): Path<i64>,
     axum::Form(form): axum::Form<InviteToRoomForm>,
 ) -> Result<Html, AppError> {
-    // LC-1096: the admin invite is private-rooms-only, matching the enclave
-    // member routes (LC-1087/LC-1095). Before this, a hand-crafted POST naming a
+    // the admin invite is private-rooms-only, matching the enclave
+    // member routes. Before this, a hand-crafted POST naming a
     // public room inserted a room_members row that grants nothing (public access
     // comes from enclave membership), and a missing room fell through to the
     // insert instead of a 404. Gate before the user lookup, insert, mod-log row
@@ -1822,7 +1822,7 @@ pub async fn post_regenerate_invite(
 }
 
 /// Build the admin-list view-row for one room, or None if the room is gone.
-/// Shared by the actor's HTTP row response and the LC-177 `admin`-topic WS
+/// Shared by the actor's HTTP row response and the `admin`-topic WS
 /// broadcast so both render an identical row.
 pub(crate) async fn build_admin_room_view(
     state: &AppState,
@@ -1844,8 +1844,8 @@ pub(crate) async fn build_admin_room_view(
 }
 
 /// Render the actor's HTTP row response AND broadcast the same change to the
-/// `admin` topic so every other admin's open room list updates the row live
-/// (LC-177). Call after any mutation that changes a still-existing room row.
+/// `admin` topic so every other admin's open room list updates the row live.
+/// Call after any mutation that changes a still-existing room row.
 async fn render_room_row(state: &AppState, room_id: i64) -> Result<Html, AppError> {
     let view = build_admin_room_view(state, room_id)
         .await?
@@ -1901,7 +1901,7 @@ pub async fn get_modlog(
     html(&page)
 }
 
-/// `GET /admin/remote-control` - the remote-control consent audit (LC-855). A
+/// `GET /admin/remote-control` - the remote-control consent audit. A
 /// read-only listing of recent request/grant/deny/revoke events across DM calls
 /// and huddles, with actor/target ids resolved to display names.
 pub async fn get_remote_control_audit(
@@ -1971,7 +1971,7 @@ pub async fn get_remote_control_audit(
     html(&page)
 }
 
-/// `GET /admin/voice-log` - LC-859: the voice-call observability log. A live,
+/// `GET /admin/voice-log` - the voice-call observability log. A live,
 /// read-only listing of recent call lifecycle events (connect / reconnect /
 /// left / dropped / mute / unmute) with room id, participant, and timestamp, so
 /// an admin can debug an in-progress meeting from the record. Updates live on
@@ -1997,7 +1997,7 @@ pub async fn get_voice_log(
             .into_iter()
             .map(voice_log_row)
             .collect();
-    // LC-1113: recent calls, each a link to its own timeline.
+    // recent calls, each a link to its own timeline.
     let calls: Vec<crate::views::admin::CallRow> = db::voice_calls::list_recent(&state.chat, 50)
         .await?
         .into_iter()
@@ -2048,7 +2048,7 @@ fn call_row(c: db::voice_calls::CallSummary) -> crate::views::admin::CallRow {
     }
 }
 
-/// `GET /admin/voice-log/call/{id}` - LC-1113: one call's whole event timeline,
+/// `GET /admin/voice-log/call/{id}` - one call's whole event timeline,
 /// oldest-first, so an admin can read why that single call misbehaved.
 pub async fn get_voice_call_detail(
     State(state): State<AppState>,
@@ -2097,7 +2097,7 @@ pub async fn get_voice_call_detail(
     html(&page)
 }
 
-// Report queue (LC-334) --------------------------------------------------------
+// Report queue --------------------------------------------------------
 
 /// `GET /admin/reports` - the open message-report review queue.
 pub async fn get_reports(
@@ -2193,7 +2193,7 @@ async fn handle_report_status(
     super::report::render_reports_oob(state).await
 }
 
-// Support ticket queue (LC-714) -------------------------------------------------
+// Support ticket queue -------------------------------------------------
 
 /// `GET /admin/support` - the open AI help desk support-ticket queue.
 pub async fn get_support(
@@ -2283,7 +2283,7 @@ pub async fn post_support_resolve(
 /// dedicated private support channel (joining the requester, this admin, and
 /// the assistant bot, seeded with the request) BEFORE flipping the ticket's
 /// status, so a failure anywhere in channel creation leaves the ticket
-/// untouched: still `open`, still in the queue (LC-910). Only once the channel
+/// untouched: still `open`, still in the queue. Only once the channel
 /// exists do we flip the status and write the audit row, DM the requester a
 /// link to it, and live-update every admin queue. A ticket already claimed or
 /// resolved by another admin (whether before we started or while we were
@@ -2342,7 +2342,7 @@ pub async fn post_support_claim(
         tracing::warn!(error = %e, ticket = id, "failed to notify requester of claim");
     }
     super::support::broadcast_support_changed(&state);
-    // LC-725: send the acting admin straight into the freshly-created support
+    // send the acting admin straight into the freshly-created support
     // channel (they are a member, so it opens cleanly) instead of leaving them
     // on the queue with the ticket silently gone. Every other admin tab still
     // gets the queue OOB refresh via the broadcast above.
@@ -2364,7 +2364,7 @@ fn random_code(len: usize) -> String {
         .collect()
 }
 
-// Quotas (LC-93) ------------------------------------------------------------
+// Quotas ------------------------------------------------------------
 
 #[derive(Deserialize)]
 pub struct QuotaForm {
@@ -2378,7 +2378,7 @@ pub struct QuotaForm {
 /// whitespace-only) value returns `Ok(None)` for "unlimited"; a
 /// non-negative integer returns `Ok(Some(mib * 1024 * 1024))`. Anything
 /// else 400s.
-/// LC-358: upper bounds so an operator typo (or a forged POST past the input's
+/// upper bounds so an operator typo (or a forged POST past the input's
 /// `max`) cannot store an absurd value. The per-enclave message-rate burst is
 /// already capped at 10000; mirror that for the site-wide cap. The quota cap is
 /// generous (16 TiB) but finite.
@@ -2492,7 +2492,7 @@ pub async fn post_enclave_quota(
     Ok(Redirect::to("/admin/enclaves"))
 }
 
-// Anti-spam (LC-94) ---------------------------------------------------------
+// Anti-spam ---------------------------------------------------------
 
 #[derive(Deserialize, Default)]
 pub struct AntiSpamQuery {
@@ -2575,7 +2575,7 @@ pub async fn post_anti_spam(
             .map(str::trim)
             .filter(|t| !t.is_empty())
             .and_then(|t| t.parse::<u32>().ok())
-            // LC-358: clamp to the same ceiling as the per-enclave burst.
+            // clamp to the same ceiling as the per-enclave burst.
             .map(|n| n.min(MAX_RATE_LIMIT_MESSAGES).to_string())
             .unwrap_or_else(|| "0".to_string())
     }
@@ -2610,7 +2610,7 @@ pub async fn post_anti_spam(
     Ok(Redirect::to("/admin/anti-spam?saved=1").into_response())
 }
 
-// Link-filter rules (LC-94) -------------------------------------------------
+// Link-filter rules -------------------------------------------------
 
 #[derive(Deserialize)]
 pub struct LinkFilterForm {
@@ -2740,7 +2740,7 @@ pub async fn post_link_filter_delete(
     Ok(Redirect::to("/admin/link-filter"))
 }
 
-// Quarantine review (LC-94) -------------------------------------------------
+// Quarantine review -------------------------------------------------
 
 pub async fn get_quarantine(
     State(state): State<AppState>,
@@ -2806,7 +2806,7 @@ pub async fn post_quarantine_approve(
         Some(&message_id.to_string()),
     )
     .await?;
-    // LC-94 follow-up: broadcast the freshly-unhidden message so
+    // follow-up: broadcast the freshly-unhidden message so
     // anyone currently in the room sees it appear live, not just on
     // the next page load. Mirrors the WS fanout from
     // `routes::room::post_message`. If the message or room has been
@@ -2878,7 +2878,7 @@ pub async fn post_quarantine_reject(
     Ok(Redirect::to("/admin/quarantine"))
 }
 
-// Backup / restore (LC-95) ------------------------------------------------
+// Backup / restore ------------------------------------------------
 
 async fn render_backup_page(
     state: &AppState,
@@ -3089,7 +3089,7 @@ pub async fn post_restore(
     Ok(Redirect::to("/admin/backup-restore").into_response())
 }
 
-// Branding (LC-96) ---------------------------------------------------------
+// Branding ---------------------------------------------------------
 
 #[derive(Deserialize, Default)]
 pub struct BrandingQuery {
@@ -3232,7 +3232,7 @@ fn normalize_range(days: Option<i64>) -> i64 {
     }
 }
 
-/// LC-97: admin analytics dashboard. Reads pre-aggregated daily metrics
+/// admin analytics dashboard. Reads pre-aggregated daily metrics
 /// from `analytics_daily` (fast, indexed) and computes the retention
 /// triangle on demand, then renders each metric as an inline-SVG chart.
 pub async fn get_analytics(
@@ -3317,7 +3317,7 @@ pub async fn get_analytics(
     html(&page)
 }
 
-/// LC-97: recompute today's metrics on demand, then redirect back to the
+/// recompute today's metrics on demand, then redirect back to the
 /// dashboard preserving the selected range.
 pub async fn post_recompute_analytics(
     State(state): State<AppState>,
@@ -3332,7 +3332,7 @@ pub async fn post_recompute_analytics(
     Ok(Redirect::to(&format!("/admin/analytics?days={range_days}")).into_response())
 }
 
-// LC-76: custom slash commands -------------------------------------------
+// custom slash commands -------------------------------------------
 
 #[derive(Deserialize)]
 pub struct SlashCommandForm {
@@ -3524,7 +3524,7 @@ pub async fn post_slash_commands_delete(
     Ok(Redirect::to("/admin/slash-commands"))
 }
 
-// LC-73: bot accounts ----------------------------------------------------
+// bot accounts ----------------------------------------------------
 
 #[derive(Deserialize)]
 pub struct BotCreateForm {
@@ -3554,7 +3554,7 @@ async fn render_bots_page(
         can_manage_sidebar_categories,
         sidebar_current_enclave,
     ) = super::load_chrome(state, user, None).await?;
-    // LC-693: the bot the AI assistant posts as (empty setting = built-in default).
+    // the bot the AI assistant posts as (empty setting = built-in default).
     let assistant_bot =
         db::settings::get_setting(&state.settings, super::assistant::ASSISTANT_BOT_KEY)
             .await?
@@ -3571,7 +3571,7 @@ async fn render_bots_page(
             created_at: b.created_at,
         })
         .collect();
-    // LC-695: the persona (custom /ask system prompt) of the bot the assistant
+    // the persona (custom /ask system prompt) of the bot the assistant
     // actually posts as - the chosen active bot, else the built-in `assistant`.
     let assistant_username = super::assistant::effective_assistant_username(state).await?;
     let assistant_persona = db::settings::get_setting(
@@ -3633,11 +3633,11 @@ pub async fn post_bots(
         .await?
         .into_response());
     };
-    // LC-1010: a bot handle is written to users.username like any other handle,
+    // a bot handle is written to users.username like any other handle,
     // so it must pass the same validation (non-empty, <= MAX_USERNAME_CHARS,
     // allowed charset) - previously this path only rejected an empty string, so
     // an admin POST could store an over-length or illegal handle the cap is
-    // meant to forbid. LC-1011: this is what makes the 18-char cap hold on EVERY
+    // meant to forbid. this is what makes the 18-char cap hold on EVERY
     // write path, not just the settings + SSO paths.
     let username = match crate::models::user::validate_handle(&form.username) {
         Ok(h) => h,
@@ -3730,7 +3730,7 @@ pub async fn post_bots(
 }
 
 /// POST /admin/bots/{id}/disable - ban the bot and revoke all its API
-/// tokens (LC-73). The id is the bot user's UUID.
+/// tokens. The id is the bot user's UUID.
 pub async fn post_bot_disable(
     State(state): State<AppState>,
     AdminUser(actor): AdminUser,
@@ -3758,7 +3758,7 @@ pub async fn post_bot_disable(
     Ok(Redirect::to("/admin/bots"))
 }
 
-/// LC-693: choose which bot the AI assistant posts as.
+/// choose which bot the AI assistant posts as.
 #[derive(Deserialize)]
 pub struct BotAssistantForm {
     #[serde(default)]
@@ -3766,7 +3766,7 @@ pub struct BotAssistantForm {
 }
 
 /// POST /admin/bots/assistant - set (or clear) the bot the AI assistant posts
-/// as (LC-693). An empty selection clears the setting and reverts to the
+/// as. An empty selection clears the setting and reverts to the
 /// built-in `assistant`; a non-empty value must name an existing, active bot.
 pub async fn post_bots_assistant(
     State(state): State<AppState>,
@@ -3798,7 +3798,7 @@ pub async fn post_bots_assistant(
     Ok(Redirect::to("/admin/bots").into_response())
 }
 
-/// LC-695: set the active assistant bot's custom `/ask` persona.
+/// set the active assistant bot's custom `/ask` persona.
 #[derive(Deserialize)]
 pub struct BotPersonaForm {
     #[serde(default)]
@@ -3806,7 +3806,7 @@ pub struct BotPersonaForm {
 }
 
 /// POST /admin/bots/persona - store (or clear) the custom `/ask` persona for the
-/// bot the assistant currently posts as (LC-695). The target bot is resolved
+/// bot the assistant currently posts as. The target bot is resolved
 /// server-side (the chosen active bot, else the built-in `assistant`), so a stale
 /// client cannot write another bot's persona. An empty body clears it, reverting
 /// that bot to the default persona. The safety envelope always applies regardless.
@@ -3821,7 +3821,7 @@ pub async fn post_bots_persona(
     Ok(Redirect::to("/admin/bots"))
 }
 
-// LC-78: bridges -----------------------------------------------------------
+// bridges -----------------------------------------------------------
 
 /// A bridge is considered `stale` when no heartbeat has been recorded for
 /// this many seconds. Set to 3x the typical 30s daemon heartbeat interval.
@@ -3973,7 +3973,7 @@ pub async fn post_bridges(
         .await?
         .into_response());
     };
-    // LC-1179: a bridge bot handle is written to users.username like any
+    // a bridge bot handle is written to users.username like any
     // other handle, so it must pass the same validation `post_bots` applies
     // (non-empty, <= MAX_USERNAME_CHARS, allowed charset) - previously this
     // path only rejected an empty string, so an admin POST could store an
@@ -4012,7 +4012,7 @@ pub async fn post_bridges(
         .await?
         .into_response());
     }
-    // LC-357: the target room must exist and not be a DM (a bridge to a DM is
+    // the target room must exist and not be a DM (a bridge to a DM is
     // nonsensical). Validate before minting the bot so a bad room_id cannot
     // orphan a bot user + token.
     match db::chat::get_room(&state.chat, form.room_id).await? {
@@ -4164,7 +4164,7 @@ pub async fn post_bridge_remove(
     Ok(Redirect::to("/admin/bridges"))
 }
 
-// LC-75: outgoing webhooks ------------------------------------------------
+// outgoing webhooks ------------------------------------------------
 
 #[derive(Deserialize)]
 pub struct OutgoingCreateForm {
@@ -4270,7 +4270,7 @@ pub async fn post_outgoing_webhooks(
 
     let url = form.url.trim();
     // SSRF guard: reject loopback / private / link-local / metadata targets
-    // (reuses the LC-72 custom-command guard) so a webhook can't be pointed
+    // (reuses the custom-command guard) so a webhook can't be pointed
     // at internal services.
     if !super::slash::webhook_url_ok(url) {
         return err(
@@ -4280,7 +4280,7 @@ pub async fn post_outgoing_webhooks(
         )
         .await;
     }
-    // LC-357: validate the scoped target exists so a forged scope_id cannot
+    // validate the scoped target exists so a forged scope_id cannot
     // create an orphan webhook pointing at a nonexistent room/enclave.
     let scope_kind = form.scope_kind.as_str();
     let scope_id = match scope_kind {
@@ -4427,7 +4427,7 @@ pub async fn get_outgoing_deliveries(
     })
 }
 
-/// LC-207: host for the at-a-glance failures cell, or the `<unparseable>`
+/// host for the at-a-glance failures cell, or the `<unparseable>`
 /// sentinel when the stored `foreign_url` does not parse / has no host. The
 /// sentinel flags the row as broken-upstream (a truncated raw string would
 /// visually read like a host and hide the anomaly); the full raw value still
@@ -4439,7 +4439,7 @@ fn host_or_sentinel(foreign_url: &str) -> String {
         .unwrap_or_else(|| "<unparseable>".to_string())
 }
 
-/// LC-207: read-only bridge-avatar cache diagnostic page. Answers "why is
+/// read-only bridge-avatar cache diagnostic page. Answers "why is
 /// this bridged user showing initials" without dropping to SQL: a stats
 /// header (counts by status, bytes on disk, oldest last-seen, stale-pending
 /// anomaly counter) plus the last 50 failed fetches with failure_reason and

@@ -1,4 +1,4 @@
-//! LC-296: the composer's `:shortcode:` emoji autocomplete endpoint.
+//! the composer's `:shortcode:` emoji autocomplete endpoint.
 //! GET /rooms/{id}/emoji-complete?q= returns a listbox fragment of matching
 //! emojis (custom first, then Unicode), access-gated to the room. Mirrors the
 //! routes_reactions_authz harness (admin promote + backfill + totp_enabled).
@@ -37,7 +37,7 @@ async fn complete(app: &Router, sess: &str, room_id: i64, q: &str) -> (StatusCod
     (status, String::from_utf8_lossy(&bytes).into_owned())
 }
 
-// LC-316: the composer emoji picker panel.
+// the composer emoji picker panel.
 async fn picker(app: &Router, sess: &str, room_id: i64) -> (StatusCode, String) {
     let req = Request::builder()
         .method(Method::GET)
@@ -203,9 +203,9 @@ async fn picker_lists_unicode_and_custom_with_insert_hooks() {
     let s = setup().await;
     let (status, body) = picker(&s.app, &s.member_session, s.general_room).await;
     assert_eq!(status, StatusCode::OK, "body: {body}");
-    // LC-389: the picker now ships the full categorized Unicode set plus the
+    // the picker now ships the full categorized Unicode set plus the
     // seeded custom emoji, each with an insert hook + a filter token; the filter
-    // input is the LC-274 one. tada is one representative glyph from the set.
+    // input is the one. tada is one representative glyph from the set.
     assert!(
         body.contains("\u{1F389}"),
         "no tada glyph in full set: {body}"
@@ -222,7 +222,7 @@ async fn picker_lists_unicode_and_custom_with_insert_hooks() {
         body.contains("data-lc-emoji-name="),
         "no filter tokens: {body}"
     );
-    // LC-389: categorized - the tab strip + at least the first section render,
+    // categorized - the tab strip + at least the first section render,
     // and the Custom section appears because general_room's enclave has one.
     assert!(
         body.contains("data-lc-emoji-tabs"),

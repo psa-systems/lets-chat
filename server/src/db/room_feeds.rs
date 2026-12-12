@@ -1,4 +1,4 @@
-//! LC-102: per-room RSS/Atom + iCal feed tokens. Only the HMAC of a feed token
+//! per-room RSS/Atom + iCal feed tokens. Only the HMAC of a feed token
 //! is stored (see `crate::auth::hash_api_token`); the plaintext lives only in
 //! the URL shown once at creation. A feed is bound to its creator, whose room
 //! access is re-checked on every fetch.

@@ -1,4 +1,4 @@
-//! LC-93 integration: per-user and per-enclave storage quotas.
+//! integration: per-user and per-enclave storage quotas.
 //!
 //! Covers the DB helpers (set/get round-trip, usage SUMs that exclude
 //! system messages, enclave aggregation across rooms), the upload
@@ -386,7 +386,7 @@ async fn upload_under_user_quota_succeeds() {
     assert_eq!(status, StatusCode::OK, "body: {body}");
 }
 
-// LC-177: the admin room list renders rows inside the swappable #room-{id}
+// the admin room list renders rows inside the swappable #room-{id}
 // region the OOB fragment targets, and page-rendered rows are NOT OOB
 // (oob=false on the HTTP path). The admin topic subscription is shared with the
 // user list via admin_layout.
@@ -413,7 +413,7 @@ async fn admin_room_list_is_wired_for_live_row_updates() {
     );
 }
 
-// LC-175: the admin user list subscribes to the `admin` topic so ban / mute /
+// the admin user list subscribes to the `admin` topic so ban / mute /
 // role / quota / delete refresh the row live across all admins. Pin the
 // subscription, the member row id (the OOB target), and that the page-rendered
 // row is NOT itself OOB (oob=false on the HTTP path).
@@ -437,7 +437,7 @@ async fn admin_user_list_is_wired_for_live_row_updates() {
     );
 }
 
-// LC-358: a quota above the 16 TiB ceiling is rejected, not silently stored.
+// a quota above the 16 TiB ceiling is rejected, not silently stored.
 #[cfg(feature = "standalone")]
 #[tokio::test]
 async fn admin_quota_over_max_is_rejected() {

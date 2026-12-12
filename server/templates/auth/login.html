@@ -18,13 +18,13 @@
     <div class="text-sm text-content-muted prose prose-sm max-w-none text-left">{{ brand_body_html|safe }}</div>
     {% endif %}
     {% if let Some(err) = sso_error %}
-    {# LC-564: shared alert component (was a raw red text utility), so the login
+    {# shared alert component (was a raw red text utility), so the login
        error themes with the rest of the app and matches the welcome flash. #}
     <div class="alert alert-danger text-left" role="alert">{{ err|t }}</div>
     {% endif %}
     <a href="/auth/bunyip/start" class="btn btn-primary w-full">{{ "login-bunyip-submit"|t }}</a>
     <p class="text-xs text-content-subtle">{{ "login-bunyip-redirect-notice"|ta("host", bunyip_issuer_host) }}</p>
-    {# LC-864: which environment an account signing in here is provisioned
+    {# which environment an account signing in here is provisioned
        against. Only rendered off production, matching the shell badge. #}
     {% if let Some(env) = environment %}
     <p class="text-xs text-content-subtle">{{ "env-label"|t }}: {{ env }}</p>

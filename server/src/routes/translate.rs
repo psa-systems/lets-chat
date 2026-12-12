@@ -1,6 +1,6 @@
-//! LC-486: per-message "translate to my language" via the operator LLM.
+//! per-message "translate to my language" via the operator LLM.
 //!
-//! Reuses the LLM `complete` path (LC-396/LC-484) with a translation prompt,
+//! Reuses the LLM `complete` path with a translation prompt,
 //! targets the viewer's active locale, and caches the result keyed by
 //! (message_id, locale) so repeat opens + viewers sharing a locale are free.
 //! The edit path invalidates the cache (see routes::room::patch_message).
@@ -16,7 +16,7 @@ use crate::state::AppState;
 use crate::views::translate::{resolve_target, TranslationFragment, TARGETS};
 use crate::views::{html, Html};
 
-/// LC-688: the picker posts the chosen target language here (the `<select>`'s
+/// the picker posts the chosen target language here (the `<select>`'s
 /// `name="lang"`). The initial Translate menu click posts no body, so `lang` is
 /// absent and the target defaults to the viewer's locale.
 #[derive(Deserialize, Default)]
@@ -26,7 +26,7 @@ pub struct TranslateForm {
 }
 
 /// POST /messages/{message_id}/translate -> render the message translated into
-/// the chosen target language (LC-688), defaulting to the viewer's locale, and
+/// the chosen target language, defaulting to the viewer's locale, and
 /// cached per (message, target).
 pub async fn post_translate(
     State(state): State<AppState>,
@@ -46,7 +46,7 @@ pub async fn post_translate(
     if !db::chat::is_room_accessible(&state.chat, msg.room_id, &user.id, is_admin).await? {
         return Err(AppError::Forbidden);
     }
-    // LC-679: runtime flag + role gate (403 for unprivileged/flag-off).
+    // runtime flag + role gate (403 for unprivileged/flag-off).
     super::ai_gate::require_llm_in_room(&state, msg.room_id, &user).await?;
     let body = msg.body.trim();
     if body.is_empty() {
@@ -55,7 +55,7 @@ pub async fn post_translate(
 
     let viewer_locale = crate::i18n::current_lang_code();
 
-    // LC-694: the first Translate click posts no `lang`, so open the picker
+    // the first Translate click posts no `lang`, so open the picker
     // WITHOUT translating. Previously this auto-translated to the viewer's
     // locale, which burned an LLM call on a no-op when the message was already in
     // that language, then forced a second call once the user picked what they
@@ -73,7 +73,7 @@ pub async fn post_translate(
         });
     };
 
-    // LC-688: target language is the picker's choice; the cache is keyed by the
+    // target language is the picker's choice; the cache is keyed by the
     // target code so each language caches independently.
     let target = resolve_target(Some(&requested), &viewer_locale);
 

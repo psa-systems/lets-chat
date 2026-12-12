@@ -332,7 +332,7 @@ async fn sidebar_renders_muted_room_with_greyed_class() {
         "second room link missing: {body2}"
     );
     // Find the anchor for the muted room and verify it carries the greyed
-    // token class (LC-193: text-slate-400 -> text-content-subtle).
+    // token class (text-slate-400 -> text-content-subtle).
     let anchor_marker = format!(r#"href="/room/{other_id}""#);
     let idx = body2.find(&anchor_marker).expect("muted room anchor");
     let rest = &body2[idx..];
@@ -570,7 +570,7 @@ fn allows_unread_bump_matrix() {
 
 #[tokio::test]
 async fn private_room_page_renders_notify_dropdown() {
-    // LC-90 AC: the all/mentions/none toggle must be reachable from the room
+    // AC: the all/mentions/none toggle must be reachable from the room
     // header for every room kind that supports it. The seeded general room
     // (the label test) covers the public + enclave-scoped case as an admin;
     // this guards that a NON-admin plain member of a standalone private

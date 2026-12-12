@@ -1,4 +1,4 @@
-//! LC-77-REPLY commit 2a: unit tests for the namespace fork in
+//! email-reply commit 2a: unit tests for the namespace fork in
 //! `email_ingress::resolve::resolve_address`. The two-namespace surface
 //! (per-room inbox secret vs. reply-by-email token) is the highest-
 //! consequence change in stage 2; covering it directly lets a refactor

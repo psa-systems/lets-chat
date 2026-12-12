@@ -1,5 +1,5 @@
 #![cfg(feature = "standalone")]
-//! LC-77 admin settings test for IMAP poll configuration.
+//! admin settings test for IMAP poll configuration.
 //!
 //! Verifies the `/admin/settings/imap` POST handler:
 //! - Saves all fields, sealing the password via crypto::seal/open.

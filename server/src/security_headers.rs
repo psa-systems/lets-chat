@@ -1,4 +1,4 @@
-//! LC-504: security response headers.
+//! security response headers.
 //!
 //! lets-chat historically returned no transport/framing/sniffing/policy
 //! headers on any response (only the Secure/SameSite session cookie was
@@ -51,9 +51,9 @@ const PERMISSIONS_POLICY: HeaderValue = HeaderValue::from_static(
 /// - `'unsafe-eval'` because htmx evaluates `hx-on::*` handlers via the
 ///   `Function` constructor.
 /// - `img-src` allows `data:`/`blob:` (avatar/upload previews) and the Giphy
-///   CDN (`*.giphy.com`) because the LC-488 GIF picker grid hotlinks Giphy
+///   CDN (`*.giphy.com`) because the GIF picker grid hotlinks Giphy
 ///   preview thumbnails (the posted GIF itself is re-hosted same-origin).
-///   LC-507: migrated from the dead Tenor CDN allowance to Giphy (LC-505 moved
+///   migrated from the dead Tenor CDN allowance to Giphy ( moved
 ///   the provider but left this directive pointing at Tenor, so the grid
 ///   thumbnails were CSP-blocked).
 /// - `connect-src` allows `ws:`/`wss:` for the `/ws` live hub.

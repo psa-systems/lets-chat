@@ -1,4 +1,4 @@
-//! LC-527: follow-up task lists (db layer).
+//! follow-up task lists (db layer).
 
 use lets_chat::db::followups::{
     create, followup_message_ids, get, item, items, toggle_claim, toggle_done,

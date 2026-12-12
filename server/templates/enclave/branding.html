@@ -9,7 +9,7 @@
   </div>
   <a href="/enclave/{{ enclave.id }}/settings" class="btn btn-secondary btn-sm flex-none">{{ "enclave-branding-back"|t }}</a>
 </header>
-{# LC-469: enclave branding on the settings-card vocabulary. branding.js handles
+{# enclave branding on the settings-card vocabulary. branding.js handles
    color swatch<->hex sync + live preview, logo upload validation + preview, and
    the post-save toast. Native multipart POST (handler redirects ?saved=1 on
    success, re-renders with `error` on validation failure) is unchanged. #}
@@ -68,7 +68,7 @@
           {% endif %}
           <div class="flex-1 min-w-0">
             <div class="lc-set-field">
-              {# LC-740: max_bytes mirrors the 1 MiB cap persist_brand_file
+              {# max_bytes mirrors the 1 MiB cap persist_brand_file
                  enforces in routes/branding.rs. #}
               {% let input_id = "lc-logo-input" %}
               {% let name = "logo" %}

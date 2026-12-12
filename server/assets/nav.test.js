@@ -1,4 +1,4 @@
-// LC-837: run with `just test-js` (node --test). nav.js is a browser IIFE; it is
+// run with `just test-js` (node --test). nav.js is a browser IIFE; it is
 // evaluated in a VM sandbox whose document.body records the listeners it
 // registers, so a fake htmx event can be pushed through them. Pins the two
 // decisions a boosted navigation depends on: a response with no #main (login
@@ -17,13 +17,13 @@ function load() {
   const toasts = [];
   const brand = { textContent: ':root{--brand-primary:#111111}' };
   const closed = { count: 0 };
-  // LC-1051: the sidebar scroll container, swappable by a test.
+  // the sidebar scroll container, swappable by a test.
   const sidebar = { nav: null };
   const window = {
     htmx: { config: { historyCacheSize: 10 } },
     location: { assign: (u) => assigned.push(u) },
     lcCloseNav: () => { closed.count += 1; },
-    // LC-867: capture toasts + resolve strings to their English fallback.
+    // capture toasts + resolve strings to their English fallback.
     __lcToast: (kind, msg) => { toasts.push([kind, msg]); },
     __lcNotify: (kind, msg) => { toasts.push([kind, msg]); },
     __lcS: (_k, fb) => fb,
@@ -109,7 +109,7 @@ test('a #main swap and a history restore close the mobile nav', () => {
   assert.equal(t.closed.count, 2);
 });
 
-// LC-842: the admin support badge inherited the boosted tile's target and its
+// the admin support badge inherited the boosted tile's target and its
 // load request deleted <main>. The template now declares its own target, and
 // nav.js refuses any non-boosted swap that would replace #main with a
 // response that has no <main id="main">, without navigating away.
@@ -135,7 +135,7 @@ test('a non-boosted request aimed at #main whose response carries a main still s
   const t = load();
   const d = { boosted: false, shouldSwap: true, target: { id: 'main' }, xhr: { status: 200, responseText: page } };
   t.fire('htmx:beforeSwap', d);
-  assert.equal(d.shouldSwap, true, 'the LC-318 soft refresh of a full page keeps working');
+  assert.equal(d.shouldSwap, true, 'the soft refresh of a full page keeps working');
 });
 
 test('a non-boosted request aimed elsewhere is untouched', () => {
@@ -146,7 +146,7 @@ test('a non-boosted request aimed elsewhere is untouched', () => {
   assert.deepEqual(t.assigned, []);
 });
 
-// LC-867: only a boosted request aimed at #main is a shell navigation whose
+// only a boosted request aimed at #main is a shell navigation whose
 // failure deserves feedback.
 test('isBoostedNav is true only for a boosted #main request', () => {
   const nav = load().window.LetsChatNav;
@@ -178,7 +178,7 @@ test('a dropped BACKGROUND request does not toast', () => {
   assert.deepEqual(t.toasts, [], 'only shell navigation failures are surfaced');
 });
 
-// LC-1051: a #sidebar swap (WS PageChanged re-render, mark-read, star, ...)
+// a #sidebar swap (WS PageChanged re-render, mark-read, star, ...)
 // replaces the scrolling <nav>; its scroll position is carried over to the new
 // nav when it is the same list, and reset when it is another enclave's.
 test('restoredTop keeps only the same list', () => {

@@ -1,4 +1,4 @@
-//! LC-77-REPLY (#201): outbound notification email surfaces beyond the
+//! email-reply (#201): outbound notification email surfaces beyond the
 //! hourly digest. v1 ships per-message mention + DM notifications
 //! ([`notification::dispatch_mention_notification`]); reply ingress lands
 //! in stage 2.

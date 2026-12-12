@@ -1,4 +1,4 @@
-// LC-1077: run with `just test-js` (node --test). live.js is a browser IIFE
+// run with `just test-js` (node --test). live.js is a browser IIFE
 // loaded once from base.html; it is evaluated in a VM sandbox whose
 // document.body records the listeners it registers, the same pattern
 // nav.test.js uses. Pins that window.LetsChatPageContext.get() mirrors the
@@ -41,7 +41,7 @@ test('LetsChatPageContext.get() reads the enclave topic off the current page', (
   assert.equal(ctx.enclave_id, 42);
 });
 
-test('LetsChatPageContext.get() falls back to data-lc-page-enclave (LC-1051)', () => {
+test('LetsChatPageContext.get() falls back to data-lc-page-enclave', () => {
   const t = load((sel) => {
     if (sel === '[data-lc-page-enclave]') {
       return { getAttribute: () => '7' };

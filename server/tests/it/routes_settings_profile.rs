@@ -1,4 +1,4 @@
-//! LC-347: a profile/avatar save must confirm success. `post_profile` redirects
+//! a profile/avatar save must confirm success. `post_profile` redirects
 //! to `/settings?saved=1` (so the existing "Saved." flash fires), and the
 //! settings-page avatar preview is cache-busted by the avatar file's mtime
 //! rather than the build-constant `asset_version`, so the new image is not
@@ -42,7 +42,7 @@ fn multipart_avatar_body() -> Vec<u8> {
     body
 }
 
-/// LC-439: a multipart body whose `avatar` field is `n` bytes - large enough to
+/// a multipart body whose `avatar` field is `n` bytes - large enough to
 /// exceed both the 1 MiB avatar cap and (at n > 2 MiB) the old default ~2 MiB
 /// request-body limit, so this exercises the raised per-route limit.
 fn multipart_avatar_body_sized(n: usize) -> Vec<u8> {
@@ -87,7 +87,7 @@ async fn setup() -> Setup {
 
     let user_id = db::auth::create_user(&auth, "alice", "h").await.unwrap();
     // secret_key is Some below; satisfy the historical 2FA-enrollment harness
-    // pattern (now a no-op since the middleware was retired in LC-22, but
+    // pattern (now a no-op since the middleware was retired in, but
     // harmless and consistent with the other settings tests).
     sqlx::query("UPDATE users SET totp_enabled=1 WHERE id=?")
         .bind(&user_id)
@@ -135,7 +135,7 @@ async fn avatar_upload_redirects_to_saved_flash() {
     let s = setup().await;
     let resp = post_avatar(&s.app, Some(&s.session)).await;
 
-    // LC-347: the redirect carries ?saved=1 so get_settings flashes "Saved.".
+    // the redirect carries ?saved=1 so get_settings flashes "Saved.".
     assert_eq!(resp.status(), StatusCode::SEE_OTHER);
     assert_eq!(
         resp.headers().get(header::LOCATION).unwrap(),
@@ -182,7 +182,7 @@ async fn settings_avatar_preview_cache_busts_not_asset_version() {
     let _ = tokio::fs::remove_file(db::avatars_dir().join(format!("{}.png", s.user_id))).await;
 }
 
-// LC-356: a profile validation failure flashes inline on /settings (a redirect
+// a profile validation failure flashes inline on /settings (a redirect
 // with ?error=) instead of throwing a full-page error.
 #[tokio::test]
 async fn over_long_display_name_redirects_with_inline_error() {
@@ -217,7 +217,7 @@ async fn over_long_display_name_redirects_with_inline_error() {
     );
 }
 
-/// LC-439: an oversized avatar from htmx must reach the handler and come back as
+/// an oversized avatar from htmx must reach the handler and come back as
 /// a visible error fragment (200 + .lc-status--err), NOT a 413 the body-limit
 /// layer would emit (which htmx silently ignores -> the original silent bug).
 /// The 3 MiB body also exceeds the old default ~2 MiB cap, proving the raised
@@ -253,7 +253,7 @@ async fn oversized_avatar_hx_returns_error_fragment_not_413() {
 
 #[tokio::test]
 async fn settings_display_name_states_its_scope() {
-    // LC-809: the global display-name control is labeled so its scope is
+    // the global display-name control is labeled so its scope is
     // unambiguous (everywhere), distinct from a per-room nickname.
     let s = setup().await;
     let req = Request::builder()
@@ -291,7 +291,7 @@ async fn settings_body(s: &Setup) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-/// LC-1050: the Account section shows which Bunyip identity the account is
+/// the Account section shows which Bunyip identity the account is
 /// linked to, or "Not linked" when `bunyip_sub` is empty.
 #[tokio::test]
 async fn settings_shows_linked_bunyip_account() {
@@ -320,14 +320,14 @@ async fn settings_shows_linked_bunyip_account() {
     assert!(!body.contains("Not linked"));
 }
 
-/// LC-1050: handle help explains it is the local @mention name, independent
+/// handle help explains it is the local @mention name, independent
 /// of Bunyip, and states the real allowed character set (no `-` or `.`).
 #[tokio::test]
 async fn settings_handle_help_explains_bunyip_independence() {
     let s = setup().await;
     let body = settings_body(&s).await;
     assert!(body.contains("separate from your Bunyip username"));
-    // LC-1011: the help text now states the 18-char cap + the real charset.
+    // the help text now states the 18-char cap + the real charset.
     assert!(body.contains("18 characters: letters, numbers, and _ only."));
 }
 

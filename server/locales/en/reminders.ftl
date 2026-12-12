@@ -1,4 +1,4 @@
-# LC-188: Reminders page, picker, and confirmation chrome. Keep in sync with
+# Reminders page, picker, and confirmation chrome. Keep in sync with
 # es/reminders.ftl.
 
 ## Reminders page

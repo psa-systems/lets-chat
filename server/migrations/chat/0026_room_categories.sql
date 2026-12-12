@@ -1,4 +1,4 @@
--- LC-79 redesign: per-enclave room categories managed by enclave
+-- redesign: per-enclave room categories managed by enclave
 -- admin/mod/owner. Replaces the per-user `sidebar_categories` /
 -- `sidebar_category_rooms` tables that used to live in auth.db (see
 -- the matching auth migration that drops those).

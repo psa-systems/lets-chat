@@ -1,4 +1,4 @@
-//! LC-260: quick switcher (`GET /switcher`).
+//! quick switcher (`GET /switcher`).
 //!
 //! Returns an access-correct, flat list of rooms (current enclave) + the
 //! viewer's DMs + people, as a listbox fragment for the Ctrl/Cmd+K palette.

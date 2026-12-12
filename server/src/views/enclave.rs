@@ -1,6 +1,6 @@
 #[allow(unused_imports)]
 use crate::i18n::filters;
-use askama::Template; // LC-188: in-scope for the |t/|tn template filters.
+use askama::Template; // in-scope for the |t/|tn template filters.
 
 use crate::models::custom_emoji::CustomEmoji;
 use crate::models::enclave::{Enclave, EnclaveRole};
@@ -14,26 +14,26 @@ pub struct EnclaveMemberView {
     pub user_id: String,
     pub label: String,
     pub role: EnclaveRole,
-    /// LC-551: `"new"` or `"trusted"`. Owners/admins are always effectively
+    /// `"new"` or `"trusted"`. Owners/admins are always effectively
     /// trusted; the template only surfaces the pill/control for `member` rows.
     pub trust: String,
 }
 
-/// LC-516: one selectable bot in the "add a bot" picker on the members panel.
+/// one selectable bot in the "add a bot" picker on the members panel.
 /// Only site bots that are not already members of the enclave are listed.
 pub struct EnclaveBotOption {
     pub id: String,
     pub label: String,
 }
 
-/// LC-1059: one room in the "Welcome messages" channel picker.
+/// one room in the "Welcome messages" channel picker.
 pub struct WelcomeRoomOption {
     pub id: i64,
     pub name: String,
     pub selected: bool,
 }
 
-/// LC-336: empty-state placeholder shown by `get_landing` only when the enclave
+/// empty-state placeholder shown by `get_landing` only when the enclave
 /// has no openable rooms. The full landing menu was removed; create-chat now
 /// lives on the sidebar `+` and member management in settings.
 #[derive(Template)]
@@ -121,7 +121,7 @@ pub struct GroupMemberRowResult<'a> {
     pub message: &'a str,
 }
 
-/// LC-1080: room-member picker for a PRIVATE room. Reuses `GroupMemberCandidate`
+/// room-member picker for a PRIVATE room. Reuses `GroupMemberCandidate`
 /// (its `AlreadyInGroup` state reads as "already in this room" in the template).
 #[derive(Template)]
 #[template(path = "room/room_member_search.html")]
@@ -149,7 +149,7 @@ pub struct RoomMemberPanel {
     pub room_id: i64,
 }
 
-/// LC-340: one row of the enclave ban-list as rendered in settings. `label` is
+/// one row of the enclave ban-list as rendered in settings. `label` is
 /// the resolved display name; `user_id` keys the unban form.
 pub struct EnclaveBanView {
     pub user_id: String,
@@ -164,9 +164,9 @@ pub struct EnclaveSettingsPage<'a> {
     pub user: &'a User,
     pub enclave: &'a Enclave,
     pub members: &'a [EnclaveMemberView],
-    /// LC-516: site bots not already in this enclave, for the add-bot picker.
+    /// site bots not already in this enclave, for the add-bot picker.
     pub bots: &'a [EnclaveBotOption],
-    /// LC-1059: welcome-message config. `welcome_off` = feature off;
+    /// welcome-message config. `welcome_off` = feature off;
     /// `welcome_default` = post to the default (first) room.
     pub welcome_off: bool,
     pub welcome_default: bool,
@@ -175,12 +175,12 @@ pub struct EnclaveSettingsPage<'a> {
     pub groups: &'a [EnclaveGroupView],
     pub emojis: &'a [CustomEmoji],
     pub can_delete: bool,
-    /// LC-542: whether this enclave has a configured icon (branding logo,
+    /// whether this enclave has a configured icon (branding logo,
     /// resolved with the global fallback), driving the inline icon preview vs
     /// the neutral placeholder on the settings page.
     pub has_icon: bool,
     pub flash_error: Option<&'a str>,
-    /// LC-463: localized success message, shown as a toast on load.
+    /// localized success message, shown as a toast on load.
     pub flash_ok: Option<&'a str>,
     pub sidebar_categories: &'a [crate::views::layout::SidebarCategoryGroup],
     pub sidebar_starred_rooms: &'a [SidebarRoom],
@@ -290,7 +290,7 @@ pub struct EnclaveInviteSearchFragment<'a> {
     pub results: &'a [EnclaveInviteCandidate],
 }
 
-/// LC-767: the invite search hosted in the shared `#thread-panel` drawer, so
+/// the invite search hosted in the shared `#thread-panel` drawer, so
 /// the invite control is reachable from the room header and the member panel
 /// (where people look for it) and not only the sidebar foot. It only wraps a
 /// drawer shell around the existing invite endpoints; the search input targets
@@ -313,7 +313,7 @@ pub struct EnclaveInviteRowResult<'a> {
     pub message: &'a str,
 }
 
-/// LC-772: one pending-invitation card, fully resolved by the route so the
+/// one pending-invitation card, fully resolved by the route so the
 /// template never touches business logic or raw ids. Carries the enclave
 /// context the invitee decides on (name, description, member count, optional
 /// logo) and the inviter resolved to a friendly name + avatar. Shared by the
@@ -358,7 +358,7 @@ fn first_initial(s: &str) -> String {
         .unwrap_or_else(|| "?".to_string())
 }
 
-/// LC-161: OOB fragment swapping the live `#lc-invitations` region over the
+/// OOB fragment swapping the live `#lc-invitations` region over the
 /// WebSocket when a user's invitation set changes.
 #[derive(Template)]
 #[template(path = "ws/invitations_live.html")]
@@ -366,7 +366,7 @@ pub struct InvitationsLiveFragment<'a> {
     pub invitations: &'a [InvitationCard],
 }
 
-/// LC-172: OOB fragment swapping the live `#lc-enclave-settings-members` region
+/// OOB fragment swapping the live `#lc-enclave-settings-members` region
 /// on the enclave settings page when membership/roles change. Carries the
 /// role-toggle / kick / transfer controls gated on `can_delete`, so it is
 /// rendered per recipient. Shares `enclave/settings_members_items.html` with
@@ -393,7 +393,7 @@ pub struct InvitationsPage<'a> {
     pub sidebar_peers: &'a [SidebarPeer],
     pub switcher: &'a [SwitcherEntry],
     pub asset_version: &'a str,
-    /// LC-864: the environment this account (and therefore any invitation shown
+    /// the environment this account (and therefore any invitation shown
     /// here) is provisioned against, or None in production. Stated on the page
     /// so a recipient knows whether the invite is on staging or production.
     pub environment: Option<&'a str>,

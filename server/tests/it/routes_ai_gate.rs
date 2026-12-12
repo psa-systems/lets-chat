@@ -1,4 +1,4 @@
-//! LC-679 / LC-702: runtime, audience-scoped gate for the LLM/AI surface.
+//! runtime, audience-scoped gate for the LLM/AI surface.
 //! Covers, against a representative LLM route (POST compose-assist): flag OFF
 //! (403 even for an admin), flag ON + default "everyone" audience (an ordinary
 //! member is allowed -> not 403), flag ON + "staff" audience (an ordinary member
@@ -38,7 +38,7 @@ async fn setup() -> Setup {
     db::enclave::backfill_general_membership(&auth, &chat)
         .await
         .unwrap();
-    // LC-941: this test exercises the runtime-flag/audience gate, not the room
+    // this test exercises the runtime-flag/audience gate, not the room
     // AI toggle, so opt General (room 1) in (the toggle defaults off).
     db::chat::set_room_assistant_enabled(&chat, 1, true)
         .await
@@ -104,7 +104,7 @@ async fn set_flag(settings: &sqlx::SqlitePool, on: bool) {
         .unwrap();
 }
 
-/// LC-702: set the AI audience row. `true` narrows to staff; `false` opens it to
+/// set the AI audience row. `true` narrows to staff; `false` opens it to
 /// everyone (the default when the row is absent).
 async fn set_staff_only(settings: &sqlx::SqlitePool, staff_only: bool) {
     let value = if staff_only { "staff" } else { "everyone" };
@@ -137,7 +137,7 @@ async fn flag_on_allows_a_privileged_role() {
 async fn flag_on_everyone_audience_allows_a_member() {
     let s = setup().await;
     set_flag(&s.settings, true).await;
-    // LC-702: default audience is "everyone" (row absent). An ordinary member of
+    // default audience is "everyone" (row absent). An ordinary member of
     // the room - not admin, not moderator, not enclave Owner/Admin - is allowed.
     assert_eq!(
         post_assist(&s.app, &s.member_session).await,
@@ -151,7 +151,7 @@ async fn flag_on_staff_audience_forbids_a_member() {
     let s = setup().await;
     set_flag(&s.settings, true).await;
     set_staff_only(&s.settings, true).await;
-    // LC-702: "staff" audience narrows back to LC-679's scope. An ordinary member
+    // "staff" audience narrows back to's scope. An ordinary member
     // is refused on the server, not merely hidden in the UI.
     assert_eq!(
         post_assist(&s.app, &s.member_session).await,

@@ -20,7 +20,7 @@
 //! coherent).
 
 #[allow(unused_imports)]
-use crate::i18n::filters; // LC-188: in-scope for the |t/|tn template filters.
+use crate::i18n::filters; // in-scope for the |t/|tn template filters.
 use askama::Template;
 use axum::{
     extract::{Path, Query, State},

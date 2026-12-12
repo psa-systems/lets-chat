@@ -1,15 +1,15 @@
 #!/usr/bin/env nu
 
 # Guard: confirmation text is attribute text, never a JavaScript string literal
-# (LC-753, LC-771).
+#.
 #
 # Askama escapes every `{{ }}` through askama_escape, which maps `'` to
 # `&#x27;`. The HTML parser decodes that back to a bare `'` before an event
 # handler attribute is compiled as JavaScript, so any apostrophe interpolated
 # into `onclick="return confirm('...')"` ends the JS literal early and the
 # handler never compiles. The dialog then never appears and the destructive
-# action runs on the first click, silently. LC-753 saw it from catalog strings
-# (`admin-webhooks-rotate-confirm`); LC-771 from runtime data (a member display
+# action runs on the first click, silently. saw it from catalog strings
+# (`admin-webhooks-rotate-confirm`); from runtime data (a member display
 # name such as O'Brien in the enclave transfer and kick confirmations).
 #
 # The rule: a template never builds a JS string out of text. The text lives in
@@ -18,7 +18,7 @@
 # Attribute text is decoded by the HTML parser and handed to JavaScript as a
 # value, so it never meets the JS parser and any character round-trips. With
 # no template building a literal, no catalog or runtime value can end one, so
-# this rule subsumes the LC-753 catalog scan it replaces.
+# this rule subsumes the catalog scan it replaces.
 
 # The one accepted call shape.
 const CANON = "confirm(this.getAttribute('data-lc-confirm'))"

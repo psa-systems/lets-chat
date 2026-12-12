@@ -14,7 +14,7 @@
     <div class="alert alert-danger text-left" role="alert">{{ err }}</div>
     {% endif %}
     <input type="hidden" name="token" value="{{ token }}">
-    {# LC-750 (F25): a real label rather than an aria-label, so the required
+    {# (F25): a real label rather than an aria-label, so the required
        marker has somewhere visible to live. `input-error` marks the field itself
        on a rejected code; the banner above carries the reason as text. #}
     <label for="lc-approve-code" class="block text-left text-sm text-content-muted">{{ "login-approve-code-label"|t }}{% include "partials/required_mark.html" %}</label>

@@ -1,4 +1,4 @@
--- LC-495: workflow automations - no-code "when X happens in this room, do Y"
+-- workflow automations - no-code "when X happens in this room, do Y"
 -- rules, configured by a room manager. This is the persistence for the engine
 -- in `server/src/automations.rs`.
 --

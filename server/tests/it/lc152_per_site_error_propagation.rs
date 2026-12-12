@@ -1,4 +1,4 @@
-//! LC-152: per-site error-propagation tests.
+//! per-site error-propagation tests.
 //!
 //! The filter itself is proven at the API level by the killer suite
 //! (`lc152_resolver_property_pair`). These tests prove that **each migrated
@@ -11,14 +11,14 @@
 //! that for every `outbound_*` call) but "does THIS site propagate the
 //! rejection correctly":
 //!
-//!   - LC-75 outgoing webhook → `mark_failed("blocked: non-public URL")`,
+//!   - outgoing webhook → `mark_failed("blocked: non-public URL")`,
 //!     terminal not retried.
-//!   - LC-78 bridge-avatar fetch → `mark_failed` on the row, render
+//!   - bridge-avatar fetch → `mark_failed` on the row, render
 //!     falls back to initials via `<img onerror>`.
 //!   - Web Push → `Err(PushError::*)` propagates cleanly; the push loop
 //!     does not crash (the audit's worst finding - a swallowed error
 //!     here would be silent SSRF reachable through every mention/DM).
-//!   - Unfurl → `empty_preview()` fallback (LC-150 redirect loop already
+//!   - Unfurl → `empty_preview()` fallback ( redirect loop already
 //!     uses the same pattern; the helper just feeds it Err earlier).
 //!   - Slash command webhook → `BadRequest` with the operator-facing
 //!     "URL is not allowed" message.
@@ -26,7 +26,7 @@
 use crate::common;
 
 // ────────────────────────────────────────────────────────────────────
-// LC-75 outgoing webhook: end-to-end via run_delivery_tick
+// outgoing webhook: end-to-end via run_delivery_tick
 // ────────────────────────────────────────────────────────────────────
 
 #[tokio::test]
@@ -68,12 +68,12 @@ async fn lc75_delivery_marks_blocked_url_failed_terminal_not_retried() {
     assert_eq!(
         last_response.as_deref(),
         Some("blocked: non-public URL"),
-        "operator-facing failure reason must be the LC-152 message"
+        "operator-facing failure reason must be the message"
     );
 }
 
 // ────────────────────────────────────────────────────────────────────
-// LC-78 bridge-avatar fetch: row marked failed, no panic
+// bridge-avatar fetch: row marked failed, no panic
 // ────────────────────────────────────────────────────────────────────
 
 #[tokio::test]
@@ -166,8 +166,8 @@ async fn web_push_send_to_private_endpoint_returns_err_not_panic() {
     let sub = PushSubscription {
         id: 1,
         user_id: "u".to_string(),
-        // The audit's metadata vector. With LC-152, the URL-input layer
-        // refuses this BEFORE any TCP connect. Pre-LC-152, lets-chat would
+        // The audit's metadata vector. With, the URL-input layer
+        // refuses this BEFORE any TCP connect. Pre-, lets-chat would
         // have POSTed encrypted notification payloads to AWS metadata on
         // every mention.
         endpoint: "http://169.254.169.254/v3/push".to_string(),

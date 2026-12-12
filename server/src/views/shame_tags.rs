@@ -1,4 +1,4 @@
-//! LC-342: the per-message shame-tag control (the "Flag" popover), rendered
+//! the per-message shame-tag control (the "Flag" popover), rendered
 //! lazily into the message hover menu and re-rendered after a vote / override.
 
 #[allow(unused_imports)]

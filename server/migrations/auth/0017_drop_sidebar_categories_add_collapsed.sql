@@ -1,4 +1,4 @@
--- LC-79 redesign: categories are now per-enclave (managed by enclave
+-- redesign: categories are now per-enclave (managed by enclave
 -- admin/mod/owner) rather than per-user. The old per-user tables in
 -- auth.db are dropped. A new `collapsed_categories` table replaces the
 -- per-user-collapsed flag that used to live on `sidebar_categories`:

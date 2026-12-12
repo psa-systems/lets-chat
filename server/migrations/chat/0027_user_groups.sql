@@ -1,4 +1,4 @@
--- LC-83: per-enclave user groups for @group-name mentions.
+-- per-enclave user groups for @group-name mentions.
 -- A group lives inside one enclave; its name must be unique within
 -- that enclave but may collide across enclaves. ON DELETE CASCADE
 -- through enclaves so removing an enclave drops its groups.

@@ -1,4 +1,4 @@
-//! LC-920: refuse to take a follow-up item someone else holds.
+//! refuse to take a follow-up item someone else holds.
 
 use axum::body::{to_bytes, Body};
 use axum::http::{header, Method, Request, StatusCode};

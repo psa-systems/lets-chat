@@ -1,4 +1,4 @@
-// LC-260: quick switcher (Ctrl/Cmd+K) result fragment. A flat, ranked list of
+// quick switcher (Ctrl/Cmd+K) result fragment. A flat, ranked list of
 // rooms (current enclave), the viewer's DMs, and people, rendered into the
 // palette modal's listbox. Reuses server/assets/search.js for keyboard nav, so
 // each row is an `<a role="option" id=...>` anchor.

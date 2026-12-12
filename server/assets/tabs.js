@@ -1,4 +1,4 @@
-// LC-747: the one tablist controller, shared by the settings, enclave-settings
+// the one tablist controller, shared by the settings, enclave-settings
 // and room-info pages.
 //
 // Markup contract (unchanged from the three copies this replaces):

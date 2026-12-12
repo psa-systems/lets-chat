@@ -1,4 +1,4 @@
--- LC-96: branding (logo + colors + login text), per scope.
+-- branding (logo + colors + login text), per scope.
 --
 -- Scope is composite (kind, id):
 --   ('global', 0)         the deployment-wide branding (standalone +

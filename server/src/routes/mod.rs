@@ -49,11 +49,11 @@ mod channel_complete;
 mod compose_assist;
 mod custom_emojis;
 pub(crate) mod feature_flags;
-// LC-541: developer-only theme/component gallery (debug builds answer it, a
+// developer-only theme/component gallery (debug builds answer it, a
 // release build 404s inside the handler). Declared unconditionally so `just
 // check` compiles it in every profile.
 mod dev;
-// LC-733: registry credential for the desktop self-updater. Standalone-only,
+// registry credential for the desktop self-updater. Standalone-only,
 // like the Bunyip sign-in that supplies the token.
 #[cfg(feature = "standalone")]
 mod desktop_update;
@@ -90,16 +90,16 @@ pub(crate) mod room;
 mod suggest_reply;
 mod support;
 pub mod support_panel;
-// LC-341: expose the extracted Coyote Mode trigger for the test crate without
+// expose the extracted Coyote Mode trigger for the test crate without
 // making the whole `room` module public.
 pub use room::maybe_coyote_ban;
-// LC-483: expose the off-request-path voice transcription helper for the test
+// expose the off-request-path voice transcription helper for the test
 // crate so it can be asserted deterministically without racing the spawn.
 pub use room::maybe_transcribe_voice_message;
-// LC-397: expose the per-recipient new-message render so the optimistic-echo
+// expose the per-recipient new-message render so the optimistic-echo
 // test can assert the author always gets their own echo, even unsubscribed.
 pub use ws::render_new_message_or_bump;
-// LC-614: test-only handles onto the call/huddle WS handlers (see the module).
+// test-only handles onto the call/huddle WS handlers (see the module).
 pub use ws::test_support;
 mod room_info;
 mod room_rbac;
@@ -134,7 +134,7 @@ pub(crate) fn is_hx(headers: &axum::http::HeaderMap) -> bool {
     headers.contains_key("hx-request")
 }
 
-/// LC-837: true when an htmx GET wants a FRAGMENT rather than the page. A
+/// true when an htmx GET wants a FRAGMENT rather than the page. A
 /// boosted navigation (`HX-Boosted`) and a history restore
 /// (`HX-History-Restore-Request`) are htmx requests too, but both need the
 /// whole page: the client selects `#main` out of it, and a fragment in its
@@ -150,7 +150,7 @@ pub(crate) fn wants_fragment(headers: &axum::http::HeaderMap) -> bool {
 }
 
 tokio::task_local! {
-    /// LC-924: whether the current request is a boosted navigation. Set by
+    /// whether the current request is a boosted navigation. Set by
     /// `track_boosted_nav`; `load_chrome` reads it to skip building the
     /// sidebar/switcher chrome that `hx-select="#main"` (`partials/nav_boost.html`)
     /// throws away client-side. A real navigation over the live socket still gets
@@ -178,7 +178,7 @@ pub(crate) fn is_boosted_nav() -> bool {
     BOOSTED_NAV.try_with(|b| *b).unwrap_or(false)
 }
 
-/// LC-739: dual-mode answer for a settings form whose success changes page
+/// dual-mode answer for a settings form whose success changes page
 /// content an inline status fragment cannot patch (a rotated invite code, a
 /// removed ban row, a renamed enclave in the page header). htmx gets
 /// `HX-Redirect` so the browser navigates to the same URL the no-JS submit
@@ -209,7 +209,7 @@ pub(crate) fn effective_status(state: &AppState, user_id: &str, persisted: &str)
     }
 }
 
-/// LC-266: build the per-reaction "who reacted" tooltip text, aligned to
+/// build the per-reaction "who reacted" tooltip text, aligned to
 /// `reactions`. Resolves every distinct reactor id across the slice in ONE
 /// auth query, then comma-joins each reaction's reactor display names (capped).
 /// Best-effort: a label-lookup error yields empty titles (no tooltip), never an
@@ -262,7 +262,7 @@ fn reactor_title_from_labels(
     }
 }
 
-/// LC-490: comma-joined acknowledger display names for the roster tooltip.
+/// comma-joined acknowledger display names for the roster tooltip.
 /// Reuses the reactor name-resolution path (`display_names_for_ids` +
 /// `reactor_title_from_labels`).
 pub(crate) async fn build_acker_title(state: &AppState, acker_ids: &[String]) -> String {
@@ -276,7 +276,7 @@ pub(crate) async fn build_acker_title(state: &AppState, acker_ids: &[String]) ->
     reactor_title_from_labels(acker_ids, &labels)
 }
 
-/// LC-490: build the per-viewer ack state for a message, or `None` when the
+/// build the per-viewer ack state for a message, or `None` when the
 /// message does not require acknowledgement. Used by every full-bubble render
 /// path (so an edit/pin/bookmark does not wipe the ack bar) and the list/thread
 /// builders.
@@ -297,12 +297,12 @@ pub(crate) async fn build_ack_view(
     }))
 }
 
-/// LC-489: only rooms with at most this many members show a "Seen by" stack.
+/// only rooms with at most this many members show a "Seen by" stack.
 /// Caps per-event fan-out cost and keeps the avatar row from overflowing; the
 /// privacy posture is also clearer in a small room.
 pub(crate) const SEEN_BY_MAX_MEMBERS: i64 = 8;
 
-/// LC-489: the "Seen by" members for a group room, or `None` when the room is
+/// the "Seen by" members for a group room, or `None` when the room is
 /// not eligible (a DM, larger than `SEEN_BY_MAX_MEMBERS`, or the viewer has read
 /// receipts off - symmetric consent, mirroring DM receipts). `Some(vec)` is the
 /// eligible case; the vec is empty when nobody is caught up. Only members who
@@ -362,9 +362,9 @@ pub struct AuthorMeta {
     pub avatar_ext: Option<String>,
     pub status: String,
     pub custom_status: Option<String>,
-    /// LC-73: true for bot authors, drives the "bot" badge.
+    /// true for bot authors, drives the "bot" badge.
     pub is_bot: bool,
-    /// LC-77: actor identity (User / Webhook / EmailInbox). For synthetic
+    /// actor identity (User / Webhook / EmailInbox). For synthetic
     /// actors (Webhook, EmailInbox), the variant payload carries the
     /// configured avatar URL. The display name is populated into
     /// `username` above for all three variants so the template can read
@@ -413,8 +413,8 @@ impl From<crate::models::user::UserRecord> for AuthorMeta {
 }
 
 /// Resolve the author identity for a message that may be authored by a real
-/// user, an incoming webhook (LC-74), an email-ingress inbox (LC-77), or a
-/// protocol bridge (LC-78). Synthetic-actor messages (any of `webhook_id`,
+/// user, an incoming webhook, an email-ingress inbox, or a
+/// protocol bridge. Synthetic-actor messages (any of `webhook_id`,
 /// `email_inbox_id`, `bridge_id` set) render with the actor's name + avatar
 /// and no DM link.
 ///
@@ -423,7 +423,7 @@ impl From<crate::models::user::UserRecord> for AuthorMeta {
 /// order (webhook > email > bridge), so a future migration that accidentally
 /// double-tags a row does not silently flip rendering identity.
 ///
-/// `bridge_foreign_name` / `bridge_kind` carry the bridge snapshot (LC-78);
+/// `bridge_foreign_name` / `bridge_kind` carry the bridge snapshot;
 /// they are read directly from `RawMessage`, never joined back to the bridges
 /// row, because the foreign actor set is open-ended and the snapshot must
 /// survive bridge-row removal under stop-new lifecycle.
@@ -443,7 +443,7 @@ pub(crate) async fn resolve_msg_author(
     bridge_kind: Option<&str>,
     bridge_foreign_avatar: Option<&str>,
     viewer_id: &str,
-    // LC-321: the room the message belongs to, so the real-user branch can
+    // the room the message belongs to, so the real-user branch can
     // apply a per-room nickname. Synthetic-actor branches ignore it.
     room_id: i64,
 ) -> Result<AuthorMeta, AppError> {
@@ -466,7 +466,7 @@ pub(crate) async fn resolve_msg_author(
     })
 }
 
-/// LC-780: the viewer-independent half of [`resolve_msg_author`]. Returns the
+/// the viewer-independent half of [`resolve_msg_author`]. Returns the
 /// author with its PERSISTED status plus whether the author is a real user
 /// (only a real user's status is viewer-dependent, see
 /// [`AuthorMeta::for_viewer`]). The broadcast path resolves this once per
@@ -528,7 +528,7 @@ pub(crate) async fn resolve_msg_author_persisted(
         let _ = bridge_id; // intentionally not gated on
         let kind = bridge_kind.unwrap_or("bridge").to_string();
         let name = name.to_string();
-        // LC-78-AVATAR-PROXY: pass the cache key through to the template
+        // bridge-avatar-proxy: pass the cache key through to the template
         // so it renders <img src=/media/bridge-avatar-proxy/{hash}>. The
         // proxy endpoint 404s when fetch is still pending / failed; the
         // template's onerror falls back to initials. None when the message
@@ -556,7 +556,7 @@ pub(crate) async fn resolve_msg_author_persisted(
     ))
 }
 
-/// LC-78: synthesize the `actor` block for the LC-75 outgoing-webhook
+/// synthesize the `actor` block for the outgoing-webhook
 /// payload. Describes the ORIGINAL author of the message, not whoever
 /// triggered the current event (a `message.edited` event still names the
 /// message's author here, not the editor). That matches the bridge
@@ -593,8 +593,8 @@ pub(crate) fn outgoing_actor(
     }
 }
 
-/// The author's persisted record plus the per-room nickname (LC-321), resolved
-/// once per event by the broadcast producer (LC-780) and per call elsewhere. `username` is left
+/// The author's persisted record plus the per-room nickname, resolved
+/// once per event by the broadcast producer and per call elsewhere. `username` is left
 /// untouched so @mentions / DM links / avatar initials still work. Synthetic
 /// actors (webhook/email/bridge) never reach this, so they never pick up a
 /// nickname.
@@ -678,7 +678,7 @@ pub(crate) async fn load_message_view_for_viewer(
         None => None,
     };
     let channels = channel_refs_for_room(state, m.room_id, viewer).await?;
-    // LC-490: per-viewer ack state; None unless the message requires it. Computed
+    // per-viewer ack state; None unless the message requires it. Computed
     // centrally so every WS single-message render (edit/pin/bookmark/ack) keeps
     // the ack bar instead of wiping it.
     let ack = build_ack_view(state, m.id, &viewer.id).await?;
@@ -701,7 +701,7 @@ pub(crate) async fn load_message_view_for_viewer(
         seen_caption: None,
         is_follow_up,
         show_unread_divider: false,
-        // LC-244: per-message render; the client inserts live day dividers.
+        // per-message render; the client inserts live day dividers.
         day_label: None,
         shame_enabled: false,
         shame_hidden: None,
@@ -719,7 +719,7 @@ pub(crate) async fn load_message_view_for_viewer(
         is_system: m.is_system,
         sysgroup_open: None,
         sysgroup_close: false,
-        // LC-803: a block that fails to build is logged (optional_block), never
+        // a block that fails to build is logged (optional_block), never
         // silently rendered as "no block".
         poll: crate::views::room::optional_block(
             crate::views::room::build_poll_view(&state.chat, &state.auth, m.id, &viewer.id).await,
@@ -737,7 +737,7 @@ pub(crate) async fn load_message_view_for_viewer(
     })
 }
 
-/// LC-783: ctx-carrying sibling of [`load_message_view_for_viewer`], for a
+/// ctx-carrying sibling of [`load_message_view_for_viewer`], for a
 /// recipient that already has an `EditedMessageContext` resolved once by the
 /// event's producer (the reaction, ack-required and pin/unpin broadcast
 /// arms). Skips every query the context already answered - the author,
@@ -884,7 +884,7 @@ pub(crate) async fn load_sidebar(
     let is_admin = user.role == "admin";
     let blocked = db::auth::list_blocked_ids_either_way(&state.auth, &user.id).await?;
 
-    // Defense-in-depth (LC-415 follow-up): the whole-sidebar re-render routes
+    // Defense-in-depth ( follow-up): the whole-sidebar re-render routes
     // derive `current_enclave` from client-controlled headers (HX-Current-URL /
     // X-LC-Current-Enclave), so a crafted request could name an enclave the
     // viewer is not in. Rendering that enclave's rooms + category names would
@@ -902,12 +902,12 @@ pub(crate) async fn load_sidebar(
         _ => None,
     };
 
-    // LC-239: rooms/DMs in which the viewer has a fresh unsent draft, so each
+    // rooms/DMs in which the viewer has a fresh unsent draft, so each
     // sidebar row can render the pencil draft indicator. 60-day freshness
     // matches the per-room render purge in `db::drafts::get_fresh_or_purge`.
     let draft_room_ids = db::drafts::room_ids_with_drafts(&state.chat, &user.id, 60).await?;
 
-    // LC-553: unread @-mention counts per room, hoisted above the enclave/home
+    // unread @-mention counts per room, hoisted above the enclave/home
     // split so both channel rows and DM peer rows can render the `@N` badge.
     let mention_counts: HashMap<i64, i64> =
         db::mentions::count_unread_mentions_per_room(&state.chat, &user.id, is_admin)
@@ -936,7 +936,7 @@ pub(crate) async fn load_sidebar(
                     .as_str()
                     .to_string(),
                 has_draft: draft_room_ids.contains(&r.id),
-                // LC-612 / LC-1068: seed the in-call count from the live hub so a
+                // seed the in-call count from the live hub so a
                 // fresh page load already shows an in-progress call. Covers both
                 // huddles and voice channels (the live fan-out below now reaches
                 // voice rooms too).
@@ -949,7 +949,7 @@ pub(crate) async fn load_sidebar(
             .collect();
         (sidebar_rooms, Vec::new())
     } else {
-        let dm_rooms = db::chat::list_user_dm_rooms(&state.chat, &user.id).await?;
+        let dm_rooms = dm_peer_rows(state, &user.id).await?;
         let dm_unreads_by_room: HashMap<i64, i64> =
             db::chat::list_dm_unread_counts(&state.chat, &user.id, &blocked)
                 .await?
@@ -958,40 +958,33 @@ pub(crate) async fn load_sidebar(
         let dm_mute_modes: HashMap<i64, db::notifications::MuteMode> =
             db::notifications::room_mute_modes_for_user(&state.chat, &user.id).await?;
         let mut sidebar_peers: Vec<SidebarPeer> = Vec::with_capacity(dm_rooms.len());
-        for (room, peer_id) in &dm_rooms {
-            // Skip DMs with users who are blocked in either direction. The
-            // peer record may still exist; we just don't surface the DM in
-            // the sidebar so the conversation is effectively hidden.
-            if db::auth::is_blocked_either_way(&state.auth, &user.id, peer_id).await? {
-                continue;
-            }
-            if let Some(record) = db::auth::find_user_by_id(&state.auth, peer_id).await? {
-                let effective = effective_status(state, &record.id, &record.status);
-                sidebar_peers.push(SidebarPeer {
-                    id: record.id.clone(),
-                    dm_room_id: room.id,
-                    username: record.username.clone(),
-                    display_name: record.display_name.clone(),
-                    avatar_ext: record.avatar_ext.clone(),
-                    unread: *dm_unreads_by_room.get(&room.id).unwrap_or(&0),
-                    mentions: *mention_counts.get(&room.id).unwrap_or(&0),
-                    status: effective,
-                    custom_status: record.custom_status.clone(),
-                    mute_mode: dm_mute_modes
-                        .get(&room.id)
-                        .copied()
-                        .unwrap_or(db::notifications::MuteMode::None)
-                        .as_str()
-                        .to_string(),
-                    active: false,
-                    has_draft: draft_room_ids.contains(&room.id),
-                });
-            }
+        // `dm_peer_rows` already drops peers blocked either way, hiding those DMs.
+        for (room, record) in &dm_rooms {
+            let effective = effective_status(state, &record.id, &record.status);
+            sidebar_peers.push(SidebarPeer {
+                id: record.id.clone(),
+                dm_room_id: room.id,
+                username: record.username.clone(),
+                display_name: record.display_name.clone(),
+                avatar_ext: record.avatar_ext.clone(),
+                unread: *dm_unreads_by_room.get(&room.id).unwrap_or(&0),
+                mentions: *mention_counts.get(&room.id).unwrap_or(&0),
+                status: effective,
+                custom_status: record.custom_status.clone(),
+                mute_mode: dm_mute_modes
+                    .get(&room.id)
+                    .copied()
+                    .unwrap_or(db::notifications::MuteMode::None)
+                    .as_str()
+                    .to_string(),
+                active: false,
+                has_draft: draft_room_ids.contains(&room.id),
+            });
         }
         (Vec::new(), sidebar_peers)
     };
 
-    // Categories are enclave-scoped (LC-79 redesign): only fetch +
+    // Categories are enclave-scoped ( redesign): only fetch +
     // bucket when the user is viewing an enclave. Home / DM views have
     // no notion of categories and render the existing flat rooms +
     // peers shape.
@@ -1055,7 +1048,7 @@ pub(crate) async fn load_sidebar(
         None => false,
     };
 
-    // LC-80: split starred rooms / DMs out into their own top-of-sidebar
+    // split starred rooms / DMs out into their own top-of-sidebar
     // sections. Pull the per-user star set + positions once and bucket
     // both the room and DM lists. A starred categorized room is shown
     // ONLY in the Starred section (not duplicated in its category) so
@@ -1106,9 +1099,9 @@ pub(crate) async fn load_sidebar(
 
 /// Helper: split a SidebarRoom vec into (starred, rest) using the
 /// user's per-room star set + position map.
-/// LC-836: the one definition of "the row for the page the viewer is on".
+/// the one definition of "the row for the page the viewer is on".
 /// `room_id` is the chat.db room of the page, a DM page's room included: the
-/// room row with that id, wherever LC-80 bucketed it (uncategorized, inside a
+/// room row with that id, wherever bucketed it (uncategorized, inside a
 /// category, or pulled up into Starred), or the peer row whose `dm_room_id` is
 /// it, gets `active` (`aria-current="page"` + the active row class). The page
 /// handlers call it for a full render and `ws::render_sidebar` calls it for
@@ -1171,6 +1164,34 @@ fn split_starred_peers(
     (starred, rest)
 }
 
+/// The viewer's DM rooms paired with each peer's record, in
+/// `list_user_dm_rooms` order. Peers blocked either way, or whose row is gone,
+/// are dropped. Fixed three queries however many DMs the viewer has.
+pub(crate) async fn dm_peer_rows(
+    state: &AppState,
+    user_id: &str,
+) -> Result<Vec<(Room, crate::models::user::UserRecord)>, sqlx::Error> {
+    let dm_rooms = db::chat::list_user_dm_rooms(&state.chat, user_id).await?;
+    let peer_ids: Vec<&str> = dm_rooms.iter().map(|(_, p)| p.as_str()).collect();
+    let blocked = db::auth::blocked_peer_ids(&state.auth, user_id, &peer_ids).await?;
+    let unblocked: Vec<&str> = peer_ids
+        .iter()
+        .copied()
+        .filter(|p| !blocked.contains(*p))
+        .collect();
+    let users = db::auth::users_by_ids(&state.auth, &unblocked).await?;
+    let mut out = Vec::with_capacity(dm_rooms.len());
+    for (room, peer_id) in dm_rooms {
+        if blocked.contains(&peer_id) {
+            continue;
+        }
+        if let Some(rec) = users.get(&peer_id) {
+            out.push((room, rec.clone()));
+        }
+    }
+    Ok(out)
+}
+
 /// Convenience wrapper that returns sidebar lists plus the switcher entries
 /// in one call. Most page handlers want all three for layout.html.
 pub(crate) async fn load_chrome(
@@ -1190,7 +1211,7 @@ pub(crate) async fn load_chrome(
     ),
     AppError,
 > {
-    // LC-924: `hx-select="#main"` (partials/nav_boost.html) means a boosted
+    // `hx-select="#main"` (partials/nav_boost.html) means a boosted
     // GET's caller discards everything this function returns, and a real
     // navigation gets the sidebar rebuilt exactly once anyway, over the live
     // socket, once the client's `page_context` frame lands (`apply_page_context`
@@ -1245,7 +1266,7 @@ pub(crate) async fn enclave_for_room(
     Ok(row.and_then(|r| r.get::<Option<i64>, _>("enclave_id")))
 }
 
-/// LC-683: the effective member ids for a room, resolved the one way the header
+/// the effective member ids for a room, resolved the one way the header
 /// avatar stack and the members panel must agree on. A public/enclave room's
 /// access derives from ENCLAVE membership (its `room_members` roster is empty),
 /// so its members are the enclave's; a private room or DM uses its explicit
@@ -1286,7 +1307,7 @@ pub(crate) async fn effective_member_ids(
 /// only resolves for `/enclave/{id}` and `/room/{id}` URLs). When neither
 /// resolves the sidebar renders in its enclave-less DM-only shape.
 ///
-/// LC-415: the header-only path returned `None` on any URL the heuristic did
+/// the header-only path returned `None` on any URL the heuristic did
 /// not recognise / when the header was stripped / when a sidebar OOB swap raced
 /// the submit, which collapsed the re-render to the DM-only shape and dropped
 /// the just-changed row ("nothing happened"). The explicit header removes that
@@ -1325,7 +1346,7 @@ pub(crate) async fn current_enclave_for_sidebar(
     }
 }
 
-/// LC-323: true when a room name can be `#`-linked. A channel token is
+/// true when a room name can be `#`-linked. A channel token is
 /// `#` + `[A-Za-z0-9_-]{1,64}`, so only names entirely within that charset
 /// render as links (and are offered by the autocomplete). Names with spaces or
 /// other characters are simply not `#`-linkable in v1.
@@ -1337,7 +1358,7 @@ pub(crate) fn is_linkable_channel_name(name: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-/// LC-323: rooms in `room_id`'s enclave that `viewer` can access and that have
+/// rooms in `room_id`'s enclave that `viewer` can access and that have
 /// a `#`-linkable name, as `ChannelRef`s. Empty for DMs / non-enclave rooms
 /// (nothing to link against). Backs both the `#channel` autocomplete and the
 /// render-time `#name` -> link resolution, so the two stay consistent.
@@ -1352,7 +1373,7 @@ pub(crate) async fn channel_refs_for_room(
     channel_refs_for_enclave(state, enclave_id, viewer).await
 }
 
-/// LC-780: the per-viewer half of [`channel_refs_for_room`]. The enclave id is
+/// the per-viewer half of [`channel_refs_for_room`]. The enclave id is
 /// the same for every recipient of a broadcast and is resolved once by the
 /// producer; the room list is NOT shared because which rooms a viewer can
 /// access (private rooms, enclave role) differs per viewer.
@@ -1394,7 +1415,7 @@ pub(crate) async fn load_switcher(
         .await?
         .len() as i64;
 
-    // LC-141: render the branding logo on each switcher icon when one is
+    // render the branding logo on each switcher icon when one is
     // set. `resolve` returns the effective branding for the scope (an
     // enclave row, or the global row as fallback), so a logo URL is set
     // whenever the matching logo route would serve an image.
@@ -1435,7 +1456,7 @@ pub(crate) async fn load_switcher(
         };
         let logo_url =
             logo_id.map(|_| format!("/enclave/{}/branding/logo?v={}", e.id, state.asset_version));
-        // LC-143: settings gear visibility for the active enclave's tile.
+        // settings gear visibility for the active enclave's tile.
         let can_manage = crate::perms::enclave_can_manage(Some(role), &user.role);
         entries.push(SwitcherEntry {
             id: Some(e.id),
@@ -1467,7 +1488,7 @@ pub(crate) async fn broadcast_room_message(
     room: &Room,
     event: &ChatEvent,
 ) -> Result<(), AppError> {
-    // LC-637: a public room is reachable only by members of its enclave, so fan
+    // a public room is reachable only by members of its enclave, so fan
     // its events to those members - not every connected socket
     // (list_connected_users), which delivered each public-room event to every
     // user on the server (a blast-radius and a scaling cost) and, paired with
@@ -1477,7 +1498,7 @@ pub(crate) async fn broadcast_room_message(
         "public" => db::chat::list_enclave_member_ids_for_room(&state.chat, room.id).await?,
         _ => db::chat::list_room_member_ids(&state.chat, room.id).await?,
     };
-    // LC-1137: the message author ALWAYS receives their own NewMessage, even when
+    // the message author ALWAYS receives their own NewMessage, even when
     // they are not in the room's membership set. A site admin can post in any
     // non-DM room via god-mode (is_room_accessible returns true for an admin
     // without a room_members/enclave_members row), so dropping into a call late
@@ -1493,13 +1514,13 @@ pub(crate) async fn broadcast_room_message(
             recipients.push(message.user_id.clone());
         }
     }
-    // LC-1192: everyone currently IN the call for this room must also receive the
+    // everyone currently IN the call for this room must also receive the
     // room's live events, even if they are not in its membership set. The in-call
     // chat (voice/page.html) is the room's own message stream, so a participant
     // who dropped into the voice channel / huddle without a room_members (or
     // enclave_members) row would see only their OWN echo (delivered by the author
     // branch above) and none of the other participants' messages - the receiver
-    // side of the same gap LC-1137 fixed for the author. voice_room_users are
+    // side of the same gap fixed for the author. voice_room_users are
     // already authorized occupants of the call, so delivering the room's events
     // to them is correct; `contains` keeps a member participant from a double send.
     for uid in state.hub.voice_room_users(room.id) {
@@ -1579,12 +1600,12 @@ pub(crate) async fn handle_not_found(
 pub fn build_router(state: AppState) -> Router {
     let router = Router::new()
         .route("/", get(home::get_home))
-        // LC-22 cutover: /login renders the "Sign in with Bunyip" shell only.
+        // cutover: /login renders the "Sign in with Bunyip" shell only.
         // No POST, no form. Username + password handlers are deleted.
         .route("/login", get(auth::get_login))
         .route("/logout", get(auth::get_logout))
         .route("/room/{room_id}", get(room::get_room))
-        // LC-246: message permalink. Redirects to the canonical room/DM page
+        // message permalink. Redirects to the canonical room/DM page
         // with a #msg-{id} fragment so the client scrolls to + highlights it.
         .route("/m/{message_id}", get(room::get_message_permalink))
         .route("/room/{room_id}/messages", post(room::post_message))
@@ -1598,7 +1619,7 @@ pub fn build_router(state: AppState) -> Router {
             "/messages/{message_id}/forward/{dest_room_id}",
             post(forward::post_forward),
         )
-        // LC-334: report a message (modal + submit). Available in both build
+        // report a message (modal + submit). Available in both build
         // modes; the review queue (/admin/reports) is standalone-only.
         .route(
             "/messages/{message_id}/report",
@@ -1609,13 +1630,13 @@ pub fn build_router(state: AppState) -> Router {
             "/room/{room_id}/notify-prefs",
             post(notify_prefs::post_notify_prefs),
         )
-        // LC-568: self-serve leave, driven by the Details panel danger action.
+        // self-serve leave, driven by the Details panel danger action.
         .route("/room/{room_id}/leave", post(room::post_leave_room))
         .route(
             "/room/{room_id}/thread/{message_id}",
             get(room::get_thread_panel),
         )
-        // LC-797: POST posts a reply; GET returns an older page of replies for
+        // POST posts a reply; GET returns an older page of replies for
         // the panel's load-older sentinel.
         .route(
             "/room/{room_id}/thread/{parent_id}/messages",
@@ -1630,10 +1651,10 @@ pub fn build_router(state: AppState) -> Router {
             post(room::post_thread_mute).delete(room::delete_thread_mute),
         )
         .route("/thread-panel", delete(room::close_thread_panel))
-        // LC-683: the room members roster, opened from the header avatar cluster
+        // the room members roster, opened from the header avatar cluster
         // into the shared #thread-panel slot (closed via DELETE /thread-panel).
         .route("/room/{room_id}/members", get(members::get_members_panel))
-        // LC-484: AI "catch me up" summaries (threads + channel unread range).
+        // AI "catch me up" summaries (threads + channel unread range).
         .route(
             "/room/{room_id}/summary",
             get(summary::open_catch_me_up).post(summary::summarize_channel),
@@ -1642,7 +1663,7 @@ pub fn build_router(state: AppState) -> Router {
             "/room/{room_id}/thread/{parent_id}/summary",
             post(summary::summarize_thread),
         )
-        // LC-705: workspace-wide "Catch me up" summary on the Home dashboard.
+        // workspace-wide "Catch me up" summary on the Home dashboard.
         .route("/home/summary", post(summary::summarize_home))
         .route(
             "/room/{room_id}/composer-quote/{message_id}",
@@ -1660,7 +1681,7 @@ pub fn build_router(state: AppState) -> Router {
             "/messages/{message_id}/pin",
             post(pinned::post_pin).delete(pinned::delete_pin),
         )
-        // LC-486: inline per-message translation into the viewer's locale.
+        // inline per-message translation into the viewer's locale.
         .route(
             "/messages/{message_id}/translate",
             post(translate::post_translate),
@@ -1669,7 +1690,7 @@ pub fn build_router(state: AppState) -> Router {
             "/messages/{message_id}/bookmark",
             post(bookmarks::post_bookmark).delete(bookmarks::delete_bookmark),
         )
-        // LC-479: set/clear the label on a saved message.
+        // set/clear the label on a saved message.
         .route(
             "/messages/{message_id}/bookmark/label",
             post(bookmarks::post_label),
@@ -1691,19 +1712,19 @@ pub fn build_router(state: AppState) -> Router {
         .route("/reminders/{id}", delete(reminders::delete_reminder))
         .route("/room/{room_id}/poll", post(polls::post_create))
         .route("/room/{room_id}/event", post(polls::post_create_event))
-        // LC-488: GIF picker search + post.
+        // GIF picker search + post.
         .route("/api/gifs", get(gif::search))
         .route("/room/{room_id}/gif", post(gif::post_gif))
         .route(
             "/room/{room_id}/compose-assist",
             post(compose_assist::post_assist),
         )
-        // LC-548: draft 2-3 tappable replies to a received message.
+        // draft 2-3 tappable replies to a received message.
         .route(
             "/messages/{message_id}/suggest-reply",
             post(suggest_reply::post_suggest_reply),
         )
-        // LC-549: embeddings-backed related messages for this message.
+        // embeddings-backed related messages for this message.
         .route("/messages/{message_id}/related", get(related::get_related))
         .route("/poll/{message_id}/vote", post(polls::post_vote))
         .route("/follow-up/{item_id}/toggle", post(followups::post_toggle))
@@ -1711,11 +1732,11 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/slash-commands", get(slash::get_autocomplete))
         .route("/inbox", get(inbox::get_inbox))
         .route("/activity", get(activity::get_activity))
-        // LC-526: kudos leaderboard.
+        // kudos leaderboard.
         .route("/kudos", get(kudos::get_leaderboard))
-        // LC-536: personal member-stats recap.
+        // personal member-stats recap.
         .route("/stats", get(stats::get_stats))
-        // LC-250: mark every conversation read in one action.
+        // mark every conversation read in one action.
         .route("/read-all", post(read_all::post_read_all))
         .route("/room/{room_id}/read", post(read_all::post_room_read))
         .route(
@@ -1742,7 +1763,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/room/{room_id}/manage", get(room_rbac::get_page))
         .route(
             "/room/{room_id}/moderators",
-            // LC-454: page renamed to /manage; GET 302-redirects for back-compat,
+            // page renamed to /manage; GET 302-redirects for back-compat,
             // POST (grant override) keeps its original action URL.
             get(room_rbac::redirect_to_manage).post(room_rbac::post_grant),
         )
@@ -1783,17 +1804,17 @@ pub fn build_router(state: AppState) -> Router {
             "/room/{room_id}/broadcast-policy",
             post(room_rbac::post_broadcast_policy),
         )
-        // LC-492: per-room AI assistant toggle.
+        // per-room AI assistant toggle.
         .route("/room/{room_id}/assistant", post(room_rbac::post_assistant))
-        // LC-665: per-room scheduled AI digest toggle.
+        // per-room scheduled AI digest toggle.
         .route("/room/{room_id}/digest", post(room_rbac::post_digest))
-        // LC-494: per-room stage-mode toggle.
+        // per-room stage-mode toggle.
         .route("/room/{room_id}/stage", post(room_rbac::post_stage))
         .route(
             "/room/{room_id}/remote-control",
             post(room_rbac::post_remote_control),
         )
-        // LC-495: per-room workflow automations (manage-page CRUD).
+        // per-room workflow automations (manage-page CRUD).
         .route(
             "/room/{room_id}/automations",
             post(automations::post_create),
@@ -1806,9 +1827,9 @@ pub fn build_router(state: AppState) -> Router {
             "/room/{room_id}/automations/{automation_id}",
             axum::routing::delete(automations::delete_automation),
         )
-        // LC-512: LiveKit access token for stage audio.
+        // LiveKit access token for stage audio.
         .route("/room/{room_id}/stage/token", get(stage::get_token))
-        // LC-596: LiveKit access token for an SFU-backed huddle.
+        // LiveKit access token for an SFU-backed huddle.
         .route("/room/{room_id}/huddle/token", get(stage::get_huddle_token))
         .route(
             "/room/{room_id}/retention/preview",
@@ -1893,9 +1914,9 @@ pub fn build_router(state: AppState) -> Router {
             "/messages/{message_id}/reactions/{emoji}",
             post(reactions::toggle_reaction),
         )
-        // LC-477: caller's most-used emoji, seeds the one-tap quick-react bar.
+        // caller's most-used emoji, seeds the one-tap quick-react bar.
         .route("/api/reactions/frequent", get(reactions::get_frequent))
-        // LC-490: acknowledgement / required-read tracking.
+        // acknowledgement / required-read tracking.
         .route("/messages/{message_id}/ack", post(acks::post_ack))
         .route(
             "/messages/{message_id}/ack-required",
@@ -1925,7 +1946,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/users/{user_id}/block", post(users::post_block))
         .route("/users/{user_id}/unblock", post(users::post_unblock))
-        // LC-766: first-entry handle prompt. Reachable in every build; the gate
+        // first-entry handle prompt. Reachable in every build; the gate
         // (enforce_handle_confirmed) redirects an unconfirmed user here.
         .route(
             "/welcome/handle",
@@ -1948,7 +1969,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/settings/dnd", post(settings::post_dnd_schedule))
         .route("/settings/dnd/pause", post(settings::post_dnd_pause))
         .route("/settings/dnd/resume", post(settings::post_dnd_resume))
-        // LC-482: personal (user-scoped) custom emoji management.
+        // personal (user-scoped) custom emoji management.
         .route(
             "/settings/emojis",
             post(custom_emojis::post_user_upload).layer(DefaultBodyLimit::disable()),
@@ -1957,7 +1978,7 @@ pub fn build_router(state: AppState) -> Router {
             "/settings/emojis/{emoji_id}/delete",
             post(custom_emojis::post_user_delete),
         )
-        // LC-487: personal canned responses / saved replies.
+        // personal canned responses / saved replies.
         .route("/settings/canned", post(canned::post_create))
         .route("/settings/canned/{id}/delete", post(canned::post_delete))
         .route("/settings/export-data", get(export::get_export))
@@ -1969,7 +1990,7 @@ pub fn build_router(state: AppState) -> Router {
             "/settings/blocked",
             get(settings::get_blocked_list).post(settings::post_block_by_username),
         )
-        // LC-439: lift the default ~2 MiB body cap so the handler's own 1 MiB
+        // lift the default ~2 MiB body cap so the handler's own 1 MiB
         // avatar check runs and returns a visible error fragment, instead of a
         // typical >2 MiB photo being 413'd by the body-limit layer (which htmx
         // silently ignores). The handler still rejects anything over 1 MiB.
@@ -1977,7 +1998,7 @@ pub fn build_router(state: AppState) -> Router {
             "/settings/profile",
             post(settings::post_profile).layer(DefaultBodyLimit::max(6 * 1024 * 1024)),
         )
-        // LC-72: API-token management - available in both standalone and saas.
+        // API-token management - available in both standalone and saas.
         .route(
             "/settings/api-tokens",
             get(api_tokens::get_api_tokens).post(api_tokens::post_api_tokens),
@@ -2007,14 +2028,14 @@ pub fn build_router(state: AppState) -> Router {
             post(uploads::post_upload).layer(DefaultBodyLimit::disable()),
         )
         .route("/api/files/{id}", get(uploads::get_file))
-        // LC-537: author-only image alt-text editor.
+        // author-only image alt-text editor.
         .route("/api/files/{id}/alt", post(uploads::post_file_alt))
-        // LC-667: draft alt text for an image with the operator's vision model.
+        // draft alt text for an image with the operator's vision model.
         .route(
             "/api/files/{id}/alt-draft",
             post(uploads::post_file_alt_draft),
         )
-        // LC-590: uploader-triggered retry of a failed server-side transcription.
+        // uploader-triggered retry of a failed server-side transcription.
         .route(
             "/api/files/{id}/retranscribe",
             post(uploads::post_file_retranscribe),
@@ -2025,7 +2046,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/api/emojis/{id}", get(custom_emojis::get_emoji))
         .route("/api/unfurl", get(unfurl::get_unfurl))
-        // LC-857: same-origin proxy for a link preview's thumbnail (the remote
+        // same-origin proxy for a link preview's thumbnail (the remote
         // og:image is CSP-blocked when hotlinked).
         .route(
             "/api/unfurl/image/{url_hash}",
@@ -2035,7 +2056,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/status/picker", get(status::get_picker))
         .route("/status/cancel", get(status::cancel_picker))
         .route("/call/config", get(call::get_config))
-        // LC-393: call transcription (Phase 1, DM calls).
+        // call transcription (Phase 1, DM calls).
         .route("/call/{room_id}/transcript/start", post(transcripts::start))
         .route(
             "/call/{room_id}/transcript/active",
@@ -2049,7 +2070,7 @@ pub fn build_router(state: AppState) -> Router {
             "/call/transcript/{transcript_id}/audio",
             post(transcripts::audio),
         )
-        // LC-813 (LC-810 stage 1): trusted server-capture ingest for the sidecar
+        // ( stage 1): trusted server-capture ingest for the sidecar
         // transcription agent. Token-authenticated, inert when unconfigured.
         .route(
             "/call/transcript/{transcript_id}/agent-clip",
@@ -2059,7 +2080,7 @@ pub fn build_router(state: AppState) -> Router {
             "/call/transcript/{transcript_id}/end",
             post(transcripts::end),
         )
-        // LC-442: DELETE on the collection bulk-removes the viewer's empty rows.
+        // DELETE on the collection bulk-removes the viewer's empty rows.
         .route(
             "/transcripts",
             get(transcripts::index).delete(transcripts::delete_empty),
@@ -2080,7 +2101,7 @@ pub fn build_router(state: AppState) -> Router {
             "/transcripts/{transcript_id}/follow-ups",
             post(transcripts::create_followups),
         )
-        // LC-1135: propose YouTrack issues from the transcript, then file the
+        // propose YouTrack issues from the transcript, then file the
         // accepted ones.
         .route(
             "/transcripts/{transcript_id}/propose-issues",
@@ -2090,20 +2111,20 @@ pub fn build_router(state: AppState) -> Router {
             "/transcripts/{transcript_id}/file-issues",
             post(transcripts::file_issues),
         )
-        // LC-441: DELETE on a row removes that one transcript.
+        // DELETE on a row removes that one transcript.
         .route(
             "/transcripts/{transcript_id}",
             get(transcripts::show).delete(transcripts::delete_transcript),
         )
         .route("/ws", get(ws::ws_handler))
         .route("/version", get(get_version))
-        // LC-581: liveness + readiness probes. See the handlers for why the
+        // liveness + readiness probes. See the handlers for why the
         // container HEALTHCHECK targets /healthz (liveness) and monitoring
         // targets /readyz (readiness). Both are exempt from the maintenance gate
         // in `enforce_maintenance_mode` so probes keep working during a window.
         .route("/healthz", get(get_healthz))
         .route("/readyz", get(get_readyz))
-        // LC-541: dev-only theme/component gallery. Registered unconditionally;
+        // dev-only theme/component gallery. Registered unconditionally;
         // the handler 404s in release builds.
         .route("/dev/theme-gallery", get(dev::theme_gallery))
         .route("/branding/logo", get(branding::get_global_logo))
@@ -2116,15 +2137,15 @@ pub fn build_router(state: AppState) -> Router {
         .merge(support_panel::router())
         .merge(shame_tags::router());
 
-    // LC-22 cutover: Bunyip SSO is the sole sign-in surface in the standalone
+    // cutover: Bunyip SSO is the sole sign-in surface in the standalone
     // build. The saas build keeps its own JWT path via `saas_auth::router()`.
     #[cfg(feature = "standalone")]
     let router = router
         .route("/auth/bunyip/start", get(bunyip_sso::get_start))
         .route("/auth/bunyip/callback", get(bunyip_sso::get_callback))
-        // LC-587: complete a login withheld for suspicious-login approval.
+        // complete a login withheld for suspicious-login approval.
         .route("/auth/bunyip/approve", post(bunyip_sso::post_approve))
-        // LC-733: the desktop updater's registry credential, minted from the
+        // the desktop updater's registry credential, minted from the
         // same Bunyip login. Session-authenticated, so it sits inside the
         // cookie layers rather than under the bearer-token /api surface.
         .merge(desktop_update::router())
@@ -2133,7 +2154,7 @@ pub fn build_router(state: AppState) -> Router {
     #[cfg(feature = "saas")]
     let router = router.merge(saas_auth::router());
 
-    // LC-794: manifest.webmanifest and offline.html are served from routes that
+    // manifest.webmanifest and offline.html are served from routes that
     // substitute `__ASSET_VERSION__` so their icon / favicon references carry
     // `?v=`; every other file under /assets is still served straight off disk.
     // Axum 0.8 panics on a `route` that overlaps a `nest_service`, so the two
@@ -2153,11 +2174,11 @@ pub fn build_router(state: AppState) -> Router {
             state.clone(),
             enforce_maintenance_mode,
         ))
-        // LC-766: first-entry handle gate. Sits alongside the maintenance gate
+        // first-entry handle gate. Sits alongside the maintenance gate
         // (both run after `inject_user` populates the session `User`) and
         // redirects an unconfirmed handle to the prompt.
         .layer(middleware::from_fn(crate::auth::enforce_handle_confirmed))
-        // LC-96: branding CSS-var injection runs OUTSIDE the
+        // branding CSS-var injection runs OUTSIDE the
         // enforcement gates so 503 / 2FA-redirect responses also
         // pick up the brand colors. Runs INSIDE `inject_user` so
         // the resolution still has request context.
@@ -2165,31 +2186,31 @@ pub fn build_router(state: AppState) -> Router {
             state.clone(),
             branding::inject_branding_css,
         ))
-        // LC-100: resolve the UI locale into a task-local for template `| t`
+        // resolve the UI locale into a task-local for template `| t`
         // filters. Inner of `inject_user` so the user's saved locale is known.
         .layer(middleware::from_fn(crate::auth::resolve_locale))
-        // LC-924: stash whether this GET is a boosted navigation into a
+        // stash whether this GET is a boosted navigation into a
         // task-local, so `load_chrome` can skip the sidebar/switcher build
         // `hx-select="#main"` discards anyway. Does not need `inject_user`
         // (reads only the raw `HX-Boosted` header), so it can sit outside it.
         .layer(middleware::from_fn(track_boosted_nav))
         .layer(middleware::from_fn_with_state(state.clone(), inject_user))
-        // LC-72: the JSON API authenticates via bearer tokens (ApiAuth), not
+        // the JSON API authenticates via bearer tokens (ApiAuth), not
         // the session cookie. Merge it AFTER the cookie / 2FA / maintenance /
         // branding layers so those never apply, but BEFORE TraceLayer so API
         // requests are still traced.
         .merge(api::router())
         .layer(TraceLayer::new_for_http())
-        // LC-74: the incoming-webhook route carries the secret in its path.
+        // the incoming-webhook route carries the secret in its path.
         // Merge it AFTER TraceLayer so the secret is never written to request
         // logs (only the webhook id is logged, from the handler).
         .merge(webhooks::public_router())
         .merge(feeds::public_router())
-        // LC-777: gzip / brotli negotiation. OUTSIDE the branding layer so it
+        // gzip / brotli negotiation. OUTSIDE the branding layer so it
         // compresses the rewritten body, INSIDE the security headers so they
         // still apply to the compressed response.
         .layer(CompressionLayer::new().quality(CompressionLevel::Precise(6)))
-        // LC-504: security response headers. OUTERMOST layer so it covers
+        // security response headers. OUTERMOST layer so it covers
         // every route - cookie pages, the JSON API, webhooks, feeds, static
         // assets, redirects and error responses alike (a layer applied earlier
         // would miss routes merged after it).
@@ -2199,7 +2220,7 @@ pub fn build_router(state: AppState) -> Router {
         .with_state(state)
 }
 
-/// LC-776: `Cache-Control` for `/assets/*`. `ServeDir` sets only
+/// `Cache-Control` for `/assets/*`. `ServeDir` sets only
 /// `Last-Modified`, so with no `Cache-Control` a browser falls back to
 /// heuristic freshness - near zero in a container whose asset mtimes are the
 /// CI checkout - and revalidates every reference on the next navigation. Those
@@ -2208,7 +2229,7 @@ pub fn build_router(state: AppState) -> Router {
 ///
 /// The header is claimed only for a URL carrying a non-empty `?v=`, which is
 /// what `asset_version` stamps on every reference the templates and scripts
-/// emit (LC-794 extended that to the icon family, now that `manifest.webmanifest`
+/// emit ( extended that to the icon family, now that `manifest.webmanifest`
 /// and `offline.html` are version-substituted routes rather than bare files).
 /// A request without it is a URL the version bust does not cover, and pinning
 /// that for a year would strand it at a stale copy, so it keeps the existing
@@ -2242,13 +2263,13 @@ async fn get_version() -> axum::Json<serde_json::Value> {
     }))
 }
 
-/// LC-581: liveness probe. Cheapest possible signal that the process is up and
+/// liveness probe. Cheapest possible signal that the process is up and
 /// the async runtime is servicing requests. Touches NO dependency - not the DB,
 /// not the SSO OP - on purpose: a liveness probe answers "would a restart help?"
 /// and the answer is only "yes" when the process itself is wedged. This is what
 /// the container `HEALTHCHECK` (and any orchestrator liveness gate) points at.
 ///
-/// The 504 in LC-581 was a boot that never reached `axum::serve` (a hard
+/// The 504 in was a boot that never reached `axum::serve` (a hard
 /// dependency was unreachable, so `main` exited and the container crash-looped).
 /// Pointing the container healthcheck at a route this cheap means that once the
 /// process IS listening it reports healthy immediately, so an orchestrator never
@@ -2261,12 +2282,12 @@ async fn get_healthz() -> impl IntoResponse {
     )
 }
 
-/// LC-581: readiness probe. Answers "can this instance actually serve traffic?"
+/// readiness probe. Answers "can this instance actually serve traffic?"
 /// by pinging every backing store and reporting the SSO client's presence. A
 /// failed store yields 503 so a load balancer / monitoring check can drain or
 /// alert; unlike liveness this MUST NOT drive the container healthcheck, or a
 /// transient dependency blip would restart an otherwise-fine process (exactly
-/// the crash-loop shape that produced the LC-581 gateway timeout).
+/// the crash-loop shape that produced the gateway timeout).
 async fn get_readyz(State(state): State<AppState>) -> Response {
     async fn ping(pool: &sqlx::SqlitePool) -> bool {
         sqlx::query("SELECT 1").fetch_one(pool).await.is_ok()

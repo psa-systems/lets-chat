@@ -54,7 +54,7 @@ async fn require_manage(
 }
 
 /// Validated, content-addressed result of a custom-emoji multipart upload,
-/// before the scope-specific DB insert. LC-482: shared by the enclave and the
+/// before the scope-specific DB insert. shared by the enclave and the
 /// personal (user-scoped) upload handlers.
 struct IngestedEmoji {
     shortcode: String,
@@ -243,7 +243,7 @@ pub async fn post_upload(
         Err(e) => return Err(e.into()),
     }
 
-    // LC-739: the new emoji has to appear in the grid above the form, so an
+    // the new emoji has to appear in the grid above the form, so an
     // htmx submit reloads the settings page instead of taking a status swap.
     Ok(super::redirect_or_hx(
         &headers,
@@ -251,7 +251,7 @@ pub async fn post_upload(
     ))
 }
 
-/// POST /settings/emojis - LC-482 personal (user-scoped) emoji upload. Same
+/// POST /settings/emojis - personal (user-scoped) emoji upload. Same
 /// multipart pipeline as the enclave upload; no manage check (a user manages
 /// their own emoji). Redirects back to the settings Custom-emoji panel.
 pub async fn post_user_upload(
@@ -292,7 +292,7 @@ pub async fn post_user_upload(
     ))
 }
 
-/// POST /settings/emojis/{emoji_id}/delete - LC-482 remove one of the
+/// POST /settings/emojis/{emoji_id}/delete - remove one of the
 /// caller's own personal emoji. Scoped to the owner; 404 if it is not theirs.
 pub async fn post_user_delete(
     State(state): State<AppState>,
@@ -328,7 +328,7 @@ pub async fn post_delete(
         return Err(AppError::NotFound);
     }
     db::custom_emojis::delete(&state.chat, emoji_id).await?;
-    // LC-739: the deleted emoji's tile has to leave the grid, so an htmx submit
+    // the deleted emoji's tile has to leave the grid, so an htmx submit
     // reloads the settings page.
     Ok(super::redirect_or_hx(
         &headers,
@@ -350,7 +350,7 @@ pub async fn get_emoji(
         .await?
         .ok_or(AppError::NotFound)?;
     let is_site_admin = user.role == "admin";
-    // LC-482: authorize by scope. Personal emoji are private to their owner
+    // authorize by scope. Personal emoji are private to their owner
     // (and the renderer only resolves them in the owner's views, so only the
     // owner ever requests one); enclave emoji keep the share/membership rule.
     let allowed = match (&row.enclave_id, &row.user_id) {

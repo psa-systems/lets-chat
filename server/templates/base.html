@@ -1,24 +1,24 @@
 <!doctype html>
-{# LC-776: `/assets/*` is served with a one-year immutable Cache-Control for any
+{# `/assets/*` is served with a one-year immutable Cache-Control for any
    URL carrying `?v=`, so a script that builds an asset URL at runtime (the lazy
    mermaid / LiveKit bundle loaders) has to stamp the same version or it pins a
    stale bundle. They read it off this attribute. #}
 <html lang="{{ ""|lang }}" data-lc-asset-version="{{ asset_version }}">
 <head>
   <meta charset="utf-8">
-  {# LC-199: viewport-fit=cover lets the layout extend behind iOS notch / home
+  {# viewport-fit=cover lets the layout extend behind iOS notch / home
      indicator; the .lc-pb-safe / .lc-px-safe / .lc-bottom-safe helpers in
      main.css add env(safe-area-inset-*) padding so content still clears the
      cutouts. No-op on devices with zero insets. #}
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>{% block title %}Let's Chat{% endblock %}</title>
-  <!-- LC-142: dynamic favicon. Serves the operator's custom favicon when
+  <!-- dynamic favicon. Serves the operator's custom favicon when
        set, else falls back to the bundled SVG, so this link is
        unconditional. No `type` hint: the served format varies (PNG/ICO/SVG). -->
   <link id="lc-favicon" rel="icon" href="/branding/favicon?v={{ asset_version }}">
   <link rel="manifest" href="/assets/manifest.webmanifest?v={{ asset_version }}">
   <meta name="theme-color" content="#2563eb">
-  {# LC-794: version-busted to match the manifest, which now serves the same
+  {# version-busted to match the manifest, which now serves the same
      icon with `?v=`, so the two share one immutable cache entry. #}
   <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{ asset_version }}">
   {% include "partials/theme_bootstrap.html" %}
@@ -33,7 +33,7 @@
         return m ? decodeURIComponent(m[1]) : null;
       }
 
-      // LC-292: sidebar quick-toggle. Flips the active mode dark<->light WITHIN
+      // sidebar quick-toggle. Flips the active mode dark<->light WITHIN
       // the same contrast family (so an accessibility user on high-contrast
       // stays high-contrast), applies it instantly via __lcSetMode, and
       // fire-and-forget persists it server-side. The endpoint also sets the
@@ -52,7 +52,7 @@
         } catch (e) {}
       };
 
-      // LC-194: density (comfortable/compact). Same cookie/localStorage source
+      // density (comfortable/compact). Same cookie/localStorage source
       // as theme; defaults to comfortable. No system mode.
       function applyDensity(v) {
         d.setAttribute("data-density", v === "compact" ? "compact" : "comfortable");
@@ -68,7 +68,7 @@
         applyDensity(v);
       };
 
-      // LC-270: collapse the room sidebar to the enclave rail (desktop only).
+      // collapse the room sidebar to the enclave rail (desktop only).
       // Device-local (localStorage), applied here BEFORE CSS so a collapsed
       // sidebar never flashes wide on load. Toggled from the rail button.
       function applySidebar(v) {
@@ -78,7 +78,7 @@
       var sb = null;
       try { sb = localStorage.getItem("lc-sidebar"); } catch (e) {}
       applySidebar(sb);
-      // LC-871: one persistent collapse control (far left of the room header) in
+      // one persistent collapse control (far left of the room header) in
       // both states, replacing the old pair (a bare chevron in the sidebar head +
       // a floating rail ribbon that each lived in a different place). Sync every
       // [data-lc-sidebar-toggle] to the current state: aria-expanded plus the
@@ -105,7 +105,7 @@
         applySidebar(next);
         window.__lcSyncSidebarToggles();
       };
-      // LC-871: Ctrl/Cmd+\ toggles the sidebar from anywhere. Desktop-only, like
+      // Ctrl/Cmd+\ toggles the sidebar from anywhere. Desktop-only, like
       // the collapse itself (the md-only CSS below), and this also covers pages
       // that have no room header (e.g. settings), so the sidebar is never left
       // collapsed with no way back. e.key is "\" for this combo.
@@ -117,7 +117,7 @@
         window.__lcToggleSidebar();
       });
 
-      // LC-576: the right Details panel gets the mirror of the LC-270 left
+      // the right Details panel gets the mirror of the left
       // sidebar collapse, so both rails carry a chevron. Same shape throughout:
       // device-local (localStorage), applied BEFORE CSS so a collapsed panel
       // never flashes open, hiding is pure CSS keyed on the attribute, and the
@@ -143,7 +143,7 @@
         }
       };
 
-      // LC-718: support chat bubble open/close. Device-local like the other
+      // support chat bubble open/close. Device-local like the other
       // chrome toggles; the panel and root are inside the hx-loaded #lc-support-slot
       // so we key off `data-lc-support-open` on <html> (set before paint) and let
       // CSS in main.css show/hide the panel. Passing `false` force-closes (the X).
@@ -154,7 +154,7 @@
       var su = null;
       try { su = localStorage.getItem("lc-support-open"); } catch (e) {}
       applySupport(su);
-      // LC-720: first-run onboarding nudge. Shown until dismissed once (the X or
+      // first-run onboarding nudge. Shown until dismissed once (the X or
       // the first panel open); mirrors the composer lcSlashTipDismissed pattern.
       var hintDismissed = null;
       try { hintDismissed = localStorage.getItem("lc-support-hint-dismissed"); } catch (e) {}
@@ -183,7 +183,7 @@
           }
         }
       };
-      // LC-729: Escape closes the open support panel (a fast keyboard dismiss that
+      // Escape closes the open support panel (a fast keyboard dismiss that
       // complements the X and the launcher). An outside click deliberately does
       // NOT close it - the panel is a persistent widget, so clicking into the chat
       // behind it must not drop a half-typed question. Only acts while open and
@@ -193,7 +193,7 @@
           window.__lcToggleSupport(false);
         }
       });
-      // LC-729: draggable launcher. The user can drag the bubble anywhere; the
+      // draggable launcher. The user can drag the bubble anywhere; the
       // position is clamped on-screen, persisted per-device in localStorage, and
       // restored on load. A drag suppresses the click that would otherwise toggle
       // the panel. The panel/nudge are absolutely positioned off the launcher and
@@ -295,7 +295,7 @@
         document.addEventListener("htmx:afterSettle", restore);
         restore();
       })();
-      // LC-719/721: when a support-panel WS push (OOB swap into #lc-support-thread)
+      // when a support-panel WS push (OOB swap into #lc-support-thread)
       // lands while the panel is closed, bump a numbered badge on the launcher so
       // the user sees how many updates arrived. Each push is one incoming update
       // (a bot answer, or a claim/resolve notice), so a running count is accurate.
@@ -319,7 +319,7 @@
         }
       });
 
-      // LC-724: "waiting for a human" live elapsed timer + 5-minute timeout
+      // "waiting for a human" live elapsed timer + 5-minute timeout
       // prompt. The waiting stage carries data-since (ISO-UTC); each tick updates
       // the mm:ss readout and, past 5 minutes, flags the element so CSS reveals the
       // "no admin yet" re-prompt. One timer for the single waiting element; cheap
@@ -341,7 +341,7 @@
       document.addEventListener("htmx:afterSettle", lcSupportWaitingTick);
       document.addEventListener("htmx:oobAfterSwap", lcSupportWaitingTick);
 
-      // LC-730: rotate the "checking the docs" loader wording through honest,
+      // rotate the "checking the docs" loader wording through honest,
       // time-based stages (searching -> reading -> writing) so the wait reads as
       // progress rather than a frozen line. The three translated phrases ride on
       // the element's data-* attributes (data-search / data-read / data-write) so
@@ -367,7 +367,7 @@
       document.addEventListener("htmx:afterSettle", lcSupportThinkingTick);
       document.addEventListener("htmx:oobAfterSwap", lcSupportThinkingTick);
 
-      // LC-308: unread-only sidebar filter. Device-local; set before paint so
+      // unread-only sidebar filter. Device-local; set before paint so
       // hidden rows never flash in. The actual hiding is pure CSS keyed on
       // this attribute (main.css), so it tracks live unread-badge OOB swaps
       // automatically. The toggle button's aria-pressed is synced here and on
@@ -393,7 +393,7 @@
         }
       };
 
-      // LC-371: device-local collapsible sidebar groups (Starred / Channels /
+      // device-local collapsible sidebar groups (Starred / Channels /
       // Direct messages). Mirrors the unread-only pattern: a space-separated
       // list of collapsed group names lives in localStorage and on
       // <html data-lc-collapsed-groups>, set before paint so a collapsed group
@@ -435,7 +435,7 @@
       document.addEventListener("DOMContentLoaded", syncGroupToggles);
       document.addEventListener("htmx:afterSettle", syncGroupToggles);
 
-      // LC-327: message text size (small/normal/large). Device-local
+      // message text size (small/normal/large). Device-local
       // (localStorage only, like sidebar/unread-only - a per-device reading
       // ergonomic, not synced server-side). Set before paint so message text
       // never reflows after load. Pure-CSS scaling keyed on data-lc-textsize
@@ -456,7 +456,7 @@
       };
     })();
   </script>
-  {# LC-361: localized strings for client-side JS (calls, voice, uploads,
+  {# localized strings for client-side JS (calls, voice, uploads,
      offline outbox, reminders, device labels). Synchronous + before the
      deferred asset scripts so window.__lcI18n is set when they run. The JS
      reads these with an English fallback, so a missing key never breaks a flow.
@@ -615,7 +615,7 @@
   </script>
   <link rel="stylesheet" href="/assets/tailwind-built.css?v={{ asset_version }}">
   <link rel="stylesheet" href="/assets/main.css?v={{ asset_version }}">
-  {# LC-1162: HTMLFormElement.requestSubmit() polyfill for Safari < 16 (the
+  {# HTMLFormElement.requestSubmit() polyfill for Safari < 16 (the
      macOS <= 12 desktop webview). Loaded before htmx and the app bundle so the
      method exists before the composer's Enter-to-send handler can reach for it;
      a no-op where the native method is present. #}
@@ -634,7 +634,7 @@
   <script src="/assets/mute-state.js?v={{ asset_version }}" defer></script>
   <script src="/assets/devices.js?v={{ asset_version }}" defer></script>
   <script src="/assets/rtc_common.js?v={{ asset_version }}" defer></script>
-  {# LC-929: the call/voice/huddle bundle is only usable once signed in, so
+  {# the call/voice/huddle bundle is only usable once signed in, so
      base.html leaves this block empty and only layout.html (the signed-in
      shell) overrides it. Keeps it off login/landing/error/etc. #}
   {% block call_bundle %}{% endblock %}
@@ -642,22 +642,22 @@
   <script src="/assets/sidebar_jump.js?v={{ asset_version }}" defer></script>
   <script src="/assets/outbox.js?v={{ asset_version }}" defer></script>
   <script src="/assets/toast.js?v={{ asset_version }}" defer></script>
-  {# LC-740: the one file-picker handler, shared by every partials/file_picker.html
+  {# the one file-picker handler, shared by every partials/file_picker.html
      include. Loaded before the pages that add per-site extras on top of it. #}
   <script src="/assets/file_picker.js?v={{ asset_version }}" defer></script>
-  {# LC-747: the one tablist controller, shared by the three consumers below.
+  {# the one tablist controller, shared by the three consumers below.
      Loaded first so window.lcInitTabs exists when their init() runs. #}
   <script src="/assets/tabs.js?v={{ asset_version }}" defer></script>
   <script src="/assets/settings.js?v={{ asset_version }}" defer></script>
   <script src="/assets/roominfo.js?v={{ asset_version }}" defer></script>
   <script src="/assets/enclave_settings.js?v={{ asset_version }}" defer></script>
   <script src="/assets/branding.js?v={{ asset_version }}" defer></script>
-  {# LC-550: mermaid diagram enhancement. The loader is tiny; the ~3.5MB vendored
+  {# mermaid diagram enhancement. The loader is tiny; the ~3.5MB vendored
      bundle it pulls loads lazily, only on pages that actually contain a diagram. #}
   <script src="/assets/mermaid.js?v={{ asset_version }}" defer></script>
   {# Tabbed settings shells (settings, enclave settings, room info): without JS,
      reveal every panel as one long page and drop the inert tab rail.
-     LC-1051: this must stay in <head>, never in a page body. htmx parses a
+     this must stay in <head>, never in a page body. htmx parses a
      boosted response with DOMParser (scripting off), so a <noscript> inside
      #main becomes a LIVE <style> after the swap; this one hid .lc-set-nav and
      collapsed the settings column into the 13rem nav track until a reload.
@@ -665,7 +665,7 @@
   <noscript><style>.lc-set-panel[hidden]{display:flex !important}.lc-set-nav{display:none}</style></noscript>
 </head>
 <body class="{% block body_class %}h-screen overflow-hidden{% endblock %} bg-surface text-content">
-  {# LC-197: keyboard skip link. Invisible until it receives keyboard focus
+  {# keyboard skip link. Invisible until it receives keyboard focus
      (Tab from address bar lands here first), then becomes a positioned
      button that jumps focus to #main. Pages that don't have #main (login,
      register, error pages) simply scroll-jump and don't lose anything; the
@@ -676,7 +676,7 @@
     {{ "a11y-skip-to-content"|t }}
   </a>
   {% block body %}{% endblock %}
-  {# LC-426: global toast region. Forms swap a success/error toast here via
+  {# global toast region. Forms swap a success/error toast here via
      hx-swap-oob="beforeend:#lc-toast-region"; toast.js auto-dismisses them. #}
   <div id="lc-toast-region" class="lc-toast-region" aria-live="polite" aria-atomic="false"></div>
 </body>

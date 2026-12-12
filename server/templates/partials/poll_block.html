@@ -1,9 +1,9 @@
-{# LC-66: poll options + tallies. Expects a `poll` (views::room::PollView)
+{# poll options + tallies. Expects a `poll` (views::room::PollView)
    in scope. Used inside the message bubble (wrapped in #poll-{id}) and by
    the OOB update fragment. The question is the message body, rendered
    above this block. #}
 <div class="mt-2 space-y-1 max-w-md">
-  {# LC-491: event card header (date + optional location). The RSVP buttons
+  {# event card header (date + optional location). The RSVP buttons
      below are the poll options, reusing the vote path unchanged. #}
   {% if let Some(ev) = poll.event_at.as_ref() %}
   <div class="lc-event-head">

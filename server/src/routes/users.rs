@@ -20,7 +20,7 @@ pub struct UserSearchQuery {
 /// GET /users/search?q=... - substring match against username and display_name.
 ///
 /// Returns a popover fragment rendered into the sidebar's unified
-/// `#sidebar-search-results` target (LC-369). An empty query returns an empty
+/// `#sidebar-search-results` target. An empty query returns an empty
 /// body so the popover collapses via `empty:hidden`.
 pub async fn get_user_search(
     State(state): State<AppState>,
@@ -65,7 +65,7 @@ pub async fn get_user_search(
 }
 
 /// GET /users/{user_id}/hovercard - the small profile popover shown on
-/// username/avatar hover (LC-298). Auth-gated; any signed-in user may view
+/// username/avatar hover. Auth-gated; any signed-in user may view
 /// another's card (names/avatars are already visible app-wide). Bio is gated to
 /// public profiles unless the viewer is the target or an admin; the Message
 /// link is shown only when a DM would actually be permitted, so it never leads
@@ -106,7 +106,7 @@ pub async fn get_hovercard(
         None
     };
 
-    // LC-533: pronouns / links / local time share the bio privacy gate (the
+    // pronouns / links / local time share the bio privacy gate (the
     // timezone in particular is location-ish, so it stays behind the same wall).
     let (pronouns, links, local_time) = if show_bio {
         let pronouns = rec.pronouns.filter(|p| !p.trim().is_empty());

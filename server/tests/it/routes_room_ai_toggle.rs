@@ -1,4 +1,4 @@
-//! LC-941: the room's own AI toggle (`rooms.assistant_enabled`) must govern
+//! the room's own AI toggle (`rooms.assistant_enabled`) must govern
 //! every per-room AI surface, not just `/ask`. Covers, with the global flag ON
 //! and the default "everyone" audience (so only the room toggle is under
 //! test): translate, suggest-reply, compose-assist, find-related, and the
@@ -44,7 +44,7 @@ async fn setup() -> Setup {
         .unwrap();
     let member_session = db::auth::create_session(&auth, &member).await.unwrap();
 
-    // LC-679: opt this AI-feature test into the runtime flag + default
+    // opt this AI-feature test into the runtime flag + default
     // "everyone" audience, so the only variable under test is the room toggle.
     db::settings::set_setting(&settings, "llm_enabled", "true")
         .await
@@ -203,7 +203,7 @@ async fn room_toggle_off_refuses_every_ai_route_guard() {
         "the per-room summary must refuse when the room's AI toggle is off"
     );
 
-    // LC-1028: alt-draft is room-scoped too - an upload posted into a
+    // alt-draft is room-scoped too - an upload posted into a
     // toggled-off room must refuse even for its own uploader.
     let file_id = db::uploads::insert_upload(
         &s.state.chat,

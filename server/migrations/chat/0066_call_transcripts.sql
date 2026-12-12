@@ -1,10 +1,10 @@
--- LC-393: meeting transcription for 1:1 DM calls (Phase 1).
+-- meeting transcription for 1:1 DM calls (Phase 1).
 --
 -- Call media is peer-to-peer WebRTC; the server never sees the audio, so
 -- transcription is captured CLIENT-SIDE (each participant transcribes their own
 -- microphone) and posted here. A `call_transcripts` row is one transcription
 -- session, opened when a participant turns transcription on for a call and
--- closed on hangup (or by the WS-disconnect backstop, mirroring LC-186's
+-- closed on hangup (or by the WS-disconnect backstop, mirroring's
 -- remote_control_sessions). Each `transcript_segments` row is one final speech
 -- result; the speaker is simply the poster, because each browser only ever
 -- transcribes its own mic - no diarization needed.

@@ -1,4 +1,4 @@
-{# LC-76 / LC-509: slash-command autocomplete dropdown (list mode), swapped
+{# slash-command autocomplete dropdown (list mode), swapped
    into #lc-slash-popover. A header + filtered command rows when there are
    matches; a subtle "no matching commands" state when a query matched nothing;
    nothing at all when no query was typed (popover stays hidden). Click or
@@ -15,12 +15,12 @@
         onclick="window.__lcInsertSlash && window.__lcInsertSlash('{{ c.name }}')">
       <span class="font-mono text-content">{{ c.usage }}</span>
       <span class="block text-xs text-content-muted truncate">{{ c.description }}</span>
-      {# LC-674: a concrete example beats the abstract syntax for complex commands. #}
+      {# a concrete example beats the abstract syntax for complex commands. #}
       {% if let Some(ex) = c.example.as_ref() %}<span class="block text-xs font-mono text-content-subtle truncate">e.g. {{ ex }}</span>{% endif %}
     </li>
     {% endfor %}
   </ul>
-  {# LC-674: link to the full /help reference (fills the composer with /help). #}
+  {# link to the full /help reference (fills the composer with /help). #}
   <button type="button"
           onmousedown="event.preventDefault()"
           onclick="window.__lcInsertSlash && window.__lcInsertSlash('help')"

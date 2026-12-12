@@ -12,14 +12,14 @@ pub struct FlashQuery {
     pub error: Option<String>,
     #[serde(default)]
     pub name: Option<String>,
-    /// LC-463: success code set by an action's post-redirect (e.g. `?ok=saved`).
+    /// success code set by an action's post-redirect (e.g. `?ok=saved`).
     /// Resolved to a localized message and surfaced as a toast on page load, so
     /// every redirect-based settings action confirms without per-handler HX work.
     #[serde(default)]
     pub ok: Option<String>,
 }
 
-/// LC-463: map a known success code to a localized confirmation. Unknown codes
+/// map a known success code to a localized confirmation. Unknown codes
 /// drop to `None` so a forged `?ok=` query param cannot inject text.
 fn flash_ok_message(code: Option<&str>) -> Option<String> {
     use crate::i18n::translate_current;
@@ -32,7 +32,7 @@ fn flash_ok_message(code: Option<&str>) -> Option<String> {
         "updated" => translate_current("enclave-flash-updated"),
         "unbanned" => translate_current("enclave-flash-unbanned"),
         "transferred" => translate_current("enclave-flash-transferred"),
-        // LC-542: inline enclave-icon save.
+        // inline enclave-icon save.
         "icon_updated" => translate_current("enclave-flash-icon-updated"),
         _ => return None,
     })
@@ -57,12 +57,12 @@ fn flash_message(code: Option<&str>, name: Option<&str>) -> Option<String> {
             Some(n) => format!("Room \"{n}\" already exists. Pick a different name."),
             None => "That room name is already taken. Pick a different name.".to_string(),
         }),
-        // LC-544: invalid / revoked / expired invite code, redirected here from
+        // invalid / revoked / expired invite code, redirected here from
         // post_join_by_code instead of a raw 400.
         "invalid_invite_code" => Some(
             "That invite code is invalid, revoked, or expired. Double-check it and try again, or browse the public enclaves below.".to_string(),
         ),
-        // LC-542: icon form submitted without a file.
+        // icon form submitted without a file.
         "icon" => Some("Choose an image file to set as the enclave icon.".to_string()),
         _ => None,
     }
@@ -72,7 +72,7 @@ fn flash_name_param(name: &str) -> String {
     percent_encoding::utf8_percent_encode(name, percent_encoding::NON_ALPHANUMERIC).to_string()
 }
 
-/// LC-739: dual-mode answer for a settings save whose new state the form
+/// dual-mode answer for a settings save whose new state the form
 /// controls already carry (the toggles, the burst input). htmx gets the shared
 /// `SettingsFeedback` fragment (inline status next to the button + a toast); a
 /// no-JS submit gets the redirect it has always had. Both paths resolve the
@@ -112,7 +112,7 @@ pub(crate) async fn resolve_member_views(
     state: &AppState,
     members: Vec<EnclaveMembership>,
 ) -> Result<Vec<EnclaveMemberView>, AppError> {
-    // LC-551: one batch lookup of member trust for the whole list (all members
+    // one batch lookup of member trust for the whole list (all members
     // share the same enclave).
     let trust = match members.first() {
         Some(m) => db::enclave::trust_map(&state.chat, m.enclave_id).await?,
@@ -141,7 +141,7 @@ pub(crate) async fn resolve_member_views(
     Ok(out)
 }
 
-/// LC-170: fan an enclave list-mutation event out to every connection
+/// fan an enclave list-mutation event out to every connection
 /// subscribed to the `enclave:{id}` topic (the landing page subscribes via
 /// `data-lc-live-topic`). The WS send task re-renders the member/room list
 /// OOB per recipient. Replaces the older per-member `broadcast_to_user` fan,
@@ -183,7 +183,7 @@ pub fn router() -> Router<AppState> {
                 .post(post_branding)
                 .layer(DefaultBodyLimit::max(2 * 1024 * 1024)),
         )
-        // LC-542: inline enclave-icon upload from the settings page (writes the
+        // inline enclave-icon upload from the settings page (writes the
         // per-enclave branding logo). Same 2 MiB request cap as branding.
         .route(
             "/enclave/{id}/icon",
@@ -197,7 +197,7 @@ pub fn router() -> Router<AppState> {
             "/enclave/{id}/members/{user_id}/role",
             post(post_member_role),
         )
-        // LC-551: promote a member to trusted / reset to new.
+        // promote a member to trusted / reset to new.
         .route(
             "/enclave/{id}/members/{user_id}/trust",
             post(post_member_trust),
@@ -266,7 +266,7 @@ pub async fn post_create(
     if name.is_empty() {
         return Err(AppError::BadRequest("name required".into()));
     }
-    // LC-516: cap name length server-side (the Home create form's maxlength is a
+    // cap name length server-side (the Home create form's maxlength is a
     // client-side hint only, and the discover create form has no cap).
     if name.chars().count() > 80 {
         return Err(AppError::BadRequest("name too long".into()));
@@ -307,7 +307,7 @@ pub async fn get_landing(
         return Err(AppError::Forbidden);
     }
     let can_manage = enclave_can_manage(role, &user.role);
-    // LC-143: open the room the user last had here (validated), else the
+    // open the room the user last had here (validated), else the
     // default (first) room. The redirect target comes from the set the user
     // can actually OPEN - the same accessibility `get_room` enforces
     // (site-admin god-mode, else public-in-enclave or explicit private
@@ -323,7 +323,7 @@ pub async fn get_landing(
         return Ok(Redirect::to(&format!("/room/{room_id}")).into_response());
     }
 
-    // LC-336: no openable room. The full landing menu was removed; render a
+    // no openable room. The full landing menu was removed; render a
     // small placeholder pane. Create-chat lives on the sidebar `+` (managers)
     // and member management on the settings page (reached via the switcher gear).
     let (
@@ -388,7 +388,7 @@ pub async fn get_discover(
 
 #[derive(Deserialize)]
 pub struct VisibilityForm {
-    /// LC-739: the settings checkbox only posts when checked, so an absent
+    /// the settings checkbox only posts when checked, so an absent
     /// field is the "make it private" case, not a malformed submit.
     #[serde(default)]
     pub is_public: String,
@@ -412,7 +412,7 @@ pub struct WelcomeForm {
     pub room: String,
 }
 
-/// LC-1059: pick the welcome channel (or turn welcomes off). Manager-gated; a
+/// pick the welcome channel (or turn welcomes off). Manager-gated; a
 /// room id that is not an eligible room of THIS enclave is a 400, so a forged
 /// POST cannot aim the welcome at another enclave's room.
 pub async fn post_welcome(
@@ -469,7 +469,7 @@ pub async fn post_share_emojis(
     saved_or_redirect(&headers, id, "updated")
 }
 
-/// LC-217: form for `POST /enclave/{id}/rate-limit`. `burst` is a per-minute
+/// form for `POST /enclave/{id}/rate-limit`. `burst` is a per-minute
 /// burst counter. `0` clears the override (use the global cap). Upper
 /// bound 10_000 is generous and only there to keep an accidental gigantic
 /// value from being silently accepted; the HTML `<input>` matches with
@@ -508,7 +508,7 @@ pub struct CoyoteModeForm {
     pub enabled: String,
 }
 
-/// LC-339: toggle "Coyote Mode" anti-spam for an enclave (manager-gated).
+/// toggle "Coyote Mode" anti-spam for an enclave (manager-gated).
 pub async fn post_coyote_mode(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
@@ -522,7 +522,7 @@ pub async fn post_coyote_mode(
     saved_or_redirect(&headers, id, "updated")
 }
 
-/// LC-342: toggle the shame-tag prototype for an enclave (manager-gated).
+/// toggle the shame-tag prototype for an enclave (manager-gated).
 pub async fn post_shame_tags(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
@@ -536,7 +536,7 @@ pub async fn post_shame_tags(
     saved_or_redirect(&headers, id, "updated")
 }
 
-/// LC-340: lift an enclave ban (manager-gated). The user can then rejoin and
+/// lift an enclave ban (manager-gated). The user can then rejoin and
 /// post again. Idempotent: unbanning a non-banned user is a no-op redirect.
 pub async fn post_unban(
     State(state): State<AppState>,
@@ -594,7 +594,7 @@ pub async fn post_discover_join(
     if !enclave.is_public {
         return Err(AppError::Forbidden);
     }
-    // LC-339: a user banned from this enclave (e.g. by Coyote Mode) cannot rejoin.
+    // a user banned from this enclave (e.g. by Coyote Mode) cannot rejoin.
     if db::enclave::is_enclave_banned(&state.chat, id, &user.id).await? {
         return Err(AppError::Forbidden);
     }
@@ -617,7 +617,7 @@ pub async fn post_discover_join(
     Ok(Redirect::to(&format!("/enclave/{id}")))
 }
 
-/// LC-1059: post a Discord-style welcome line for `user` in the enclave's
+/// post a Discord-style welcome line for `user` in the enclave's
 /// welcome room (see `db::enclave_welcome::resolve_room`) and fan it out like
 /// a normal message. Best-effort: any failure logs and never fails the join.
 async fn post_welcome_message(state: &AppState, enclave_id: i64, user: &User) {
@@ -694,14 +694,14 @@ pub async fn post_join_by_code(
     let Some(enclave) =
         db::enclave::get_enclave_by_invite_code(&state.chat, form.code.trim()).await?
     else {
-        // LC-544: an invalid / revoked / expired code (all collapse to `None`
+        // an invalid / revoked / expired code (all collapse to `None`
         // here) lands the user back on the discover page with a friendly,
         // actionable banner instead of a raw 400 error page. The discover page
         // is itself the next step: the join form is there to retry a mistyped
         // code, and the public-enclave list is a way forward.
         return Ok(Redirect::to("/enclaves/discover?error=invalid_invite_code"));
     };
-    // LC-339: a user banned from this enclave (e.g. by Coyote Mode) cannot rejoin.
+    // a user banned from this enclave (e.g. by Coyote Mode) cannot rejoin.
     if db::enclave::is_enclave_banned(&state.chat, enclave.id, &user.id).await? {
         return Err(AppError::Forbidden);
     }
@@ -735,7 +735,7 @@ pub struct InviteSearchQuery {
     pub q: Option<String>,
 }
 
-/// GET /enclave/{id}/invite/panel - LC-767. The invite search hosted in the
+/// GET /enclave/{id}/invite/panel -. The invite search hosted in the
 /// shared `#thread-panel` drawer, reachable from the room header and the member
 /// panel footer so the invite control sits where people look for it, not only
 /// in the sidebar foot. It wraps the existing invite endpoints in a drawer
@@ -905,7 +905,7 @@ pub async fn post_invitation_accept(
     if inv.invitee_id != user.id {
         return Err(AppError::Forbidden);
     }
-    // LC-1059: an invite for a user who is already a member only clears the
+    // an invite for a user who is already a member only clears the
     // invite (INSERT OR IGNORE), so it must not post a second welcome.
     let was_member = db::enclave::get_membership(&state.chat, inv.enclave_id, &user.id)
         .await?
@@ -950,7 +950,7 @@ pub async fn post_invitation_decline(
             invitee_id: user.id.clone(),
         },
     );
-    // LC-772: from the invitations page the Decline button is an htmx request;
+    // from the invitations page the Decline button is an htmx request;
     // reply with the same OOB fragment the WS push uses so the card disappears
     // and the "(N)" count updates in place, without a full-page reload. The WS
     // broadcast above still clears the sidebar badge and updates other tabs.
@@ -982,7 +982,7 @@ pub async fn get_settings(
     let can_delete = enclave_can_delete(role, &user.role);
     let members = db::enclave::list_members(&state.chat, id).await?;
     let member_views = resolve_member_views(&state, members).await?;
-    // LC-516: site bots not already in this enclave, for the add-bot picker.
+    // site bots not already in this enclave, for the add-bot picker.
     let member_ids: std::collections::HashSet<&str> =
         member_views.iter().map(|m| m.user_id.as_str()).collect();
     let bots: Vec<crate::views::enclave::EnclaveBotOption> = db::auth::list_bots(&state.auth)
@@ -999,7 +999,7 @@ pub async fn get_settings(
         .collect();
     let emojis = db::custom_emojis::list_for_enclave(&state.chat, id).await?;
 
-    // LC-340: resolve a display label per banned user for the ban-list section.
+    // resolve a display label per banned user for the ban-list section.
     let mut bans: Vec<crate::views::enclave::EnclaveBanView> = Vec::new();
     for b in db::enclave::list_enclave_bans(&state.chat, id).await? {
         let label = db::auth::find_user_by_id(&state.auth, &b.user_id)
@@ -1017,7 +1017,7 @@ pub async fn get_settings(
         });
     }
 
-    // LC-83: resolve groups for the enclave alongside their member
+    // resolve groups for the enclave alongside their member
     // labels so the settings page can render the CRUD UI without
     // extra fetches per row.
     let raw_groups = db::user_groups::list_for_enclave(&state.chat, id).await?;
@@ -1053,13 +1053,13 @@ pub async fn get_settings(
         can_manage_sidebar_categories,
         sidebar_current_enclave,
     ) = super::load_chrome(&state, &user, Some(id)).await?;
-    // LC-542: the inline icon control mirrors the switcher rail, which renders
+    // the inline icon control mirrors the switcher rail, which renders
     // the resolved (enclave-own or global-fallback) branding logo.
     let has_icon = db::branding::resolve(&state.chat, db::branding::Scope::Enclave(id))
         .await?
         .logo_upload_id
         .is_some();
-    // LC-1059: welcome channel picker. A configured room that is no longer
+    // welcome channel picker. A configured room that is no longer
     // eligible shows as "default", which is where resolve_room falls back to.
     let welcome = db::enclave_welcome::get(&state.chat, id).await?;
     let eligible = db::enclave_welcome::eligible_rooms(&state.chat, id).await?;
@@ -1128,7 +1128,7 @@ pub async fn post_edit(
     .await
     {
         if is_unique_violation(&e) {
-            // LC-739: the taken-name detail reaches an htmx submit as the inline
+            // the taken-name detail reaches an htmx submit as the inline
             // status + toast instead of the flash banner a reload would show.
             if super::is_hx(&headers) {
                 let Some(msg) = flash_message(Some("enclave_name_taken"), Some(name)) else {
@@ -1197,7 +1197,7 @@ pub async fn post_delete(
                 user_id: fm.user_id.clone(),
             },
         );
-        // LC-176: the enclave is gone; drop every member's subscription to its
+        // the enclave is gone; drop every member's subscription to its
         // now-defunct topic so no stale tab keeps receiving its events.
         state.hub.unsubscribe_user_from_topic(&fm.user_id, &topic);
     }
@@ -1225,8 +1225,8 @@ pub async fn post_leave(
             "transfer ownership before leaving".into(),
         ));
     }
-    // LC-79 redesign: categorization is per-enclave / shared. Leaving
-    // an enclave doesn't dirty any category row. LC-80: stars are
+    // redesign: categorization is per-enclave / shared. Leaving
+    // an enclave doesn't dirty any category row. stars are
     // per-user; scrub the leaving user's stars on rooms they're
     // about to lose access to so a re-join starts fresh.
     let lost_rooms = db::chat::list_rooms_in_enclave(&state.chat, id, &user.id, false).await?;
@@ -1241,7 +1241,7 @@ pub async fn post_leave(
             user_id: user.id.clone(),
         },
     );
-    // LC-176: the leaver no longer has access; drop their subscription to the
+    // the leaver no longer has access; drop their subscription to the
     // enclave topic so their open tabs stop receiving its events.
     state
         .hub
@@ -1269,7 +1269,7 @@ pub async fn post_member_role(
         "member" => EnclaveRole::Member,
         _ => return Err(AppError::BadRequest("invalid role".into())),
     };
-    // LC-351: never let a role change touch the owner. The template hides the
+    // never let a role change touch the owner. The template hides the
     // owner's role control, but update_role's UPDATE has no owner clause, so a
     // forged POST would otherwise demote the owner and leave the enclave with
     // zero owners (then un-transferable and un-deletable). Mirror post_kick.
@@ -1298,7 +1298,7 @@ pub struct TrustForm {
     pub trust: String,
 }
 
-/// POST /enclave/{id}/members/{user_id}/trust - LC-551: an enclave manager
+/// POST /enclave/{id}/members/{user_id}/trust - an enclave manager
 /// promotes a member to `trusted` (lifting the new-member posting cooldown) or
 /// resets them to `new`. Same manage gate as the role control. Owners are never
 /// "new", so the owner row's control is hidden; a forged POST is harmless (the
@@ -1350,8 +1350,8 @@ pub async fn post_kick(
             "cannot kick the owner; transfer ownership first".into(),
         ));
     }
-    // LC-79 redesign: per-enclave categorization is shared, not
-    // per-user. LC-80: stars are per-user; scrub the kicked user's
+    // redesign: per-enclave categorization is shared, not
+    // per-user. stars are per-user; scrub the kicked user's
     // stars on rooms they're about to lose access to.
     let lost_rooms = db::chat::list_rooms_in_enclave(&state.chat, id, &target, false).await?;
     let lost_ids: Vec<i64> = lost_rooms.iter().map(|r| r.id).collect();
@@ -1365,7 +1365,7 @@ pub async fn post_kick(
             user_id: target.clone(),
         },
     );
-    // LC-176: the kicked user has lost access; drop their subscription to the
+    // the kicked user has lost access; drop their subscription to the
     // enclave topic so their open tabs stop receiving its events.
     state
         .hub
@@ -1378,9 +1378,9 @@ pub struct AddBotForm {
     pub bot_id: String,
 }
 
-/// POST /enclave/{id}/members/add-bot - LC-516: an enclave manager adds a bot
+/// POST /enclave/{id}/members/add-bot - an enclave manager adds a bot
 /// (`users.is_bot=1`) directly as a member. Bots cannot accept invitations, and
-/// the General auto-join (restored for human signups in LC-621) does not apply
+/// the General auto-join (restored for human signups in) does not apply
 /// to bots, so a manager still needs a direct add here. Same manage-gate as invite.
 pub async fn post_add_bot(
     State(state): State<AppState>,
@@ -1512,7 +1512,7 @@ pub async fn post_create_room(
             room_id,
         },
     );
-    // LC-400: land the creator directly in the new room. Redirecting to
+    // land the creator directly in the new room. Redirecting to
     // `/enclave/{id}` instead bounced through `get_landing`, which opens the
     // user's last-visited / first openable room (not the one just created), so
     // creating a room felt like a no-op. The creator can always open the new
@@ -1525,13 +1525,13 @@ pub async fn post_create_room(
 pub struct RoomEditForm {
     pub name: String,
     pub topic: Option<String>,
-    /// LC-86: long-form description shown on `/room/{id}/info`.
+    /// long-form description shown on `/room/{id}/info`.
     /// Optional; empty string clears.
     pub description: Option<String>,
 }
 
 /// Returns the room's `room_type` on success, so callers that need to gate on
-/// visibility (e.g. LC-1087's room-member-add routes) don't need a second query.
+/// visibility (e.g.'s room-member-add routes) don't need a second query.
 async fn assert_room_in_enclave(
     pool: &sqlx::SqlitePool,
     enclave_id: i64,
@@ -1579,7 +1579,7 @@ pub async fn post_edit_room(
         }
         return Err(e.into());
     }
-    // LC-86: separate column. Always run the update so an empty
+    // separate column. Always run the update so an empty
     // string clears it.
     db::chat::set_room_description(
         &state.chat,
@@ -1615,7 +1615,7 @@ pub struct RoomMemberForm {
 }
 
 /// POST /enclave/{id}/rooms/{room_id}/members - add an enclave member to a
-/// (private) room. LC-1080: returns the picker's per-row fragment so the
+/// (private) room. returns the picker's per-row fragment so the
 /// room-member typeahead swaps the row to "Added" (mirrors the group member
 /// add); the target must already belong to the enclave.
 pub async fn post_add_room_member(
@@ -1646,7 +1646,7 @@ pub async fn post_add_room_member(
     })
 }
 
-/// GET /enclave/{id}/rooms/{room_id}/members/panel - LC-1080. The "Add people to
+/// GET /enclave/{id}/rooms/{room_id}/members/panel -. The "Add people to
 /// this room" drawer in `#thread-panel`, opened from a private room's header.
 pub async fn get_room_member_panel(
     State(state): State<AppState>,
@@ -1664,7 +1664,7 @@ pub async fn get_room_member_panel(
     })
 }
 
-/// GET /enclave/{id}/rooms/{room_id}/members/search?q=... - LC-1080. Typeahead
+/// GET /enclave/{id}/rooms/{room_id}/members/search?q=... -. Typeahead
 /// over enclave users for adding to the room; marks who is already in the room
 /// or not yet in the enclave. Blank query returns an empty body, like the
 /// invite / group-member searches.
@@ -1735,13 +1735,13 @@ pub async fn post_remove_room_member(
         return Err(AppError::BadRequest("room is not private".into()));
     }
     db::chat::remove_room_member(&state.chat, room_id, &target).await?;
-    // LC-80: drop the removed user's star on this room so re-adding
+    // drop the removed user's star on this room so re-adding
     // them doesn't resurrect the old star.
     db::starred_rooms::forget_room(&state.auth, &target, room_id).await?;
     Ok(Redirect::to(&format!("/enclave/{id}")))
 }
 
-/// LC-772: build the enriched invitation cards for `user`. Resolves each
+/// build the enriched invitation cards for `user`. Resolves each
 /// inviter's name + avatar against the auth pool (bulk, no N+1) and each
 /// enclave's branding logo, so the template shows friendly context instead of a
 /// raw inviter UUID. Shared by the full invitations page and the live WS
@@ -1817,7 +1817,7 @@ pub async fn get_invitations(
     })
 }
 
-// Per-enclave branding (LC-96) --------------------------------------------
+// Per-enclave branding --------------------------------------------
 
 #[derive(Deserialize, Default)]
 pub struct EnclaveBrandingQuery {
@@ -1903,7 +1903,7 @@ pub async fn post_branding(
     // reverting them to the built-in blue.
     let existing = db::branding::resolve(&state.chat, db::branding::Scope::Enclave(id)).await?;
     let logo_upload_id = form.new_logo_id.or(existing.logo_upload_id);
-    // LC-142 favicons are global-only; preserve whatever the row holds
+    // favicons are global-only; preserve whatever the row holds
     // (always None for enclaves) so the enclave form never clears it.
     let favicon_upload_id = existing.favicon_upload_id;
     let primary = form.primary_color.unwrap_or(existing.primary_color);
@@ -1946,7 +1946,7 @@ pub async fn post_branding(
     Ok(Redirect::to(&format!("/enclave/{id}/branding?saved=1")).into_response())
 }
 
-/// LC-542: set the enclave icon inline from the settings page. Writes the same
+/// set the enclave icon inline from the settings page. Writes the same
 /// per-enclave branding logo the switcher rail renders, so owners can configure
 /// the icon without discovering the separate branding sub-page. Reuses the
 /// branding multipart parser (size + type validation) and preserves every other
@@ -1963,7 +1963,7 @@ pub async fn post_icon(
         Ok(f) => f,
         // A validation failure (unsupported type / over 1 MiB) carries a
         // specific message. Re-render the full branding editor with it inline
-        // rather than losing the detail through a redirect flash code. LC-739:
+        // rather than losing the detail through a redirect flash code.:
         // an htmx submit gets that same message in the form's status slot,
         // since swapping a whole page into a status span is not a thing.
         Err(msg) => {

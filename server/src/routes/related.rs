@@ -1,4 +1,4 @@
-//! LC-549: embeddings-backed "Find related messages".
+//! embeddings-backed "Find related messages".
 //!
 //! A per-message action ranks other messages in the same room by cosine
 //! similarity of their stored embeddings and shows the nearest few in the shared
@@ -21,7 +21,7 @@ use crate::error::AppError;
 use crate::i18n::filters;
 use crate::state::AppState;
 use crate::views::{html, Html};
-use askama::Template; // LC-188: in-scope for the |t template filter.
+use askama::Template; // in-scope for the |t template filter.
 
 /// How many related messages to show.
 const TOP_K: usize = 5;
@@ -49,13 +49,13 @@ pub(crate) async fn embed_message(
     let Some(client) = state.embedding_client.clone() else {
         return Ok(());
     };
-    // LC-679: the runtime kill switch also halts background message embedding, so
+    // the runtime kill switch also halts background message embedding, so
     // the whole embeddings surface goes dark when the flag is off (flag-only; no
     // user context on this populator path).
     if !super::ai_gate::flag_on(state).await {
         return Ok(());
     }
-    // LC-941: a room manager who opts a room out of AI must also keep its
+    // a room manager who opts a room out of AI must also keep its
     // messages out of the embeddings index, so this feeds both the live-send
     // path and the backfill dispatcher (both call `embed_message`).
     if !db::chat::get_room_assistant_enabled(&state.chat, room_id).await? {
@@ -80,7 +80,7 @@ pub(crate) async fn embed_message(
     .await
 }
 
-/// LC-673: embed a batch of messages that have no embedding yet - history from
+/// embed a batch of messages that have no embedding yet - history from
 /// before the embeddings endpoint was configured, which is otherwise invisible
 /// to semantic search. Best-effort per message ([`embed_message`] swallows
 /// endpoint errors), so a transient failure just leaves that message for a later
@@ -139,7 +139,7 @@ pub async fn get_related(
     if !db::chat::is_room_accessible(&state.chat, source.room_id, &user.id, is_admin).await? {
         return Err(AppError::Forbidden);
     }
-    // LC-679: runtime flag + role gate for the embeddings surface (403 for
+    // runtime flag + role gate for the embeddings surface (403 for
     // an unprivileged/flag-off caller).
     super::ai_gate::require_embeddings_in_room(&state, source.room_id, &user).await?;
 
@@ -182,7 +182,7 @@ pub async fn get_related(
         .filter(|(_, s)| *s >= MIN_SIMILARITY)
         .collect();
     if mismatched > 0 {
-        // LC-911: a stale (pre-model-swap) vector cannot be compared to the
+        // a stale (pre-model-swap) vector cannot be compared to the
         // current query vector; cosine_similarity would score it 0.0 and it
         // would be silently dropped below the relevance floor with no signal.
         tracing::warn!(

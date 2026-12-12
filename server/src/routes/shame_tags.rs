@@ -1,4 +1,4 @@
-//! LC-342: shame-tag voting + moderator override endpoints. All gated on the
+//! shame-tag voting + moderator override endpoints. All gated on the
 //! message's enclave having the prototype enabled. Voting needs room access;
 //! the override needs room-manage. Each handler returns the re-rendered control
 //! fragment so the popover updates in place.

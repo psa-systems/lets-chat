@@ -177,7 +177,7 @@ async fn post_bookmark_returns_rerendered_bubble_with_unsave_button() {
     assert_eq!(n, 1);
 }
 
-// LC-178: the /saved page renders its list inside the swappable #lc-saved-list
+// the /saved page renders its list inside the swappable #lc-saved-list
 // region (the OOB target a bookmark/unbookmark broadcasts to), and the saved
 // message appears there. Pins the region + that the shared row-builder still
 // produces the list after the get_saved refactor.
@@ -347,7 +347,7 @@ async fn saved_page_empty_when_no_bookmarks() {
     let t = app_with_two_users().await;
     let (status, body) = send(&t.app, &t.viewer_session, Method::GET, "/saved").await;
     assert_eq!(status, StatusCode::OK);
-    // LC-188: the empty-state string is now i18n-externalized; Askama
+    // the empty-state string is now i18n-externalized; Askama
     // HTML-escapes the `t` filter output, so an apostrophe renders as an
     // entity. Match an escaping-stable substring instead of "haven't".
     assert!(
@@ -383,7 +383,7 @@ async fn saved_page_hides_soft_deleted_messages() {
     );
 }
 
-// LC-903: a message the viewer bookmarked from a peer they later blocked must
+// a message the viewer bookmarked from a peer they later blocked must
 // not surface on /saved, mirroring the room timeline.
 #[tokio::test]
 async fn saved_page_hides_messages_from_blocked_author() {

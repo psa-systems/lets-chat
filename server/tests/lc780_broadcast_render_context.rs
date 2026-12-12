@@ -1,4 +1,4 @@
-//! LC-780: a broadcast message resolves its viewer-independent render inputs
+//! a broadcast message resolves its viewer-independent render inputs
 //! once, in the producer, instead of once per connected recipient.
 //!
 //! Each recipient's WebSocket task renders the event for its own viewer. The
@@ -271,10 +271,10 @@ async fn recipient_render_cost_is_independent_of_recipient_count() {
 }
 
 /// The author's own connection: the block check plus the render, with no
-/// moderator lookup and no read-watermark write. Before LC-780 this ran 17
+/// moderator lookup and no read-watermark write. Before this ran 17
 /// statements; what remains is only per-viewer work: the block check, the
 /// viewer's personal emoji, the `#channel` links their access allows, and the
-/// two statements behind the LC-489 "Seen by" bar.
+/// two statements behind the "Seen by" bar.
 #[tokio::test]
 async fn author_echo_runs_only_per_viewer_statements() {
     let f = setup(1).await;
@@ -332,7 +332,7 @@ async fn edited_message_render_repeats_no_statement_the_producer_ran() {
     }
 }
 
-/// LC-783: a reaction toggle broadcasts the same `EditedMessageContext`, so a
+/// a reaction toggle broadcasts the same `EditedMessageContext`, so a
 /// recipient's reaction-bar render must not repeat any statement the producer
 /// already ran, same contract as an edit.
 #[tokio::test]
@@ -373,7 +373,7 @@ async fn reaction_render_repeats_no_statement_the_producer_ran() {
     }
 }
 
-/// LC-783: the ack-required toggle shares the same roster the producer already
+/// the ack-required toggle shares the same roster the producer already
 /// resolved, so `acked_by_me` is a membership check, not a fresh query.
 #[tokio::test]
 async fn ack_required_render_repeats_no_statement_the_producer_ran() {
@@ -412,7 +412,7 @@ async fn ack_required_render_repeats_no_statement_the_producer_ran() {
     }
 }
 
-/// LC-783: pinning/unpinning shares the same producer-resolved context as an
+/// pinning/unpinning shares the same producer-resolved context as an
 /// edit; a recipient's pin-event render must not repeat its statements.
 #[tokio::test]
 async fn pin_event_render_repeats_no_statement_the_producer_ran() {
@@ -446,6 +446,67 @@ async fn pin_event_render_repeats_no_statement_the_producer_ran() {
             viewer.username
         );
     }
+}
+
+/// a viewer who has blocked (or is blocked by) the message's author
+/// must not see a live reaction, ack-required, or pin update for that
+/// message, same guarantee `render_edited_message` already gives edits.
+#[tokio::test]
+async fn blocked_viewer_receives_no_reaction_ack_or_pin_broadcast() {
+    let f = setup(1).await;
+    db::auth::block_user(&f.state.auth, &f.members[0].id, &f.author.id)
+        .await
+        .unwrap();
+
+    db::chat::toggle_reaction(&f.state.chat, f.message.id, &f.author.id, "\u{1f44d}")
+        .await
+        .unwrap();
+    db::acks::set_required(&f.state.chat, f.message.id, f.room.id, &f.author.id)
+        .await
+        .unwrap();
+    db::pinned::pin_message(&f.state.chat, f.message.id, f.room.id, &f.author.id)
+        .await
+        .unwrap();
+    let ctx = EditedMessageContext::load(&f.state, f.message.id)
+        .await
+        .unwrap()
+        .expect("the message exists");
+
+    assert!(
+        routes::test_support::render_reaction_bar(&f.state, &ctx, &f.members[0].id)
+            .await
+            .is_none(),
+        "a blocked viewer must not render the reaction bar"
+    );
+    assert!(
+        routes::test_support::render_ack_required(&f.state, &f.members[0], &ctx)
+            .await
+            .is_none(),
+        "a blocked viewer must not render the ack-required bubble"
+    );
+    assert!(
+        routes::test_support::render_pin_event(&f.state, &f.members[0], &ctx)
+            .await
+            .is_none(),
+        "a blocked viewer must not render the pin event"
+    );
+
+    // An unrelated viewer with no block relationship still renders normally.
+    assert!(
+        routes::test_support::render_reaction_bar(&f.state, &ctx, &f.moderator.id)
+            .await
+            .is_some()
+    );
+    assert!(
+        routes::test_support::render_ack_required(&f.state, &f.moderator, &ctx)
+            .await
+            .is_some()
+    );
+    assert!(
+        routes::test_support::render_pin_event(&f.state, &f.moderator, &ctx)
+            .await
+            .is_some()
+    );
 }
 
 #[tokio::test]

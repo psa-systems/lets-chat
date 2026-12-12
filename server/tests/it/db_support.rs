@@ -1,4 +1,4 @@
-//! LC-714: support-ticket db layer (create, open queue, single-handle resolve).
+//! support-ticket db layer (create, open queue, single-handle resolve).
 //! Mirrors db_reports.rs.
 
 use lets_chat::db;

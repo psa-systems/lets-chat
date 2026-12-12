@@ -1,4 +1,4 @@
-//! LC-739: the enclave settings forms post via htmx, so every handler behind
+//! the enclave settings forms post via htmx, so every handler behind
 //! them has to answer two callers. These tests pin both halves of that contract:
 //! an `HX-Request` gets a fragment (the shared inline status + toast) or an
 //! `HX-Redirect` where the save changes content a status fragment cannot patch,

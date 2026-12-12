@@ -166,7 +166,7 @@ async fn admin_creates_category() {
     assert_eq!(category_count(&t.chat, 1).await, 1);
 }
 
-/// LC-415 regression: the re-rendered sidebar fragment must contain the new
+/// regression: the re-rendered sidebar fragment must contain the new
 /// category (and the add-category form) even when the request carries NO
 /// `HX-Current-URL` header. The handler derives the enclave from its path
 /// `enclave_id`, not the header; before the fix it fell back to the header,
@@ -195,7 +195,7 @@ async fn create_response_includes_category_without_hx_header() {
     );
 }
 
-/// LC-415 hardening: the whole-sidebar re-render routes with NO authoritative
+/// hardening: the whole-sidebar re-render routes with NO authoritative
 /// enclave in their path (read-all, star toggle/reorder, mark-unread) keep the
 /// viewer's current-enclave context via the explicit `X-LC-Current-Enclave`
 /// header that live.js sends from the rendered `#sidebar-nav-{id}`. Exercise it
@@ -243,7 +243,7 @@ async fn read_all_preserves_enclave_via_explicit_header() {
     );
 }
 
-/// LC-415 hardening: a crafted `X-LC-Current-Enclave` for an enclave the viewer
+/// hardening: a crafted `X-LC-Current-Enclave` for an enclave the viewer
 /// is not a member of must NOT leak that enclave's category names. `member` is
 /// only in the General enclave (id 1); pointing the header at a foreign enclave
 /// the admin created falls back to the DM-only sidebar.
@@ -312,7 +312,7 @@ async fn admin_assigns_room_then_member_sees_it_in_category() {
     assert_eq!(assignment_count(&t.chat).await, 1);
 
     // Member opening the enclave sees the General room inside the category
-    // section, not in "All rooms". LC-143: /enclave/1 redirects to a room;
+    // section, not in "All rooms". /enclave/1 redirects to a room;
     // the room page's sidebar carries the same category markup, so follow it.
     let req = Request::builder()
         .method(Method::GET)
@@ -391,7 +391,7 @@ async fn get_page(app: &Router, sess: &str, uri: &str) -> String {
     String::from_utf8_lossy(&bytes).to_string()
 }
 
-/// LC-1060 regression: every HTTP control that targets `#sidebar` (category
+/// regression: every HTTP control that targets `#sidebar` (category
 /// add / rename / delete / collapse, star, read-all) must get a PLAIN `<aside
 /// id="sidebar">` back, never the OOB shape. The same mutation also pushes a
 /// WS nav swap; when that lands first it detaches the control that sent the
@@ -442,7 +442,7 @@ async fn sidebar_http_responses_are_not_oob() {
     }
 }
 
-/// LC-1060: an empty category shows a drop hint to managers and is hidden
+/// an empty category shows a drop hint to managers and is hidden
 /// from members (a bare heading with nothing under it read as broken); the
 /// New category form explains what a category is for.
 #[tokio::test]

@@ -24,11 +24,11 @@ const ASSET_VERSION = '__ASSET_VERSION__';
 const CACHE_NAME = 'lc-shell-' + ASSET_VERSION;
 
 // Pre-cache under the same URL the page (or the manifest) requests, so the
-// keys match a real fetch. LC-776 made that alignment load-bearing: `/assets/*`
+// keys match a real fetch. made that alignment load-bearing: `/assets/*`
 // answers a `?v=` URL with a one-year immutable Cache-Control, so a versioned
 // key here must be one something actually asks for.
 //
-// LC-794: `manifest.webmanifest` and `offline.html` are now served from routes
+// `manifest.webmanifest` and `offline.html` are now served from routes
 // that substitute the asset version, so the icon family they point at carries
 // `?v=` too and is covered by the same immutable cache as everything else here.
 const PRECACHE_URLS = [

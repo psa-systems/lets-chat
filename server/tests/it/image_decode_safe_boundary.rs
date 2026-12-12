@@ -1,4 +1,4 @@
-//! LC-206 killer test pair: the property the safe helpers establish is
+//! killer test pair: the property the safe helpers establish is
 //! "a panic in the blocking decode does NOT propagate out of the helper -
 //! it surfaces as `SafeImageError::Panic`, distinct from a normal decode
 //! failure." The 10 MiB spike was clean (no input panics image 0.25), so

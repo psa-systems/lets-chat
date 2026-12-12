@@ -25,7 +25,6 @@
 name: dev-desktop-${USER}
 
 services:
-
   desktop:
     image: ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie
     container_name: dev-lets-chat-desktop-${USER}

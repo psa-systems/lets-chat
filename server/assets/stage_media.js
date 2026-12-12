@@ -1,4 +1,4 @@
-// LC-512: stage audio over a LiveKit SFU. The LC-494 control plane (roles +
+// stage audio over a LiveKit SFU. The control plane (roles +
 // request-to-speak) is server-rendered; this connects the *media* for whoever
 // is on the stage. It reconciles against the stage panel's data-lc-stage-*
 // state on every htmx settle (the panel is re-rendered per viewer on every
@@ -12,7 +12,7 @@
 (function () {
   'use strict';
 
-  // LC-776: /assets/* answers a `?v=` URL with a one-year immutable
+  // /assets/* answers a `?v=` URL with a one-year immutable
   // Cache-Control, so a URL built here has to carry the page's asset version
   // or a rebuilt bundle is never picked up. base.html publishes it on <html>.
   var ASSET_V = document.documentElement.getAttribute('data-lc-asset-version') || 'dev';

@@ -1,4 +1,4 @@
--- LC-546: per-thread mute. The inverse of LC-310 thread following: a muter is
+-- per-thread mute. The inverse of thread following: a muter is
 -- suppressed from the thread's reply notifications (WS toast + push + email)
 -- even while still an auto-followed participant, so a member can turn down one
 -- noisy thread without unfollowing every thread they have replied in. Mute

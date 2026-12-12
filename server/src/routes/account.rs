@@ -21,7 +21,7 @@ pub struct DeleteAccountForm {
 
 /// `POST /settings/delete-account` - permanently delete the signed-in user.
 ///
-/// LC-22 cutover: the password re-confirmation step is gone (no password
+/// cutover: the password re-confirmation step is gone (no password
 /// exists). The caller must still type the literal phrase `delete my account`
 /// so a stray click cannot wipe the account. If an operator wants stronger
 /// reconfirmation, that work is upstream at Bunyip's session policy.
@@ -41,7 +41,7 @@ pub async fn post_delete_account(
     jar: CookieJar,
     axum::Form(form): axum::Form<DeleteAccountForm>,
 ) -> Result<Response, AppError> {
-    // LC-356: a failed delete-account submission flashes inline on /settings
+    // a failed delete-account submission flashes inline on /settings
     // (the form lives there) instead of throwing a full-page error.
     if form.confirm_phrase.trim().to_ascii_lowercase() != CONFIRM_PHRASE {
         return Ok(crate::routes::settings::settings_error_redirect(&format!(
@@ -188,20 +188,20 @@ async fn purge_user_chat(chat: &SqlitePool, user_id: &str) -> Result<(), AppErro
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    // LC-62: drop scheduled rows authored by this user. The dispatcher's
+    // drop scheduled rows authored by this user. The dispatcher's
     // "author no longer exists" branch in validate_delivery covers any
     // window between auth-row delete and chat-cleanup, but the contract
     // is that by the time this transaction commits there are no rows
     // left for the dispatcher to encounter.
     db::scheduled::delete_for_user(&mut tx, user_id).await?;
-    // LC-63: drop reminders this user set (on any message). Reminders on the
+    // drop reminders this user set (on any message). Reminders on the
     // user's own messages also cascade when those messages are deleted, but
     // this clears reminders set on other people's messages too.
     sqlx::query("DELETE FROM reminders WHERE user_id = ?")
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    // LC-64: drop server-persisted drafts. message_drafts.room_id has
+    // drop server-persisted drafts. message_drafts.room_id has
     // ON DELETE CASCADE so room deletion alone covers room-vanishing
     // cleanup; this clears the user's drafts in rooms that survive
     // the purge (every room they were drafting in).
@@ -256,7 +256,7 @@ async fn purge_user_chat(chat: &SqlitePool, user_id: &str) -> Result<(), AppErro
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    // LC-923: a ban record for the deleted user and any unexpired
+    // a ban record for the deleted user and any unexpired
     // email-reply token must not outlive the account.
     sqlx::query("DELETE FROM enclave_bans WHERE user_id = ?")
         .bind(user_id)
@@ -266,8 +266,8 @@ async fn purge_user_chat(chat: &SqlitePool, user_id: &str) -> Result<(), AppErro
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    // LC-1017: support_tickets and remote_control_events were added after
-    // LC-908/LC-923 and missed both the purge and the schema-walking guard's
+    // support_tickets and remote_control_events were added after
+    // and missed both the purge and the schema-walking guard's
     // suffix list.
     sqlx::query("DELETE FROM support_tickets WHERE requester_id = ?")
         .bind(user_id)
@@ -278,7 +278,7 @@ async fn purge_user_chat(chat: &SqlitePool, user_id: &str) -> Result<(), AppErro
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    // LC-908: the remaining user-scoped tables the original enumeration
+    // the remaining user-scoped tables the original enumeration
     // missed. See `chat_user_columns_are_purged_or_allowlisted` in
     // `tests/routes_account_delete.rs` for the schema-walking guard that
     // keeps this list complete as new tables are added.
@@ -367,8 +367,8 @@ async fn purge_user_chat(chat: &SqlitePool, user_id: &str) -> Result<(), AppErro
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    // LC-947: dm_pairs.user_lo/user_hi exist only to enforce the
-    // find-or-create uniqueness constraint (LC-909); once the deleted user
+    // dm_pairs.user_lo/user_hi exist only to enforce the
+    // find-or-create uniqueness constraint; once the deleted user
     // can no longer be a DM participant, the row has no functional purpose
     // and would otherwise retain their id indefinitely. room_members above
     // already dropped this user's membership, so the room is orphaned on

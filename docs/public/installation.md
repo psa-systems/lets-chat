@@ -18,6 +18,7 @@ docker run -d \
 The image follows the fleet's `latest` and `vX.Y.Z` tag convention. Pin an exact version in production and roll the tag forward during a release window.
 
 Volume layout under `/data`:
+
 - `auth.db` - sessions and SSO state
 - `chat.db` - messages, rooms, enclaves, memberships
 - `files.db` - file-upload metadata
@@ -45,7 +46,7 @@ Boot requires that the data directory already exists and is writable. The server
 
 The desktop app is a thin shell around the same web UI. Each platform has an installer:
 
-- Windows: `.msi`
+- Windows: `.exe` (NSIS installer)
 - macOS: `.dmg`
 - Linux: `.deb`, raw binary, or `.AppImage`
 

@@ -1,5 +1,5 @@
 #![cfg(feature = "standalone")]
-//! LC-207-OBSERVABILITY (#278): the admin settings page surfaces email-ingress
+//! ingress-observability (#278): the admin settings page surfaces email-ingress
 //! poll health, recent drops, and retention-sweep status. Standalone-only
 //! because `routes::admin` is `#[cfg(feature = "standalone")]`.
 

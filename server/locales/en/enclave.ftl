@@ -1,4 +1,4 @@
-# LC-188: Enclave UI strings (source locale). Keys are kebab-case, prefixed
+# Enclave UI strings (source locale). Keys are kebab-case, prefixed
 # "enclave-", no dots. Grouped by template area.
 
 ## Branding
@@ -27,7 +27,7 @@ enclave-discover-name-placeholder = Enclave name
 enclave-discover-description-placeholder = Description (optional)
 enclave-discover-create-button = Create
 enclave-discover-join-heading = Join by invite code
-# LC-750 (F25): visible label for a form control that was placeholder-only
+# (F25): visible label for a form control that was placeholder-only
 # and so had nowhere to hang a required marker.
 enclave-discover-join-code-label = Invite code
 enclave-discover-join-code-placeholder = invite code
@@ -57,17 +57,17 @@ enclave-room-type-public = public
 enclave-room-type-private = private
 enclave-add-room = Add room
 enclave-invite-placeholder = Invite by username...
-# LC-767: the invite search hosted in the shared thread-panel drawer, opened
+# the invite search hosted in the shared thread-panel drawer, opened
 # from the room header and the member panel.
 invite-panel-title = Invite people
 invite-panel-sub = Search by name to add someone to this space.
-# LC-1080: room-member picker for a private room (add existing enclave members).
+# room-member picker for a private room (add existing enclave members).
 room-member-add = Add member
 room-member-panel-title = Add people to this room
 room-member-panel-sub = Add enclave members to this private room.
 room-member-placeholder = Search enclave members
 room-member-in-room = In room
-# LC-516: add a bot (which cannot accept invitations) directly to the enclave.
+# add a bot (which cannot accept invitations) directly to the enclave.
 enclave-add-bot-title = Add a bot
 enclave-add-bot-button = Add bot
 enclave-empty-no-rooms = No chats yet.
@@ -149,7 +149,7 @@ enclave-settings-group-delete-confirm-prefix = Delete @
 enclave-settings-group-delete-confirm-suffix = ?
 enclave-settings-group-add-member = Add member
 enclave-settings-group-search-placeholder = Search by username or display name...
-# LC-750 (F25): visible label for a form control that was placeholder-only
+# (F25): visible label for a form control that was placeholder-only
 # and so had nowhere to hang a required marker.
 enclave-settings-group-name-label = Group name
 enclave-settings-create-group-placeholder = group-name
@@ -158,13 +158,13 @@ enclave-settings-branding-heading = Branding
 enclave-settings-branding-link = Edit logo, colors, and login-page copy
 enclave-settings-branding-text-1 = for this enclave. These overrides apply only when a member is viewing a URL under
 enclave-settings-branding-text-2 = ; everywhere else falls back to the deployment-wide branding.
-# LC-542: inline enclave-icon control on the settings page.
+# inline enclave-icon control on the settings page.
 enclave-settings-icon-heading = Enclave icon
 enclave-settings-icon-desc = Shown on the enclave rail. Without a custom icon, the rail shows the enclave's initial.
 enclave-settings-icon-current-alt = Current enclave icon
 enclave-settings-icon-choose = Choose image
 enclave-settings-icon-help = Square PNG, JPG, WebP, or GIF, up to 1 MiB.
-# LC-740: client-side rejection copy for the enclave-icon picker.
+# client-side rejection copy for the enclave-icon picker.
 enclave-settings-icon-err-type = Use a PNG, JPEG, WebP, or GIF image.
 enclave-settings-icon-err-size = Image must be under 1 MiB.
 enclave-settings-icon-save = Save icon
@@ -175,7 +175,7 @@ enclave-settings-delete-confirm = Permanently delete this enclave and all rooms?
 enclave-settings-member-demote = Demote
 enclave-settings-member-promote = Promote
 enclave-settings-member-kick = Kick
-# LC-551: graduated member trust.
+# graduated member trust.
 enclave-settings-member-trust-new = New
 enclave-settings-member-new-title = New members are rate-limited until they post enough to graduate.
 enclave-settings-member-trust = Trust
@@ -184,7 +184,7 @@ enclave-settings-member-transfer = Transfer
 enclave-settings-member-transfer-confirm-prefix = Transfer ownership to
 enclave-settings-member-transfer-confirm-suffix = ?
 
-# LC-463: enclave settings redesign (tabs, copy, switches, danger zone, feedback)
+# enclave settings redesign (tabs, copy, switches, danger zone, feedback)
 enclave-settings-back = Back to enclave
 enclave-settings-tabs-aria = Enclave settings sections
 enclave-settings-tab-general = General
@@ -217,7 +217,7 @@ enclave-flash-unbanned = User unbanned
 enclave-flash-transferred = Ownership transferred
 enclave-flash-icon-updated = Icon updated
 
-# LC-469: branding page redesign
+# branding page redesign
 enclave-branding-back = Back to settings
 enclave-branding-colors-heading = Colors
 enclave-branding-login-card-heading = Login page
@@ -228,7 +228,7 @@ enclave-branding-logo-err-type = Use a PNG, JPEG, WebP, or GIF image.
 enclave-branding-logo-err-size = Image must be under 1 MiB.
 enclave-branding-saving = Saving...
 
-# LC-1059: welcome message on join
+# welcome message on join
 enclave-settings-welcome-heading = Welcome messages
 enclave-settings-welcome-help = When someone joins, post a friendly welcome line in this channel so members can wave hello.
 enclave-settings-welcome-channel = Welcome channel

@@ -195,7 +195,7 @@ fn preview_from_path_emits_only_preview_bytes() {
 }
 
 // ---------------------------------------------------------------------------
-// LC-206-IMAGE-LIMITS (#284): a VALID PNG decompression bomb (tiny file, huge
+// image-decode-limits (#284): a VALID PNG decompression bomb (tiny file, huge
 // decoded dimensions) must be rejected by the decode `Limits`, not decoded
 // into a multi-hundred-MB buffer. This is distinct from the malformed pixel-
 // bomb in the spike corpus (which image rejects at header-read for bad CRCs /

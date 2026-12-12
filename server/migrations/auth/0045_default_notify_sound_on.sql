@@ -1,4 +1,4 @@
--- LC-1120: notify sound now defaults on (call cues: the incoming-call ring and
+-- notify sound now defaults on (call cues: the incoming-call ring and
 -- the join/leave cue for a voice room). New accounts already insert
 -- notify_sound_enabled = 1; flip every existing human account on too so the
 -- change reaches the current users, not only future signups.

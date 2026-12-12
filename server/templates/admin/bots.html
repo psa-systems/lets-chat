@@ -46,7 +46,7 @@
 </div>
 {% endif %}
 
-{# LC-693: choose which bot the AI assistant (/ask answers, catch-up summaries)
+{# choose which bot the AI assistant (/ask answers, catch-up summaries)
    posts as. Only active bots are pickable; the default is the built-in
    `assistant`. Shown once at least one bot exists to pick from. #}
 {% if !bots.is_empty() %}
@@ -68,7 +68,7 @@
     <div><button type="submit" class="btn btn-primary">{{ "admin-bots-assistant-save"|t }}</button></div>
   </form>
 
-  {# LC-695: the active assistant bot's own /ask persona (custom system prompt).
+  {# the active assistant bot's own /ask persona (custom system prompt).
      Empty = the default persona; the safety + retrieval rules always apply on top
      and cannot be overridden here. Applies to /ask only, not the catch-up / recap
      / triage surfaces (which have their own task prompts). #}

@@ -1,4 +1,4 @@
-//! IP -> country resolution via an IP2Location LITE database (LC-580).
+//! IP -> country resolution via an IP2Location LITE database.
 //!
 //! Reads the same IP2Location LITE `.BIN` DB the ecosystem already deploys
 //! (`IP2LOCATION_DB_PATH`, e.g. `/data/IP2LOCATION-LITE-DB11.BIN`). It is used
@@ -38,7 +38,7 @@ impl GeoipResolver {
         }
         match Self::open(path) {
             Ok(resolver) => {
-                tracing::info!(target: "geoip", path, "IP2Location resolver loaded (LC-580)");
+                tracing::info!(target: "geoip", path, "IP2Location resolver loaded");
                 Some(resolver)
             }
             Err(e) => {
@@ -78,7 +78,7 @@ impl GeoipResolver {
 /// Normalize an IP2Location country field into a usable ISO 3166-1 alpha-2
 /// code, or `None`. IP2Location stores `"-"` (and occasionally a blank) for
 /// unknown / reserved ranges; those are not real countries and must never be
-/// treated as a login-location change (LC-580).
+/// treated as a login-location change.
 fn normalize_country_code(raw: &str) -> Option<String> {
     let code = raw.trim();
     if code.is_empty() || code == "-" {
@@ -90,7 +90,7 @@ fn normalize_country_code(raw: &str) -> Option<String> {
 
 /// True only for genuinely public client IPs. A request that arrives without a
 /// real client IP (loopback / RFC1918 / unique-local / link-local /
-/// unspecified / broadcast) must never drive a country-change alert (LC-580).
+/// unspecified / broadcast) must never drive a country-change alert.
 pub fn is_public_ip(ip: &IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => {

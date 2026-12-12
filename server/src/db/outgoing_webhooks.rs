@@ -1,4 +1,4 @@
-//! LC-75: outgoing webhooks + delivery bookkeeping.
+//! outgoing webhooks + delivery bookkeeping.
 
 use sqlx::{Row, SqlitePool};
 

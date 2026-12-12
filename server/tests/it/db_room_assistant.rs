@@ -1,4 +1,4 @@
-//! LC-492: room assistant toggle + FTS retrieval helper.
+//! room assistant toggle + FTS retrieval helper.
 
 use crate::common;
 use lets_chat::db::chat;
@@ -49,7 +49,7 @@ async fn fts_room_context_matches_in_room_only() {
     assert!(hits[0].1.contains("deploy runbook"));
 }
 
-/// LC-916: `fts_query_any` trims edges but used to leave FTS5-special
+/// `fts_query_any` trims edges but used to leave FTS5-special
 /// characters (like a quote) inside a token, so a question like `6"x8"`
 /// produced a MATCH argument with an unbalanced quote and FTS5 rejected it.
 #[tokio::test]

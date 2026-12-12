@@ -1,4 +1,4 @@
-//! LC-72: settings UI to mint / list / revoke personal API tokens. These
+//! settings UI to mint / list / revoke personal API tokens. These
 //! are cookie-authenticated settings pages (not part of the bearer API).
 
 use axum::extract::{Path, State};

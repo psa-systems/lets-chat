@@ -1,11 +1,11 @@
-//! LC-78: bridge-role bot blast-radius isolation.
+//! bridge-role bot blast-radius isolation.
 //!
 //! A bridge bot has role `bridge` and SHOULD be limited to bridge-post +
 //! bridge-heartbeat on its registered bridges, period. This file asserts that
 //! posture against the API surface: even when an operator mistakenly grants a
 //! bridge-role token broader scopes (messages:write / messages:read /
 //! rooms:read), every non-bridge endpoint denies the call. Defense in depth
-//! on top of the LC-72 scope gate + the LC-73 cookie-login-rejects-bots rule.
+//! on top of the scope gate + the cookie-login-rejects-bots rule.
 
 use axum::body::{to_bytes, Body};
 use axum::http::{header, Method, Request, StatusCode};

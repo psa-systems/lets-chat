@@ -3,7 +3,6 @@
 # Builds the multi-stage runtime image and exposes it on port 8080.
 
 services:
-
   app:
     build:
       context: .

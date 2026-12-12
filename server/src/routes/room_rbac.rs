@@ -1,4 +1,4 @@
-//! LC-84: per-room moderator override admin surface.
+//! per-room moderator override admin surface.
 //!
 //! GET `/room/{id}/moderators` renders the page; POST grants an override;
 //! DELETE revokes one. Mutations are gated on
@@ -24,14 +24,14 @@ use crate::views::room_moderators::{
 use crate::views::settings::SettingsFeedback;
 use crate::views::{html, Html};
 
-/// LC-454: true when the request came from htmx, so a mutating handler returns a
+/// true when the request came from htmx, so a mutating handler returns a
 /// small status fragment (the shared `SettingsFeedback`) instead of a full-page
 /// redirect. Mirrors `routes::settings::is_hx`.
 fn is_hx(headers: &HeaderMap) -> bool {
     headers.contains_key("hx-request")
 }
 
-/// LC-454: `GET /room/{id}/moderators` -> `/room/{id}/manage`. The page was
+/// `GET /room/{id}/moderators` -> `/room/{id}/manage`. The page was
 /// renamed + relocated; this keeps old links / bookmarks working. The mutating
 /// action routes (POST grant, DELETE revoke, posting-policy, retention) keep
 /// their original URLs.
@@ -157,7 +157,7 @@ pub async fn get_page(
     let remote_control_disabled =
         db::chat::get_room_remote_control_disabled(&state.chat, room_id).await?;
     let remote_control_workspace_on = super::ws::remote_control_flag_on(&state).await;
-    // LC-495: workflow-automation rules for the included automations section.
+    // workflow-automation rules for the included automations section.
     let automations: Vec<crate::views::room_automations::AutomationRow> =
         db::automations::list_for_room(&state.chat, room_id)
             .await?
@@ -176,7 +176,7 @@ pub async fn get_page(
         slowmode_seconds,
         retention_days,
         assistant_enabled,
-        // LC-679: the Manage page is already restricted to room managers (the
+        // the Manage page is already restricted to room managers (the
         // privileged set), so the AI-assistance toggle reflects flag + config.
         assistant_available: super::ai_gate::flag_on(&state).await && state.llm_available(),
         digest_enabled,
@@ -247,7 +247,7 @@ pub struct PostingPolicyForm {
     pub policy: String,
 }
 
-/// LC-677: the re-rendered on/off toggle for the assistant/digest/stage
+/// the re-rendered on/off toggle for the assistant/digest/stage
 /// switches. Returned by those handlers so a click updates the switch, label,
 /// and hidden next-value in place (no reload). `field` is the route segment.
 fn saved_toggle(room_id: i64, field: &'static str, enabled: bool) -> SettingsToggleFragment {
@@ -296,7 +296,7 @@ fn saved_toggle(room_id: i64, field: &'static str, enabled: bool) -> SettingsTog
 
 /// POST /room/{id}/posting-policy
 ///
-/// LC-85: flip a room into / out of read-only or moderators-only mode.
+/// flip a room into / out of read-only or moderators-only mode.
 /// Authorized to the same set as override grant/revoke (`enclave_can_
 /// manage`). Writes a `mod_actions` audit row so policy changes are
 /// discoverable in the moderation log.
@@ -329,7 +329,7 @@ pub async fn post_posting_policy(
         Some(&metadata),
     )
     .await?;
-    // LC-454: htmx submit gets the shared status fragment + toast; a no-JS
+    // htmx submit gets the shared status fragment + toast; a no-JS
     // submit falls back to a full-page redirect (progressive enhancement).
     if is_hx(&headers) {
         return Ok(html(&SettingsFeedback::ok(translate_current(
@@ -352,7 +352,7 @@ pub struct SlowmodeForm {
 
 /// POST /room/{id}/slowmode
 ///
-/// LC-534: set the per-channel slowmode interval. Same authorization as the
+/// set the per-channel slowmode interval. Same authorization as the
 /// posting policy (`require_can_manage`); writes a `mod_actions` audit row.
 pub async fn post_slowmode(
     State(state): State<AppState>,
@@ -391,7 +391,7 @@ pub async fn post_slowmode(
 
 /// POST /room/{id}/broadcast-policy
 ///
-/// LC-476: set who may use `@here`/`@channel` in this room (the politeness
+/// set who may use `@here`/`@channel` in this room (the politeness
 /// gate). Same authorization + audit + dual-mode response shape as
 /// `post_posting_policy`; reuses `PostingPolicyForm` (identical `policy` field).
 pub async fn post_broadcast_policy(
@@ -441,7 +441,7 @@ pub struct AssistantForm {
 
 /// POST /room/{id}/assistant
 ///
-/// LC-492: toggle the in-channel AI assistant (`/ask`) for this room. Same
+/// toggle the in-channel AI assistant (`/ask`) for this room. Same
 /// authorization (`require_can_manage`) + audit + dual-mode response shape as
 /// the policy toggles. Only takes effect when the operator has configured an
 /// LLM, but the opt-in is independent so a manager can pre-enable it.
@@ -477,7 +477,7 @@ pub async fn post_assistant(
 
 /// POST /room/{id}/digest
 ///
-/// LC-665: toggle the scheduled AI activity digest for this room. Same
+/// toggle the scheduled AI activity digest for this room. Same
 /// authorization + audit + dual-mode response as the assistant toggle. Only
 /// posts when the operator has configured an LLM, but the opt-in is independent
 /// so a manager can pre-enable it.
@@ -513,7 +513,7 @@ pub async fn post_digest(
 
 /// POST /room/{id}/stage
 ///
-/// LC-494: toggle "stage" mode (large-audience audio control plane) for this
+/// toggle "stage" mode (large-audience audio control plane) for this
 /// room. Same authorization + audit + dual-mode response as the other toggles.
 pub async fn post_stage(
     State(state): State<AppState>,
@@ -547,7 +547,7 @@ pub async fn post_stage(
 
 /// POST /room/{id}/remote-control
 ///
-/// LC-855: toggle the per-room remote-control opt-out. The form's "enabled"
+/// toggle the per-room remote-control opt-out. The form's "enabled"
 /// means "remote control enabled for this room", so a checked box stores
 /// `remote_control_disabled = 0`. Layered under the workspace switch: this can
 /// only further restrict. Same authorization + audit + dual-mode response as

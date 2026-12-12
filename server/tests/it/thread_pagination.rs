@@ -1,9 +1,9 @@
-//! LC-797: the thread panel renders ONE page of replies, not the whole thread.
+//! the thread panel renders ONE page of replies, not the whole thread.
 //!
 //! Before this the panel read every reply under a parent (`list_thread_replies`,
 //! no `LIMIT`) and built a `MessageView` for each, so rows read, markdown
 //! renders, bytes emitted and DOM nodes all grew linearly in the thread's
-//! length - the exact shape LC-779 bounded for the room timeline and left the
+//! length - the exact shape bounded for the room timeline and left the
 //! panel out of. These tests pin the page bound, the sentinel chain that keeps
 //! older replies reachable, and the fact that a page boundary is invisible in
 //! the rendered rows.
@@ -49,10 +49,10 @@ struct Setup {
     parent: i64,
     /// Reply ids in insertion order (oldest first).
     replies: Vec<i64>,
-    /// LC-806: the chat pool, so a test can seed replies by a second author or
+    /// the chat pool, so a test can seed replies by a second author or
     /// move a reply to another day.
     chat: sqlx::SqlitePool,
-    /// LC-806: a second user, for author-change tests.
+    /// a second user, for author-change tests.
     other_id: String,
 }
 
@@ -127,7 +127,7 @@ async fn setup(reply_count: usize) -> Setup {
 
 /// Ids of the reply rows in a fragment, in document order.
 ///
-/// LC-806: an older-page fragment ends with ONE out-of-band re-render of the
+/// an older-page fragment ends with ONE out-of-band re-render of the
 /// row that was already on screen (the page boundary, `hx-swap-oob="outerHTML"`
 /// on its wrapper). That row is not part of the page, so scanning stops at the
 /// marker; every id before it is a row the page actually adds.
@@ -320,7 +320,7 @@ async fn oldest_page_carries_no_sentinel() {
     );
 }
 
-// ── LC-806: the panel groups like the timeline ─────────────────────────────
+// ── the panel groups like the timeline ─────────────────────────────
 // `is_follow_up` is computed against the row above with the timeline's own
 // predicate (`db::chat::is_follow_up_of`), a UTC day change renders the day
 // separator, and - because a row now depends on its predecessor - the
@@ -489,11 +489,11 @@ async fn older_page_rerenders_the_boundary_row_out_of_band() {
 
 /// The panel's response size is constant in the thread's length: a 500-reply
 /// thread costs what a one-page thread costs. Size rather than wall-clock,
-/// which is the same measure LC-779 used for the timeline and the only one that
+/// which is the same measure used for the timeline and the only one that
 /// is stable under a loaded CI host.
 ///
 /// The comparison baseline is one FULL page (51 replies), not the 20 named in
-/// LC-797: a 20-reply thread is shorter than a page, so it renders 20 rows by
+/// a 20-reply thread is shorter than a page, so it renders 20 rows by
 /// definition and can never be within 20 percent of a 50-row page. What the
 /// criterion actually encodes - the panel no longer grows with the thread - is
 /// what is asserted here.
@@ -579,12 +579,12 @@ fn unbounded_thread_read_has_no_render_caller() {
         vec![
             // The definition itself.
             "db/chat.rs".to_string(),
-            // LC-484 thread summary: a digest, not a render.
+            // thread summary: a digest, not a render.
             "routes/summary.rs".to_string(),
-            // LC-668 thread title: a digest, not a render.
+            // thread title: a digest, not a render.
             "routes/thread_title.rs".to_string(),
         ],
-        "LC-797: the thread panel renders one page via list_thread_replies_page. \
+        "the thread panel renders one page via list_thread_replies_page. \
          A new caller of the unbounded list_thread_replies is a render path \
          regression unless it is another whole-thread digest - if it is, add it \
          to this list with a comment saying why."

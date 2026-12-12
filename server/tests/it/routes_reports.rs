@@ -1,4 +1,4 @@
-//! LC-334: message-report HTTP flow. File-scoped to standalone because the
+//! message-report HTTP flow. File-scoped to standalone because the
 //! review queue (/admin/reports) lives in the `#[cfg(standalone)]` admin module.
 #![cfg(feature = "standalone")]
 

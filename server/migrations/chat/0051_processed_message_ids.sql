@@ -1,4 +1,4 @@
--- LC-77-MID-DEDUP (#202): exactly-once dedup table for the IMAP poll
+-- email-message-id-dedup (#202): exactly-once dedup table for the IMAP poll
 -- loop. Keyed on the HMAC-SHA256 of the message's RFC 5322 Message-ID
 -- header under LETS_CHAT_SECRET_KEY so the table itself does not leak
 -- which correspondents the operator has been receiving mail from.
@@ -8,7 +8,7 @@
 -- message_id_hash)` composite key. The polled mailbox now serves both
 -- the per-room inbox path (`email_ingress::actor::post_email_message`)
 -- AND the reply-by-email path (`email_ingress::reply_actor::post_reply_message`,
--- LC-77-REPLY stage 2), and the reply path has no `inbox_id`. A single
+-- email-reply stage 2), and the reply path has no `inbox_id`. A single
 -- global key covers both paths without an awkward NULL/sentinel
 -- column.
 --

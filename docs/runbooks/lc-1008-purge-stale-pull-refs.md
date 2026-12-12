@@ -1,4 +1,4 @@
-# LC-1008 runbook: purge stale `refs/pull/*` so the LC-522 secrets stop being served
+# runbook: purge stale `refs/pull/*` so the secrets stop being served
 
 **Audience:** whoever administers the `dev.a8n.run` Forgejo host. Every step runs
 **on the server, in the on-disk repository**, as the Forgejo system user. None of
@@ -7,7 +7,7 @@ this can be done by a `git push` or the API: `refs/pull/*` are server-managed, a
 
 ## Why
 
-The LC-522 history rewrite (force-pushed 2026-09-21 ~19:31) rewrote
+The history rewrite (force-pushed 2026-09-21 ~19:31) rewrote
 `refs/heads/*` and `refs/tags/*` but, by design, left `refs/pull/*` alone
 (clobbering them destroys the diff view on every past PR). Forgejo re-syncs
 `refs/pull/<n>/head` only while a PR is **open**, so every **closed** PR's ref is
@@ -28,7 +28,7 @@ frozen on a pre-rewrite commit and keeps the scrubbed objects addressable.
 This runbook stops **the server** from serving the old values. It does **not**
 un-expose them: anyone who cloned before 2026-09-21 already holds them. The
 `LETS_CHAT_SECRET_KEY` and `LETS_CHAT_SMTP_PASSWORD` (and any other secret in the
-scrubbed blobs) **must be rotated**: that is LC-522 AC1 and the step that ends
+scrubbed blobs) **must be rotated**: that is AC1 and the step that ends
 the credential's usefulness. Treat rotation as the real fix and this as closing
 the "the server still hands them out" finding.
 
@@ -170,7 +170,7 @@ All four must print `OK`. The AC is met when: the stale refs no longer resolve
   health check") so Forgejo's DB view of the repo stays consistent after the
   on-disk ref surgery. The closed PRs keep their records; only their diff view
   is gone, as accepted above.
-- Confirm LC-522 AC1 rotation of the exposed `LETS_CHAT_SECRET_KEY` and
+- Confirm AC1 rotation of the exposed `LETS_CHAT_SECRET_KEY` and
   `LETS_CHAT_SMTP_PASSWORD` is done or tracked - that, not this runbook, is what
   ends the exposure for anyone who already cloned.
 

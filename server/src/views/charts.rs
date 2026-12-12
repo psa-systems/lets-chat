@@ -1,4 +1,4 @@
-//! LC-97: server-side inline-SVG charts for the admin analytics
+//! server-side inline-SVG charts for the admin analytics
 //! dashboard. Rendering charts as SVG strings keeps the JS footprint at
 //! zero (no chart.js / chartist island) and keeps the dashboard fully
 //! server-rendered like the rest of the app. The output is a self-
@@ -6,7 +6,7 @@
 //! `|safe`; all interpolated values are numbers, so there is nothing to
 //! escape.
 //!
-//! LC-570: the chart CHROME (gridlines, axis + date labels, empty-state
+//! the chart CHROME (gridlines, axis + date labels, empty-state
 //! text) uses the palette tokens `var(--border)` / `var(--content-subtle)`
 //! via inline `style` (CSS custom properties resolve in `style`, not in SVG
 //! presentation attributes like `fill="..."`), so the axes recolor across

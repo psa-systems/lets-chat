@@ -1,4 +1,4 @@
-// LC-144: call/voice input + output device selection.
+// call/voice input + output device selection.
 //
 // Persistent-shell script: loaded once per page from base.html, before
 // call.js and voice.js. Owns the user's microphone / camera / speaker
@@ -20,7 +20,7 @@
     videoinput: 'lc.dev.videoinput',
     audiooutput: 'lc.dev.audiooutput',
   };
-  // LC-768: background-blur preference. A single boolean stored the same way as
+  // background-blur preference. A single boolean stored the same way as
   // the device pins, so it is remembered across calls for this browser.
   var BLUR_KEY = 'lc.dev.videoblur';
   // Delivered-frame-rate floor: if a blurred stream stays under this for
@@ -33,7 +33,7 @@
     videoinput: window.__lcS('deviceCamera', 'Camera'),
     audiooutput: window.__lcS('deviceSpeaker', 'Speaker'),
   };
-  // LC-632: each device type is shown as an icon (not a text label) next to its
+  // each device type is shown as an icon (not a text label) next to its
   // dropdown, so the picker reads visually. The icon carries the kind name as a
   // title/aria-label for hover + assistive tech; the <select> keeps its own
   // aria-label since the visible text label is gone.
@@ -46,7 +46,7 @@
   // <select> so it matches across browsers instead of the OS default arrow.
   var CHEVRON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-4 w-4"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 011.06 0L10 11.94l3.72-3.72a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.22 9.28a.75.75 0 010-1.06z" clip-rule="evenodd"/></svg>';
   var CLOSE_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-5 w-5"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>';
-  // LC-768: sparkle glyph for the background-blur row, matching the icon-labelled
+  // sparkle glyph for the background-blur row, matching the icon-labelled
   // device rows.
   var BLUR_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-5 w-5"><path d="M10 1.5c.32 0 .6.2.71.5l1.2 3.24 3.24 1.2a.75.75 0 010 1.41l-3.24 1.2-1.2 3.24a.75.75 0 01-1.42 0l-1.2-3.24-3.24-1.2a.75.75 0 010-1.41l3.24-1.2 1.2-3.24c.11-.3.39-.5.71-.5z"/><path d="M15 12.5c.28 0 .53.17.63.44l.62 1.66 1.66.62a.68.68 0 010 1.26l-1.66.62-.62 1.66a.68.68 0 01-1.26 0l-.62-1.66-1.66-.62a.68.68 0 010-1.26l1.66-.62.62-1.66c.1-.27.35-.44.63-.44z"/></svg>';
 
@@ -59,7 +59,7 @@
       else localStorage.removeItem(KEYS[kind]);
     } catch (e) { /* private mode / storage disabled: selection is session-only */ }
   }
-  // LC-768: blur preference, persisted like the device pins.
+  // blur preference, persisted like the device pins.
   function getBlur() {
     try { return localStorage.getItem(BLUR_KEY) === '1'; } catch (e) { return false; }
   }
@@ -84,13 +84,13 @@
   // A pinned id becomes an `exact` deviceId constraint; with no pin the
   // processing flags still apply. `exact` is deliberate so the browser fails
   // loudly (OverconstrainedError) when the device is gone, which the acquire
-  // helpers below catch and retry without the pin. LC-628: the echo
+  // helpers below catch and retry without the pin. the echo
   // cancellation / noise suppression / auto gain trio is centralized in
   // window.LetsChatMedia so every capture path requests it identically.
   function audioConstraint() {
     return window.LetsChatMedia.audio(get('audioinput'));
   }
-  // LC-768: the camera constraint honors the pinned device and, when the user
+  // the camera constraint honors the pinned device and, when the user
   // has asked for it and the browser supports it, requests background blur. Pass
   // `usePin === false` for the unplugged-device retry so it drops only the pin,
   // keeping the (advisory) blur request so a restored camera stays blurred.
@@ -106,7 +106,7 @@
     return err && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError');
   }
 
-  // LC-1165: a device acquisition right after a prior track was stopped can fail
+  // a device acquisition right after a prior track was stopped can fail
   // transiently while the OS/engine is still releasing the device - seen on the
   // desktop webview (WKWebView) joining a call after a leave, or re-acquiring a
   // camera. A single short-delayed retry recovers it. Browsers normally succeed
@@ -245,7 +245,7 @@
   function buildSelect(kind, devices) {
     var sel = document.createElement('select');
     sel.setAttribute('data-kind', kind);
-    // LC-632: themed via semantic tokens so the control is dark inside the dark
+    // themed via semantic tokens so the control is dark inside the dark
     // call UI (not the inverted light default), rounded to match the dialog, and
     // full-width. appearance-none drops the native arrow for the CHEVRON overlay
     // rowFor adds; pr-9 leaves room for it. aria-label replaces the removed text.
@@ -277,7 +277,7 @@
     return { row: rowFor(kind, sel), count: n };
   }
 
-  // LC-632: [icon] [select + chevron]. The icon replaces the text label; the
+  // [icon] [select + chevron]. The icon replaces the text label; the
   // select fills the remaining width with the chevron overlaid at its right.
   function rowFor(kind, sel) {
     var row = document.createElement('div');
@@ -298,7 +298,7 @@
     return row;
   }
 
-  // LC-768: the background-blur toggle. Rendered only when the browser supports
+  // the background-blur toggle. Rendered only when the browser supports
   // the effect (feature-detected), so an unsupported client sees no inert
   // control. Reuses the [icon] [control] row shape of the device pickers; the
   // native checkbox carries its own accessible name.
@@ -350,7 +350,7 @@
       var built = buildSelect(kind, devices);
       if (built.count === 0 && kind !== 'audioinput') return;  // no devices of this kind: hide row
       fields.appendChild(built.row);
-      // LC-768: the blur toggle sits directly under the camera row, and only
+      // the blur toggle sits directly under the camera row, and only
       // when there is a camera to blur and the browser can do the processing.
       if (kind === 'videoinput' && built.count > 0 && blurSupported()) {
         fields.appendChild(blurRow());
@@ -372,7 +372,7 @@
     prevFocus = document.activeElement;
     var overlay = document.createElement('div');
     overlay.className = 'fixed inset-0 z-[60] flex items-center justify-center bg-black/50';
-    // LC-632: themed dialog - dark surface tokens (was a hardcoded white surface,
+    // themed dialog - dark surface tokens (was a hardcoded white surface,
     // which rendered inverted over the dark call UI), a wider card that uses the space,
     // and a rounded radius matching the rest of the call chrome.
     overlay.innerHTML =
@@ -423,7 +423,7 @@
 
   // Single delegated listener: any control marked [data-lc-open-devices]
   // opens the picker, surviving htmx swaps that re-render the buttons.
-  // LC-822: registered through the shared delegation so the huddle dock's
+  // registered through the shared delegation so the huddle dock's
   // devices button still works after the dock is moved into a pop-out window.
   var regClick = window.LetsChatDelegate
     ? window.LetsChatDelegate.onClick

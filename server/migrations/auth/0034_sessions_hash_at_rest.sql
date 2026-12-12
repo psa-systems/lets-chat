@@ -1,4 +1,4 @@
--- LC-514: hash session tokens at rest.
+-- hash session tokens at rest.
 --
 -- The `sessions.id` column held the RAW session cookie value (a 64-char
 -- alphanumeric token minted via OsRng). A read-only DB compromise (a

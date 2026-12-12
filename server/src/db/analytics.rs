@@ -1,4 +1,4 @@
-//! LC-97: admin analytics. Daily metrics are pre-aggregated into
+//! admin analytics. Daily metrics are pre-aggregated into
 //! `analytics_daily` (chat.db) by the background aggregator so the
 //! dashboard renders from a few indexed reads instead of scanning the
 //! whole messages table on every page view.

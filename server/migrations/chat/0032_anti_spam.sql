@@ -1,4 +1,4 @@
--- LC-94: anti-spam rate limits, link filter, quarantine.
+-- anti-spam rate limits, link filter, quarantine.
 --
 -- Note on rate-limit defaults: the operator-facing settings live in
 -- settings.db and are seeded in `settings/0001` (rate_limit_messages

@@ -3,9 +3,9 @@
 {% block title %}#{{ room.name }} {{ "room-info-title-suffix"|t }} - Let's Chat{% endblock %}
 
 {% block main %}
-{# LC-569: room-info hero, matching the prototype: an accent-surface hash badge,
+{# room-info hero, matching the prototype: an accent-surface hash badge,
    the room name, its topic, and a meta line, with the actions on the right. #}
-{# LC-742: on the shared .lc-header skeleton. The badge + title block is
+{# on the shared .lc-header skeleton. The badge + title block is
    content-specific (top-aligned, 16px gap), so it is one flex child of the
    bar rather than an override of .lc-header's centered layout. #}
 <header class="lc-header">
@@ -20,13 +20,13 @@
   </div>
   <a href="/room/{{ room.id }}" class="btn btn-secondary btn-sm flex-none">{{ "room-info-back-to-chat"|t }}</a>
 </header>
-{# LC-449 / LC-454: room About page on the settings shell. Client-side tabs
+{# room About page on the settings shell. Client-side tabs
    (roominfo.js) keep all panels in the DOM and toggle visibility, hash +
    sessionStorage synced. `active_tab` sets the INITIAL selection for deep-links
    / no-JS. Content tabs (About / Pinned / Files) are read-oriented; the
    Preferences tab holds personal-only settings (your nickname). Room admin
    actions (posting policy, retention, overrides, delete) live on /manage. #}
-{# LC-498: subscribe the About page to the room so it receives the wiki-editing
+{# subscribe the About page to the room so it receives the wiki-editing
    presence events. Other room broadcasts also arrive but harmlessly drop (their
    OOB targets are absent on this page). #}
 <div class="flex-1 overflow-y-auto" data-lc-roominfo data-lc-live-room="{{ room.id }}">
@@ -79,9 +79,9 @@
         <div class="card lc-set-card">
           <div class="lc-set-card-head">
             <h3 class="lc-set-card-title">{{ "room-info-wiki-heading"|t }}</h3>
-            {# LC-498: live "X is editing the wiki" banner. Sits outside
+            {# live "X is editing the wiki" banner. Sits outside
                #wiki-content so it survives the edit/view fragment swaps; OOB
-               events target it by id. LC-804: min-h-[1rem] reserves the text-xs
+               events target it by id. min-h-[1rem] reserves the text-xs
                line so the OOB toggle does not shift #wiki-content. #}
             <div id="wiki-editing" class="text-xs text-content-muted min-h-[1rem]" aria-live="polite"></div>
           </div>

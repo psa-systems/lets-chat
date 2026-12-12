@@ -1,5 +1,5 @@
-{# LC-173 / LC-368: the logged-in user's own avatar + name block, now the
-   trigger for the account menu (LC-368). Shared by the sidebar and the live OOB
+{# the logged-in user's own avatar + name block, now the
+   trigger for the account menu. Shared by the sidebar and the live OOB
    fragment (ws/own_profile_live.html) so a profile edit refreshes it in every
    tab. References `user` from whichever parent includes it. The #status-picker
    slot and the rest of the sidebar are NOT part of this block, so swapping it
@@ -41,7 +41,7 @@
     </div>
     <div class="my-1 border-t border-border"></div>
     {# Set status: reuses the existing inline status picker, rendered into the
-       #status-picker slot below the header (LC-368 keeps the picker mechanism). #}
+       #status-picker slot below the header ( keeps the picker mechanism). #}
     <button type="button" role="menuitem" tabindex="-1" data-lc-account-item
       hx-get="/status/picker" hx-target="#status-picker" hx-swap="innerHTML"
       class="lc-menu-item">
@@ -62,7 +62,7 @@
       </svg>
       <span>{{ "sidebar-link-settings"|t }}</span>
     </a>
-    {# LC-292: quick-toggle the theme dark<->light without opening Settings. #}
+    {# quick-toggle the theme dark<->light without opening Settings. #}
     <button type="button" role="menuitem" tabindex="-1" data-lc-account-item data-lc-theme-toggle
       onclick="window.__lcToggleTheme && window.__lcToggleTheme()" class="lc-menu-item">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -70,7 +70,7 @@
       </svg>
       <span>{{ "sidebar-toggle-theme"|t }}</span>
     </button>
-    {# LC-252: opens the keyboard-shortcuts cheat-sheet (also bound to `?`). #}
+    {# opens the keyboard-shortcuts cheat-sheet (also bound to `?`). #}
     <button type="button" role="menuitem" tabindex="-1" data-lc-account-item
       onclick="window.__lcOpenShortcuts && window.__lcOpenShortcuts()" class="lc-menu-item">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -99,7 +99,7 @@
 </div>
 <script data-lc-guard="teardown">
 (function(){
-  // LC-368 account menu. Disclosure + ARIA menu: roving tabindex, arrow-key
+  // account menu. Disclosure + ARIA menu: roving tabindex, arrow-key
   // navigation, Tab/Shift-Tab focus trap within the open menu, Escape and
   // click-outside close. Mirrors room/notify_dropdown.html's wired-flag +
   // cleanup-root teardown so the OOB swap of #sidebar-self does not leak the

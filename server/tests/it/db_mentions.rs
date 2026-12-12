@@ -10,7 +10,7 @@ async fn setup_auth_pool() -> SqlitePool {
     common::auth_pool().await
 }
 
-/// LC-606: a public channel that `members` can actually reach.
+/// a public channel that `members` can actually reach.
 ///
 /// `count_unread_mentions_per_room` is now filtered by the shared visibility
 /// predicate, which mirrors `is_room_accessible`: a channel with a NULL

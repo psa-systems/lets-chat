@@ -5,7 +5,7 @@
 //! carries a per-artifact `sha256` and `update::apply` refuses to install when
 //! the download does not match it, or when the manifest names no hash at all.
 //!
-//! ## What this is worth (LC-709)
+//! ## What this is worth
 //!
 //! The manifest used to carry a detached Ed25519 signature and the binary
 //! embedded the public key. That was designed for a public distribution
@@ -21,7 +21,7 @@ use sha2::{Digest, Sha256};
 
 /// Verification failures. Distinct variants (not a bare string) so callers and
 /// tests can assert the *reason* a binary was refused, mirroring the
-/// property-not-proxy discipline of the LC-210 net_guard tests.
+/// property-not-proxy discipline of the net_guard tests.
 #[derive(Debug, PartialEq, Eq)]
 pub enum VerifyError {
     /// The manifest did not carry a sha256 for this platform's artifact.

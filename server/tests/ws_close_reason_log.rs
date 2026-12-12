@@ -1,5 +1,5 @@
 #![cfg(feature = "standalone")]
-//! LC-1208: every WebSocket connection end logs one `ws connection closed`
+//! every WebSocket connection end logs one `ws connection closed`
 //! line naming why it ended. Production "kicked out" drops were silent: the
 //! read loop left without a log line on a client close frame, a dropped
 //! stream or a socket error, so a log search found nothing. These tests drive

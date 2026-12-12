@@ -1,8 +1,8 @@
-//! LC-781 (F11): in-process avatar version mirror.
+//! (F11): in-process avatar version mirror.
 //!
 //! Server-rendered avatar URLs are `/avatars/{id}?v={token}` (the `avatar_url`
 //! Askama filter). The token is the avatar file's mtime, so it changes on every
-//! upload - preserving LC-348's freshness guarantee - while letting
+//! upload - preserving's freshness guarantee - while letting
 //! `routes::avatar` answer `Cache-Control: public, max-age=31536000, immutable`
 //! and the browser skip the per-navigation revalidation a bare `/avatars/{id}`
 //! forces (one conditional request + a `find_user_by_id` + a `stat` per distinct
@@ -32,7 +32,7 @@ const EXTS: [&str; 3] = ["png", "jpg", "webp"];
 /// The version token for `user_id`'s avatar, cached after the first stat.
 ///
 /// A user WITH a custom avatar gets the file's mtime, which changes on every
-/// upload (LC-348 freshness) and lets `routes::avatar` answer `immutable`. A
+/// upload ( freshness) and lets `routes::avatar` answer `immutable`. A
 /// user WITHOUT one gets `"0"` - harmless, because the route serves their
 /// username-derived default SVG with `no-cache` regardless of the `?v`, so a
 /// later username change still reflects immediately. Either way a matching

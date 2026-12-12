@@ -1,5 +1,5 @@
 #![cfg(feature = "standalone")]
-//! LC-1056: the Admin > Feature flags tab. Standalone-only because
+//! the Admin > Feature flags tab. Standalone-only because
 //! `routes::admin` is `#[cfg(feature = "standalone")]`.
 
 use std::sync::{Arc, OnceLock};
@@ -238,7 +238,7 @@ async fn saving_a_rollout_persists_both_keys_and_audits() {
 
 #[tokio::test]
 async fn saving_call_diagnostics_rollout_persists_both_keys_and_audits() {
-    // LC-1118: the in-call diagnostics flag plumbs through the shared rollout
+    // the in-call diagnostics flag plumbs through the shared rollout
     // path like the others - both settings rows written, a mod-action audited.
     let f = setup().await;
     let (st, _) = send(
@@ -286,7 +286,7 @@ async fn saving_call_diagnostics_rollout_persists_both_keys_and_audits() {
 #[tokio::test]
 async fn pre_rollout_remote_control_switch_reads_as_everyone() {
     let f = setup().await;
-    // An LC-853 deployment that only ever wrote the on/off row.
+    // An deployment that only ever wrote the on/off row.
     db::settings::set_setting(&f.settings, "remote_control_enabled", "true")
         .await
         .unwrap();

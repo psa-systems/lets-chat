@@ -1,6 +1,6 @@
 <script data-lc-guard="teardown">
 (function() {
-  // LC-246: clipboard fallback for the per-message "Copy link" buttons when
+  // clipboard fallback for the per-message "Copy link" buttons when
   // navigator.clipboard is unavailable (older browsers / non-secure contexts).
   // Defined once here since auto_scroll.html is included once per chat page.
   if (!window.__lcCopyFallback) {
@@ -19,7 +19,7 @@
     };
   }
 
-  // LC-1214: a voice room's list is room-scoped (lc-call-messages-{id}); every
+  // a voice room's list is room-scoped (lc-call-messages-{id}); every
   // other room keeps `messages`. See room/messages.html.
   var MSG_ID = "{% if room.is_voice %}lc-call-messages-{{ room.id }}{% else %}messages{% endif %}";
   var messages = document.getElementById(MSG_ID);
@@ -27,7 +27,7 @@
   var slack = 50;
   var wasAtBottom = true;
 
-  // LC-256: long-message fold. Measure each unprocessed body's natural height;
+  // long-message fold. Measure each unprocessed body's natural height;
   // only when it overflows COLLAPSE_MAX do we clamp it (.lc-collapsible) and
   // reveal its "Show more" toggle. Progressive enhancement: the body always
   // renders in full, so a no-JS client sees everything. Idempotent via the
@@ -58,7 +58,7 @@
   // clamped (shorter) heights.
   processCollapse(messages);
 
-  // LC-819: expanding a call-events group (details.lc-sysgroup) that sits near
+  // expanding a call-events group (details.lc-sysgroup) that sits near
   // the bottom reveals its rows below the fold, so the toggle looked like it did
   // nothing - the revealed content was simply off-screen. On open, scroll the
   // group into view (block:nearest, so a group taller than the viewport keeps
@@ -76,7 +76,7 @@
   }
   document.addEventListener('toggle', onSysgroupToggle, true);
 
-  // LC-242: jump-to-latest pill. Shown only when the viewer is scrolled up;
+  // jump-to-latest pill. Shown only when the viewer is scrolled up;
   // counts messages that arrive live while they read history. Localized
   // one/many forms ride as data attributes (the count is client-side dynamic,
   // so it cannot be server-rendered via |tn); the %n% token is substituted in.
@@ -86,7 +86,7 @@
   var manyTpl = pill ? (pill.getAttribute('data-lc-jump-many') || '') : '';
   var newCount = 0;
 
-  // LC-294: jump-to-first-unread pill. Mirror of the latest pill but upward.
+  // jump-to-first-unread pill. Mirror of the latest pill but upward.
   // Queried independently of the permalink anchor below so it still works when
   // a #msg-<id> took the initial scroll. Shown whenever the unread divider
   // exists but is currently scrolled out of the #messages viewport.
@@ -140,7 +140,7 @@
   }
 
   // Track scroll position so we know whether the user is parked at the bottom.
-  // Reaching the bottom clears the pending-count and hides the pill (LC-242).
+  // Reaching the bottom clears the pending-count and hides the pill.
   function onScroll() {
     wasAtBottom = isAtBottom();
     if (wasAtBottom) newCount = 0;
@@ -149,7 +149,7 @@
   }
   messages.addEventListener('scroll', onScroll);
 
-  // LC-246: when arriving via a /m/{id} permalink (#msg-<id>), scroll to and
+  // when arriving via a /m/{id} permalink (#msg-<id>), scroll to and
   // briefly highlight that message instead of the usual bottom/unread anchor.
   // The full room history is in the DOM, so the target row is present unless
   // it is a thread reply (which lives in the panel) - then this no-ops and the
@@ -178,10 +178,10 @@
     scrollToBottom();
     wasAtBottom = true;
   }
-  // LC-242: set the pill's initial state to match where we anchored (hidden at
+  // set the pill's initial state to match where we anchored (hidden at
   // the bottom; a bare chevron when anchored at an unread divider up-list).
   renderPill();
-  // LC-294: hidden at load when we anchored the divider into view; appears once
+  // hidden at load when we anchored the divider into view; appears once
   // the reader scrolls it off-screen (or immediately if a permalink anchor left
   // the divider out of view).
   renderUnreadPill();
@@ -199,7 +199,7 @@
   // bottom before the composer grew, they still are.
   function followIfPinned() { if (wasAtBottom) scrollToBottom(); }
   document.body.addEventListener('htmx:afterSwap', followIfPinned);
-  // LC-256: re-measure the swapped subtree (an edited message re-renders as a
+  // re-measure the swapped subtree (an edited message re-renders as a
   // #msg-<id> outerHTML swap, dropping the -done marker) so a freshly long /
   // short edit gets the right fold state.
   function onAfterSwapCollapse(evt) {
@@ -210,11 +210,11 @@
   // OOB swaps (new messages over WS) take a separate event path. A new message
   // appends to #messages (ws/new_message.html, hx-swap-oob="beforeend"), so the
   // oobAfterSwap event targets #messages itself; edits/reactions/polls target a
-  // message- or bar-scoped id and are ignored here. LC-242: when such an append
+  // message- or bar-scoped id and are ignored here. when such an append
   // lands while the viewer is scrolled up, bump the pill count. Own sends are
-  // excluded for free: the optimistic echo (LC-230) jumps to the bottom, so
+  // excluded for free: the optimistic echo jumps to the bottom, so
   // `wasAtBottom` is true by the time the canonical render arrives.
-  // LC-244: insert a day divider above the just-appended message when its UTC
+  // insert a day divider above the just-appended message when its UTC
   // day differs from the previous message row's. Live sends are always "today"
   // in UTC, so the realistic trigger is crossing midnight UTC with the tab open;
   // the label uses the localized "Today" string carried on #messages. Inserted
@@ -234,7 +234,7 @@
     var div = document.createElement('div');
     div.setAttribute('data-lc-day-divider', '');
     div.setAttribute('role', 'separator');
-    // LC-379: must stay byte-identical to the server render in room/message.html.
+    // must stay byte-identical to the server render in room/message.html.
     div.className = 'lc-day-divider';
     div.innerHTML = '<span class="lc-day-rule"></span><span class="lc-day-chip"></span><span class="lc-day-rule"></span>';
     div.children[1].textContent = label;
@@ -245,7 +245,7 @@
     var tgt = (evt && evt.detail && evt.detail.target) || (evt && evt.target);
     var isMsgAppend = tgt && tgt.id === MSG_ID;
     if (isMsgAppend) maybeInsertDayDivider();
-    // LC-256: fold a long live arrival before re-anchoring so a pinned viewer
+    // fold a long live arrival before re-anchoring so a pinned viewer
     // lands at the clamped bottom, not below an un-clamped wall of text.
     if (isMsgAppend) processCollapse(messages);
     followIfPinned();
@@ -253,7 +253,7 @@
       newCount++;
       renderPill();
     }
-    // LC-294: a live append can shift the divider out of (or further from) view.
+    // a live append can shift the divider out of (or further from) view.
     renderUnreadPill();
   }
   document.body.addEventListener('htmx:oobAfterSwap', onOob);
@@ -311,19 +311,19 @@
 })();
 </script>
 <script data-lc-guard="teardown">
-// LC-325: jump-to-date. The full room history is in #messages, so picking a
+// jump-to-date. The full room history is in #messages, so picking a
 // date in the header control scrolls to the first message on/after that day
 // (lexical compare on the `data-lc-day` "YYYY-MM-DD" attribute is chronological)
 // and briefly flashes it - reusing the permalink highlight (.lc-msg-flash). No
 // server round trip. No-ops on pages without the control (DMs) or with no
 // messages.
-// LC-386: a custom month-grid calendar replaces the native <input type="date">,
+// a custom month-grid calendar replaces the native <input type="date">,
 // whose browser picker mis-positioned (top-left) and clashed with the room
 // search. Same client-side scroll-to: picking a day scrolls to the first message
 // on/after it and flashes it. Today / Clear are real buttons.
 (function() {
   var root = document.querySelector('[data-lc-jumpdate-root]');
-  // LC-1214: match the room-scoped list id (see room/messages.html).
+  // match the room-scoped list id (see room/messages.html).
   var MSG_ID = "{% if room.is_voice %}lc-call-messages-{{ room.id }}{% else %}messages{% endif %}";
   var messages = document.getElementById(MSG_ID);
   if (!root || !messages) return;
@@ -349,7 +349,7 @@
     var rows = dayRows();
     return { min: rows[0].getAttribute('data-lc-day'), max: rows[rows.length - 1].getAttribute('data-lc-day') };
   }
-  // LC-634: the set of "YYYY-MM-DD" days that actually have a message. A day in
+  // the set of "YYYY-MM-DD" days that actually have a message. A day in
   // range but with no messages must be disabled (greyed) like the out-of-range
   // days, not left active - otherwise the picker offers dates with nothing to
   // jump to. Recomputed per render so live arrivals on a new day count.
@@ -405,7 +405,7 @@
     for (var s = 0; s < startDow; s++) h += '<span></span>';
     for (var d = 1; d <= daysIn; d++) {
       var ds = ymd(view.y, view.m, d);
-      // LC-634: enabled only when that exact day has at least one message.
+      // enabled only when that exact day has at least one message.
       // Out-of-range days are absent from `have` too, so they stay disabled.
       var dis = !have[ds];
       h += '<button type="button" data-lc-jd-day="'+ds+'"'+(dis?' disabled':'')+' class="lc-jd-day'+(ds===todayStr?' lc-jd-today':'')+'">'+d+'</button>';

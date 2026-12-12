@@ -1,4 +1,4 @@
-//! LC-62: scheduled message delivery.
+//! scheduled message delivery.
 //!
 //! Public surface is the dispatcher + the shared validation helper; the
 //! persistence layer at `crate::db::scheduled` (PR-A) and the routes at

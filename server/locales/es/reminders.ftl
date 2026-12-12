@@ -1,4 +1,4 @@
-# LC-188: Catálogo en español de la página de recordatorios, el selector y la
+# Catálogo en español de la página de recordatorios, el selector y la
 # confirmación. Debe definir los mismos ids que en/reminders.ftl.
 
 ## Reminders page

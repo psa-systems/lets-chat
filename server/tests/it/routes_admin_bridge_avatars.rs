@@ -1,4 +1,4 @@
-//! LC-207: admin bridge-avatar cache diagnostic page.
+//! admin bridge-avatar cache diagnostic page.
 //!
 //! The `/admin/bridges/avatars` surface is standalone-only (the whole
 //! `routes::admin` module is). File-scope feature gate so saas mode does not
