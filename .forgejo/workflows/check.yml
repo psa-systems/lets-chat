@@ -330,7 +330,7 @@ jobs:
       # lets-chat-server` compiles AND runs every server target - the 266
       # in-crate unit tests plus the ~177 integration binaries under
       # server/tests/ - so an integration-level breakage fails the pipeline
-      # (three reached main when CI ran only `--lib`; see). The
+      # (three reached main when CI ran only `--lib`). The
       # test compile builds those binaries itself, so no separate build step is
       # needed to cover them.
       #

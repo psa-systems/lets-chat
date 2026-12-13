@@ -2092,7 +2092,7 @@ math {
 
 /* unread cue on the in-call Chat toggle. A new chat message
    that arrives while the drawer is closed lights the button with a count pill
-   showing HOW MANY are unread (; was a bare dot before). voice_dock.js
+   showing HOW MANY are unread (was a bare dot before). voice_dock.js
    fills [data-lc-chat-unread-count] and sets [data-lc-chat-unread] on the
    button, clearing both when the drawer opens. */
 [data-lc-chat-toggle] { position: relative; }
@@ -7376,7 +7376,7 @@ html[data-lc-support-open] .lc-support-panel { display: flex; }
 
 /* the "checking the docs" loader bubble. Sits on the elevated surface so
    the shared AI skeleton bars (surface-sunken, swept by a surface-elevated
-   highlight - see .lc-skel-bar,) read against it; the normal bot bubble is
+   highlight - see .lc-skel-bar) read against it; the normal bot bubble is
    sunken, where the bars would vanish. Sized so the skeleton previews the shape of
    a short answer + a sources line rather than collapsing to the label. */
 .lc-support-thinking {

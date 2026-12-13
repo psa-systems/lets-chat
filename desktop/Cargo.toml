@@ -100,5 +100,5 @@ webkit2gtk = "3"
 webview2-com = "0.39"
 # Win32_UI_Input_KeyboardAndMouse: SendInput + INPUT/MOUSEINPUT/KEYBDINPUT and
 # the MOUSEEVENTF_*/KEYEVENTF_* flags used by the remote-control injector
-# (src/inject.rs,).
+# (src/inject.rs).
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Input_KeyboardAndMouse"] }

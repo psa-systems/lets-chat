@@ -17,42 +17,69 @@
 #
 # Scanned set, to stay out of the way of ordinary code (an empty `()` call,
 # a trailing comma in a tuple or regex literal): every tracked Markdown
-# file's prose lines (fenced code blocks skipped), plus the comment lines
+# file's prose lines (fenced code blocks skipped); the comment lines
 # (trimmed text starting `#` or `//`) of every tracked `.rs`, `.ts`, `.js`,
-# `.nu` file and `justfile`. A line carrying the exact text
-# `PSTD-1.2.5: ignore-line` is exempt, same as `check-tracker-refs`.
+# `.nu`, `.yml`, `.yaml`, `.toml` file and `justfile`; the comment lines
+# (trimmed text starting `--`) of every tracked `.sql` file; and, for every
+# tracked `.html` and `.css` file, the prose inside an Askama/HTML comment
+# block (`{# ... #}` or `<!-- ... -->`) or a CSS block comment (`/* ... */`).
+# A line carrying the exact text `PSTD-1.2.5: ignore-line` is exempt, same
+# as `check-tracker-refs`.
 #
-# Flags:
+# Flags (examples below carry the ignore marker since they are illustrations,
+# not the shapes they describe):
 #   - a comma or semicolon directly touching `(` or `)`:
-#     "(, foo)" / "(foo,)" / "(foo;)"
+#     "(, foo)" / "(foo,)" / "(foo;)" (PSTD-1.2.5: ignore-line)
 #   - a parenthetical with nothing but whitespace inside, preceded by
 #     whitespace or start of line (so it cannot be an ordinary `foo()` call
-#     mentioned in prose): "composer ()"
+#     mentioned in prose): "composer ()" (PSTD-1.2.5: ignore-line)
 #   - "see" or "per" immediately preceded by `,` or `;` and immediately
 #     followed by `;`, `)`, or `.`, the shape a dangling citation lead-in
-#     leaves once its reference is deleted: "; see." / ", per;"
+#     leaves once its reference is deleted: "; see." / ", per;" (PSTD-1.2.5: ignore-line)
 #   - a comment line whose content after the marker is empty or pure
 #     punctuation: "#." / "//."
 #
 # Exits 0 with a summary line when no hit is left, 1 naming every hit.
 
-const SCAN_SUFFIXES = [".md" ".rs" ".ts" ".js" ".nu" ".just"]
+const LINE_COMMENT_SUFFIXES = [".rs" ".ts" ".js" ".nu" ".just" ".yml" ".yaml" ".toml"]
+const SQL_SUFFIXES = [".sql"]
+const BLOCK_COMMENT_SUFFIXES = [".html" ".css"]
+const SCAN_SUFFIXES = [".md" ".rs" ".ts" ".js" ".nu" ".just" ".yml" ".yaml" ".toml" ".sql" ".html" ".css"]
 const EXCLUDE_DIRS = ["common" "target" "node_modules" "dist" "vendor"]
 const MARKER = "PSTD-1.2.5: ignore-line"
 
 const DANGLING_RE = '([,;]\s*\)|\(\s*[,;])'
 const EMPTY_PAREN_RE = '(^|\s)\(\s*\)'
 const BARE_PREPOSITION_RE = '(?i)[,;]\s*(see|per)\s*[;).]'
-const COMMENT_PUNCT_ONLY_RE = '^(#|//+|/!|//!)\s*[.,;:]+\s*$'
+const COMMENT_PUNCT_ONLY_RE = '^(#|//+|/!|//!|--)\s*[.,;:]+\s*$'
 
 def is_excluded [path: string]: nothing -> bool {
     let parts = ($path | split row "/")
     ($parts | any {|p| $p in $EXCLUDE_DIRS })
 }
 
-def is_comment_line [line: string]: nothing -> bool {
+# "md" scans markdown prose outside fenced code blocks, "line" scans only
+# `#`/`//`-prefixed comment lines (or `--` for `.sql`), and "block" scans
+# only the prose inside an Askama/HTML or CSS block comment.
+def file_mode [file: string]: nothing -> string {
+    if ($file | str ends-with ".md") {
+        "md"
+    } else if ($SQL_SUFFIXES | any {|s| $file | str ends-with $s }) {
+        "line"
+    } else if ($BLOCK_COMMENT_SUFFIXES | any {|s| $file | str ends-with $s }) {
+        "block"
+    } else {
+        "line"
+    }
+}
+
+def is_comment_line [line: string, file: string]: nothing -> bool {
     let trimmed = ($line | str trim)
-    ($trimmed | str starts-with "#") or ($trimmed | str starts-with "//")
+    if ($SQL_SUFFIXES | any {|s| $file | str ends-with $s }) {
+        ($trimmed | str starts-with "--")
+    } else {
+        ($trimmed | str starts-with "#") or ($trimmed | str starts-with "//")
+    }
 }
 
 def main [--self-test] {
@@ -83,27 +110,42 @@ def main [--self-test] {
             continue
         }
         let text = (try { $bytes | decode utf8 } catch { continue })
-        let is_md = ($file | str ends-with ".md")
+        let mode = (file_mode $file)
+        let is_prose = ($mode == "md") or ($mode == "block")
+        let block_starts = if ($file | str ends-with ".css") { ["/*"] } else { ["{#" "<!--"] }
+        let block_ends = if ($file | str ends-with ".css") { ["*/"] } else { ["#}" "-->"] }
         $checked_count += 1
 
-        mut in_fence = false
+        mut in_block = false
         for pair in ($text | lines | enumerate) {
             let raw_line = $pair.item
-            if $is_md and ($raw_line | str trim | str starts-with "```") {
-                $in_fence = not $in_fence
+            if $mode == "md" and ($raw_line | str trim | str starts-with "```") {
+                $in_block = not $in_block
                 continue
             }
-            if $is_md and $in_fence {
+            if $mode == "md" and $in_block {
                 continue
             }
-            if (not $is_md) and (not (is_comment_line $raw_line)) {
+            if $mode == "block" {
+                if ($block_starts | any {|t| $raw_line | str contains $t }) {
+                    $in_block = true
+                }
+                let was_in_block = $in_block
+                if ($block_ends | any {|t| $raw_line | str contains $t }) {
+                    $in_block = false
+                }
+                if not $was_in_block {
+                    continue
+                }
+            }
+            if $mode == "line" and (not (is_comment_line $raw_line $file)) {
                 continue
             }
             if ($raw_line | str contains $MARKER) {
                 continue
             }
 
-            let shape = (classify $raw_line $is_md)
+            let shape = (classify $raw_line $is_prose)
             if $shape != null {
                 $hits = ($hits | append $"($file):($pair.index + 1): ($shape): ($raw_line | str trim)")
             }
