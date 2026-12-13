@@ -1,4 +1,4 @@
-# Transcription agent ( stage 3)
+# Transcription agent (stage 3)
 
 A sidecar [LiveKit Agents](https://docs.livekit.io/agents/) worker that gives
 lets-chat **server-side, per-participant** call transcription. It is the piece
@@ -38,8 +38,7 @@ identity that `huddle_sfu.js` filters out of the roster.
 | `CLIP_MS`                          | no       | `5000`        | Clip cadence, mirroring the browser MediaRecorder.                                                               |
 
 The transcript id and the lets-chat callback base URL are **not** env: they
-arrive in each dispatch's job metadata (`{transcript_id, base_url}`, sent by
-), so one worker serves every room.
+arrive in each dispatch's job metadata (`{transcript_id, base_url}`), so one worker serves every room.
 
 ## Run
 
@@ -112,10 +111,10 @@ Unit-tested (`bun test`, no LiveKit): WAV encoding, the per-participant clipper
 the callback URL/headers/POST, and config + job-metadata parsing.
 
 The LiveKit round-trip (connect, subscribe, dispatch, the audio-frame format) is
-verified at **staging** ( stage 5) against a live LiveKit deployment, since
+verified at **staging** (stage 5) against a live LiveKit deployment, since
 it cannot be exercised without one.
 
 ## Design
 
 The design rationale and the stage breakdown live on the epic and its
-stage tickets ( ingest, dispatch, this =).
+stage tickets (ingest, dispatch, and this one).

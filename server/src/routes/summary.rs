@@ -1,6 +1,6 @@
 //! AI "catch me up" summaries for threads and channels.
 //!
-//! Reuses the operator LLM client (`crate::llm`,) with a chat-specific
+//! Reuses the operator LLM client (`crate::llm`) with a chat-specific
 //! system prompt. The generated markdown is rendered through the same
 //! `views::markdown` pipeline as messages. No persistent cache: unlike an
 //! immutable call transcript, a thread keeps growing and an unread range is

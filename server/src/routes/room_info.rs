@@ -468,7 +468,7 @@ pub async fn get_description_edit(
 /// length bound - the only limit was Axum's ~2 MiB `DefaultBodyLimit`, so a
 /// privileged-but-untrusted room moderator could feed a multi-MiB body to the
 /// renderer on every save (and to every viewer on every page load). Cap them
-/// the way chat messages are capped (, `room::check_message_length`),
+/// the way chat messages are capped (`room::check_message_length`),
 /// with a doc-appropriate bound: generous for a wiki page, ~32x below the
 /// framework body limit, and small enough to keep render + storage + broadcast
 /// cheap. `markdown::render` is synchronous and called inline everywhere (the

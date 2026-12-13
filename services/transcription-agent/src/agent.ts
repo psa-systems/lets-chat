@@ -122,7 +122,7 @@ export default defineAgent({
 });
 
 // Register the worker under the configured agent name (the server's dispatch
-// target,). The participant identity is not a worker option: the SDK
+// target). The participant identity is not a worker option: the SDK
 // assigns it when a job is accepted (`agent-<jobId>` by default), so accept
 // every job explicitly under the reserved identity that huddle_sfu.js filters.
 // Join subscribe-only and hidden: the SFU then never announces the agent to the

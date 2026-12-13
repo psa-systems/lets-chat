@@ -411,7 +411,7 @@ fn render_inner(
 }
 
 /// Render a markdown string for a low-trust surface (currently the
-/// login-page heading body,). Strips raw HTML and code blocks
+/// login-page heading body). Strips raw HTML and code blocks
 /// entirely so the renderer never has to load syntect for a page
 /// that mostly renders once per visitor. Mentions and custom emojis
 /// are intentionally NOT processed - the login page has neither

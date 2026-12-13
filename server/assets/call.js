@@ -1124,7 +1124,7 @@
   }
   // Kill-switch + auto-revoke for the sharer: tell the controller to stop
   // (so it stops capturing) AND tear down locally. Drives the banner button,
-  // the global-hotkey (lc:control-kill from the native side,), the
+  // the global-hotkey (lc:control-kill from the native side), the
   // screen-share-stop auto-revoke, and the data-channel-drop path. The revoke
   // signal also closes the server-side audit row.
   function revokeAsSharer() {

@@ -1,6 +1,6 @@
 //! optional text-embeddings client for semantic / related-message search.
 //!
-//! Same operator-config posture as the LLM client (`crate::llm`,): when an
+//! Same operator-config posture as the LLM client (`crate::llm`): when an
 //! operator points `LETS_CHAT_EMBEDDINGS_URL` at an OpenAI-compatible
 //! `/v1/embeddings` endpoint, new messages are embedded in the background and two
 //! features light up: a per-message "Find related" action and an opt-in semantic

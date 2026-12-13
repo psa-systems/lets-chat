@@ -27,7 +27,7 @@
 # Files are read with `open --raw`, never `grep -r`, so no rule depends on
 # grep's binary heuristic: one raw control byte would make it skip a whole file
 # silently. The `no-raw-nul-bytes` rule below keeps that class closed at source
-#.
+#
 
 # Tailwind utilities that take a color, and the full default hue set; same pair
 # as ci-build/check-asset-color-tokens.nu, which guards the JS half.
