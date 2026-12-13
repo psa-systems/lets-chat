@@ -58,7 +58,7 @@ use std::time::Duration;
 /// The literal below is the fallback for a build with no injection
 /// (`dev.a8n.run`, the Forgejo host that serves the membership-gated packages
 /// and exposes the OCI endpoint under `/v2/`). Bunyip's OCI proxy is the
-/// intended shipped default once that endpoint is published ('s merge
+/// intended shipped default once that endpoint is published ('s merge (PSTD-1.2.5: ignore-line)
 /// gate, still open); an operator points anywhere else with the same env var.
 pub const DEFAULT_REGISTRY_URL: &str = match option_env!("LETS_CHAT_UPDATE_REGISTRY_URL") {
     Some(u) if !u.is_empty() => u,

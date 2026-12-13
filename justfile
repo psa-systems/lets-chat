@@ -73,7 +73,7 @@ docker_version_args := '--build-arg CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-defaul
 
 # Run every check: asset/template conventions, Rust compile, clippy, fmt, and JS, agent and saas tests.
 [group('check')]
-check: check-asset-color-tokens check-contrast check-file-pickers check-avatar-cache check-table-scroll check-table-shape check-locale-ellipsis check-config-doc-env-vars check-boolean-settings check-single-tab-controller check-revoke-confirm check-confirm-apostrophe check-swap-safe-scripts check-nav-boost check-workflow-secrets check-ui-conventions check-update-injection check-changelog-section check-count-badge check-release-pin check-server check-server-saas check-desktop check-clippy check-clippy-saas check-fmt test-js test-agent test-saas
+check: check-asset-color-tokens check-contrast check-file-pickers check-avatar-cache check-table-scroll check-table-shape check-locale-ellipsis check-config-doc-env-vars check-boolean-settings check-single-tab-controller check-revoke-confirm check-confirm-apostrophe check-swap-safe-scripts check-nav-boost check-workflow-secrets check-ui-conventions check-update-injection check-scrub-artifacts check-changelog-section check-count-badge check-release-pin check-server check-server-saas check-desktop check-clippy check-clippy-saas check-fmt test-js test-agent test-saas
     # Note: `test-js` runs the browser-asset node:test suites here too, so
     # `just pre-commit` (whose `pre_commit_prepare := "check"` runs this recipe)
     # covers them alongside the Rust checks.
@@ -168,7 +168,7 @@ check-ui-conventions:
 check-update-injection:
     nu ci-build/check-update-injection.nu
 
-# A tracker-id scrub must not leave dangling punctuation, an empty parenthetical, a bare possessive, or a punctuation-only line behind. Not yet in the `check` aggregate: it also flags pre-existing sites outside the issue that added it.
+# A tracker-id scrub must not leave dangling punctuation, an empty parenthetical, a bare possessive, or a punctuation-only line behind. Pre-existing sites that need a human-supplied word rather than a mechanical fix carry an inline ignore marker; everything else must stay clean.
 [group('check')]
 check-scrub-artifacts:
     nu ci-build/check-scrub-artifacts.nu

@@ -49,7 +49,7 @@ use lets_chat::stt::{
     MockSttClient, ReqwestSttClient, SttClient, SttConfig, SttProvider, SttRequest,
 };
 
-/// Latency budget per clip ('s five-second target). Cells above it are
+/// Latency budget per clip ('s five-second target). Cells above it are (PSTD-1.2.5: ignore-line)
 /// flagged in the report so a slow service is visible at a glance.
 const LATENCY_BUDGET_MS: u128 = 5000;
 

@@ -367,7 +367,7 @@ async fn resolve_or_provision_user(
 
     // + the sub did not match above, but a users row may already
     // own the same VERIFIED email. Exactly one shape is adoptable: an UNLINKED,
-    // verified-email, non-bot, non-banned row ('s pre-SSO password user).
+    // verified-email, non-bot, non-banned row ('s pre-SSO password user). (PSTD-1.2.5: ignore-line)
     // Every other shape is refused, because the local email is a self-service
     // string and must never re-point an identity at someone else's account.
     // briefly relinked a row whose bunyip_sub had ROTATED; that silent

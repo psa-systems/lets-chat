@@ -14,7 +14,7 @@
 //! 2. Audience scoping - the settings row [`LLM_AUDIENCE_KEY`], one of
 //!    `"everyone"` (default) or `"staff"`. In `"everyone"` mode any logged-in
 //!    member of the room/DM gets the feature; in `"staff"` mode it narrows to
-//!    the site admin role, enclave `Owner`/`Admin`, and room Moderators ('s
+//!    the site admin role, enclave `Owner`/`Admin`, and room Moderators ('s (PSTD-1.2.5: ignore-line)
 //!    original rollout scope), reusing the existing [`crate::perms`] predicates
 //!    and `db::room_rbac::is_room_moderator`. the default is `"everyone"`
 //!    so a plain member sees AI once an admin flips the flag on; `"staff"` stays
