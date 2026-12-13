@@ -151,11 +151,11 @@ pub struct SttConfig {
 impl SttConfig {
     /// Read from `LETS_CHAT_STT_URL` (required to enable), `LETS_CHAT_STT_API_KEY`
     /// (optional), `LETS_CHAT_STT_MODEL` (optional, default `whisper-1`),
-    /// `LETS_CHAT_STT_PROMPT` (optional glossary,), and
-    /// `LETS_CHAT_STT_PROVIDER` (optional, `openai` default;), and
+    /// `LETS_CHAT_STT_PROMPT` (optional glossary), and
+    /// `LETS_CHAT_STT_PROVIDER` (optional, `openai` default); and
     /// `LETS_CHAT_STT_TIMEOUT_SECS` (optional, default
-    /// [`DEFAULT_STT_TIMEOUT_SECS`];), and `LETS_CHAT_STT_VAD_FILTER`
-    /// (optional, `1`/`true` to enable;), and the confidence gate
+    /// [`DEFAULT_STT_TIMEOUT_SECS`]); and `LETS_CHAT_STT_VAD_FILTER`
+    /// (optional, `1`/`true` to enable); and the confidence gate
     /// `LETS_CHAT_STT_MIN_LOGPROB` / `LETS_CHAT_STT_MAX_NO_SPEECH` (optional,
     /// defaults [`DEFAULT_STT_MIN_LOGPROB`] / [`DEFAULT_STT_MAX_NO_SPEECH`]).
     /// An unrecognized provider value falls back to `openai`; an unparseable or

@@ -16,7 +16,7 @@
 #
 # Env passed through when set on the host: LETS_CHAT_DEV_NO_SSO (development-
 # only: boot with no Bunyip RP, nobody can sign in; what `just verify` uses),
-# SETUP_DEFAULT_ADMIN (, `email:password`; seeds an admin on a debug
+# SETUP_DEFAULT_ADMIN (`email:password`; seeds an admin on a debug
 # build only), and the four LETS_CHAT_BUNYIP_SSO_* vars for a dev with a real
 # Bunyip.
 set -euo pipefail

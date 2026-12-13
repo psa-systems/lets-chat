@@ -5,7 +5,7 @@
 // toggles or drags a standalone drawer. It keeps the two things that are about
 // the MESSAGES rather than the container: Enter submits the composer, and a new
 // message that arrives while the chat tab is not showing flashes, plays a soft
-// sound, and badges the Chat tab (the unread cue,).
+// sound, and badges the Chat tab (the unread cue).
 //
 // External (not an inline <script>) so its delegated document listeners survive
 // htmx boosted navigation into the voice room. Everything no-ops on pages without

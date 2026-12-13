@@ -125,7 +125,7 @@
   // is active (so a browser shortcut like Ctrl+W never fires on the
   // controller's own machine); this decides which are additionally FORWARDED to
   // the controlled peer. Blocked:
-  //   - the kill hotkey (Ctrl/Cmd+Alt+F9,): forwarding it would inject
+  //   - the kill hotkey (Ctrl/Cmd+Alt+F9): forwarding it would inject
   //     the sharer's own panic combo; it must only ever fire locally on the
   //     sharer, never be driven from the controller.
   //   - the OS secure-attention / lock combos the injector cannot synthesize

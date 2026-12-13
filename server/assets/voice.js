@@ -830,7 +830,7 @@
   // queue (who raised first). `handQueue` holds user_ids in raise order.
   // Signalled over the chat WS (voice_hand), so it is engine-agnostic (mesh +
   // SFU) and the server seeds the current queue on join. Reactions (the smiley
-  // tray,) stay separate and transient; this is the persistent flag.
+  // tray) stay separate and transient; this is the persistent flag.
   function canModerateHands() { return !!(cfg && cfg.canModerate); }
   function setTileHand(userId, raised) {
     var g = grid();
@@ -2943,7 +2943,7 @@
     // meeting"). Preserve the call instead: float the live dock out of #main and
     // hand the fresh dock to the controller, which brings it back as a "pop out"
     // placeholder for the SAME room or a "you are in a call in another
-    // room" busy note for a DIFFERENT one (; one session per tab). Fall
+    // room" busy note for a DIFFERENT one (one session per tab). Fall
     // through to bindRoot only if the float did not take (a live mic with no UI
     // is how people stay accidentally unmuted).
     if (el && root && joined && el !== root) {

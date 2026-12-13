@@ -75,7 +75,7 @@
    persistent document.body, never fires for a different page's controls. The
    composer is excluded because it already surfaces its own failures through
    the .composer-error banner.
-   Registered once (, data-lc-guard="flag"): boosts navigation,
+   Registered once (data-lc-guard="flag"): boosts navigation,
    swapping #main on room-to-room navigation and re-running this script;
    without the flag that would stack a second listener and toast N times for
    one failure. #}
