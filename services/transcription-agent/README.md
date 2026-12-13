@@ -68,7 +68,7 @@ docker run --rm \
 
 ## Published image
 
-CI (`.forgejo/workflows/build-agent-image.yml`,) builds the runtime
+CI (`.forgejo/workflows/build-agent-image.yml`) builds the runtime
 stage of the Dockerfile and pushes it beside the app image:
 
 ```
