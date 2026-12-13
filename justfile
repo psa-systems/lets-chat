@@ -168,6 +168,11 @@ check-ui-conventions:
 check-update-injection:
     nu ci-build/check-update-injection.nu
 
+# A tracker-id scrub must not leave dangling punctuation, an empty parenthetical, a bare possessive, or a punctuation-only line behind. Not yet in the `check` aggregate: it also flags pre-existing sites outside the issue that added it.
+[group('check')]
+check-scrub-artifacts:
+    nu ci-build/check-scrub-artifacts.nu
+
 # A release/v* branch's Cargo.toml version must have a matching `## [vX.Y.Z]` heading in CHANGELOG.md before its release PR can merge; a no-op on every other branch.
 [group('check')]
 check-changelog-section:
