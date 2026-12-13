@@ -3,8 +3,7 @@
 The Windows desktop installer is built **on Linux** with NSIS, no Windows host
 and no wine. This sidesteps `tauri-cli`'s host-OS gate (`cargo tauri build
 --bundles msi|nsis` clap-rejects non-Linux bundle values on a Linux host), which
-was the only reason a native Windows CI runner (, closed won't-fix) was
-ever needed.
+was the only reason a native Windows CI runner was ever needed.
 
 ## Pieces
 
@@ -72,7 +71,7 @@ trivially from Linux in the same `zip` step - no Windows host.
 
 ## [](https://yt.a8n.run/issue/) (ops-gated, not code)
 
-- **Code signing**: explicitly deferred (decision 2026-05-26,) - no cert
+- **Code signing**: explicitly deferred (decision 2026-05-26) - no cert
   for the foreseeable future, so the installer and the portable zip both ship
   unsigned and trip SmartScreen / "unknown publisher". The user-facing
   `portable-README.txt` documents the "More info -> Run anyway" workaround. The

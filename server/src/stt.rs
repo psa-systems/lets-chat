@@ -161,7 +161,7 @@ impl SttConfig {
     /// An unrecognized provider value falls back to `openai`; an unparseable or
     /// zero timeout falls back to the default rather than disabling the
     /// timeout; an unparseable threshold likewise falls back to its default.
-    /// `LETS_CHAT_STT_LANGUAGE` (optional, ISO-639-1;) sets the fallback
+    /// `LETS_CHAT_STT_LANGUAGE` (optional, ISO-639-1) sets the fallback
     /// language for clips with no per-speaker locale, so whisper skips its
     /// per-clip detection pass; unset leaves the engine autodetecting.
     pub fn from_env() -> Option<Self> {
