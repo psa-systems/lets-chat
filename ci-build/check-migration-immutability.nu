@@ -17,8 +17,8 @@
 # migration relative to the merge-base with the base ref. Adding new migration
 # files passes.
 #
-# This exact break took down the mokosh-server v0.4.0 production deploy on
-# nc-01. Review discipline alone has already failed, hence this gate.
+# This exact break took down the mokosh-server v0.4.0 production deploy.
+# Review discipline alone has already failed, hence this gate.
 #
 # It fails loud (exit 2) if the diff itself cannot run, so a missing base ref
 # or a shallow clone never silently reads as "nothing changed". In CI the
