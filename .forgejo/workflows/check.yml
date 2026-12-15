@@ -113,6 +113,22 @@ jobs:
           just --list
           just check-justfile
 
+      - name: Tracker-ref guard
+        # PSTD-1.2.5 / SPEC-4.7.9: no tracker issue reference (a project key, a
+        # dash and digits) may appear in a tracked file. check-tracker-refs runs
+        # as a local pre-push hook, but a PR merged server-side through the
+        # Forgejo UI/API never runs local hooks, so a ref-carrying branch could
+        # merge and reintroduce tracker refs onto develop, breaking the next
+        # contributor's pre-push until develop is scrubbed again. Run it here so
+        # such a PR fails CI instead. The script reads the key pattern from the
+        # environment; the value is sensitive (PSTD-1.2.8), so it comes from a CI
+        # secret, never a tracked file. check-tracker-refs scans with a bounded
+        # pattern, so it is not subject to the whole-tree regex-backtracking
+        # crash that affects check-internal-names.
+        env:
+          INTERNAL_NAMES_PROJECT_KEYS: ${{ secrets.INTERNAL_NAMES_PROJECT_KEYS }}
+        run: just check-tracker-refs
+
       - name: Migration immutability guard
         # Committed migrations are immutable: sqlx verifies each migration's
         # checksum on startup, so editing, renaming, or deleting one already on
