@@ -1924,7 +1924,7 @@ fn build_txt(room_name: &str, started_at: &str, lines: &[(f64, String, String, i
 /// WebVTT transcript. Cue times are forced monotonic (segments can still share
 /// an offset, and pre- rows are only second-resolution): each cue starts
 /// at `max(real_offset, prev_end)`. Its END is the real spoken duration
-/// (, from the engine's segment timings) when known, else the pre-
+/// (from the engine's segment timings) when known, else the pre-
 /// synthetic length: the next cue's start, floored to keep the cue non-zero.
 /// Either way cues stay valid, ordered, and non-overlapping.
 fn build_vtt(lines: &[(f64, String, String, i64)]) -> String {

@@ -26,8 +26,7 @@
 #
 # Files are read with `open --raw`, never `grep -r`, so no rule depends on
 # grep's binary heuristic: one raw control byte would make it skip a whole file
-# silently. The `no-raw-nul-bytes` rule below keeps that class closed at source
-#.
+# silently. The `no-raw-nul-bytes` rule below keeps that class closed at source.
 
 # Tailwind utilities that take a color, and the full default hue set; same pair
 # as ci-build/check-asset-color-tokens.nu, which guards the JS half.
@@ -750,7 +749,7 @@ def rules [] {
         {
             id: "no-palette-literals-in-templates"
             pending: null
-            fix: $"use the semantic tokens from tailwind.config.js \(bg-surface-elevated, text-content, border-border, bg-danger, ...\); the one deliberately-dark call stage line must carry a comment with the ($PALETTE_ALLOW) marker naming why \(, and for the same rule over the browser assets\)"
+            fix: $"use the semantic tokens from tailwind.config.js \(bg-surface-elevated, text-content, border-border, bg-danger, ...\); the one deliberately-dark call stage line must carry a comment with the ($PALETTE_ALLOW) marker naming why \(and for the same rule over the browser assets\)"
             check: {|| palette-literals (template-files) }
         }
         {

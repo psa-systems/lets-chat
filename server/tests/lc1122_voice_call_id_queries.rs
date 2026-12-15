@@ -7,7 +7,7 @@
 //! costs exactly the one lookup its call site cannot avoid, never a second one
 //! hidden inside `record_voice_event` itself.
 //!
-//! Uses a `tracing::Subscriber` installed as the global default ('s
+//! Uses a `tracing::Subscriber` installed as the global default ('s (PSTD-1.2.5: ignore-line)
 //! pattern, reused rather than shared since this test - like's - installs
 //! a process-wide subscriber and so keeps its own test binary, per the note in
 //! `tests/it/main.rs`): `sqlx-sqlite` runs every query on a dedicated

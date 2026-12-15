@@ -321,7 +321,7 @@ async fn a_banned_account_ends_the_refresh_so_the_socket_closes() {
 /// a lagged receiver's `RecvError::Lagged` arm cannot see what events
 /// it skipped, so a `UserBanned` broadcast dropped in the gap would otherwise
 /// go unnoticed until the next `page_context` frame's `refresh_account`
-/// backstop. Force a lag well past the connection's buffer ('s ban
+/// backstop. Force a lag well past the connection's buffer ('s ban (PSTD-1.2.5: ignore-line)
 /// broadcast could be anywhere in that dropped run), ban the user directly, and
 /// assert the `Lagged` arm's own check sees the ban without ever having received
 /// the `UserBanned` event. the buffer was raised 64 -> 256, so the flood

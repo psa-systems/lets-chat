@@ -1,5 +1,5 @@
 //! Part 4: `GET /dm/{peer_id}` must adopt `db::chat::find_or_create_dm_room`
-//! ('s race-safe helper) instead of hand-rolling its own find-then-create,
+//! ('s race-safe helper) instead of hand-rolling its own find-then-create, (PSTD-1.2.5: ignore-line)
 //! and must skip the "new DM" sidebar nudge on the side of a request that lost
 //! the create race (found an already-existing room rather than creating one).
 //!

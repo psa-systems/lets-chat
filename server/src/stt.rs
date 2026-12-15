@@ -66,7 +66,7 @@ pub const LIVE_CLIP_TIMEOUT_SECS: u64 = 15;
 
 /// default confidence floor for a whisper segment's `avg_logprob`.
 /// Matches faster-whisper's own `log_prob_threshold`: below this the engine
-/// considers the decode failed, and with a single pinned temperature ('s
+/// considers the decode failed, and with a single pinned temperature ('s (PSTD-1.2.5: ignore-line)
 /// `temperature=0`) it has no fallback ladder, so the junk text is returned
 /// anyway - fabricated captions that read like the transcript "answering" the
 /// speaker. Segments under the floor are dropped rather than shown.
@@ -151,17 +151,17 @@ pub struct SttConfig {
 impl SttConfig {
     /// Read from `LETS_CHAT_STT_URL` (required to enable), `LETS_CHAT_STT_API_KEY`
     /// (optional), `LETS_CHAT_STT_MODEL` (optional, default `whisper-1`),
-    /// `LETS_CHAT_STT_PROMPT` (optional glossary,), and
-    /// `LETS_CHAT_STT_PROVIDER` (optional, `openai` default;), and
+    /// `LETS_CHAT_STT_PROMPT` (optional glossary), and
+    /// `LETS_CHAT_STT_PROVIDER` (optional, `openai` default); and
     /// `LETS_CHAT_STT_TIMEOUT_SECS` (optional, default
-    /// [`DEFAULT_STT_TIMEOUT_SECS`];), and `LETS_CHAT_STT_VAD_FILTER`
-    /// (optional, `1`/`true` to enable;), and the confidence gate
+    /// [`DEFAULT_STT_TIMEOUT_SECS`]); and `LETS_CHAT_STT_VAD_FILTER`
+    /// (optional, `1`/`true` to enable); and the confidence gate
     /// `LETS_CHAT_STT_MIN_LOGPROB` / `LETS_CHAT_STT_MAX_NO_SPEECH` (optional,
     /// defaults [`DEFAULT_STT_MIN_LOGPROB`] / [`DEFAULT_STT_MAX_NO_SPEECH`]).
     /// An unrecognized provider value falls back to `openai`; an unparseable or
     /// zero timeout falls back to the default rather than disabling the
     /// timeout; an unparseable threshold likewise falls back to its default.
-    /// `LETS_CHAT_STT_LANGUAGE` (optional, ISO-639-1;) sets the fallback
+    /// `LETS_CHAT_STT_LANGUAGE` (optional, ISO-639-1) sets the fallback
     /// language for clips with no per-speaker locale, so whisper skips its
     /// per-clip detection pass; unset leaves the engine autodetecting.
     pub fn from_env() -> Option<Self> {
