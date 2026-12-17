@@ -176,8 +176,10 @@
       <span>{{ "huddle-label"|t }}</span>
     </button>
     {% endif %}
-    {# jump-to-date. The full room history is already in #messages, so
-       this is a client-side scroll-to (auto_scroll.html wires it up). #}
+    {# jump-to-date, a client-side scroll-to over the loaded timeline pages
+       (auto_scroll.html wires it up). The timeline is paginated, so this
+       only reaches days within the loaded pages; spanning the whole room is
+       tracked separately. #}
     <div class="relative" data-lc-jumpdate-root>
       <button type="button"
               data-lc-jumpdate-toggle
