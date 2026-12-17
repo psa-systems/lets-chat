@@ -136,6 +136,15 @@ async fn mark_read_through(t: &TestApp, id: i64) {
         .unwrap();
 }
 
+async fn set_day(t: &TestApp, id: i64, day: &str) {
+    sqlx::query("UPDATE messages SET created_at = ? || ' 12:00:00' WHERE id = ?")
+        .bind(day)
+        .bind(id)
+        .execute(&t.chat)
+        .await
+        .unwrap();
+}
+
 #[tokio::test]
 async fn first_page_is_bounded_and_links_older_pages() {
     let t = app().await;
@@ -207,6 +216,42 @@ async fn first_page_stretches_to_the_unread_watermark() {
 }
 
 #[tokio::test]
+async fn unread_divider_sits_at_the_top_when_the_watermark_predates_the_first_page() {
+    let t = app().await;
+    let poster = other_author(&t).await;
+    let ids = seed(&t, &poster, 0, 600).await;
+    // The watermark is far older than the stretch cap, so the unread row
+    // itself never loads; the divider must still land correctly, at the
+    // top of what did load rather than vanishing or landing elsewhere.
+    mark_read_through(&t, ids[0]).await;
+
+    let (status, body) = get(&t.app, &t.viewer_session, "/room/1").await;
+    assert_eq!(status, StatusCode::OK);
+    let oldest_loaded_idx = ids.len() - 500;
+    let oldest_loaded = ids[oldest_loaded_idx];
+    assert!(
+        body.contains(&format!("body-{:05}", oldest_loaded_idx)),
+        "the page stretches back only to the cap"
+    );
+    assert!(
+        !body.contains(&format!("body-{:05}", oldest_loaded_idx - 1)),
+        "rows beyond the cap are not rendered"
+    );
+    let divider = body.find("data-unread-divider").unwrap();
+    assert!(
+        divider
+            < body
+                .find(&format!("body-{:05}", oldest_loaded_idx))
+                .unwrap(),
+        "with the unread row unloaded, the divider sits above the oldest loaded row"
+    );
+    assert!(
+        body.contains(&format!("/room/1/timeline?before={oldest_loaded}")),
+        "history older than the watermark still loads through the sentinel"
+    );
+}
+
+#[tokio::test]
 async fn at_query_stretches_to_a_permalink_target() {
     let t = app().await;
     let poster = other_author(&t).await;
@@ -234,6 +279,59 @@ async fn at_query_stretches_to_a_permalink_target() {
         .to_str()
         .unwrap();
     assert_eq!(location, format!("/room/1?at={0}#msg-{0}", ids[5]));
+}
+
+#[tokio::test]
+async fn older_page_blanks_a_divider_that_no_longer_starts_a_day() {
+    let t = app().await;
+    let poster = other_author(&t).await;
+    let ids = seed(&t, &poster, 0, 120).await;
+    mark_read_through(&t, *ids.last().unwrap()).await;
+    // The boundary row (the first page's oldest, ids[70]) and the older
+    // page's newest row (ids[69]) share a day: the boundary's divider,
+    // rendered on the first page, is redundant once the join shows an
+    // earlier same-day row above it.
+    let cursor = ids[ids.len() - 50];
+    set_day(&t, ids[69], "2026-01-02").await;
+    set_day(&t, cursor, "2026-01-02").await;
+
+    let (status, page) = get(
+        &t.app,
+        &t.viewer_session,
+        &format!("/room/1/timeline?before={cursor}"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        page.contains(&format!("id=\"lc-daydiv-{cursor}\"")) && page.contains("hidden"),
+        "the boundary's now-redundant day divider is blanked out of band"
+    );
+}
+
+#[tokio::test]
+async fn older_page_keeps_a_divider_that_still_starts_a_day() {
+    let t = app().await;
+    let poster = other_author(&t).await;
+    let ids = seed(&t, &poster, 0, 120).await;
+    mark_read_through(&t, *ids.last().unwrap()).await;
+    // The boundary row (ids[70]) starts a new day relative to the older
+    // page's newest row (ids[69]): its divider from the first page is
+    // still correct and must not be blanked.
+    let cursor = ids[ids.len() - 50];
+    set_day(&t, ids[69], "2026-01-01").await;
+    set_day(&t, cursor, "2026-01-02").await;
+
+    let (status, page) = get(
+        &t.app,
+        &t.viewer_session,
+        &format!("/room/1/timeline?before={cursor}"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        !page.contains(&format!("id=\"lc-daydiv-{cursor}\"")),
+        "a divider that still starts a day is never blanked"
+    );
 }
 
 #[tokio::test]
