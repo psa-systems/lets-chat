@@ -44,6 +44,9 @@ async fn main() {
     // returns Err if a provider is already installed; we treat that as a
     // benign no-op since reqwest may install ring transitively in some
     // builds and we just need SOMETHING installed.
+    // rustls 0.23.48 deprecated the ring provider (no post-quantum key exchange);
+    // it stays until a move to another provider is decided.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     tracing::info!(
         app = APP_NAME,
