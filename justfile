@@ -52,27 +52,23 @@ release_layout := "virtual-workspace"
 # pre-push hook run; must match the version the CI check-spelling action pins.
 cspell_version := "10.5.2"
 
-# Paths `check-internal-names` skips, extending common's default. The added
-# entries hold the product's own public domains (a8n.systems / psa.systems /
-# chat.*) and reserved/private IP literals (10.0.0.x, fc00::, fe80::) as
-# LOAD-BEARING values, not incidental mentions: the desktop first-party-host
-# allowlist and its registrable-domain tests, the help-docs source allowlist,
-# the SSRF / private-IP security code and its fixtures, and the operator/user
-# docs that legitimately name the deployment. Scrubbing those to placeholders
-# would break first-party detection, the SSRF filter and the doc links, so they
-# are exempted here instead. Incidental bare host names (nc-01) were
-# scrubbed rather than exempted. The cleaner long-term fix is to drop the
-# public product domains from the INTERNAL_NAMES_HOSTS pattern itself (that
-# secret is owned outside this repo); this list unblocks local develop-merges
-# in the meantime.
+# Paths `check-internal-names` skips, extending common's default. The public
+# product domains (a8n.systems / psa.systems / chat.*) have been dropped from
+# the INTERNAL_NAMES_HOSTS pattern, so files that only carried those no longer
+# need exempting and were removed from this list. What remains is LOAD-BEARING
+# values that stay in the pattern and cannot be scrubbed: reserved/private IP
+# literals (10.0.0.x, fc00::, fe80::, fd00::1) in the SSRF / private-IP security
+# code and its fixtures and in ip-policy; the internal `.run` hosts and machine
+# names (yt.a8n.run, dev.a8n.run, a8n.run, c-01) in the operator/user docs and
+# a couple of code/config files; plus common's default skips. Incidental bare
+# host names (nc-01) were scrubbed rather than exempted.
 internal_names_exempt_paths := ".forgejo/workflows/ .gitmodules renovate.json Dockerfile* compose*.yml " + \
     "docs/ README.md CHANGELOG.md justfile " + \
-    "desktop/src/main.rs desktop/src/net_guard.rs desktop/src/update.rs desktop/installer/README.md " + \
+    "desktop/src/net_guard.rs desktop/src/update.rs desktop/installer/README.md " + \
     "ip-policy/src/lib.rs " + \
-    "server/src/routes/help_docs.rs server/src/routes/support_panel.rs server/src/ssrf.rs server/src/geoip.rs server/src/http_client.rs server/src/setup_admin.rs " + \
-    "server/locales/en/admin.ftl server/locales/es/admin.ftl server/templates/admin/settings.html " + \
+    "server/src/ssrf.rs server/src/geoip.rs server/src/http_client.rs server/src/setup_admin.rs " + \
     "services/transcription-agent/README.md ci-build/check-release-pin.nu " + \
-    "server/tests/it/routes_help_docs.rs server/tests/it/setup_admin.rs server/tests/it/lc152_resolver_property_pair.rs server/tests/it/db_sessions.rs server/tests/it/lc152_per_site_error_propagation.rs"
+    "server/tests/it/setup_admin.rs server/tests/it/lc152_resolver_property_pair.rs server/tests/it/db_sessions.rs server/tests/it/lc152_per_site_error_propagation.rs"
 
 # Let this repo's own recipes (check, test, run, build, dev-clean, ...) override
 # the same-named ones common.just also defines. Required for the local `default`
