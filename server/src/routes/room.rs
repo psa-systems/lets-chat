@@ -3641,9 +3641,11 @@ pub async fn close_history_panel() -> Result<Html, AppError> {
 }
 
 /// GET /m/:message_id - message permalink. Resolves the message's
-/// canonical page and 302-redirects there with a `#msg-{id}` fragment so the
-/// client (`partials/auto_scroll.html`) scrolls to and highlights it:
-/// `/dm/{peer}#msg-{id}` for a DM, `/room/{room_id}#msg-{id}` otherwise.
+/// canonical page and 302-redirects there with an `?at={id}` query and a
+/// `#msg-{id}` fragment so the bounded first timeline page stretches back to
+/// include the target and the client (`partials/auto_scroll.html`) scrolls to
+/// and highlights it: `/dm/{peer}?at={id}#msg-{id}` for a DM,
+/// `/room/{room_id}?at={id}#msg-{id}` otherwise.
 ///
 /// Returns 404 (not 403) for a missing, deleted, quarantined, or
 /// inaccessible message: the permalink must never reveal that a message
