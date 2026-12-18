@@ -262,10 +262,16 @@ async fn inbox_page_resolves_rows_in_a_fixed_number_of_queries() {
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("msg 0"), "expected the seeded rows to render");
 
+    // Two batched `users_by_ids` calls, not one per row: the page body resolves
+    // every row's author/peer in one call, and the shared DM-sidebar chrome
+    // (`dm_peer_rows`, which renders on every page) resolves its peers in a
+    // second. Both are constant regardless of the 30 rows / 25 distinct authors
+    // seeded here, so a per-row N+1 would push this well above two and still
+    // fail.
     assert_eq!(
         matching(&events, "FROM users WHERE id IN"),
-        1,
-        "users_by_ids must resolve every row's author/peer in one call, got: {events:?}"
+        2,
+        "users_by_ids must resolve rows in a fixed number of batched calls (page body + DM sidebar), got: {events:?}"
     );
     assert_eq!(
         matching(&events, "m1.room_id IN"),
@@ -336,10 +342,16 @@ async fn activity_page_resolves_rows_in_a_fixed_number_of_queries() {
         "expected the seeded rows to render, got: {body}"
     );
 
+    // Two batched `users_by_ids` calls, not one per row: the page body resolves
+    // every row's actor/peer in one call, and the shared DM-sidebar chrome
+    // (`dm_peer_rows`, which renders on every page) resolves its peers in a
+    // second. Both are constant regardless of the 60 rows / 50 distinct repliers
+    // seeded here, so a per-row N+1 would push this well above two and still
+    // fail.
     assert_eq!(
         matching(&events, "FROM users WHERE id IN"),
-        1,
-        "users_by_ids must resolve every row's actor/peer in one call, got: {events:?}"
+        2,
+        "users_by_ids must resolve rows in a fixed number of batched calls (page body + DM sidebar), got: {events:?}"
     );
     assert_eq!(
         matching(&events, "FROM rooms WHERE id IN"),
