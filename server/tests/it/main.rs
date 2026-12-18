@@ -168,6 +168,7 @@ mod routes_highlights;
 mod routes_home_summary;
 mod routes_hovercard;
 mod routes_inbox;
+mod routes_jump_to_date;
 mod routes_keyword_mentions;
 mod routes_maintenance;
 mod routes_math_round_trip;

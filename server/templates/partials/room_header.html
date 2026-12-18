@@ -176,10 +176,10 @@
       <span>{{ "huddle-label"|t }}</span>
     </button>
     {% endif %}
-    {# jump-to-date, a client-side scroll-to over the loaded timeline pages
-       (auto_scroll.html wires it up). The timeline is paginated, so this
-       only reaches days within the loaded pages; spanning the whole room is
-       tracked separately. #}
+    {# jump-to-date (auto_scroll.html wires it up). The timeline is paginated,
+       so the enabled days come from GET /room/{id}/days: a day inside the
+       loaded pages scrolls client-side, an older one navigates via
+       /room/{id}/jump to the ?at= permalink path. #}
     <div class="relative" data-lc-jumpdate-root>
       <button type="button"
               data-lc-jumpdate-toggle

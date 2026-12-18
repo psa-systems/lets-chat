@@ -1638,6 +1638,9 @@ pub fn build_router(state: AppState) -> Router {
         )
         // an older page of the room or DM timeline for its sentinel.
         .route("/room/{room_id}/timeline", get(room::get_timeline_older))
+        // jump-to-date over the whole room, not just the loaded pages.
+        .route("/room/{room_id}/days", get(room::get_room_days))
+        .route("/room/{room_id}/jump", get(room::get_room_jump))
         // POST posts a reply; GET returns an older page of replies for
         // the panel's load-older sentinel.
         .route(
