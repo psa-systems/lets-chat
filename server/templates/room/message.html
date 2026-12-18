@@ -3,7 +3,7 @@
    The client (partials/auto_scroll.html) inserts the same markup for live
    arrivals that cross a day boundary. #}
 {% if let Some(day_label) = message.day_label.as_ref() %}
-<div data-lc-day-divider role="separator" class="lc-day-divider">
+<div id="lc-daydiv-{{ message.id }}" data-lc-day-divider role="separator" class="lc-day-divider">
   <span class="lc-day-rule"></span>
   <span class="lc-day-chip">{{ day_label }}</span>
   <span class="lc-day-rule"></span>
