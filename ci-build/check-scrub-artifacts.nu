@@ -77,6 +77,99 @@ def subject-less-verb [line: string]: nothing -> bool {
     $line =~ $after_period
 }
 
+# Two more shapes that only show up in CSS block comments, where a clause
+# boundary is "once" rather than a period and a reduced relative clause
+# ("same posture as fixed") drops the subject that would normally follow
+# "as". Both are checked only against CSS comment text (see
+# css-comment-lines below): outside CSS, "once adds" never occurs in this
+# repo's prose, but a bare semicolon-then-verb or comma-then-verb check
+# would flag genuine compound predicates ("Reuses the vocabulary; adds a
+# single empty-state", "textarea; add `input-error`") that share a subject
+# with the clause before them, so this repo does not check for that shape
+# at all, in CSS or elsewhere.
+def css-clause-boundary-verb [text: string]: nothing -> bool {
+    let verbs = '(migrates|adds?|fix(es)?|resolves|closes)'
+    $text =~ ('\bonce[ \t]+' + $verbs + '\b')
+}
+
+def css-reduced-relative-verb [text: string]: nothing -> bool {
+    $text =~ '\bas (fixed|resolved|closed|added|migrated)\b'
+}
+
+# A sentence boundary that lands across a line wrap inside the same CSS
+# `/* ... */` block: the previous comment line ends with a `.` or `;` and
+# this one opens straight onto a lowercase scrub-prone verb. This is the
+# CSS analogue of subject-less-verb, which only looks within one line.
+def css-cross-line-verb [prev_ends_clause: bool, text: string]: nothing -> bool {
+    let verbs = '(did|asks|migrates|adds?|fix(es)?|resolves|closes)'
+    $prev_ends_clause and ($text =~ ('^' + $verbs + '\b'))
+}
+
+def strip-comment-marker [text: string]: nothing -> string {
+    $text | str trim | str trim --left --char '*' | str trim
+}
+
+# CSS `/* ... */` block comments, one record per physical comment line, with
+# `prev_ends_clause` true when the previous line of the SAME block ended in
+# `.` or `;` (false for a block's first line, and for a comment that opens
+# and closes on one line, since those never carry a subject across a wrap).
+# CSS has no nested comments, so a simple open/close toggle is enough.
+def css-comment-lines [file: string]: nothing -> list<record<index: int, text: string, prev_ends_clause: bool>> {
+    mut out = []
+    mut in_block = false
+    mut carry = false
+    for pair in (open --raw $file | lines | enumerate) {
+        let raw = $pair.item
+        if not $in_block {
+            let open_idx = ($raw | str index-of "/*")
+            if $open_idx >= 0 {
+                let after_open = ($raw | str substring ($open_idx + 2)..)
+                let close_idx = ($after_open | str index-of "*/")
+                if $close_idx >= 0 {
+                    let content = (strip-comment-marker ($after_open | str substring ..<$close_idx))
+                    $out = ($out | append {index: $pair.index, text: $content, prev_ends_clause: false})
+                } else {
+                    let content = (strip-comment-marker $after_open)
+                    $out = ($out | append {index: $pair.index, text: $content, prev_ends_clause: false})
+                    $in_block = true
+                    $carry = ($content =~ '[.;][ \t]*$')
+                }
+            }
+        } else {
+            let close_idx = ($raw | str index-of "*/")
+            if $close_idx >= 0 {
+                let content = (strip-comment-marker ($raw | str substring ..<$close_idx))
+                $out = ($out | append {index: $pair.index, text: $content, prev_ends_clause: $carry})
+                $in_block = false
+                $carry = false
+            } else {
+                let content = (strip-comment-marker $raw)
+                $out = ($out | append {index: $pair.index, text: $content, prev_ends_clause: $carry})
+                $carry = ($content =~ '[.;][ \t]*$')
+            }
+        }
+    }
+    $out
+}
+
+# Any defect shape in a CSS comment line, as a short label, or null when
+# clean. Includes the shared shapes (scrub-defect) plus the three CSS-only
+# ones above.
+def css-scrub-defect [prev_ends_clause: bool, text: string]: nothing -> any {
+    let shared = (scrub-defect $text)
+    if $shared != null {
+        $shared
+    } else if (css-cross-line-verb $prev_ends_clause $text) {
+        "sentence-initial verb with no subject before it, carried from the line above"
+    } else if (css-clause-boundary-verb $text) {
+        "clause-boundary verb with no subject before it"
+    } else if (css-reduced-relative-verb $text) {
+        "reduced relative clause with no subject before \"as\""
+    } else {
+        null
+    }
+}
+
 # Any defect shape on one line, as a short label, or null when clean.
 def scrub-defect [line: string]: nothing -> any {
     if (dangling-open $line) or (dangling-close $line) {
@@ -127,6 +220,28 @@ def self-test [] {
         }
     }
 
+    let css_cases = [
+        [prev_ends_clause text expect];
+        [true "migrates templates onto them, and add the" true]
+        [false "`[data-mode=\"dark\"]` / high-contrast palettes here." false]
+        [true "adds the high-contrast variants." true]
+        [false "Applies app-wide once migrates templates onto the tokens; until then" true]
+        [false "readable against the dim surface (same posture as fixed" true]
+        [false "text-success-content` by accident - same posture as fixed" true]
+        [false "readable against the dim surface (same posture as the fix that" false]
+        [false "A follow-up migrates templates onto them, and another adds the" false]
+        [false "Applies app-wide once a follow-up migrates templates onto the tokens; until then" false]
+        [true "A further change adds the high-contrast variants." false]
+        [false "dark palette. Same token contract as :root, slate-based dark." false]
+    ]
+    for case in $css_cases {
+        let got = ((css-scrub-defect $case.prev_ends_clause $case.text) != null)
+        if $got != $case.expect {
+            print --stderr $"self-test failed: expected css defect=($case.expect), got ($got) for \(prev_ends_clause=($case.prev_ends_clause)\): ($case.text)"
+            exit 1
+        }
+    }
+
     if not (exempt-site "docs/ROADMAP.md" 9) {
         print --stderr "self-test failed: exempt-site did not match a listed file:line pair"
         exit 1
@@ -172,6 +287,7 @@ def main [] {
         | append (if ("justfile" | path exists) { ["justfile"] } else { [] })
         | sort
     )
+    let css_files = (glob **/*.css --exclude [common/**] | sort)
 
     mut problems = []
 
@@ -205,10 +321,25 @@ def main [] {
         }
     }
 
+    for file in $css_files {
+        for pair in (css-comment-lines $file) {
+            if ($pair.text | str contains $MARKER) {
+                continue
+            }
+            if (exempt-site $file ($pair.index + 1)) {
+                continue
+            }
+            let defect = (css-scrub-defect $pair.prev_ends_clause $pair.text)
+            if $defect != null {
+                $problems = ($problems | append $"($file):($pair.index + 1): ($defect): ($pair.text)")
+            }
+        }
+    }
+
     if ($problems | is-not-empty) {
         print --stderr "Scrub artifact: a tracker-id or reference removal left dangling punctuation, an empty parenthetical, a bare possessive, or a punctuation-only line behind. Fix the prose (or mark a line that must keep the shape with `PSTD-1.2.5: ignore-line`):"
         for p in $problems { print --stderr $"  ($p)" }
         exit 1
     }
-    print $"check-scrub-artifacts: ($md_files | length) markdown files and ($code_files | length) code files checked, no scrub artifacts found."
+    print $"check-scrub-artifacts: ($md_files | length) markdown files, ($code_files | length) code files, and ($css_files | length) CSS files checked, no scrub artifacts found."
 }
