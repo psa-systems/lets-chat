@@ -247,7 +247,7 @@ jobs:
         run: nu ci-build/check-confirm-apostrophe.nu
 
       - name: Swap-safe inline script guard
-        # boosts navigation, swapping <main id="main"> instead of
+        # This guard boosts navigation, swapping <main id="main"> instead of
         # loading a new page, so every inline <script> inside it re-runs on
         # every navigation. A handler registered on document, a repeating
         # timer or an observer stacks a second copy each time, and nothing
