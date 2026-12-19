@@ -7,7 +7,7 @@
 # docker daemon is on the host, the runner in a container). So, like the desktop
 # build, the work happens inside docker: `docker buildx build --target test`
 # runs `bun test` in the agent's Dockerfile test stage and fails the build (and
-# thus this job) on any test failure. adds the `typecheck` stage beside
+# thus this job) on any test failure. A follow-up adds the `typecheck` stage beside
 # it: the tests never import the LiveKit SDK, so agent.ts could (and did) ship
 # with type errors against it.
 #

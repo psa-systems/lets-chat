@@ -2033,7 +2033,7 @@ pub async fn mark_email_verified(
 /// address is verified. `IS NULL` keeps it idempotent - the first verified SSO
 /// login sets it, later logins are no-ops (no `updated_at` churn).
 ///
-/// adds the `email` guard: the stamp asserts that THIS address was
+/// A follow-up adds the `email` guard: the stamp asserts that THIS address was
 /// verified, so it may only be written when the stored address is the one the OP
 /// vouched for. Without it a user could set an arbitrary unverified profile
 /// email, log in, and have their own login stamp that stranger's address as

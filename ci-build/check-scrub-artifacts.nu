@@ -60,7 +60,7 @@ def bare-possessive [line: string]: nothing -> bool {
 }
 
 def comment-content [line: string]: nothing -> string {
-    ($line | str trim | str trim --left --char '#' | str trim --left --char '/' | str trim --left --char '*' | str trim)
+    ($line | str trim | str trim --left --char '#' | str trim --left --char '/' | str trim --left --char '!' | str trim --left --char '*' | str trim)
 }
 
 def bare-punctuation-line [line: string]: nothing -> bool {
@@ -76,11 +76,28 @@ def doubled-preposition [line: string]: nothing -> bool {
 }
 
 # Scrub-prone verbs a deleted tracker id (the sentence's actual subject) used
-# to precede. Checked only at the start of a comment block (see
-# comment-block-boundary): a continuation line that happens to start with one
-# of these words after a non-terminal previous line is not a defect.
+# to precede. Shared by comment-start-verb (block-opening line) and
+# mid-sentence-subjectless-verb (a sentence boundary mid-line).
+const SCRUB_VERBS = '(boosts|added|moved|adds)'
+
+# Checked only at the start of a comment block (see comment-block-boundary): a
+# continuation line that happens to start with one of these words after a
+# non-terminal previous line is not a defect.
 def comment-start-verb [content: string]: nothing -> bool {
-    $content =~ '^(boosts|added|moved)\b'
+    $content =~ $'^($SCRUB_VERBS)\b'
+}
+
+# The same subject-less-verb shape, but where the deleted id sat mid-line
+# right after a sentence-ending period/!/? instead of at the comment block's
+# own start (for example a "main.css)." parenthetical close followed by a
+# lone "moved the last two", where a deleted id used to open that sentence).
+# Unlike comment-start-verb this does not need comment-block-boundary
+# context: the sentence boundary is entirely within the line, so it is
+# checked unconditionally in scrub-defect. Strips the comment marker first:
+# a doc-comment line opens with a literal `!` (`//!`) or `*` run that would
+# otherwise itself look like a sentence-ending punctuation mark.
+def mid-sentence-subjectless-verb [line: string]: nothing -> bool {
+    (comment-content $line) =~ $'[.!?][ \t]+($SCRUB_VERBS)\b'
 }
 
 def ends-sentence [content: string]: nothing -> bool {
@@ -123,6 +140,8 @@ def scrub-defect [line: string]: nothing -> any {
         "line reduced to bare punctuation"
     } else if (doubled-preposition $line) {
         "two prepositions with the deleted id's object missing between them"
+    } else if (mid-sentence-subjectless-verb $line) {
+        "mid-line sentence opens on a verb with no subject after a sentence boundary"
     } else {
         null
     }
@@ -149,6 +168,11 @@ def self-test [] {
         ["# closed by replacing them with commented template entries." false]
         ["The handler is called by with no arguments." true]
         ["The package depended on by both crates is pinned." false]
+        ["# now `.lc-table-wrap` (`overflow-x: auto`, main.css). moved the last two" true]
+        ["# now `.lc-table-wrap` (`overflow-x: auto`, main.css). A follow-up moved the last two" false]
+        ["# thus this job) on any test failure. adds the `typecheck` stage beside" true]
+        ["# thus this job) on any test failure. A follow-up adds the `typecheck` stage beside" false]
+        ["# A sentence. Another sentence with a capitalized Added word." false]
     ]
     for case in $cases {
         let got = ((scrub-defect $case.line) != null)
