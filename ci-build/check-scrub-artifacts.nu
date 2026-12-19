@@ -5,9 +5,11 @@
 # that depended on it: a parenthetical left with a comma or semicolon
 # touching its open or close paren, an empty parenthetical or empty
 # markdown link text, a sentence or parenthetical that opens straight onto
-# a bare possessive with no noun before it, and a line reduced to bare
-# punctuation with no words left (a comment or table cell gutted to a lone
-# period or comma).
+# a bare possessive with no noun before it, a parenthetical that opens onto
+# a single verb glued straight onto a trailing apostrophe-s (a scrub that
+# deleted the tracker id sitting between the verb and that apostrophe-s),
+# and a line reduced to bare punctuation with no words left (a comment or
+# table cell gutted to a lone period or comma).
 #
 # Scanned set: Markdown prose (fenced code blocks skipped) in every markdown
 # file, plus comment lines in Rust, TypeScript, JS, Nushell, and YAML files
@@ -56,6 +58,10 @@ def bare-possessive [line: string]: nothing -> bool {
     ($line =~ '\([ \t]*\x27s\b') or ($line =~ '(^|[.!?][ \t]+)\x27s\b')
 }
 
+def verb-bare-possessive [line: string]: nothing -> bool {
+    $line =~ '\([ \t]*[a-zA-Z]+s\x27s\b'
+}
+
 def bare-punctuation-line [line: string]: nothing -> bool {
     let trimmed = ($line | str trim | str trim --left --char '#' | str trim --left --char '/' | str trim --left --char '*' | str trim)
     ($trimmed | str length) > 0 and ($trimmed =~ '^[.,;:]+$')
@@ -69,6 +75,8 @@ def scrub-defect [line: string]: nothing -> any {
         "empty parenthetical or link text"
     } else if (bare-possessive $line) {
         "bare possessive with no referent before it"
+    } else if (verb-bare-possessive $line) {
+        "bare possessive glued onto the preceding verb"
     } else if (bare-punctuation-line $line) {
         "line reduced to bare punctuation"
     } else {
@@ -87,12 +95,15 @@ def self-test [] {
         ["## [](https://example.invalid/issue/)" true]
         ["That endpoint does not exist yet ('s merge gate), so the release" true]
         ["'s freshness guarantee)." true]
+        ["finalize it (mirrors's remote-control backstop)." true]
         ["# ." true]
         ["// ," true]
         ["A normal sentence with (a parenthetical) and, a comma." false]
         ["A trailing comma before code, like `foo(a, b)`, is fine in prose." false]
         ["The empty set is written `{}`, not a parenthetical at all." false]
         ["See the config table (default: 60) for details." false]
+        ["(this harness's RTCPeerConnection stub has no getTransceivers)" false]
+        ["the whole corpus's `(id, vec)` pairs for ranking" false]
     ]
     for case in $cases {
         let got = ((scrub-defect $case.line) != null)
