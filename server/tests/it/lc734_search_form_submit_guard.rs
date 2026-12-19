@@ -103,7 +103,7 @@ fn every_search_form_guards_native_submit() {
 }
 
 /// The `autocomplete` attribute is only meaningful on `<form>` and on form
-/// controls. removed two copies that sat on a wrapper `<div>` in
+/// controls. A follow-up removed two copies that sat on a wrapper `<div>` in
 /// `enclave/settings.html`, where the browser ignores them.
 #[test]
 fn autocomplete_is_never_set_on_a_plain_div() {

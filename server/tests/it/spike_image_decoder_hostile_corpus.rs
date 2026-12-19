@@ -23,7 +23,7 @@
 //! The avatar fetch caps at 1 MiB, but the UPLOAD path (which runs the same
 //! decoder) allows 10 MiB. Size-dependent decoder bugs (dimension /
 //! allocation overflow that only triggers at large inputs) are exactly what
-//! a 1 MiB-only spike misses. re-ran the corpus scaled to 10 MiB and
+//! a 1 MiB-only spike misses. A follow-up re-ran the corpus scaled to 10 MiB and
 //! it stayed clean (0 panics); those rows are promoted below so the
 //! validation is permanent, not a one-off pre-execution run.
 

@@ -3,7 +3,7 @@
 //!
 //! Three pieces of `ws.rs` state describe the PAGE rather than the connection -
 //! `current_enclave`, `subscribed` and `dm_seen_msg` - and navigation no longer
-//! opens a fresh socket now that boosts it, so this frame is what keeps
+//! opens a fresh socket now that a later change boosts it, so this frame is what keeps
 //! them correct across a swap. The frame's contract is fresh-socket
 //! equivalence: after it is applied, the connection holds exactly what a
 //! socket opened from scratch on the destination page would hold.

@@ -11,7 +11,7 @@ use tower::ServiceExt;
 
 use crate::common;
 
-/// The exact header names requires on every response.
+/// The exact header names required on every response.
 const REQUIRED_HEADERS: &[&str] = &[
     "strict-transport-security",
     "x-content-type-options",

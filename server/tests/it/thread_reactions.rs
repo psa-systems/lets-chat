@@ -276,7 +276,7 @@ async fn live_update_targets_both_the_timeline_and_the_thread() {
 }
 
 /// No id is shared between the room page and an open thread panel. This is the
-/// invariant that keeps fixed, and it covers the thread ROOT, which
+/// invariant that keeps that earlier fix stable, and it covers the thread ROOT, which
 /// appears in both surfaces and whose row id was duplicated before.
 #[tokio::test]
 async fn thread_panel_shares_no_id_with_the_timeline() {

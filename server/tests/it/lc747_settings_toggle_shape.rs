@@ -97,7 +97,7 @@ fn the_status_slot_is_always_present() {
 fn room_manage_binds_an_action_for_every_toggle() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/room/manage.html");
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
-    // added the per-room remote-control toggle alongside the original
+    // A later change added the per-room remote-control toggle alongside the original
     // three; every one still binds an action and goes through the shared partial.
     for field in ["assistant", "digest", "stage", "remote-control"] {
         assert!(

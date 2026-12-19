@@ -27,7 +27,7 @@ async fn app_with_user_in_general() -> (Router, String, String, SqlitePool) {
 /// `random`. Every user on a seeded instance therefore had an accessible room
 /// and the branch was effectively dead in production.
 ///
-/// replaced that predicate with `accessible_rooms_sql`, which requires
+/// A later fix replaced that predicate with `accessible_rooms_sql`, which requires
 /// enclave membership before a channel counts as visible, and had
 /// already removed the auto-join-to-General behaviour. So a fresh non-admin
 /// user is now a member of no enclave, sees no rooms, and reaches the

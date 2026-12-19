@@ -535,7 +535,7 @@ async fn unlink(pool: &SqlitePool, user_id: &str) {
         .unwrap();
 }
 
-// (restores the guard that dropped): a row already linked
+// (restores the guard that an earlier change dropped): a row already linked
 // to a DIFFERENT subject is never relinked. The UPDATE must match zero rows, so
 // an email string - which any user can set on their own profile, unverified -
 // can never re-point an incoming identity onto someone else's account.

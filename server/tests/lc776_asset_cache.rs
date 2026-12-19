@@ -186,7 +186,7 @@ async fn offline_page_is_version_substituted_and_immutable() {
 
 /// URLs deliberately left unversioned, keyed by the file that emits them.
 ///
-/// closed the icon-family hole: `manifest.webmanifest` and `offline.html`
+/// A later fix closed the icon-family hole: `manifest.webmanifest` and `offline.html`
 /// are now served from routes that substitute the asset version, so `base.html`
 /// and `sw.js` version-bust the icons too. What remains is the dev theme gallery
 /// (no `asset_version` field at all, see its own header comment) and the web-push
