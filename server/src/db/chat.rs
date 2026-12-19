@@ -131,7 +131,7 @@ fn map_room(row: &sqlx::sqlite::SqliteRow) -> Room {
 ///
 /// this used to be `room_type = 'public' OR member`, with no enclave
 /// condition, so it returned channels from enclaves the caller is not in - the
-/// A follow-up fixed the same drift for the unread queries. It feeds the forward-message
+/// same drift a follow-up fixed for the unread queries. It feeds the forward-message
 /// destination picker and the rooms API, so those listed rooms the caller would
 /// be refused on open. Visibility now comes from [`accessible_rooms_sql`], the
 /// shared predicate that mirrors [`is_room_accessible`].
