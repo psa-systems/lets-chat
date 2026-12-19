@@ -6,7 +6,7 @@
 # instead of bind-mounting the workdir (the ./dev/cargo-desktop wrapper cannot
 # run on the CI runner). Any failing step fails the build. The image tag must
 # stay aligned with Dockerfile.desktop-linux.
-FROM ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie
+FROM dev.a8n.run/pandoras-box/rust-builder-glibc:v1.5.0-rust1.100.1-trixie
 
 ARG CARGO_BUILD_JOBS=default
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
