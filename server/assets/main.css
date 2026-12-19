@@ -183,7 +183,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
  *
  * The `:root` (light) values are the slate/white palette the templates
  * already hardcode, so introducing the tokens is visually a no-op;
- * migrates templates onto them, and add the
+ * a follow-up migrates templates onto them, and another adds the
  * `[data-mode="dark"]` / high-contrast palettes here. */
 :root {
     /* (Blue Harbor): the neutral ramp is blue-tinted rather than the
@@ -241,8 +241,8 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
        --danger-surface). `*-surface-content` is the foreground text color
        paired with the soft surface; light themes use the saturated text
        color for affordance, dark themes flip to `--content` to keep text
-       readable against the dim surface (same posture as fixed
-       the accent contrast issue). */
+       readable against the dim surface (same posture as the fix that
+       addressed the accent contrast issue). */
     /* Both `*-surface-content` values are hardcoded darker shades (emerald-700,
        amber-700) instead of `var(--success)` / `var(--warning)`. Saturated
        --success (green-600 #16a34a) and --warning (amber-600 #d97706) on
@@ -299,9 +299,9 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
 }
 
 /* dark palette. Same token contract as :root, slate-based dark.
-   Applies app-wide once migrates templates onto the tokens; until then
+   Applies app-wide once a follow-up migrates templates onto the tokens; until then
    only token-using surfaces (body, and anything already migrated) recolor.
- adds the high-contrast variants. */
+   A further change adds the high-contrast variants. */
 [data-mode="dark"] {
     /* Phase 1: palette-CONSTANT status + actor-badge tokens (keyed by mode only, shared across every palette). Values unchanged. */
     --success:          #22c55e;
@@ -325,7 +325,7 @@ html[data-lc-unread-only] [data-lc-sb-section]:not(:has([data-lc-unread]:not(:em
        Surfaces sit just darker than `--success-content` / `--warning-content`
        (which are also green-950 / amber-950 in dark) so the two never
        compose silently invisible if anyone writes `bg-success-surface
-       text-success-content` by accident - same posture as fixed
+       text-success-content` by accident - same posture as the fix applied
        for danger. */
     --success-surface:          #031b0d;
     --success-border:           #14532d; /* green-900 */
