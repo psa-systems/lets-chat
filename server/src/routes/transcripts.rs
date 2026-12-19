@@ -968,7 +968,7 @@ pub async fn close_call_and_finalize(state: &AppState, room_id: i64, call_id: i6
 }
 
 /// backstop: a hard WS drop never sends /end, so close any session the
-/// dropped user started and finalize it (mirrors's remote-control
+/// dropped user started and finalize it (mirrors the remote-control
 /// backstop). Called from the WS disconnect cleanup.
 pub async fn finalize_open_for_user(state: &AppState, user_id: &str) {
     let closed = db::transcripts::end_open_sessions_started_by(&state.chat, user_id)
