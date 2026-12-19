@@ -5,9 +5,10 @@
 # that depended on it: a parenthetical left with a comma or semicolon
 # touching its open or close paren, an empty parenthetical or empty
 # markdown link text, a sentence or parenthetical that opens straight onto
-# a bare possessive with no noun before it, and a line reduced to bare
+# a bare possessive with no noun before it, a line reduced to bare
 # punctuation with no words left (a comment or table cell gutted to a lone
-# period or comma).
+# period or comma), and a sentence boundary mid-line that opens straight
+# onto a lowercase third-person-singular verb with no subject before it.
 #
 # Scanned set: Markdown prose (fenced code blocks skipped) in every markdown
 # file, plus comment lines in Rust, TypeScript, JS, Nushell, and YAML files
@@ -61,6 +62,21 @@ def bare-punctuation-line [line: string]: nothing -> bool {
     ($trimmed | str length) > 0 and ($trimmed =~ '^[.,;:]+$')
 }
 
+# Scrub-prone third-person-singular verbs that a deleted tracker id (the
+# sentence's actual subject) used to precede. A capitalized form at the same
+# spot is ordinary English and not flagged; a lowercase form directly after
+# a sentence boundary mid-line is the tell: the subject before it is gone.
+# A comment line is NOT itself treated as a boundary here: `// resolves X`
+# as the first line of a doc comment is ordinary style (the implicit
+# subject is the function below it), not a scrub artifact.
+def subject-less-verb [line: string]: nothing -> bool {
+    let verbs = '(did|asks|adds|fixes|resolves|closes)'
+    # The char right before the period excludes a digit so an ordered-list
+    # marker ("1. resolves ...") is not mistaken for a sentence boundary.
+    let after_period = ('[^0-9]\.[ \t]+' + $verbs + '\b')
+    $line =~ $after_period
+}
+
 # Any defect shape on one line, as a short label, or null when clean.
 def scrub-defect [line: string]: nothing -> any {
     if (dangling-open $line) or (dangling-close $line) {
@@ -71,6 +87,8 @@ def scrub-defect [line: string]: nothing -> any {
         "bare possessive with no referent before it"
     } else if (bare-punctuation-line $line) {
         "line reduced to bare punctuation"
+    } else if (subject-less-verb $line) {
+        "sentence-initial verb with no subject before it"
     } else {
         null
     }
@@ -89,10 +107,17 @@ def self-test [] {
         ["'s freshness guarantee)." true]
         ["# ." true]
         ["// ," true]
+        ["needs a mobile reflow. did that reflow for the composer" true]
+        ["// first authed response stamps it from the server pref. adds the" true]
         ["A normal sentence with (a parenthetical) and, a comma." false]
         ["A trailing comma before code, like `foo(a, b)`, is fine in prose." false]
         ["The empty set is written `{}`, not a parenthetical at all." false]
         ["See the config table (default: 60) for details." false]
+        ["Full stop. Did this work as expected?" false]
+        ["// resolves the session from." false]
+        ["# This fixes the bug." false]
+        ["The gate resolves conflicts automatically." false]
+        ["this adds the one piece asks for that" false]
     ]
     for case in $cases {
         let got = ((scrub-defect $case.line) != null)
