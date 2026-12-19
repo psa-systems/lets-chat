@@ -3688,7 +3688,7 @@ html:not(.lc-no-tts) .lc-menu-group-tools:has(.lc-read-aloud) {
    the room-header action cluster are fixed-width dense single lines (up to ~10
    icon buttons + the textarea / the room title), so forcing 44px WIDTH there
    overflows a ~360px viewport; those get height only. Full 44x44 on those dense
-   rows needs a mobile reflow. did that reflow for the composer (the
+   rows needs a mobile reflow. A follow-up did that reflow for the composer (the
    .lc-composer-bar now wraps under a full-width input), so the composer buttons
    below take a full 44x44 min-width too. The room-header action cluster
    (.lc-header-action) still does not wrap, so it stays height-only - it clears
