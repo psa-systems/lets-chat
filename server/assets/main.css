@@ -5683,7 +5683,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     transform: translateX(0);
     transition: transform 0.2s ease, visibility 0.2s ease;
 }
-/* Off-canvas + non-interactive when closed (was display:none, which could not
+/* Off-canvas + non-interactive when closed (was display:none, which could not (PSTD-1.2.5: ignore-line)
    animate). visibility transitions discretely so the slide-out still shows. */
 .lc-transcript.hidden { transform: translateX(100%); visibility: hidden; }
 

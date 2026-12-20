@@ -205,7 +205,7 @@ pub async fn get_page(
     };
     let can_manage_overrides = crate::perms::room_can_manage_overrides(enclave_role, &user.role);
     // enclave owner/admin (or site admin) can delete the room from this
-    // page. The delete-room affordance was orphaned when removed the
+    // page. The delete-room affordance was orphaned when a prior change removed the
     // enclave landing menu; this restores it on the room's own info page, gated
     // by the same `enclave_can_manage` that `post_delete_room` enforces.
     let can_manage = crate::perms::enclave_can_manage(enclave_role, &user.role);
