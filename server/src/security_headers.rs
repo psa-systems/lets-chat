@@ -53,9 +53,9 @@ const PERMISSIONS_POLICY: HeaderValue = HeaderValue::from_static(
 /// - `img-src` allows `data:`/`blob:` (avatar/upload previews) and the Giphy
 ///   CDN (`*.giphy.com`) because the GIF picker grid hotlinks Giphy
 ///   preview thumbnails (the posted GIF itself is re-hosted same-origin).
-///   migrated from the dead Tenor CDN allowance to Giphy ( moved
-///   the provider but left this directive pointing at Tenor, so the grid
-///   thumbnails were CSP-blocked).
+///   This migrated from the dead Tenor CDN allowance to Giphy (a follow-up
+///   moved the provider but left this directive pointing at Tenor, so the
+///   grid thumbnails were CSP-blocked).
 /// - `connect-src` allows `ws:`/`wss:` for the `/ws` live hub.
 /// - `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'` and
 ///   `form-action 'self'` are the real hardening wins this adds.
