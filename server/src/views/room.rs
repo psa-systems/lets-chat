@@ -199,21 +199,39 @@ pub async fn build_poll_view(
     let mine = db::polls::user_votes(chat_pool, message_id, viewer_id).await?;
     let closed = db::polls::is_closed(chat_pool, message_id).await?;
 
+    // For a non-anonymous poll, gather each option's voter ids first, then
+    // resolve every voter's label in one bulk query across all options rather
+    // than a per-voter lookup against the auth pool.
+    let mut option_voter_ids: Vec<Vec<String>> = Vec::with_capacity(tallies.len());
+    if !poll.anonymous {
+        for t in &tallies {
+            option_voter_ids.push(db::polls::voter_ids_for_option(chat_pool, t.id).await?);
+        }
+    }
+    let voter_names = if poll.anonymous {
+        std::collections::HashMap::new()
+    } else {
+        let all_ids: Vec<&str> = option_voter_ids
+            .iter()
+            .flat_map(|ids| ids.iter().map(String::as_str))
+            .collect();
+        db::auth::display_names_for_ids(auth_pool, &all_ids).await?
+    };
+
     let mut options = Vec::with_capacity(tallies.len());
-    for t in tallies {
+    for (idx, t) in tallies.into_iter().enumerate() {
         let voters = if poll.anonymous {
             Vec::new()
         } else {
-            let ids = db::polls::voter_ids_for_option(chat_pool, t.id).await?;
-            let mut names = Vec::with_capacity(ids.len());
-            for id in ids {
-                let label = db::auth::find_user_by_id(auth_pool, &id)
-                    .await?
-                    .map(|u| u.display_name.unwrap_or(u.username))
-                    .unwrap_or_else(|| "(unknown)".to_string());
-                names.push(label);
-            }
-            names
+            option_voter_ids[idx]
+                .iter()
+                .map(|id| {
+                    voter_names
+                        .get(id)
+                        .map(|(username, dname)| dname.clone().unwrap_or_else(|| username.clone()))
+                        .unwrap_or_else(|| "(unknown)".to_string())
+                })
+                .collect()
         };
         let pct = if total_voters > 0 {
             (t.count * 100 / total_voters).min(100)
@@ -277,18 +295,21 @@ pub async fn build_follow_up_view(
     let raw = db::followups::items(chat_pool, message_id).await?;
     let done_count = raw.iter().filter(|i| i.done).count();
     let total = raw.len();
+    // Resolve every assignee label in one bulk query rather than per-item.
+    let assignee_ids: Vec<&str> = raw
+        .iter()
+        .filter_map(|it| it.assignee_id.as_deref())
+        .collect();
+    let names = db::auth::display_names_for_ids(auth_pool, &assignee_ids).await?;
     let mut items = Vec::with_capacity(total);
     for it in raw {
         let assigned_to_me = it.assignee_id.as_deref() == Some(viewer_id);
-        let assignee_label = match it.assignee_id.as_deref() {
-            None => None,
-            Some(uid) => Some(
-                db::auth::find_user_by_id(auth_pool, uid)
-                    .await?
-                    .map(|u| u.display_name.unwrap_or(u.username))
-                    .unwrap_or_else(|| "(unknown)".to_string()),
-            ),
-        };
+        let assignee_label = it.assignee_id.as_deref().map(|uid| {
+            names
+                .get(uid)
+                .map(|(username, dname)| dname.clone().unwrap_or_else(|| username.clone()))
+                .unwrap_or_else(|| "(unknown)".to_string())
+        });
         items.push(FollowUpItemView {
             id: it.id,
             text: it.text,

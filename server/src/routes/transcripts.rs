@@ -968,7 +968,7 @@ pub async fn close_call_and_finalize(state: &AppState, room_id: i64, call_id: i6
 }
 
 /// backstop: a hard WS drop never sends /end, so close any session the
-/// dropped user started and finalize it (mirrors's remote-control
+/// dropped user started and finalize it (mirrors the remote-control
 /// backstop). Called from the WS disconnect cleanup.
 pub async fn finalize_open_for_user(state: &AppState, user_id: &str) {
     let closed = db::transcripts::end_open_sessions_started_by(&state.chat, user_id)
@@ -1091,6 +1091,28 @@ async fn build_index_rows(
     };
     let candidates = db::transcripts::list_recent(&state.chat, None, SCAN).await?;
 
+    // Resolve every DM candidate's peer (the other member) and that peer's label
+    // in one bulk query each, rather than a per-row member + auth lookup. The
+    // membership lookup matches `list_room_member_ids`, so it still headlines the
+    // peer for an admin viewing a DM they are not a member of.
+    let dm_room_ids: Vec<i64> = candidates
+        .iter()
+        .filter(|c| c.room_type == "dm" && !(hide_empty && c.segment_count == 0))
+        .map(|c| c.room_id)
+        .collect();
+    let members_by_room = db::chat::member_ids_for_rooms(&state.chat, &dm_room_ids).await?;
+    let peer_by_room: std::collections::HashMap<i64, &str> = members_by_room
+        .iter()
+        .filter_map(|(room_id, members)| {
+            members
+                .iter()
+                .find(|m| *m != &user.id)
+                .map(|pid| (*room_id, pid.as_str()))
+        })
+        .collect();
+    let peer_ids: Vec<&str> = peer_by_room.values().copied().collect();
+    let peer_labels = db::auth::display_names_for_ids(&state.auth, &peer_ids).await?;
+
     let mut rows: Vec<TranscriptIndexRow> = Vec::new();
     for c in candidates {
         if rows.len() >= SHOW {
@@ -1105,12 +1127,16 @@ async fn build_index_rows(
         // DM: headline the peer (the other member); voice: the channel name.
         let is_dm = c.room_type == "dm";
         let (title, kind_label) = if is_dm {
-            let members = db::chat::list_room_member_ids(&state.chat, c.room_id)
-                .await
-                .unwrap_or_default();
-            let peer = members.into_iter().find(|m| m != &user.id);
-            let title = match peer {
-                Some(pid) => label_for(state, &pid).await,
+            let title = match peer_by_room.get(&c.room_id) {
+                Some(pid) => peer_labels
+                    .get(*pid)
+                    .map(|(username, dname)| {
+                        dname
+                            .clone()
+                            .filter(|d| !d.is_empty())
+                            .unwrap_or_else(|| username.clone())
+                    })
+                    .unwrap_or_else(|| (*pid).to_string()),
                 None => crate::i18n::translate_current("transcript-kind-dm"),
             };
             (title, crate::i18n::translate_current("transcript-kind-dm"))

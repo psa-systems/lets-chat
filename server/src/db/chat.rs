@@ -1521,6 +1521,36 @@ pub async fn list_room_member_ids(
     Ok(rows.into_iter().map(|r| r.get("user_id")).collect())
 }
 
+/// Batched form of [`list_room_member_ids`]: room id -> its member user ids,
+/// for a set of rooms, in one query. A room with no members is absent from the
+/// map (callers treat a missing entry as an empty roster). Used by list surfaces
+/// that otherwise resolve each row's members with their own query.
+pub async fn member_ids_for_rooms(
+    pool: &sqlx::SqlitePool,
+    room_ids: &[i64],
+) -> Result<std::collections::HashMap<i64, Vec<String>>, sqlx::Error> {
+    if room_ids.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let placeholders = std::iter::repeat_n("?", room_ids.len())
+        .collect::<Vec<_>>()
+        .join(",");
+    let sql =
+        format!("SELECT room_id, user_id FROM room_members WHERE room_id IN ({placeholders})");
+    let mut q = sqlx::query(&sql);
+    for id in room_ids {
+        q = q.bind(id);
+    }
+    let rows = q.fetch_all(pool).await?;
+    let mut map: std::collections::HashMap<i64, Vec<String>> = std::collections::HashMap::new();
+    for r in rows {
+        map.entry(r.get::<i64, _>("room_id"))
+            .or_default()
+            .push(r.get::<String, _>("user_id"));
+    }
+    Ok(map)
+}
+
 /// the user_ids of every member of the enclave that owns `room_id`.
 /// A public room is reachable only by members of its enclave (see
 /// `is_room_accessible`), so its live events fan out to exactly this set - not

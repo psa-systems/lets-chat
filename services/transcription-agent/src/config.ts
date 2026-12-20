@@ -42,7 +42,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   };
 }
 
-/** Parse and validate the dispatch job metadata ( sends this JSON). */
+/** Parse and validate the dispatch job metadata (the agent sends this JSON). */
 export function parseJobMeta(raw: string | undefined): JobMeta {
   let obj: unknown;
   try {

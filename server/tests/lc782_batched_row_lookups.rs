@@ -280,6 +280,130 @@ async fn inbox_page_resolves_rows_in_a_fixed_number_of_queries() {
     );
 }
 
+// ── the home dashboard ───────────────────────────────────────────────────────
+
+/// The home dashboard resolves its catch-up authors and DM peers through the
+/// batched helpers, so the per-row single-id auth lookup (`find_user_by_id`,
+/// `FROM users WHERE id = ?`) does not scale with the number of cards. A
+/// regression to a per-row loop would push the single-id count up by roughly one
+/// per seeded row.
+#[tokio::test(flavor = "current_thread")]
+async fn home_dashboard_resolves_rows_in_a_fixed_number_of_queries() {
+    let t = app().await;
+    // 20 distinct catch-up authors posting unread top-level messages in General
+    // (seeded public room 1), plus 20 distinct DM peers each posting one unread
+    // DM - 40 rows with distinct authors/peers.
+    for i in 0..20 {
+        let author = db::auth::create_user(&t.auth, &format!("dash-author-{i}"), "h")
+            .await
+            .unwrap();
+        db::enclave::backfill_general_membership(&t.auth, &t.chat)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO messages (room_id, user_id, body) VALUES (1, ?, ?)")
+            .bind(&author)
+            .bind(format!("dash {i}"))
+            .execute(&t.chat)
+            .await
+            .unwrap();
+    }
+    for i in 0..20 {
+        let peer = db::auth::create_user(&t.auth, &format!("dash-peer-{i}"), "h")
+            .await
+            .unwrap();
+        let (room, _) = db::chat::find_or_create_dm_room(&t.chat, "dm", &t.viewer_id, &peer)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO messages (room_id, user_id, body) VALUES (?, ?, ?)")
+            .bind(room.id)
+            .bind(&peer)
+            .bind(format!("dm {i}"))
+            .execute(&t.chat)
+            .await
+            .unwrap();
+    }
+
+    let (status, _body, events) = queries_for(&t.app, &t.viewer_session, "/").await;
+    assert_eq!(status, StatusCode::OK);
+
+    // The batched author/peer resolve runs (page body + DM-sidebar chrome).
+    assert!(
+        matching(&events, "FROM users WHERE id IN") >= 1,
+        "the dashboard must resolve rows through users_by_ids, got: {events:?}"
+    );
+    // No per-row `find_user_by_id`: the single-id user lookup stays a small
+    // constant regardless of the 40 seeded rows (a per-row regression would push
+    // this toward ~40).
+    assert!(
+        matching(&events, "FROM users WHERE id = ?") <= 5,
+        "single-id user lookups must not scale with the row count, got {}: {events:?}",
+        matching(&events, "FROM users WHERE id = ?")
+    );
+}
+
+// ── admin surfaces: members panel + invite list ─────────────────────────────
+
+/// The room members panel must resolve every member's record through one
+/// batched `users_by_ids` call, not one `find_user_by_id` per member. The panel
+/// is a bare fragment (no DM-sidebar chrome), so that batched lookup is the only
+/// `WHERE id IN` query in the render.
+#[tokio::test(flavor = "current_thread")]
+async fn members_panel_resolves_members_in_one_query() {
+    let t = app().await;
+    // 30 distinct members in General (the seeded public room 1 belongs to it),
+    // so a per-row loop would cost roughly one auth-pool lookup per member.
+    for i in 0..30 {
+        db::auth::create_user(&t.auth, &format!("member-{i}"), "h")
+            .await
+            .unwrap();
+        db::enclave::backfill_general_membership(&t.auth, &t.chat)
+            .await
+            .unwrap();
+    }
+
+    let (status, _body, events) = queries_for(&t.app, &t.viewer_session, "/room/1/members").await;
+    assert_eq!(status, StatusCode::OK);
+
+    assert_eq!(
+        matching(&events, "FROM users WHERE id IN"),
+        1,
+        "users_by_ids must resolve every member in one batched call, got: {events:?}"
+    );
+}
+
+/// The admin invite list must resolve every creator + redeemer label through
+/// one batched `display_names_for_ids` call, not one `find_user_by_id` per
+/// invite row.
+#[tokio::test(flavor = "current_thread")]
+async fn admin_invites_resolve_labels_in_one_query() {
+    let t = app().await;
+    // 20 invite codes, each created by a distinct user, so a per-row loop would
+    // cost roughly one auth-pool lookup per row.
+    for i in 0..20 {
+        let creator = db::auth::create_user(&t.auth, &format!("inviter-{i}"), "h")
+            .await
+            .unwrap();
+        db::auth::create_invite_code(&t.auth, &format!("code-{i}"), &creator)
+            .await
+            .unwrap();
+    }
+
+    let (status, _body, events) = queries_for(&t.app, &t.viewer_session, "/admin/invites").await;
+    assert_eq!(status, StatusCode::OK);
+
+    // `display_names_for_ids` has a distinct column list, so the DM-sidebar
+    // chrome's `users_by_ids` (which selects the full user record) does not
+    // match this needle; only `build_invite_views` does.
+    assert_eq!(
+        matching(
+            &events,
+            "SELECT id, username, display_name FROM users WHERE id IN"
+        ),
+        1,
+        "build_invite_views must resolve every creator/redeemer in one batched call, got: {events:?}"
+    );
+}
+
 /// A full 60-row Activity page must resolve every row's actor, room and DM
 /// peer through the batched helpers, not one query per row.
 #[tokio::test(flavor = "current_thread")]

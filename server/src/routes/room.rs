@@ -195,11 +195,15 @@ async fn get_voice_room(
         can_manage_sidebar_categories,
         sidebar_current_enclave,
     ) = super::load_chrome(state, user, Some(enclave_id)).await?;
+    // Resolve every huddle participant in one bulk query rather than a per-user
+    // lookup against the auth pool.
+    let voice_user_ids = state.hub.voice_room_users(room.id);
+    let uid_refs: Vec<&str> = voice_user_ids.iter().map(String::as_str).collect();
+    let voice_users = db::auth::users_by_ids(&state.auth, &uid_refs).await?;
     let mut participants = Vec::new();
-    for uid in state.hub.voice_room_users(room.id) {
-        let record = db::auth::find_user_by_id(&state.auth, &uid).await?;
+    for uid in voice_user_ids {
+        let record = voice_users.get(&uid);
         let label = record
-            .as_ref()
             .map(|r| {
                 r.display_name
                     .clone()
@@ -207,7 +211,7 @@ async fn get_voice_room(
                     .unwrap_or_else(|| r.username.clone())
             })
             .unwrap_or_else(|| "(unknown)".to_string());
-        let (avatar_ext, status, custom_status) = match &record {
+        let (avatar_ext, status, custom_status) = match record {
             Some(r) => (
                 r.avatar_ext.clone(),
                 super::effective_status(state, &uid, &r.status),
@@ -724,7 +728,12 @@ pub async fn get_room(
     let huddle_enabled = room.room_type != "dm";
     let mut huddle_participants = Vec::new();
     if huddle_enabled {
-        for uid in state.hub.voice_room_users(room_id) {
+        // Resolve everyone on the line in one bulk query rather than a per-user
+        // lookup against the auth pool.
+        let voice_user_ids = state.hub.voice_room_users(room_id);
+        let uid_refs: Vec<&str> = voice_user_ids.iter().map(String::as_str).collect();
+        let voice_users = db::auth::users_by_ids(&state.auth, &uid_refs).await?;
+        for uid in voice_user_ids {
             // never list the viewer themselves in the pre-join lobby. If
             // they were really on the line they would be joined (voice.js shows
             // the in-call grid, not this lobby), so seeing yourself here is always
@@ -734,9 +743,8 @@ pub async fn get_room(
             if uid == user.id {
                 continue;
             }
-            let record = db::auth::find_user_by_id(&state.auth, &uid).await?;
+            let record = voice_users.get(&uid);
             let label = record
-                .as_ref()
                 .map(|r| {
                     r.display_name
                         .clone()
@@ -744,7 +752,7 @@ pub async fn get_room(
                         .unwrap_or_else(|| r.username.clone())
                 })
                 .unwrap_or_else(|| "(unknown)".to_string());
-            let (avatar_ext, status, custom_status) = match &record {
+            let (avatar_ext, status, custom_status) = match record {
                 Some(r) => (
                     r.avatar_ext.clone(),
                     super::effective_status(&state, &uid, &r.status),
@@ -2302,6 +2310,11 @@ async fn resolve_tokens_for_room(
                 {
                     let member_ids =
                         db::user_groups::list_member_ids(&state.chat, group_id).await?;
+                    // Resolve the group's members in one bulk query rather than a
+                    // per-member lookup against the auth pool.
+                    let member_refs: Vec<&str> = member_ids.iter().map(String::as_str).collect();
+                    let member_users =
+                        db::auth::display_names_for_ids(&state.auth, &member_refs).await?;
                     for uid in member_ids {
                         if uid == author_id {
                             continue;
@@ -2309,10 +2322,10 @@ async fn resolve_tokens_for_room(
                         if !candidate_set.contains(uid.as_str()) {
                             continue;
                         }
-                        if let Some(rec) = db::auth::find_user_by_id(&state.auth, &uid).await? {
+                        if let Some((username, _)) = member_users.get(&uid) {
                             targets.push(db::mentions::MentionRef {
-                                user_id: rec.id,
-                                username: rec.username,
+                                user_id: uid.clone(),
+                                username: username.clone(),
                             });
                         }
                     }
