@@ -5,13 +5,16 @@
 # that depended on it: a parenthetical left with a comma or semicolon
 # touching its open or close paren, an empty parenthetical or empty
 # markdown link text, a sentence or parenthetical that opens straight onto
-# a bare possessive with no noun before it, a line reduced to bare
-# punctuation with no words left (a comment or table cell gutted to a lone
-# period or comma), a sentence boundary mid-line that opens straight onto a
-# lowercase third-person-singular verb with no subject before it, and the
-# reduced-relative-clause shape where the deleted id was the subject of
-# "fixed", "removes", "removed", "moved", or "closed" (a noun phrase
-# immediately followed by one of those verbs with no subject between them).
+# a bare possessive with no noun before it, a parenthetical that opens onto
+# a single verb glued straight onto a trailing apostrophe-s (a scrub that
+# deleted the tracker id sitting between the verb and that apostrophe-s),
+# a line reduced to bare punctuation with no words left (a comment or table
+# cell gutted to a lone period or comma), a sentence boundary mid-line that
+# opens straight onto a lowercase third-person-singular verb with no
+# subject before it, and the reduced-relative-clause shape where the
+# deleted id was the subject of "fixed", "removes", "removed", "moved", or
+# "closed" (a noun phrase immediately followed by one of those verbs with
+# no subject between them).
 #
 # Scanned set: Markdown prose (fenced code blocks skipped) in every markdown
 # file, plus comment lines in Rust, TypeScript, JS, Nushell, and YAML files
@@ -58,6 +61,10 @@ def empty-bracket [line: string]: nothing -> bool {
 
 def bare-possessive [line: string]: nothing -> bool {
     ($line =~ '\([ \t]*\x27s\b') or ($line =~ '(^|[.!?][ \t]+)\x27s\b')
+}
+
+def verb-bare-possessive [line: string]: nothing -> bool {
+    $line =~ '\([ \t]*[a-zA-Z]+s\x27s\b'
 }
 
 def bare-punctuation-line [line: string]: nothing -> bool {
@@ -223,6 +230,8 @@ def scrub-defect [line: string]: nothing -> any {
         "empty parenthetical or link text"
     } else if (bare-possessive $line) {
         "bare possessive with no referent before it"
+    } else if (verb-bare-possessive $line) {
+        "bare possessive glued onto the preceding verb"
     } else if (bare-punctuation-line $line) {
         "line reduced to bare punctuation"
     } else if (subject-less-verb $line) {
@@ -245,6 +254,7 @@ def self-test [] {
         ["## [](https://example.invalid/issue/)" true]
         ["That endpoint does not exist yet ('s merge gate), so the release" true]
         ["'s freshness guarantee)." true]
+        ["finalize it (mirrors's remote-control backstop)." true]
         ["# ." true]
         ["// ," true]
         ["needs a mobile reflow. did that reflow for the composer" true]
@@ -253,6 +263,8 @@ def self-test [] {
         ["A trailing comma before code, like `foo(a, b)`, is fine in prose." false]
         ["The empty set is written `{}`, not a parenthetical at all." false]
         ["See the config table (default: 60) for details." false]
+        ["(this harness's RTCPeerConnection stub has no getTransceivers)" false]
+        ["the whole corpus's `(id, vec)` pairs for ranking" false]
         ["Full stop. Did this work as expected?" false]
         ["// resolves the session from." false]
         ["# This fixes the bug." false]
