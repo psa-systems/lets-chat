@@ -258,7 +258,7 @@ async fn build_dashboard(
     for row in &catch_candidates {
         user_ids.push(row.author_user_id.as_str());
     }
-    let user_recs = db::auth::users_by_ids(&state.auth, &user_ids).await?;
+    let user_records = db::auth::users_by_ids(&state.auth, &user_ids).await?;
 
     // source message id per catch-up row, kept parallel so a bodyless
     // preview can be back-filled with a per-type attachment label below.
@@ -272,7 +272,7 @@ async fn build_dashboard(
         let Some(peer_id) = peer_by_room.get(&row.room_id) else {
             continue;
         };
-        let Some(peer) = user_recs.get(peer_id) else {
+        let Some(peer) = user_records.get(peer_id) else {
             continue;
         };
         let label = peer
@@ -297,7 +297,7 @@ async fn build_dashboard(
         }
         // the newest unread message's author drives the row avatar. A deleted
         // author falls back to initials.
-        let author = user_recs.get(&row.author_user_id);
+        let author = user_records.get(&row.author_user_id);
         let (author_name, author_avatar_ext, author_status, author_custom_status) = match author {
             Some(a) => {
                 let status = super::effective_status(state, &row.author_user_id, &a.status);
