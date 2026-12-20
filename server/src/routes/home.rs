@@ -226,12 +226,13 @@ async fn build_dashboard(
     let inbox_rows =
         db::inbox::list_unread(chat, &user.id, is_admin, &blocked, PREVIEW_SCAN, None).await?;
     let mut room_names: HashMap<i64, String> = HashMap::new();
-    let mut catch_up: Vec<CatchUpRow> = Vec::new();
-    // source message id per catch-up row, kept parallel so a bodyless
-    // preview can be back-filled with a per-type attachment label below.
-    let mut catch_up_msg_ids: Vec<i64> = Vec::new();
-    let mut dms: Vec<DmRow> = Vec::new();
+    // First pass: dedup to one row per room (first occurrence = newest preview)
+    // and split into DM vs catch-up candidates in order, so the per-row peer,
+    // author and user lookups below collapse into a fixed number of bulk queries
+    // rather than one per card.
     let mut seen: HashSet<i64> = HashSet::new();
+    let mut dm_candidates: Vec<&db::inbox::InboxRow> = Vec::new();
+    let mut catch_candidates: Vec<&db::inbox::InboxRow> = Vec::new();
     for row in &inbox_rows {
         room_names
             .entry(row.room_id)
@@ -240,67 +241,93 @@ async fn build_dashboard(
             continue;
         }
         if row.room_type == "dm" {
-            if dms.len() >= CARD_CAP {
-                continue;
-            }
-            let Some(peer_id) = db::chat::get_dm_peer(chat, row.room_id, &user.id).await? else {
-                continue;
-            };
-            let Some(peer) = db::auth::find_user_by_id(&state.auth, &peer_id).await? else {
-                continue;
-            };
-            let label = peer
-                .display_name
-                .clone()
-                .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| format!("@{}", peer.username));
-            let status = super::effective_status(state, &peer_id, &peer.status);
-            dms.push(DmRow {
-                peer_id,
-                label,
-                username: peer.username,
-                avatar_ext: peer.avatar_ext,
-                status,
-                custom_status: peer.custom_status,
-                unread: *dm_counts.get(&row.room_id).unwrap_or(&0),
-            });
-        } else if catch_up.len() < CARD_CAP {
-            // resolve the newest unread message's author for the row
-            // avatar. One lookup per shown row (cap 6), mirroring how the DM rows
-            // above resolve their peer. A deleted author falls back to initials.
-            let author = db::auth::find_user_by_id(&state.auth, &row.author_user_id).await?;
-            let (author_name, author_avatar_ext, author_status, author_custom_status) = match author
-            {
-                Some(a) => {
-                    let status = super::effective_status(state, &row.author_user_id, &a.status);
-                    // the avatar initial follows the display label.
-                    let label = match a.display_name.as_deref() {
-                        Some(n) if !n.trim().is_empty() => n.to_string(),
-                        _ => a.username,
-                    };
-                    (label, a.avatar_ext, status, a.custom_status)
-                }
-                None => (
-                    row.author_user_id.clone(),
-                    None,
-                    "offline".to_string(),
-                    None,
-                ),
-            };
-            catch_up_msg_ids.push(row.message_id);
-            catch_up.push(CatchUpRow {
-                room_id: row.room_id,
-                name: row.room_name.clone(),
-                preview: preview_text(&row.body),
-                unread: *room_counts.get(&row.room_id).unwrap_or(&0),
-                created_at: row.created_at.clone(),
-                author_id: row.author_user_id.clone(),
-                author_name,
-                author_avatar_ext,
-                author_status,
-                author_custom_status,
-            });
+            dm_candidates.push(row);
+        } else {
+            catch_candidates.push(row);
         }
+    }
+
+    // Resolve every DM candidate's peer in one query, then resolve those peers
+    // and the catch-up authors together in one more.
+    let dm_room_ids: Vec<i64> = dm_candidates.iter().map(|r| r.room_id).collect();
+    let peer_by_room = db::chat::dm_peers_for_rooms(chat, &user.id, &dm_room_ids).await?;
+    let mut user_ids: Vec<&str> = Vec::with_capacity(peer_by_room.len() + catch_candidates.len());
+    for pid in peer_by_room.values() {
+        user_ids.push(pid.as_str());
+    }
+    for row in &catch_candidates {
+        user_ids.push(row.author_user_id.as_str());
+    }
+    let user_recs = db::auth::users_by_ids(&state.auth, &user_ids).await?;
+
+    // source message id per catch-up row, kept parallel so a bodyless
+    // preview can be back-filled with a per-type attachment label below.
+    let mut catch_up_msg_ids: Vec<i64> = Vec::new();
+    let mut catch_up: Vec<CatchUpRow> = Vec::new();
+    let mut dms: Vec<DmRow> = Vec::new();
+    for row in dm_candidates {
+        if dms.len() >= CARD_CAP {
+            break;
+        }
+        let Some(peer_id) = peer_by_room.get(&row.room_id) else {
+            continue;
+        };
+        let Some(peer) = user_recs.get(peer_id) else {
+            continue;
+        };
+        let label = peer
+            .display_name
+            .clone()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| format!("@{}", peer.username));
+        let status = super::effective_status(state, peer_id, &peer.status);
+        dms.push(DmRow {
+            peer_id: peer_id.clone(),
+            label,
+            username: peer.username.clone(),
+            avatar_ext: peer.avatar_ext.clone(),
+            status,
+            custom_status: peer.custom_status.clone(),
+            unread: *dm_counts.get(&row.room_id).unwrap_or(&0),
+        });
+    }
+    for row in catch_candidates {
+        if catch_up.len() >= CARD_CAP {
+            break;
+        }
+        // the newest unread message's author drives the row avatar. A deleted
+        // author falls back to initials.
+        let author = user_recs.get(&row.author_user_id);
+        let (author_name, author_avatar_ext, author_status, author_custom_status) = match author {
+            Some(a) => {
+                let status = super::effective_status(state, &row.author_user_id, &a.status);
+                // the avatar initial follows the display label.
+                let label = match a.display_name.as_deref() {
+                    Some(n) if !n.trim().is_empty() => n.to_string(),
+                    _ => a.username.clone(),
+                };
+                (label, a.avatar_ext.clone(), status, a.custom_status.clone())
+            }
+            None => (
+                row.author_user_id.clone(),
+                None,
+                "offline".to_string(),
+                None,
+            ),
+        };
+        catch_up_msg_ids.push(row.message_id);
+        catch_up.push(CatchUpRow {
+            room_id: row.room_id,
+            name: row.room_name.clone(),
+            preview: preview_text(&row.body),
+            unread: *room_counts.get(&row.room_id).unwrap_or(&0),
+            created_at: row.created_at.clone(),
+            author_id: row.author_user_id.clone(),
+            author_name,
+            author_avatar_ext,
+            author_status,
+            author_custom_status,
+        });
     }
 
     // bodyless catch-up rows (attachment-only messages) show a per-type
@@ -324,17 +351,25 @@ async fn build_dashboard(
     }
 
     // Mentions: per-room unread-mention counts. Resolve the room name from the
-    // inbox map when we already have it, else one cheap lookup.
+    // inbox map when we already have it, else one bulk lookup for the rest.
+    let mention_counts: Vec<(i64, i64)> =
+        db::mentions::count_unread_mentions_per_room(chat, &user.id, is_admin)
+            .await?
+            .into_iter()
+            .take(CARD_CAP)
+            .collect();
+    let missing_mention_room_ids: Vec<i64> = mention_counts
+        .iter()
+        .filter(|(room_id, _)| !room_names.contains_key(room_id))
+        .map(|(room_id, _)| *room_id)
+        .collect();
+    let extra_rooms = db::chat::rooms_by_ids(chat, &missing_mention_room_ids).await?;
     let mut mentions: Vec<MentionRow> = Vec::new();
-    for (room_id, count) in db::mentions::count_unread_mentions_per_room(chat, &user.id, is_admin)
-        .await?
-        .into_iter()
-        .take(CARD_CAP)
-    {
+    for (room_id, count) in mention_counts {
         let name = match room_names.get(&room_id) {
             Some(n) => n.clone(),
-            None => match db::chat::get_room(chat, room_id).await? {
-                Some(r) => r.name,
+            None => match extra_rooms.get(&room_id) {
+                Some(r) => r.name.clone(),
                 None => continue,
             },
         };
@@ -384,25 +419,38 @@ async fn build_dashboard(
         .into_iter()
         .collect();
     draft_ids.sort_unstable_by(|a, b| b.cmp(a));
+    let draft_ids: Vec<i64> = draft_ids.into_iter().take(CARD_CAP).collect();
+    // Resolve every draft room, then every DM peer, then every peer record in
+    // one bulk query each rather than a lookup trio per draft.
+    let draft_rooms = db::chat::rooms_by_ids(chat, &draft_ids).await?;
+    let draft_dm_room_ids: Vec<i64> = draft_ids
+        .iter()
+        .filter(|id| draft_rooms.get(id).map(|r| r.room_type == "dm") == Some(true))
+        .copied()
+        .collect();
+    let draft_peer_by_room =
+        db::chat::dm_peers_for_rooms(chat, &user.id, &draft_dm_room_ids).await?;
+    let draft_peer_ids: Vec<&str> = draft_peer_by_room.values().map(String::as_str).collect();
+    let draft_peers = db::auth::display_names_for_ids(&state.auth, &draft_peer_ids).await?;
     let mut drafts: Vec<DraftRow> = Vec::new();
-    for room_id in draft_ids.into_iter().take(CARD_CAP) {
-        let Some(room) = db::chat::get_room(chat, room_id).await? else {
+    for room_id in draft_ids {
+        let Some(room) = draft_rooms.get(&room_id) else {
             continue;
         };
         let (href, label) = if room.room_type == "dm" {
-            let Some(peer_id) = db::chat::get_dm_peer(chat, room_id, &user.id).await? else {
+            let Some(peer_id) = draft_peer_by_room.get(&room_id) else {
                 continue;
             };
-            let label = match db::auth::find_user_by_id(&state.auth, &peer_id).await? {
-                Some(p) => p
-                    .display_name
+            let label = match draft_peers.get(peer_id) {
+                Some((username, display_name)) => display_name
+                    .clone()
                     .filter(|s| !s.trim().is_empty())
-                    .unwrap_or_else(|| format!("@{}", p.username)),
+                    .unwrap_or_else(|| format!("@{username}")),
                 None => continue,
             };
             (format!("/dm/{peer_id}"), label)
         } else {
-            (format!("/room/{room_id}"), room.name)
+            (format!("/room/{room_id}"), room.name.clone())
         };
         drafts.push(DraftRow { href, label });
     }
