@@ -45,10 +45,13 @@ pub(crate) fn broadcast_support_changed(state: &AppState) {
 #[cfg(feature = "standalone")]
 pub(crate) async fn build_support_views(state: &AppState) -> Result<Vec<SupportView>, AppError> {
     let tickets = db::support_tickets::list_open(&state.chat).await?;
+    // Resolve every requester in one bulk query rather than a per-ticket lookup.
+    let requester_ids: Vec<&str> = tickets.iter().map(|t| t.requester_id.as_str()).collect();
+    let users = db::auth::users_by_ids(&state.auth, &requester_ids).await?;
     let mut views = Vec::with_capacity(tickets.len());
     for t in tickets {
-        let requester_label = match db::auth::find_user_by_id(&state.auth, &t.requester_id).await? {
-            Some(rec) => label_for(&rec),
+        let requester_label = match users.get(&t.requester_id) {
+            Some(rec) => label_for(rec),
             None => "(unknown)".to_string(),
         };
         let room_label = if t.room_name.is_empty() {

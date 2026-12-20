@@ -177,8 +177,12 @@ async fn render_body_for_management(state: &AppState, body: &str) -> String {
     crate::views::markdown::render(body, &mentions, &[])
 }
 
-async fn build_pending_row(state: &AppState, row: &db::scheduled::ScheduledRow) -> PendingRow {
-    let (room_label, room_path) = label_for_room(state, row.room_id).await;
+async fn build_pending_row(
+    state: &AppState,
+    row: &db::scheduled::ScheduledRow,
+    room: Option<&crate::models::Room>,
+) -> PendingRow {
+    let (room_label, room_path) = label_for_room(room, row.room_id);
     let body_html = render_body_for_management(state, &row.body).await;
     PendingRow {
         id: row.id,
@@ -190,8 +194,12 @@ async fn build_pending_row(state: &AppState, row: &db::scheduled::ScheduledRow) 
     }
 }
 
-async fn build_dropped_row(state: &AppState, row: &db::scheduled::ScheduledRow) -> DroppedRow {
-    let (room_label, _path) = label_for_room(state, row.room_id).await;
+async fn build_dropped_row(
+    state: &AppState,
+    row: &db::scheduled::ScheduledRow,
+    room: Option<&crate::models::Room>,
+) -> DroppedRow {
+    let (room_label, _path) = label_for_room(room, row.room_id);
     let body_html = render_body_for_management(state, &row.body).await;
     DroppedRow {
         id: row.id,
@@ -203,10 +211,10 @@ async fn build_dropped_row(state: &AppState, row: &db::scheduled::ScheduledRow) 
     }
 }
 
-async fn label_for_room(state: &AppState, room_id: i64) -> (String, String) {
+fn label_for_room(room: Option<&crate::models::Room>, room_id: i64) -> (String, String) {
     let path = format!("/room/{room_id}");
-    match db::chat::get_room(&state.chat, room_id).await {
-        Ok(Some(r)) => {
+    match room {
+        Some(r) => {
             let label = if r.room_type == "dm" {
                 "Direct message".to_string()
             } else {
@@ -214,7 +222,7 @@ async fn label_for_room(state: &AppState, room_id: i64) -> (String, String) {
             };
             (label, path)
         }
-        _ => ("(room gone)".to_string(), path),
+        None => ("(room gone)".to_string(), path),
     }
 }
 
@@ -228,13 +236,19 @@ pub async fn get_scheduled(
         db::scheduled::list_recent_dropped_for_user(&state.chat, &user.id, RECENT_DROPPED_LIMIT)
             .await?;
 
+    // Resolve every row's room in one bulk query rather than a per-row
+    // `get_room` inside the label helper.
+    let mut room_ids: Vec<i64> = pending_rows.iter().map(|r| r.room_id).collect();
+    room_ids.extend(dropped_rows.iter().map(|r| r.room_id));
+    let rooms = db::chat::rooms_by_ids(&state.chat, &room_ids).await?;
+
     let mut pending = Vec::with_capacity(pending_rows.len());
     for row in &pending_rows {
-        pending.push(build_pending_row(&state, row).await);
+        pending.push(build_pending_row(&state, row, rooms.get(&row.room_id)).await);
     }
     let mut dropped = Vec::with_capacity(dropped_rows.len());
     for row in &dropped_rows {
-        dropped.push(build_dropped_row(&state, row).await);
+        dropped.push(build_dropped_row(&state, row, rooms.get(&row.room_id)).await);
     }
 
     let (
@@ -435,7 +449,7 @@ pub async fn patch_scheduled(
             .ok_or(AppError::Internal(
                 "scheduled row vanished after successful update".into(),
             ))?;
-    let pending = build_pending_row(&state, &refreshed).await;
+    let pending = build_pending_row(&state, &refreshed, Some(&room)).await;
     let fragment = ScheduledRowFragment { row: &pending };
     let body_html = fragment.render()?;
     Ok(Html(body_html).into_response())
