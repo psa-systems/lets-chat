@@ -280,6 +280,67 @@ async fn inbox_page_resolves_rows_in_a_fixed_number_of_queries() {
     );
 }
 
+// ── the home dashboard ───────────────────────────────────────────────────────
+
+/// The home dashboard resolves its catch-up authors and DM peers through the
+/// batched helpers, so the per-row single-id auth lookup (`find_user_by_id`,
+/// `FROM users WHERE id = ?`) does not scale with the number of cards. A
+/// regression to a per-row loop would push the single-id count up by roughly one
+/// per seeded row.
+#[tokio::test(flavor = "current_thread")]
+async fn home_dashboard_resolves_rows_in_a_fixed_number_of_queries() {
+    let t = app().await;
+    // 20 distinct catch-up authors posting unread top-level messages in General
+    // (seeded public room 1), plus 20 distinct DM peers each posting one unread
+    // DM - 40 rows with distinct authors/peers.
+    for i in 0..20 {
+        let author = db::auth::create_user(&t.auth, &format!("dash-author-{i}"), "h")
+            .await
+            .unwrap();
+        db::enclave::backfill_general_membership(&t.auth, &t.chat)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO messages (room_id, user_id, body) VALUES (1, ?, ?)")
+            .bind(&author)
+            .bind(format!("dash {i}"))
+            .execute(&t.chat)
+            .await
+            .unwrap();
+    }
+    for i in 0..20 {
+        let peer = db::auth::create_user(&t.auth, &format!("dash-peer-{i}"), "h")
+            .await
+            .unwrap();
+        let (room, _) = db::chat::find_or_create_dm_room(&t.chat, "dm", &t.viewer_id, &peer)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO messages (room_id, user_id, body) VALUES (?, ?, ?)")
+            .bind(room.id)
+            .bind(&peer)
+            .bind(format!("dm {i}"))
+            .execute(&t.chat)
+            .await
+            .unwrap();
+    }
+
+    let (status, _body, events) = queries_for(&t.app, &t.viewer_session, "/").await;
+    assert_eq!(status, StatusCode::OK);
+
+    // The batched author/peer resolve runs (page body + DM-sidebar chrome).
+    assert!(
+        matching(&events, "FROM users WHERE id IN") >= 1,
+        "the dashboard must resolve rows through users_by_ids, got: {events:?}"
+    );
+    // No per-row `find_user_by_id`: the single-id user lookup stays a small
+    // constant regardless of the 40 seeded rows (a per-row regression would push
+    // this toward ~40).
+    assert!(
+        matching(&events, "FROM users WHERE id = ?") <= 5,
+        "single-id user lookups must not scale with the row count, got {}: {events:?}",
+        matching(&events, "FROM users WHERE id = ?")
+    );
+}
+
 // ── admin surfaces: members panel + invite list ─────────────────────────────
 
 /// The room members panel must resolve every member's record through one
