@@ -2581,8 +2581,8 @@ pub async fn insert_login_approval(
 /// matter how many submissions arrive at once. The previous read-then-compare
 /// -then-bump sequence did not bound anything: concurrent submissions all read
 /// `attempts` before any of them incremented it, so a burst of 40 requests got
-/// 40 comparisons against a cap of 5. Same read-then-act shape closed on
-/// the consume path.
+/// 40 comparisons against a cap of 5. A later fix closed the same
+/// read-then-act shape on the consume path.
 ///
 /// Returns `None` when the token is unknown, expired, already consumed, or has
 /// no attempts left. The returned `attempts` is this caller's slot number, so

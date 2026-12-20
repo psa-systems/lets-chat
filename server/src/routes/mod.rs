@@ -1520,7 +1520,7 @@ pub(crate) async fn broadcast_room_message(
     // who dropped into the voice channel / huddle without a room_members (or
     // enclave_members) row would see only their OWN echo (delivered by the author
     // branch above) and none of the other participants' messages - the receiver
-    // side of the same gap fixed for the author. voice_room_users are
+    // side of the same gap a follow-up fixed for the author. voice_room_users are
     // already authorized occupants of the call, so delivering the room's events
     // to them is correct; `contains` keeps a member participant from a double send.
     for uid in state.hub.voice_room_users(room.id) {

@@ -10,10 +10,14 @@
 # deleted the tracker id sitting between the verb and that apostrophe-s),
 # a line reduced to bare punctuation with no words left (a comment or table
 # cell gutted to a lone period or comma), a sentence boundary mid-line that
-# opens straight onto a lowercase verb with no subject before it, a comment
-# block that opens on a lowercase verb with no subject before it, and two
-# prepositions left touching each other with nothing between them (the
-# deleted id was the object between them).
+# opens straight onto a lowercase third-person-singular verb with no
+# subject before it, a comment block that opens on a lowercase verb with
+# no subject before it, two prepositions left touching each other with
+# nothing between them (the deleted id was the object between them), and
+# the reduced-relative-clause shape where the deleted id was the subject
+# of "fixed", "removes", "removed", "moved", or "closed" (a noun phrase
+# immediately followed by one of those verbs with no subject between
+# them).
 #
 # Scanned set: Markdown prose (fenced code blocks skipped) in every markdown
 # file, plus comment lines in Rust, TypeScript, JS, Nushell, and YAML files
@@ -132,6 +136,48 @@ def subject-less-verb [line: string]: nothing -> bool {
     $line =~ $after_period
 }
 
+# A scrubbed tracker id can also have been the subject of a reduced relative
+# clause ("the gap [an id] fixed" = "the gap [that an id] fixed"), rather
+# than a sentence-initial subject; deleting it then leaves one of these verbs
+# with no subject between it and the word before it, which misreads as that
+# word's own agent. Like the other checks above, this stays a short, curated
+# word list rather than general grammar inference:
+# "NOUN verb" is ordinary, correct English far more often than it is this
+# defect (a gerund or common noun is a perfectly good subject - "lowering
+# removes just one", "the room removes the row"), so flagging every such
+# bigram floods the gate with false positives across the existing tree.
+# Narrowing to the exact words this scrub left behind keeps the gate able to
+# pass on the current tree while still catching a repeat of the same defect.
+const MISSING_SUBJECT_VERBS = [fixed, removes, removed, moved, closed]
+
+# A subordinator can never be directly followed by a bare finite verb with
+# nothing acting as a subject in between, so this half needs no curated
+# noun list to stay false-positive-free.
+const SUBORDINATORS = [when, after, before, while, once, since, although, because, until, unless]
+
+# The specific noun-phrase heads this scrub stranded directly before one of
+# `MISSING_SUBJECT_VERBS`. Add to this list only for a confirmed instance of
+# the same defect, not for every noun that could grammatically precede one of
+# these verbs - that is what floods the gate (see above).
+const STRANDED_NOUNS = [shape, primitive, drift, gap]
+
+def line-words [line: string]: nothing -> list<string> {
+    ($line | str downcase | split row -r "[^a-zA-Z0-9_'-]+" | where {|w| ($w | str length) > 0 })
+}
+
+def missing-subject [line: string]: nothing -> bool {
+    let words = (line-words $line)
+    for i in 0..<($words | length) {
+        if (($words | get $i) in $MISSING_SUBJECT_VERBS) and $i >= 1 {
+            let w1 = ($words | get ($i - 1))
+            if ($w1 in $SUBORDINATORS) or ($w1 in $STRANDED_NOUNS) {
+                return true
+            }
+        }
+    }
+    false
+}
+
 # Two more shapes that only show up in CSS block comments, where a clause
 # boundary is "once" rather than a period and a reduced relative clause
 # ("same posture as fixed") drops the subject that would normally follow
@@ -243,6 +289,8 @@ def scrub-defect [line: string]: nothing -> any {
         "two prepositions with the deleted id's object missing between them"
     } else if (subject-less-verb $line) {
         "sentence-initial verb with no subject before it"
+    } else if (missing-subject $line) {
+        "verb with no subject in the preceding clause"
     } else {
         null
     }
@@ -284,6 +332,20 @@ def self-test [] {
         ["# This fixes the bug." false]
         ["The gate resolves conflicts automatically." false]
         ["this adds the one piece asks for that" false]
+        ["Same read-then-act shape closed on the consume path." true]
+        ["relink was the takeover primitive removes, so a rotated sub is now" true]
+        ["the same drift fixed for the unread queries." true]
+        ["the same gap fixed for the author." true]
+        ["orphaned when removed the enclave landing menu;" true]
+        ["impossible to create after moved create-chat into the live" true]
+        ["A later fix closed the same read-then-act shape on the consume path." false]
+        ["relink was the takeover primitive a later fix removed, so a rotated sub is now" false]
+        ["A follow-up fixed the same drift for the unread queries." false]
+        ["the same gap a follow-up fixed for the author." false]
+        ["orphaned when a prior change removed the enclave landing menu;" false]
+        ["impossible to create after a prior change moved create-chat into the live" false]
+        ["It closed the ticket once the tests passed." false]
+        ["This fixed the flaky test." false]
     ]
     for case in $cases {
         let got = ((scrub-defect $case.line) != null)
@@ -441,7 +503,7 @@ def main [] {
     }
 
     if ($problems | is-not-empty) {
-        print --stderr "Scrub artifact: a tracker-id or reference removal left dangling punctuation, an empty parenthetical, a bare possessive, a punctuation-only line, a subject-less comment opener, or two touching prepositions behind. Fix the prose (or mark a line that must keep the shape with `PSTD-1.2.5: ignore-line`):"
+        print --stderr "Scrub artifact: a tracker-id or reference removal left dangling punctuation, an empty parenthetical, a bare possessive, a punctuation-only line, a subject-less comment opener, two touching prepositions, or a verb with no subject behind. Fix the prose (or mark a line that must keep the shape with `PSTD-1.2.5: ignore-line`):"
         for p in $problems { print --stderr $"  ($p)" }
         exit 1
     }
