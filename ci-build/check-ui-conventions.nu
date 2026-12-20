@@ -172,7 +172,7 @@ const TEXT_EXTENSIONS = ["rs" "html" "js" "css" "ftl" "md" "nu" "toml" "yml" "ya
 # Each allowlist entry is a name this rule would otherwise flag, paired with
 # why it is deliberately exempt. The desktop-only names have no server .env
 # surface at all; the former SaaS/dev-only gaps (SMTP, SSO, DEV_NO_SSO, PUSH_CONTACT) were
-# closed by with commented template entries, so they need no allowlist.
+# closed by replacing them with commented template entries, so they need no allowlist.
 const ENV_VAR_ALLOWLIST = {
     LETS_CHAT_SERVER_URL: "desktop-only (docs/configuration.md Desktop app section); deliberately absent from the server templates, see docs/configuration.md Desktop app section"
     LETS_CHAT_DEFAULT_SERVER_URL: "desktop-only build-time default baked by publish-release.yml via option_env!, not a server runtime var; see LETS_CHAT_SERVER_URL above"

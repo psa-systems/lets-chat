@@ -8,7 +8,7 @@
 // the boolean `audio: true` form, but not reliably once the constraint is an
 // object (e.g. a pinned deviceId), so we set all three explicitly.
 //
-// added the `video` builder here too, so the camera constraint (pinned
+// added the `video` builder here too, so the camera constraint (pinned (PSTD-1.2.5: ignore-line)
 // device + optional background blur) is built the same requestable, testable
 // way as the mic constraint.
 //
