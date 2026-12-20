@@ -15,7 +15,7 @@
 # dynamically, so the DLL must travel with the exe). The CI workflow extracts
 # both via `docker create` + `docker cp`.
 
-FROM ghcr.io/niceguyit/rust-builder-glibc-windows:v1.2.0-rust1.98.1-trixie AS builder
+FROM dev.a8n.run/pandoras-box/rust-builder-glibc-windows:v1.4.0-rust1.100.1-trixie AS builder
 ARG GIT_HASH=unknown
 ARG GIT_VERSION=unknown
 ARG BUILD_DATE=unknown
