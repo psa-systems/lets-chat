@@ -142,27 +142,44 @@ pub(crate) fn broadcast_reports_changed(state: &AppState) {
 #[cfg(feature = "standalone")]
 pub(crate) async fn build_report_views(state: &AppState) -> Result<Vec<ReportView>, AppError> {
     let reports = db::reports::list_open(&state.chat).await?;
+    // Resolve each reported message (chat pool) up front, then gather the
+    // reporter + author ids and room ids so the auth-pool and room lookups run
+    // in one bulk query each rather than per-row.
+    let mut messages = Vec::with_capacity(reports.len());
+    for r in &reports {
+        messages.push(db::chat::get_message(&state.chat, r.message_id).await?);
+    }
+    let mut user_ids: Vec<&str> = Vec::with_capacity(reports.len() * 2);
+    for (r, msg) in reports.iter().zip(messages.iter()) {
+        user_ids.push(r.reporter_id.as_str());
+        if let Some(m) = msg {
+            user_ids.push(m.user_id.as_str());
+        }
+    }
+    let users = db::auth::users_by_ids(&state.auth, &user_ids).await?;
+    let room_ids: Vec<i64> = reports.iter().map(|r| r.room_id).collect();
+    let rooms = db::chat::rooms_by_ids(&state.chat, &room_ids).await?;
+
     let mut views = Vec::with_capacity(reports.len());
-    for r in reports {
-        let (excerpt_text, author_label) =
-            match db::chat::get_message(&state.chat, r.message_id).await? {
-                Some(msg) => {
-                    let author = match db::auth::find_user_by_id(&state.auth, &msg.user_id).await? {
-                        Some(rec) => label_for(&rec),
-                        None => "(unknown)".to_string(),
-                    };
-                    (excerpt(&msg.body), author)
-                }
-                None => (
-                    crate::i18n::translate_current("report-message-deleted"),
-                    "(unknown)".to_string(),
-                ),
-            };
-        let reporter_label = match db::auth::find_user_by_id(&state.auth, &r.reporter_id).await? {
-            Some(rec) => label_for(&rec),
+    for (r, msg) in reports.into_iter().zip(messages) {
+        let (excerpt_text, author_label) = match msg {
+            Some(msg) => {
+                let author = match users.get(&msg.user_id) {
+                    Some(rec) => label_for(rec),
+                    None => "(unknown)".to_string(),
+                };
+                (excerpt(&msg.body), author)
+            }
+            None => (
+                crate::i18n::translate_current("report-message-deleted"),
+                "(unknown)".to_string(),
+            ),
+        };
+        let reporter_label = match users.get(&r.reporter_id) {
+            Some(rec) => label_for(rec),
             None => "(unknown)".to_string(),
         };
-        let room_label = match db::chat::get_room(&state.chat, r.room_id).await? {
+        let room_label = match rooms.get(&r.room_id) {
             Some(room) if room.room_type == "dm" => {
                 crate::i18n::translate_current("report-room-dm")
             }

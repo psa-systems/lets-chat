@@ -14,7 +14,6 @@ use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 use crate::auth::ApiAuth;
 use crate::db;
@@ -199,8 +198,14 @@ async fn get_messages(
         raw.last().map(|m| m.id)
     };
 
-    // Resolve author display labels once per distinct author.
-    let mut names: HashMap<String, String> = HashMap::new();
+    // Resolve author display labels in one bulk query keyed on the distinct
+    // non-bridge authors, rather than a per-row lookup against the auth pool.
+    let author_ids: Vec<&str> = raw
+        .iter()
+        .filter(|m| m.bridge_foreign_name.is_none())
+        .map(|m| m.user_id.as_str())
+        .collect();
+    let names = db::auth::display_names_for_ids(&state.auth, &author_ids).await?;
     let mut messages = Vec::with_capacity(raw.len());
     for m in raw {
         // Bridge messages snapshot their own author label on the row; we
@@ -208,15 +213,11 @@ async fn get_messages(
         // its post-side without joining to the bridges table.
         let author = if let Some(name) = m.bridge_foreign_name.clone() {
             name
-        } else if let Some(n) = names.get(&m.user_id) {
-            n.clone()
         } else {
-            let label = db::auth::find_user_by_id(&state.auth, &m.user_id)
-                .await?
-                .map(|u| u.display_name.unwrap_or(u.username))
-                .unwrap_or_else(|| "(unknown)".to_string());
-            names.insert(m.user_id.clone(), label.clone());
-            label
+            names
+                .get(&m.user_id)
+                .map(|(username, dname)| dname.clone().unwrap_or_else(|| username.clone()))
+                .unwrap_or_else(|| "(unknown)".to_string())
         };
         messages.push(ApiMessage {
             id: m.id,
