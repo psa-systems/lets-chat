@@ -66,7 +66,7 @@ pub const LIVE_CLIP_TIMEOUT_SECS: u64 = 15;
 
 /// default confidence floor for a whisper segment's `avg_logprob`.
 /// Matches faster-whisper's own `log_prob_threshold`: below this the engine
-/// considers the decode failed, and with a single pinned temperature ('s (PSTD-1.2.5: ignore-line)
+/// considers the decode failed, and with a single pinned temperature ('s
 /// `temperature=0`) it has no fallback ladder, so the junk text is returned
 /// anyway - fabricated captions that read like the transcript "answering" the
 /// speaker. Segments under the floor are dropped rather than shown.

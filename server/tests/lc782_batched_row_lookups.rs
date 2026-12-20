@@ -3,7 +3,7 @@
 //! row per list item, in a loop - so their query cost scaled with the enclave
 //! count / page size instead of staying fixed. These tests pin the fixed-cost
 //! shape with a `tracing::Subscriber` that captures every `sqlx::query` event
-//! ('s `CapturingSubscriber`, reused from `tests/common/mod.rs`), so a (PSTD-1.2.5: ignore-line)
+//! ('s `CapturingSubscriber`, reused from `tests/common/mod.rs`), so a
 //! regression back to a per-row loop shows up as a growing match count rather
 //! than only a slower page.
 use axum::body::{to_bytes, Body};

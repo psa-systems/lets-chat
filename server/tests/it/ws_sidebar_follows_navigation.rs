@@ -11,7 +11,7 @@
 //! re-renders its sidebar for the destination.
 //!
 //! Two things the tests pin that are easy to lose: the connect frame and a
-//! same-url re-assert ('s reconnect soft-refresh) are NOT moves, so a (PSTD-1.2.5: ignore-line)
+//! same-url re-assert ('s reconnect soft-refresh) are NOT moves, so a
 //! full page load today gets no redundant OOB swap of a sidebar it just
 //! rendered; and the refresh reaches only the connection that moved, never the
 //! user's other tabs.
@@ -144,7 +144,7 @@ impl PageState {
 
 /// Whether the anchor whose `href` is exactly `href` carries `aria-current="page"`
 /// somewhere in its opening tag. Scoped to the tag rather than an adjacency
-/// check, because other attributes ('s per-anchor boost) sit between (PSTD-1.2.5: ignore-line)
+/// check, because other attributes ('s per-anchor boost) sit between
 /// `href` and `aria-current`.
 fn anchor_is_active(html: &str, href: &str) -> bool {
     let needle = format!("href=\"{href}\"");

@@ -405,7 +405,7 @@ pub async fn user_is_currently_banned(state: &AppState, user_id: &str) -> bool {
 ///   topic is left. This is the frame's reason for existing: absence cannot mean
 ///   "left the enclave" while Home and DM pages have always sent nothing.
 /// - `dm_seen_msg` is cleared, a fresh socket's caption map being empty. Kept
-///   otherwise, so a same-page re-assert ('s reconnect soft-refresh) is a (PSTD-1.2.5: ignore-line)
+///   otherwise, so a same-page re-assert ('s reconnect soft-refresh) is a
 ///   no-op in every respect.
 ///
 /// `admin` / `user:{id}` topics are untouched: not page-scoped.'s rail

@@ -2092,7 +2092,7 @@ math {
 
 /* unread cue on the in-call Chat toggle. A new chat message
    that arrives while the drawer is closed lights the button with a count pill
-   showing HOW MANY are unread (; was a bare dot before). (PSTD-1.2.5: ignore-line) voice_dock.js
+   showing HOW MANY are unread (; was a bare dot before). voice_dock.js
    fills [data-lc-chat-unread-count] and sets [data-lc-chat-unread] on the
    button, clearing both when the drawer opens. */
 [data-lc-chat-toggle] { position: relative; }
@@ -5683,7 +5683,7 @@ html[data-lc-collapsed-groups~="dms"] [data-lc-sb-group="dms"] [data-lc-group-ch
     transform: translateX(0);
     transition: transform 0.2s ease, visibility 0.2s ease;
 }
-/* Off-canvas + non-interactive when closed (was display:none, which could not (PSTD-1.2.5: ignore-line)
+/* Off-canvas + non-interactive when closed (was display:none, which could not
    animate). visibility transitions discretely so the slide-out still shows. */
 .lc-transcript.hidden { transform: translateX(100%); visibility: hidden; }
 
