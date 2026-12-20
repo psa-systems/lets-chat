@@ -197,11 +197,11 @@ async fn get_voice_room(
     ) = super::load_chrome(state, user, Some(enclave_id)).await?;
     // Resolve every huddle participant in one bulk query rather than a per-user
     // lookup against the auth pool.
-    let voice_uids = state.hub.voice_room_users(room.id);
-    let uid_refs: Vec<&str> = voice_uids.iter().map(String::as_str).collect();
+    let voice_user_ids = state.hub.voice_room_users(room.id);
+    let uid_refs: Vec<&str> = voice_user_ids.iter().map(String::as_str).collect();
     let voice_users = db::auth::users_by_ids(&state.auth, &uid_refs).await?;
     let mut participants = Vec::new();
-    for uid in voice_uids {
+    for uid in voice_user_ids {
         let record = voice_users.get(&uid);
         let label = record
             .map(|r| {
@@ -730,10 +730,10 @@ pub async fn get_room(
     if huddle_enabled {
         // Resolve everyone on the line in one bulk query rather than a per-user
         // lookup against the auth pool.
-        let voice_uids = state.hub.voice_room_users(room_id);
-        let uid_refs: Vec<&str> = voice_uids.iter().map(String::as_str).collect();
+        let voice_user_ids = state.hub.voice_room_users(room_id);
+        let uid_refs: Vec<&str> = voice_user_ids.iter().map(String::as_str).collect();
         let voice_users = db::auth::users_by_ids(&state.auth, &uid_refs).await?;
-        for uid in voice_uids {
+        for uid in voice_user_ids {
             // never list the viewer themselves in the pre-join lobby. If
             // they were really on the line they would be joined (voice.js shows
             // the in-call grid, not this lobby), so seeing yourself here is always
