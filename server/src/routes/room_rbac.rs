@@ -89,21 +89,29 @@ pub async fn get_page(
         .await?
         .ok_or(AppError::NotFound)?;
     let raw_overrides = db::room_rbac::list_for_room(&state.chat, room_id).await?;
+    // Resolve every target + assigner label in one bulk query rather than two
+    // per-row lookups against the auth pool.
+    let mut override_ids: Vec<&str> = Vec::with_capacity(raw_overrides.len() * 2);
+    for ovr in &raw_overrides {
+        override_ids.push(ovr.user_id.as_str());
+        override_ids.push(ovr.assigned_by.as_str());
+    }
+    let override_names = db::auth::display_names_for_ids(&state.auth, &override_ids).await?;
     let mut overrides: Vec<RoomOverrideEntry> = Vec::with_capacity(raw_overrides.len());
     for ovr in raw_overrides {
-        let target = db::auth::find_user_by_id(&state.auth, &ovr.user_id).await?;
-        let actor = db::auth::find_user_by_id(&state.auth, &ovr.assigned_by).await?;
+        let user_label = override_names
+            .get(&ovr.user_id)
+            .map(|(u, d)| label_for(u, d.as_deref()))
+            .unwrap_or_else(|| "(unknown)".to_string());
+        let assigned_by_label = override_names
+            .get(&ovr.assigned_by)
+            .map(|(u, d)| label_for(u, d.as_deref()))
+            .unwrap_or_else(|| "(unknown)".to_string());
         overrides.push(RoomOverrideEntry {
             user_id: ovr.user_id,
-            user_label: target
-                .as_ref()
-                .map(|r| label_for(&r.username, r.display_name.as_deref()))
-                .unwrap_or_else(|| "(unknown)".to_string()),
+            user_label,
             role: ovr.role,
-            assigned_by_label: actor
-                .as_ref()
-                .map(|r| label_for(&r.username, r.display_name.as_deref()))
-                .unwrap_or_else(|| "(unknown)".to_string()),
+            assigned_by_label,
             assigned_at: ovr.assigned_at,
         });
     }
@@ -117,6 +125,13 @@ pub async fn get_page(
         let members = db::enclave::list_members(&state.chat, eid).await?;
         let has_override: std::collections::HashSet<String> =
             overrides.iter().map(|o| o.user_id.clone()).collect();
+        // Resolve every candidate label in one bulk query rather than per-row.
+        let cand_ids: Vec<&str> = members
+            .iter()
+            .filter(|m| !has_override.contains(&m.user_id) && m.user_id != user.id)
+            .map(|m| m.user_id.as_str())
+            .collect();
+        let cand_names = db::auth::display_names_for_ids(&state.auth, &cand_ids).await?;
         for m in members {
             if has_override.contains(&m.user_id) {
                 continue;
@@ -124,10 +139,9 @@ pub async fn get_page(
             if m.user_id == user.id {
                 continue;
             }
-            let rec = db::auth::find_user_by_id(&state.auth, &m.user_id).await?;
-            let label = rec
-                .as_ref()
-                .map(|r| label_for(&r.username, r.display_name.as_deref()))
+            let label = cand_names
+                .get(&m.user_id)
+                .map(|(u, d)| label_for(u, d.as_deref()))
                 .unwrap_or_else(|| "(unknown)".to_string());
             candidates.push(RoomModeratorRow {
                 user_id: m.user_id,

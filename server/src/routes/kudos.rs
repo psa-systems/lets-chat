@@ -36,19 +36,16 @@ pub async fn get_leaderboard(
         db::kudos::top_receivers(&state.chat, &enclave_ids, WINDOW, LIMIT, &excluded).await?;
     let givers = db::kudos::top_givers(&state.chat, &enclave_ids, WINDOW, LIMIT, &excluded).await?;
 
-    // resolve each ranked user's record once (label + avatar + presence)
-    // so the leaderboard can show avatars like the other people-listing surfaces.
-    // The lists are small (LIMIT each), so per-id lookups are fine.
-    let mut records: HashMap<String, UserRecord> = HashMap::new();
+    // resolve each ranked user's record (label + avatar + presence) in one bulk
+    // query so the leaderboard can show avatars like the other people-listing
+    // surfaces without a per-row lookup against the auth pool.
     let mut unique: HashSet<&str> = HashSet::new();
     for l in receivers.iter().chain(givers.iter()) {
         unique.insert(l.user_id.as_str());
     }
-    for id in unique {
-        if let Some(rec) = db::auth::find_user_by_id(&state.auth, id).await? {
-            records.insert(id.to_string(), rec);
-        }
-    }
+    let unique_ids: Vec<&str> = unique.into_iter().collect();
+    let records: HashMap<String, UserRecord> =
+        db::auth::users_by_ids(&state.auth, &unique_ids).await?;
     let row = |i: usize, l: &db::kudos::Leader| {
         let rec = records.get(&l.user_id);
         let label = rec
