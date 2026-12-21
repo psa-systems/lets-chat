@@ -30,6 +30,27 @@ async fn chat_pool() -> sqlx::SqlitePool {
 }
 
 #[tokio::test]
+async fn add_member_reports_whether_it_inserted() {
+    // The join handlers gate their one-time welcome + EnclaveMemberAdded
+    // broadcast on this return so a concurrent double-join announces once.
+    let pool = chat_pool().await;
+    let id = lets_chat::db::enclave::create_enclave(&pool, "rust", None, "u-creator")
+        .await
+        .unwrap();
+    let first = lets_chat::db::enclave::add_member(&pool, id, "u2", EnclaveRole::Member)
+        .await
+        .unwrap();
+    assert!(first, "first add inserts the row");
+    let second = lets_chat::db::enclave::add_member(&pool, id, "u2", EnclaveRole::Member)
+        .await
+        .unwrap();
+    assert!(
+        !second,
+        "a repeat add for the same pair is a no-op (INSERT OR IGNORE)"
+    );
+}
+
+#[tokio::test]
 async fn is_enclave_member_reflects_membership() {
     // gates the enclave: WS topic subscription.
     let pool = chat_pool().await;
