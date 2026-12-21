@@ -176,6 +176,41 @@ async fn discover_join_posts_one_welcome_in_default_room() {
     assert_eq!(system_messages(&t.chat).await.len(), 1);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_discover_joins_post_one_welcome() {
+    // Two near-simultaneous joins for the same user/enclave (double-click or a
+    // client retry) both pass the pre-insert membership check; only the winning
+    // INSERT may announce. Pre-fix both posted a welcome; the add_member insert
+    // signal now gates it to one.
+    let t = app().await;
+    db::enclave::set_public(&t.chat, t.enclave_id, true)
+        .await
+        .unwrap();
+    let uri = format!("/enclaves/discover/{}/join", t.enclave_id);
+    let (a, b) = tokio::join!(
+        send(&t.app, &t.newbie_session, Method::POST, &uri, ""),
+        send(&t.app, &t.newbie_session, Method::POST, &uri, ""),
+    );
+    assert_eq!(a, StatusCode::SEE_OTHER);
+    assert_eq!(b, StatusCode::SEE_OTHER);
+    let msgs = system_messages(&t.chat).await;
+    assert_eq!(
+        msgs.len(),
+        1,
+        "concurrent joins must post exactly one welcome: {msgs:?}"
+    );
+    let members: i64 = sqlx::query(
+        "SELECT COUNT(*) AS c FROM enclave_members WHERE enclave_id = ? AND user_id = ?",
+    )
+    .bind(t.enclave_id)
+    .bind(&t.newbie_id)
+    .fetch_one(&t.chat)
+    .await
+    .unwrap()
+    .get("c");
+    assert_eq!(members, 1, "exactly one membership row");
+}
+
 #[tokio::test]
 async fn join_by_code_posts_welcome() {
     let t = app().await;

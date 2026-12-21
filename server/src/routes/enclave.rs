@@ -608,16 +608,22 @@ pub async fn post_discover_join(
     {
         return Ok(Redirect::to(&format!("/enclave/{id}")));
     }
-    db::enclave::add_member(&state.chat, id, &user.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: id,
-            user_id: user.id.clone(),
-        },
-    );
-    post_welcome_message(&state, id, &user).await;
+    // Announce only when this request actually inserted the membership. The
+    // pre-check above races a concurrent join (double-click / client retry);
+    // both pass it, both reach here, but only the winning INSERT returns true,
+    // so the welcome + broadcast fire once rather than once per request.
+    let inserted = db::enclave::add_member(&state.chat, id, &user.id, EnclaveRole::Member).await?;
+    if inserted {
+        broadcast_enclave_topic(
+            &state,
+            id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: id,
+                user_id: user.id.clone(),
+            },
+        );
+        post_welcome_message(&state, id, &user).await;
+    }
     Ok(Redirect::to(&format!("/enclave/{id}")))
 }
 
@@ -715,16 +721,22 @@ pub async fn post_join_by_code(
     {
         return Ok(Redirect::to(&format!("/enclave/{}", enclave.id)));
     }
-    db::enclave::add_member(&state.chat, enclave.id, &user.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        enclave.id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: enclave.id,
-            user_id: user.id.clone(),
-        },
-    );
-    post_welcome_message(&state, enclave.id, &user).await;
+    // Announce only when this request actually inserted the membership (see
+    // post_discover_join): a concurrent join past the pre-check must not
+    // double-post the welcome or re-broadcast the add.
+    let inserted =
+        db::enclave::add_member(&state.chat, enclave.id, &user.id, EnclaveRole::Member).await?;
+    if inserted {
+        broadcast_enclave_topic(
+            &state,
+            enclave.id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: enclave.id,
+                user_id: user.id.clone(),
+            },
+        );
+        post_welcome_message(&state, enclave.id, &user).await;
+    }
     Ok(Redirect::to(&format!("/enclave/{}", enclave.id)))
 }
 
