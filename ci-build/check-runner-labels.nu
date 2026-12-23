@@ -6,6 +6,13 @@
 # RUNS_ON_OPENSUSE_MEDIUM. Installing a toolchain at job time is the
 # workaround this guard rejects.
 #
+# RUNS_ON_MACOS_AARCH64 is the one exception: a macOS .app/.dmg bundle needs the
+# native Apple toolchain and cannot be cross-compiled or containerized from
+# Linux, so the macOS desktop build runs on a native Apple-Silicon host runner
+# whose toolchain is pre-provisioned (same "the runner owns its deps" principle
+# as the HEAVY image). The HEAVY-vs-MEDIUM compile rule below is keyed on the
+# MEDIUM label, so it does not apply to this runner.
+#
 # The compile-vs-label rule is judged PER JOB, not per file. Judging a
 # whole file meant one compiling job anywhere in it condemned every MEDIUM label
 # beside it, so a secret scan that compiles nothing could not sit in `check.yml`
@@ -66,9 +73,9 @@ def main [] {
         let lines = (open --raw $file | lines | where {|l| not (($l | str trim) | str starts-with "#") })
         let labels = ($lines | where {|l| $l =~ 'runs-on:' })
 
-        let unknown = ($labels | where {|l| not ($l =~ 'vars\.RUNS_ON_OPENSUSE_(HEAVY|MEDIUM)\b') })
+        let unknown = ($labels | where {|l| not ($l =~ 'vars\.RUNS_ON_(OPENSUSE_(HEAVY|MEDIUM)|MACOS_AARCH64)\b') })
         if ($unknown | is-not-empty) {
-            $problems = ($problems | append $"($file): runs-on must use vars.RUNS_ON_OPENSUSE_HEAVY or vars.RUNS_ON_OPENSUSE_MEDIUM")
+            $problems = ($problems | append $"($file): runs-on must use vars.RUNS_ON_OPENSUSE_HEAVY, vars.RUNS_ON_OPENSUSE_MEDIUM or vars.RUNS_ON_MACOS_AARCH64")
         }
 
         # Per job: only the job that actually compiles has to be HEAVY.
