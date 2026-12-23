@@ -31,12 +31,13 @@ pre_commit_compile := "false"
 # statically linked test binaries); --jobs is passed only when it is set.
 cargo_jobs_arg := if env("CARGO_BUILD_JOBS", "") == "" { "" } else { "--jobs " + env("CARGO_BUILD_JOBS") }
 test_args := "-p lets-chat-server " + cargo_jobs_arg
-# cap test-runtime concurrency so the many SQLite pools each integration
-# test opens do not storm a busy host and time out (PoolTimedOut). This is the
-# libtest harness thread count, separate from the build/link parallelism above;
-# override with LC_TEST_THREADS when a host can take more.
-test_threads := env("LC_TEST_THREADS", "4")
-test_threads_arg := "-- --test-threads " + test_threads
+# No default libtest thread pin: temp-dir SQLite pools open with
+# journal_mode = MEMORY + synchronous = OFF (db::sqlite_connect_options), so the
+# fsyncs that caused PoolTimedOut on a busy host are gone and the harness uses
+# its default per-core concurrency. LC_TEST_THREADS is an opt-in override for a
+# host that still needs a cap. (PSPEC-1.5.1)
+test_threads := env("LC_TEST_THREADS", "")
+test_threads_arg := if test_threads == "" { "" } else { "-- --test-threads " + test_threads }
 
 # `check` also reads templates, browser assets, migrations and the CI guard
 # scripts, none of which the scope guard's Rust-relevant set (*.rs, Cargo.*,

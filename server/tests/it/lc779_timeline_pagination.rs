@@ -22,7 +22,7 @@ fn ensure_tempdir() -> &'static str {
         .as_str()
 }
 
-mod common;
+use crate::common;
 
 struct TestApp {
     app: Router,
