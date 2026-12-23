@@ -362,19 +362,20 @@ jobs:
       # now mirrors `just check` (server only) and never links desktop. The
       # desktop crate is validated by build-desktop-linux.yml on push to main /
       # release (see the header comment for why it cannot run here).
-      # `--test-threads 4` caps the libtest harness so the many SQLite
-      # pools each integration test opens do not storm a high-core runner and
-      # time out (PoolTimedOut, seen on unrelated PRs). This is runtime test
-      # concurrency, separate from CARGO_BUILD_JOBS (build/link parallelism).
+      # No libtest thread pin: the temp-dir SQLite pools now open with
+      # journal_mode = MEMORY + synchronous = OFF (db::sqlite_connect_options),
+      # so they no longer pay the fsyncs that caused PoolTimedOut on a busy
+      # runner, and the harness can use its default (per-core) concurrency.
+      # LC_TEST_THREADS stays an opt-in override in the justfile. (PSPEC-1.5.1)
       - name: Tests (server, standalone)
-        run: cargo test -p lets-chat-server -- --test-threads 4
+        run: cargo test -p lets-chat-server
 
       # the saas build ships (BUILD_MODE=saas) but CI only compiled it
       # (Clippy/Build steps above) and never ran its tests, so `just test-saas`
       # rotted red on main - two admin-surface tests assumed the standalone-only
       # /admin routes. Run the saas suite here so it cannot silently break again.
       - name: Tests (server, saas)
-        run: cargo test -p lets-chat-server --no-default-features --features saas -- --test-threads 4
+        run: cargo test -p lets-chat-server --no-default-features --features saas
 
       - name: Report job metrics
         if: always()

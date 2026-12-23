@@ -8,7 +8,7 @@ use sqlx::SqlitePool;
 use std::sync::Arc;
 use tower::ServiceExt;
 
-mod common;
+use crate::common;
 
 async fn make_app() -> (Router, String, SqlitePool) {
     let auth = common::pool("auth").await;

@@ -5,8 +5,9 @@
 //! stream or a socket error, so a log search found nothing. These tests drive
 //! a real socket against the served router and read the captured log.
 //!
-//! Its own binary (not a module of `it`) because it installs a tracing
-//! subscriber for the test thread.
+//! A module of the `it` binary: it installs the capturing subscriber only on
+//! the test thread (`tracing::subscriber::set_default`, thread-local), so it
+//! does not touch process-global state and needs no separate binary.
 
 use std::io::Write;
 use std::net::SocketAddr;
@@ -19,7 +20,7 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 use tokio_tungstenite::tungstenite::Message;
 
-mod common;
+use crate::common;
 
 /// A `MakeWriter` that appends every log line to a shared buffer.
 #[derive(Clone, Default)]

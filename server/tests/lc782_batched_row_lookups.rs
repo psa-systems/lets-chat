@@ -373,7 +373,9 @@ async fn members_panel_resolves_members_in_one_query() {
 
 /// The admin invite list must resolve every creator + redeemer label through
 /// one batched `display_names_for_ids` call, not one `find_user_by_id` per
-/// invite row.
+/// invite row. Standalone-only: the `/admin/invites` surface does not exist in
+/// the saas build.
+#[cfg(feature = "standalone")]
 #[tokio::test(flavor = "current_thread")]
 async fn admin_invites_resolve_labels_in_one_query() {
     let t = app().await;
