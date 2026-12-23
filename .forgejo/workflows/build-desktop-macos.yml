@@ -1,0 +1,141 @@
+---
+
+# Build the macOS desktop application natively and upload the .dmg to the
+# PRIVATE Generic Packages registry. macOS bundling needs the Apple toolchain
+# and cannot cross-compile from Linux, so this runs on a native macOS runner
+# (host executor, label `macos-aarch64`) instead of the docker-buildx path the
+# Windows/Linux jobs use. Unsigned / un-notarized for now (Developer ID signing
+# is deferred); installers are private-registry-only, not attached to Releases.
+name: Build desktop (macOS)
+
+on:
+  # Mirror build-desktop-windows.yml: a release is at once a push to `main` and
+  # the tagged commit. A tagged build publishes under its semver tag; every
+  # other main push publishes under the moving `latest` package, so the two
+  # trains write disjoint Generic-Packages paths and never race the
+  # DELETE-then-PUT below.
+  push:
+    branches:
+      - "main"
+    tags:
+      - "v*"
+    paths:
+      - "desktop/**"
+      - "server/src/**"
+      - "server/assets/**"
+      - "server/package.json"
+      - "server/bun.lock"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".forgejo/workflows/build-desktop-macos.yml"
+
+jobs:
+  build-desktop:
+    name: Build desktop (macOS aarch64)
+    # Native Apple-Silicon host executor on desktop-04 (no docker; cannot
+    # cross-compile a macOS bundle from Linux). The label is carried in a repo
+    # variable to match the estate's RUNS_ON_* convention.
+    runs-on: ${{ vars.RUNS_ON_MACOS_AARCH64 }}
+    env:
+      # Publish to the shared psa-systems private org Generic Packages registry,
+      # same place and token the Windows/Linux jobs use.
+      PACKAGE_OWNER: ${{ vars.PSA_SYSTEMS_PRIVATE_PACKAGE_OWNER }}
+      PACKAGE_NAME: lets-chat
+      # Production server baked into a TAGGED build only (see the build step).
+      # Keep in sync with build-desktop-windows.yml, build-desktop-linux.yml and
+      # publish-release.yml.
+      DESKTOP_RELEASE_SERVER_URL: https://chat.psa.systems
+
+    steps:
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version label
+        id: get-version
+        shell: bash
+        run: |
+          # vX.Y.Z on a tag, else the moving "latest" channel (same rule as the
+          # Windows/Linux jobs, so a release build and a main-push build write
+          # disjoint Generic-Packages paths and never collide).
+          case "${GITHUB_REF}" in
+            refs/tags/*) version="${GITHUB_REF#refs/tags/}" ;;
+            *) version="latest" ;;
+          esac
+          echo "Version: ${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the macOS app and dmg
+        shell: bash
+        env:
+          VERSION: ${{ steps.get-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Build the gitignored server assets the desktop crate embeds at
+          # compile time: the Tailwind CSS and the vendored LiveKit SDK. Done
+          # natively here because the dev/bun and dev/cargo wrappers are
+          # docker-only and this is a host runner.
+          (
+            cd server
+            bun install --frozen-lockfile
+            bun run tailwindcss --input assets/tailwind.css --output assets/tailwind-built.css --minify
+            mkdir -p assets/vendor
+            cp node_modules/livekit-client/dist/livekit-client.umd.js assets/vendor/livekit-client.umd.min.js
+          )
+
+          # Build provenance for version::banner, same as the Windows job.
+          GIT_HASH="$(git rev-parse --short=12 HEAD)"
+          GIT_VERSION="$(git describe --tags --always --dirty)"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # A tagged RELEASE build bakes the production server so the
+          # hand-downloaded .dmg matches the Releases coordinates; a main-push
+          # "latest" build keeps the localhost default (empty).
+          if [ "${VERSION}" = "latest" ]; then
+            DEFAULT_SERVER=""
+          else
+            DEFAULT_SERVER="${DESKTOP_RELEASE_SERVER_URL}"
+          fi
+          echo "GIT_HASH=${GIT_HASH} GIT_VERSION=${GIT_VERSION} BUILD_DATE=${BUILD_DATE}"
+          echo "LETS_CHAT_DEFAULT_SERVER_URL=${DEFAULT_SERVER}"
+
+          # option_env! names are read at COMPILE time, so they must be in the
+          # environment of the cargo build. Same update coordinates the Windows
+          # job injects via --build-arg, derived from the same PACKAGE_OWNER /
+          # PACKAGE_NAME this job uploads to.
+          cd desktop
+          LETS_CHAT_DEFAULT_SERVER_URL="${DEFAULT_SERVER}" \
+          LETS_CHAT_UPDATE_REGISTRY_URL="${GITHUB_SERVER_URL}" \
+          LETS_CHAT_UPDATE_REPOSITORY="${PACKAGE_OWNER}/${PACKAGE_NAME}" \
+          GIT_HASH="${GIT_HASH}" \
+          GIT_VERSION="${GIT_VERSION}" \
+          BUILD_DATE="${BUILD_DATE}" \
+            cargo tauri build --bundles app,dmg
+
+      - name: Upload the dmg to Generic Packages
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ secrets.PSA_SYSTEMS_PRIVATE_PACKAGE_PAT }}
+          VERSION: ${{ steps.get-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # The host-target (aarch64) bundle. tauri stamps its own version into
+          # the filename, so glob rather than hard-code it.
+          dmg="$(ls desktop/target/release/bundle/dmg/*.dmg | head -n1)"
+          echo "dmg: ${dmg}"
+          # Stable filename so the desktop self-updater's manifest can hard-code
+          # the path, parallel to the Windows/Linux uploads.
+          file="lets-chat-desktop-macos-aarch64.dmg"
+          url="${GITHUB_SERVER_URL}/api/packages/${PACKAGE_OWNER}/generic/${PACKAGE_NAME}/${VERSION}/${file}"
+
+          # Generic Packages files are immutable, so PUTting the same path twice
+          # returns 409. Delete any existing copy first: 204 removed, 404 nothing
+          # there; any other status fails the step.
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: token ${FORGEJO_TOKEN}" "${url}")"
+          case "${code}" in
+            204 | 404) echo "DELETE returned ${code}" ;;
+            *) echo "unexpected DELETE status ${code}" >&2; exit 1 ;;
+          esac
+
+          curl -sS --fail -X PUT -H "Authorization: token ${FORGEJO_TOKEN}" --upload-file "${dmg}" "${url}"
+          echo "uploaded ${file} to generic registry as ${PACKAGE_NAME}/${VERSION}"
