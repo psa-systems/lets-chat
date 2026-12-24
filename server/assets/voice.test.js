@@ -564,6 +564,42 @@ test('a hand event toggles the raised-hand badge on a peer tile', () => {
   h.leaveClick();
 });
 
+// A flaky reconnect can make LiveKit evict and re-admit our own identity; a
+// stray ParticipantDisconnected carrying our id must never drop our own card
+// (the "can't see my own tile" report). The remote-participant removeTile hook
+// ignores self, the same way addTile does.
+test('a stray SFU removeTile for your own id never drops your card', () => {
+  const h = joined();
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  assert.ok(grid.querySelector('[data-lc-voice-tile="u1"]'), 'setup: our own tile exists');
+
+  h.sfuHooks().removeTile('u1'); // our own id, as a reconnect eviction echo would carry it
+  assert.ok(grid.querySelector('[data-lc-voice-tile="u1"]'), 'the self tile survives');
+
+  // a genuine remote removeTile still removes that peer's tile.
+  h.sfuHooks().addTile('u2', 'Bob');
+  assert.ok(grid.querySelector('[data-lc-voice-tile="u2"]'), 'setup: a remote tile');
+  h.sfuHooks().removeTile('u2');
+  assert.ok(!grid.querySelector('[data-lc-voice-tile="u2"]'), 'a remote tile is still removable');
+  h.leaveClick();
+});
+
+// If the self card goes missing mid-call (an OOB re-render of the grid, or a
+// stray removal during a flaky session), the next WS reconnect heals it. Remote
+// tiles get re-seeded by the roster/participant events, but the self tile is
+// only built in join(), which does not re-run, so without this the user stares
+// at a call showing everyone's card but their own.
+test('a reconnect rebuilds the self card when it went missing mid-call', () => {
+  const h = joined();
+  const grid = h.dock.querySelector('[data-lc-voice-grid]');
+  grid.querySelector('[data-lc-voice-tile="u1"]').remove();
+  assert.ok(!grid.querySelector('[data-lc-voice-tile="u1"]'), 'setup: the self card is gone');
+
+  h.fire('htmx:wsOpen', { socketWrapper: { send: (s) => h.sent.push(JSON.parse(s)) } });
+  assert.ok(grid.querySelector('[data-lc-voice-tile="u1"]'), 'the reconnect rebuilds the self card');
+  h.leaveClick();
+});
+
 // A dropped-then-reconnected hand must not lose its queue position on the
 // client either: a reconnect clears the local queue down to self (as every
 // reconnect already does for peer mute/screen state) and the server reseeds

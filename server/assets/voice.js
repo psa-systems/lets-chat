@@ -110,6 +110,10 @@
     // our tile stuck big - and let those re-announcements re-apply whatever is
     // still active. Then re-announce our OWN state for peers who stayed up.
     if (!joined || !cfg) return;
+    // Heal our own card first: a re-render or stray removal during the gap can
+    // wipe the self tile, and nothing below rebuilds it (the roster/joined
+    // events only drive OTHER tiles).
+    ensureSelfTile();
     resetRemoteCallState();
     wsSend({ type: 'voice_join', room_id: cfg.roomId });
     if (selfMuted) wsSend({ type: 'voice_mute', room_id: cfg.roomId, muted: true });
@@ -727,6 +731,28 @@
     }
     updateTileMedia(userId);
   }
+  // Recreate our OWN tile if it has gone missing while we are still in the
+  // call. Remote tiles get re-seeded by the SFU/mesh participant events, but the
+  // self tile is only built in join(), which does not re-run on a reconnect - so
+  // an OOB re-render of the grid, or a stray removal during a flaky session,
+  // could leave us staring at a call with everyone's card but our own. Called on
+  // WS reconnect, where we already re-assert presence.
+  function ensureSelfTile() {
+    if (!joined || !cfg) return;
+    var g = grid();
+    if (!g) return;
+    if (g.querySelector('[data-lc-voice-tile="' + cssEscape(cfg.selfId) + '"]')) return;
+    createTile(cfg.selfId, cfg.selfName, true);
+    // On SFU the self tile's video is owned by huddle_sfu (setHasVideo); the
+    // avatar-only re-create restores the card and the next setHasVideo re-shows
+    // any live camera. On mesh, re-bind our local stream to the fresh <video>.
+    if (!sfu) {
+      var sv = tileVideo(cfg.selfId);
+      if (sv && localStream) { sv.srcObject = null; sv.srcObject = localStream; }
+      updateTileMedia(cfg.selfId);
+    }
+  }
+
   function removeTile(userId) {
     clearScreenRx(userId); // a leaving peer cancels its blackout check
     var t = grid() && grid().querySelector('[data-lc-voice-tile="' + cssEscape(userId) + '"]');
@@ -1941,7 +1967,13 @@
         updateCount();
       },
       removeTile: function (uid) {
-        if (!uid) return;
+        // Never remove OUR OWN tile through the remote-participant hook: the
+        // self tile is owned by join()/leave(), not by SFU participant events.
+        // A flaky reconnect can make LiveKit evict and re-admit our identity,
+        // and a stray ParticipantDisconnected carrying our own id would
+        // otherwise orphan our card while we stay in the call. addTile already
+        // guards self the same way.
+        if (!uid || uid === cfg.selfId) return;
         delete participants[uid];
         removeTile(uid);
         updateCount();
