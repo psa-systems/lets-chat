@@ -8,9 +8,11 @@
 use axum::body::Body;
 use axum::http::{header, Method, Request, StatusCode};
 use axum::Router;
+use lets_chat::ws::events::ChatEvent;
 use lets_chat::{db, routes, state::AppState, ws::hub::Hub};
 use sqlx::SqlitePool;
 use std::sync::Arc;
+use tokio::sync::broadcast::error::TryRecvError;
 use tower::ServiceExt;
 
 use crate::common;
@@ -19,6 +21,7 @@ struct TestApp {
     app: Router,
     auth: SqlitePool,
     chat: SqlitePool,
+    hub: Arc<Hub>,
     alice_id: String,
     alice_session: String,
     bob_session: String,
@@ -51,13 +54,14 @@ async fn setup() -> TestApp {
     // enclave, and each test creates the enclave it needs.
 
     let bg = lets_chat::bg::spawn(auth.clone());
+    let hub = Arc::new(Hub::new());
     let state = AppState {
         geoip: None,
         login_approval_enabled: false,
         auth: auth.clone(),
         chat: chat.clone(),
         settings,
-        hub: Arc::new(Hub::new()),
+        hub: hub.clone(),
         asset_version: "test".into(),
         last_seen_ledger: lets_chat::auth::new_last_seen_ledger(),
         activity_ledger: lets_chat::auth::new_last_seen_ledger(),
@@ -81,6 +85,7 @@ async fn setup() -> TestApp {
         app,
         auth,
         chat,
+        hub,
         alice_id,
         alice_session,
         bob_session,
@@ -205,6 +210,51 @@ async fn add_bot_rejects_disabled_bot() {
             .unwrap()
             .is_none(),
         "a disabled bot must not be added",
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_add_bot_broadcasts_exactly_once() {
+    // Two near-simultaneous add-bot requests for the same bot/enclave (double-
+    // click or a client retry) both pass the pre-insert membership check; only
+    // the winning INSERT may broadcast EnclaveMemberAdded (same defect class as
+    // post_discover_join / post_join_by_code, see concurrent_discover_joins_post_one_welcome).
+    let t = setup().await;
+    let eid = db::enclave::create_enclave(&t.chat, "alicetown", None, &t.alice_id)
+        .await
+        .unwrap();
+
+    let (_conn_id, mut rx, _) = t.hub.connect(&t.alice_id, "alice");
+    t.hub.subscribe_topic(_conn_id, &format!("enclave:{eid}"));
+
+    let uri = format!("/enclave/{eid}/members/add-bot");
+    let body = format!("bot_id={}", t.bot_id);
+    let (a, b) = tokio::join!(
+        post_form(&t.app, &t.alice_session, &uri, body.clone()),
+        post_form(&t.app, &t.alice_session, &uri, body),
+    );
+    assert_eq!(a, StatusCode::SEE_OTHER);
+    assert_eq!(b, StatusCode::SEE_OTHER);
+
+    let membership = db::enclave::get_membership(&t.chat, eid, &t.bot_id)
+        .await
+        .unwrap();
+    assert!(membership.is_some(), "the bot should be a member");
+
+    let mut broadcasts = 0;
+    loop {
+        match rx.try_recv() {
+            Ok(ChatEvent::EnclaveMemberAdded { user_id, .. }) if user_id == t.bot_id => {
+                broadcasts += 1;
+            }
+            Ok(_) => continue,
+            Err(TryRecvError::Empty) | Err(TryRecvError::Closed) => break,
+            Err(TryRecvError::Lagged(_)) => continue,
+        }
+    }
+    assert_eq!(
+        broadcasts, 1,
+        "concurrent add-bot requests must broadcast EnclaveMemberAdded exactly once"
     );
 }
 
