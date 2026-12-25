@@ -1442,15 +1442,20 @@ pub async fn post_add_bot(
     {
         return saved_or_redirect(&headers, id, "updated");
     }
-    db::enclave::add_member(&state.chat, id, &bot.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: id,
-            user_id: bot.id.clone(),
-        },
-    );
+    // Announce only when this request actually inserted the membership (see
+    // post_discover_join): a concurrent add-bot past the membership
+    // pre-check must not re-broadcast the add.
+    let inserted = db::enclave::add_member(&state.chat, id, &bot.id, EnclaveRole::Member).await?;
+    if inserted {
+        broadcast_enclave_topic(
+            &state,
+            id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: id,
+                user_id: bot.id.clone(),
+            },
+        );
+    }
     // The broadcast above refreshes the member list over the WS, so an htmx
     // submit only needs the inline status.
     saved_or_redirect(&headers, id, "updated")
