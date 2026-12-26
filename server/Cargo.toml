@@ -115,13 +115,13 @@ sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "migrate", "chr
 # IP2Location LITE .BIN the ecosystem already deploys.
 ip2location = "0.6.1"
 rand = "0.8"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 dashmap = "6.2.1"
 time = "0.3.55"
 mime_guess = "2.0.5"
 percent-encoding = "2.3.2"
 async-trait = "0.1.92"
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 infer = "0.16"
 tokio-util = { version = "0.7.20", features = ["io"] }
 sha2 = "0.10"
@@ -165,7 +165,7 @@ lettre = { version = "0.11.26", default-features = false, features = ["smtp-tran
 # change parsing tolerance or surface a regression: re-run the
 # mail-parser corpus spike under spike/lc-77-mail-parser-corpus before
 # any version bump.
-mail-parser = "=1.0.4"
+mail-parser = "=1.1.1"
 # async IMAP client for the email-ingress poll loop.
 #
 # Pinned EXACTLY to 0.10.4 with `=`. The spike B drove the 7-step
@@ -199,7 +199,7 @@ image = { version = "0.25.10", default-features = false, features = ["jpeg", "pn
 # (deflate only, no encryption). Revisit if/when grows into
 # encrypted archives or schedule-with-rotation, neither of which is
 # in scope today.
-zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 # only the account-delete test hashes a password (argon2) to prove the row is
