@@ -77,7 +77,7 @@ jobs:
 
       - name: Classify diff
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@d060b8ec1ec98e8009d03355b29c16314fcc6c8d # main
 
   # The nu/grep guards + browser JS tests. Ungated (several guards exist to run
   # on doc/template/asset changes, so this must not depend on classify) and on
@@ -325,7 +325,7 @@ jobs:
           submodules: true
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@d060b8ec1ec98e8009d03355b29c16314fcc6c8d # main
 
       - name: Cache Rust build
         uses: https://github.com/Swatinem/rust-cache@v2
@@ -334,7 +334,7 @@ jobs:
 
       - name: Build parallelism from the runner
         # Exports CARGO_BUILD_JOBS; warns and falls back low when the runner did not set it.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@d060b8ec1ec98e8009d03355b29c16314fcc6c8d # main
 
       - name: Check formatting
         run: cargo fmt --check
@@ -379,7 +379,7 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@d060b8ec1ec98e8009d03355b29c16314fcc6c8d # main
 
   # Fail the build when cargo-audit finds a known advisory against Cargo.lock,
   # so a vulnerable dependency cannot land silently ( follow-up: ported
@@ -426,7 +426,7 @@ jobs:
     # push and PR including a specification-head one (PSTD-1.1.9), but skips a
     # title/label-only re-run (PSTD-1.1.14).
     if: ${{ github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
-    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/check-secrets.yml@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
+    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/check-secrets.yml@d060b8ec1ec98e8009d03355b29c16314fcc6c8d # main
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     with:
       # Brand favicons wrap a base64-encoded PNG; a substring of that blob trips
@@ -451,7 +451,7 @@ jobs:
         uses: https://code.forgejo.org/actions/checkout@v5
 
       - name: Check spelling
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@d060b8ec1ec98e8009d03355b29c16314fcc6c8d # main
         with:
           # Pinned MAJOR.MINOR.PATCH, never a range or `latest`.
           version: "10.5.2"
@@ -490,4 +490,4 @@ jobs:
           fetch-depth: 1
 
       - name: Check specification scope
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@d060b8ec1ec98e8009d03355b29c16314fcc6c8d # main
