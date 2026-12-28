@@ -227,6 +227,53 @@ async fn moderator_override_unlocks_moderators_only_room() {
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
+// a thread reply must obey the posting policy exactly like a normal message:
+// a plain member's reply is refused 403 in a moderators-only room, the admin's
+// is accepted, and a member's reply is delivered when the room is open.
+#[tokio::test]
+async fn thread_reply_obeys_posting_policy() {
+    let t = app().await;
+    // a thread root posted while the room is still open.
+    let parent: i64 = sqlx::query_scalar(
+        "INSERT INTO messages (room_id, user_id, body) VALUES (1, ?, 'root') RETURNING id",
+    )
+    .bind(&t.admin_id)
+    .fetch_one(&t.chat)
+    .await
+    .unwrap();
+    let uri = format!("/room/1/thread/{parent}/messages");
+
+    // open room: a member's reply is delivered.
+    assert_eq!(
+        send(&t.app, &t.member_session, Method::POST, &uri, "body=open").await,
+        StatusCode::NO_CONTENT
+    );
+
+    // flip to moderators-only.
+    assert_eq!(
+        send(
+            &t.app,
+            &t.admin_session,
+            Method::POST,
+            "/room/1/posting-policy",
+            "policy=moderators_only",
+        )
+        .await,
+        StatusCode::SEE_OTHER
+    );
+
+    // the member's reply is now refused by the posting policy, like a message.
+    assert_eq!(
+        send(&t.app, &t.member_session, Method::POST, &uri, "body=nope").await,
+        StatusCode::FORBIDDEN
+    );
+    // the admin can still reply.
+    assert_eq!(
+        send(&t.app, &t.admin_session, Method::POST, &uri, "body=ok").await,
+        StatusCode::NO_CONTENT
+    );
+}
+
 #[tokio::test]
 async fn policy_change_writes_audit_log() {
     let t = app().await;

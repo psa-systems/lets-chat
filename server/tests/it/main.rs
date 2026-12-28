@@ -228,6 +228,7 @@ mod routes_youtrack_issues;
 mod scale_mentions;
 mod scheduled_dispatcher;
 mod security_headers;
+mod send_gate_coverage;
 mod setup_admin;
 mod spike_image_decoder_hostile_corpus;
 mod stt_comparison;
