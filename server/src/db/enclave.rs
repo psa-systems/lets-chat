@@ -638,7 +638,18 @@ pub async fn delete_invitation(pool: &SqlitePool, id: i64) -> Result<(), sqlx::E
     Ok(())
 }
 
-pub async fn accept_invitation(pool: &SqlitePool, id: i64) -> Result<(i64, String), sqlx::Error> {
+/// Accept invitation `id`: insert the membership (idempotently) and delete the
+/// invite. Returns `(enclave_id, invitee_id, inserted)` where `inserted` is
+/// whether this call actually added the membership row (`false` when the user
+/// was already a member and the `INSERT OR IGNORE` was a no-op). Callers that
+/// fire a one-time side effect on join (welcome message, `EnclaveMemberAdded`
+/// broadcast) gate it on `inserted` so two concurrent accepts of the same
+/// invitation announce once, not once per request (same convention as
+/// [`add_member`]).
+pub async fn accept_invitation(
+    pool: &SqlitePool,
+    id: i64,
+) -> Result<(i64, String, bool), sqlx::Error> {
     let mut tx = pool.begin().await?;
     let row = sqlx::query("SELECT enclave_id, invitee_id FROM enclave_invitations WHERE id=?")
         .bind(id)
@@ -647,19 +658,21 @@ pub async fn accept_invitation(pool: &SqlitePool, id: i64) -> Result<(i64, Strin
     let row = row.ok_or(sqlx::Error::RowNotFound)?;
     let enclave_id: i64 = row.get("enclave_id");
     let invitee_id: String = row.get("invitee_id");
-    sqlx::query(
+    let inserted = sqlx::query(
         "INSERT OR IGNORE INTO enclave_members (enclave_id, user_id, role) VALUES (?, ?, 'member')",
     )
     .bind(enclave_id)
     .bind(&invitee_id)
     .execute(&mut *tx)
-    .await?;
+    .await?
+    .rows_affected()
+        > 0;
     sqlx::query("DELETE FROM enclave_invitations WHERE id=?")
         .bind(id)
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    Ok((enclave_id, invitee_id))
+    Ok((enclave_id, invitee_id, inserted))
 }
 
 pub async fn transfer_ownership(

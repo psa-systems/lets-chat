@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-mod common;
+use crate::common;
 
 async fn post(chat: &sqlx::SqlitePool, author: &str, parent: Option<i64>) -> i64 {
     sqlx::query_scalar(

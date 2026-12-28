@@ -24,19 +24,22 @@
 use std::path::{Path, PathBuf};
 
 /// FULL PATHS (relative to the server crate root), not basenames. A basename
-/// match would let a future `tests/foo/migration_enclaves.rs` silently
-/// inherit the exemption; the full path pins the exemption to exactly one
-/// file.
-const ALLOWED_PATHS: &[&str] = &["tests/migration_enclaves.rs"];
+/// match would let a future file of the same name silently inherit the
+/// exemption; the full path pins the exemption to exactly one file.
+const ALLOWED_PATHS: &[&str] = &["tests/it/migration_enclaves.rs"];
 
-/// Anchored literal - the opening quote AND the trailing slash are part of
-/// the pattern, so it cannot false-positive on `include_str!("../migrations_
+/// Anchored literals - the opening quote AND the trailing slash are part of
+/// each pattern, so they cannot false-positive on `include_str!("../migrations_
 /// test_data/...)` or any sibling directory that merely starts with
-/// "migrations". Assembled via `concat!` so THIS file's source never
-/// contains the full literal verbatim (otherwise the ban would flag
-/// itself).
-fn banned_pattern() -> String {
-    concat!("include_str!(\"../", "migrations/").to_string()
+/// "migrations". Two depths are matched: a file at tests/ root reaches the
+/// migrations with `../`, one under tests/it/ with `../../`. Assembled via
+/// `concat!` so THIS file's source never contains a full literal verbatim
+/// (otherwise the ban would flag itself).
+fn banned_patterns() -> Vec<String> {
+    vec![
+        concat!("include_str!(\"../", "migrations/").to_string(),
+        concat!("include_str!(\"../../", "migrations/").to_string(),
+    ]
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -60,7 +63,7 @@ fn no_handrolled_migration_lists_in_tests() {
         "no .rs files under tests/ - must run from the server crate root"
     );
 
-    let pat = banned_pattern();
+    let pats = banned_patterns();
     let allowed: Vec<PathBuf> = ALLOWED_PATHS.iter().map(PathBuf::from).collect();
     let mut violations: Vec<String> = Vec::new();
     for file in &files {
@@ -74,7 +77,7 @@ fn no_handrolled_migration_lists_in_tests() {
             if line.trim_start().starts_with("//") {
                 continue;
             }
-            if line.contains(&pat) {
+            if pats.iter().any(|p| line.contains(p)) {
                 violations.push(format!("{}:{}: {}", file.display(), n + 1, line.trim()));
             }
         }
@@ -108,13 +111,13 @@ fn no_handrolled_migration_lists_in_tests() {
 /// then re-adds drift elsewhere. Same shape as's grep-ban sanity test.
 #[test]
 fn allow_list_entries_exist_and_are_load_bearing() {
-    let pat = banned_pattern();
+    let pats = banned_patterns();
     for path in ALLOWED_PATHS {
         let body = std::fs::read_to_string(path).unwrap_or_else(|_| {
             panic!("ALLOWED_PATHS entry {path:?} not found on disk; if the file moved or was converted, remove it from the allow-list")
         });
         assert!(
-            body.contains(&pat),
+            pats.iter().any(|p| body.contains(p)),
             "{path:?} is allow-listed but contains no hand-rolled migration list; \
              it no longer needs the exemption - remove it from ALLOWED_PATHS"
         );

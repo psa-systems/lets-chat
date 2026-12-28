@@ -921,23 +921,24 @@ pub async fn post_invitation_accept(
     if inv.invitee_id != user.id {
         return Err(AppError::Forbidden);
     }
-    // an invite for a user who is already a member only clears the
-    // invite (INSERT OR IGNORE), so it must not post a second welcome.
-    let was_member = db::enclave::get_membership(&state.chat, inv.enclave_id, &user.id)
-        .await?
-        .is_some();
-    let (eid, _) = db::enclave::accept_invitation(&state.chat, id).await?;
-    if !was_member {
+    let (eid, _, inserted) = db::enclave::accept_invitation(&state.chat, id).await?;
+    // Announce only when this accept actually inserted the membership. An invite
+    // for a user who is already a member just clears the invite (INSERT OR
+    // IGNORE is a no-op), and two concurrent accepts of the same invitation
+    // (double-click, retry, a second tab) both reach here; gating the welcome +
+    // EnclaveMemberAdded broadcast on the insert means they fire once, not once
+    // per request, matching post_discover_join / post_join_by_code / post_add_bot.
+    if inserted {
         post_welcome_message(&state, eid, &user).await;
+        broadcast_enclave_topic(
+            &state,
+            eid,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: eid,
+                user_id: user.id.clone(),
+            },
+        );
     }
-    broadcast_enclave_topic(
-        &state,
-        eid,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: eid,
-            user_id: user.id.clone(),
-        },
-    );
     state.hub.broadcast_to_user(
         &user.id,
         &ChatEvent::EnclaveInvitationResolved {
@@ -1442,15 +1443,20 @@ pub async fn post_add_bot(
     {
         return saved_or_redirect(&headers, id, "updated");
     }
-    db::enclave::add_member(&state.chat, id, &bot.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: id,
-            user_id: bot.id.clone(),
-        },
-    );
+    // Announce only when this request actually inserted the membership (see
+    // post_discover_join): a concurrent add-bot past the membership
+    // pre-check must not re-broadcast the add.
+    let inserted = db::enclave::add_member(&state.chat, id, &bot.id, EnclaveRole::Member).await?;
+    if inserted {
+        broadcast_enclave_topic(
+            &state,
+            id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: id,
+                user_id: bot.id.clone(),
+            },
+        );
+    }
     // The broadcast above refreshes the member list over the WS, so an htmx
     // submit only needs the inline status.
     saved_or_redirect(&headers, id, "updated")

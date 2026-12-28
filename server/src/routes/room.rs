@@ -995,6 +995,95 @@ pub(crate) async fn check_send_gates(
     Ok((enclave_id_opt, new_member_enclave))
 }
 
+/// Evaluate the admin link-filter against `body`, honoring the on/off setting.
+/// Returns the matched (rule, host) or `None` (filter off or no hit). Shared by
+/// every send path so a normal message and a thread reply treat links alike.
+pub(crate) async fn link_filter_decision(
+    state: &AppState,
+    body: &str,
+) -> Result<Option<(db::anti_spam::LinkFilterRule, String)>, AppError> {
+    let on = db::settings::get_setting(&state.settings, "link_filter_enabled")
+        .await?
+        .as_deref()
+        == Some("true");
+    if !on {
+        return Ok(None);
+    }
+    Ok(db::anti_spam::find_match(&state.chat, &crate::links::extract_hosts(body)).await?)
+}
+
+/// Reject up-front, before any insert, when the link-filter decision is `Block`.
+pub(crate) fn reject_blocked_link(
+    decision: &Option<(db::anti_spam::LinkFilterRule, String)>,
+) -> Result<(), AppError> {
+    if let Some((rule, _)) = decision {
+        if rule.action == db::anti_spam::FilterAction::Block {
+            return Err(AppError::BadRequest(format!(
+                "this message contains a link to a disallowed domain ({})",
+                rule.pattern
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Apply the post-insert half of a link-filter decision for message `new_id`.
+/// `Quarantine` flips the row's quarantined bit, records the catch, logs the mod
+/// action, and returns the silent `NO_CONTENT` + `X-LC-Echo-Drop` response the
+/// caller must return WITHOUT broadcasting (the message is held invisibly for
+/// review). `Warn` logs an audit entry and returns `None` so the send proceeds.
+/// `Block` is unreachable here ([`reject_blocked_link`] rejects it before insert).
+pub(crate) async fn apply_link_filter(
+    state: &AppState,
+    user: &User,
+    room_id: i64,
+    new_id: i64,
+    decision: &Option<(db::anti_spam::LinkFilterRule, String)>,
+) -> Result<Option<Response>, AppError> {
+    let Some((rule, host)) = decision else {
+        return Ok(None);
+    };
+    match rule.action {
+        db::anti_spam::FilterAction::Block => unreachable!("blocked before insert"),
+        db::anti_spam::FilterAction::Quarantine => {
+            sqlx::query("UPDATE messages SET quarantined = 1 WHERE id = ?")
+                .bind(new_id)
+                .execute(&state.chat)
+                .await?;
+            db::anti_spam::insert_quarantine(&state.chat, new_id, &rule.pattern, host).await?;
+            db::moderation::log_mod_action(
+                &state.chat,
+                "link_quarantine",
+                &user.id,
+                "system",
+                Some(&rule.pattern),
+                Some(room_id),
+                Some(host),
+            )
+            .await?;
+            let mut response = StatusCode::NO_CONTENT.into_response();
+            response.headers_mut().insert(
+                axum::http::header::HeaderName::from_static("x-lc-echo-drop"),
+                axum::http::HeaderValue::from_static("1"),
+            );
+            Ok(Some(response))
+        }
+        db::anti_spam::FilterAction::Warn => {
+            db::moderation::log_mod_action(
+                &state.chat,
+                "link_warn",
+                &user.id,
+                "system",
+                Some(&rule.pattern),
+                Some(room_id),
+                Some(host),
+            )
+            .await?;
+            Ok(None)
+        }
+    }
+}
+
 pub async fn post_message(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
@@ -1074,23 +1163,8 @@ pub async fn post_message(
     // message id, and `warn` falls through to a normal send + audit
     // log entry. Skipped entirely when the toggle is off, so the
     // common case pays a single setting fetch.
-    let link_filter_on = db::settings::get_setting(&state.settings, "link_filter_enabled")
-        .await?
-        .as_deref()
-        == Some("true");
-    let link_decision = if link_filter_on {
-        db::anti_spam::find_match(&state.chat, &crate::links::extract_hosts(body)).await?
-    } else {
-        None
-    };
-    if let Some((rule, _)) = &link_decision {
-        if rule.action == db::anti_spam::FilterAction::Block {
-            return Err(AppError::BadRequest(format!(
-                "this message contains a link to a disallowed domain ({})",
-                rule.pattern
-            )));
-        }
-    }
+    let link_decision = link_filter_decision(&state, body).await?;
+    reject_blocked_link(&link_decision)?;
 
     // Validate the quoted message (if any) before the insert. The quoted row
     // must exist, live in the same room as this send, not itself be a thread
@@ -1141,67 +1215,11 @@ pub async fn post_message(
     }
     super::touch_user_and_maybe_broadcast(&state, &user.id).await;
 
-    // handle the link-filter decision now that we have a
-    // message id. `quarantine` flips the row's quarantined bit and
-    // records the catch in `link_filter_quarantine`, then returns
-    // the empty composer fragment without broadcasting - the message
-    // is invisible to everyone (including the author on a refresh,
-    // since the timeline query filters quarantined rows) until an admin
-    // reviews. `warn` lets the message through but writes an audit
-    // entry the admin can see in the mod log.
-    if let Some((rule, host)) = &link_decision {
-        match rule.action {
-            db::anti_spam::FilterAction::Block => unreachable!("blocked above"),
-            db::anti_spam::FilterAction::Quarantine => {
-                sqlx::query("UPDATE messages SET quarantined = 1 WHERE id = ?")
-                    .bind(new_id)
-                    .execute(&state.chat)
-                    .await?;
-                db::anti_spam::insert_quarantine(&state.chat, new_id, &rule.pattern, host).await?;
-                db::moderation::log_mod_action(
-                    &state.chat,
-                    "link_quarantine",
-                    &user.id,
-                    "system",
-                    Some(&rule.pattern),
-                    Some(room_id),
-                    Some(host),
-                )
-                .await?;
-                // quarantine holds the message silently. Form is
-                // `hx-swap="none"` so any returned body is discarded;
-                // return NO_CONTENT to skip the ~5 KB ComposerFragment
-                // render. (Pre- returned a rendered fragment for
-                // nothing; same byte-on-wire + CPU cost as the success
-                // path.)
-                //
-                // this is the one 2xx path that never broadcasts a
-                // NewMessage, so the author's optimistic placeholder would
-                // sit as "Sending..." forever. The X-LC-Echo-Drop header
-                // tells the composer to remove the placeholder. Removal
-                // (not a "held for review" label) keeps quarantine's
-                // existing posture: the filter's existence is not revealed
-                // to the poster.
-                let mut response = StatusCode::NO_CONTENT.into_response();
-                response.headers_mut().insert(
-                    axum::http::header::HeaderName::from_static("x-lc-echo-drop"),
-                    axum::http::HeaderValue::from_static("1"),
-                );
-                return Ok(response);
-            }
-            db::anti_spam::FilterAction::Warn => {
-                db::moderation::log_mod_action(
-                    &state.chat,
-                    "link_warn",
-                    &user.id,
-                    "system",
-                    Some(&rule.pattern),
-                    Some(room_id),
-                    Some(host),
-                )
-                .await?;
-            }
-        }
+    // handle the link-filter decision now that we have a message id. Quarantine
+    // returns a silent NO_CONTENT + echo-drop (the message is held invisibly for
+    // review, never broadcast); warn logs an audit entry and falls through.
+    if let Some(resp) = apply_link_filter(&state, &user, room_id, new_id, &link_decision).await? {
+        return Ok(resp);
     }
 
     // sanitize the optimistic-echo client id (drop, never reject).
@@ -3442,14 +3460,16 @@ pub async fn post_thread_reply(
         return Err(AppError::Forbidden);
     }
 
-    if room.room_type == "dm" {
-        let members = db::chat::list_room_member_ids(&state.chat, room_id).await?;
-        if let Some(peer_id) = members.iter().find(|id| **id != user.id) {
-            if db::auth::is_blocked_either_way(&state.auth, &user.id, peer_id).await? {
-                return Err(AppError::Forbidden);
-            }
-        }
-    }
+    // the full send gates - rate limit, per-enclave burst, enclave ban, posting
+    // policy, slowmode, new-member cooldown, DM block - identical to post_message,
+    // so a thread reply is accepted exactly when a normal message in this room
+    // would be (the DM-block check now lives inside check_send_gates).
+    let (_enclave_id, new_member_enclave) = check_send_gates(&state, &user, &room).await?;
+
+    // link filter, same as post_message: reject a blocked link before the insert;
+    // quarantine / warn is applied post-insert below.
+    let link_decision = link_filter_decision(&state, body).await?;
+    reject_blocked_link(&link_decision)?;
 
     let parent = db::chat::get_message(&state.chat, parent_id)
         .await?
@@ -3465,6 +3485,13 @@ pub async fn post_thread_reply(
 
     let new_id = db::chat::insert_reply(&state.chat, room_id, &user.id, body, parent_id).await?;
     super::touch_user_and_maybe_broadcast(&state, &user.id).await;
+
+    // apply the link-filter decision now that the reply has an id. Quarantine
+    // returns a silent NO_CONTENT + echo-drop and never broadcasts (held for
+    // review); warn is logged, then falls through to the normal reply broadcast.
+    if let Some(resp) = apply_link_filter(&state, &user, room_id, new_id, &link_decision).await? {
+        return Ok(resp);
+    }
 
     let raw = db::chat::get_message(&state.chat, new_id)
         .await?
@@ -3521,6 +3548,21 @@ pub async fn post_thread_reply(
     // once the thread has enough replies, generate a short title in the
     // background (off the request path; no-op if already titled or no LLM).
     super::thread_title::maybe_title_thread(&state, room_id, parent_id);
+
+    // graduate the poster to "trusted" once they have posted enough, same as
+    // post_message: a reply counts as a post. Only a member who was "new" at the
+    // top of this send reaches here; established members and DMs pay nothing.
+    if let Some(eid) = new_member_enclave {
+        if db::enclave::maybe_graduate(&state.chat, eid, &user.id).await? {
+            state.hub.broadcast_to_topic(
+                &format!("enclave:{eid}"),
+                &ChatEvent::EnclaveMemberRoleChanged {
+                    enclave_id: eid,
+                    user_id: user.id.clone(),
+                },
+            );
+        }
+    }
 
     // Empty 204 - composer clears via hx-on::before-request, no body needed.
     Ok(axum::http::StatusCode::NO_CONTENT.into_response())

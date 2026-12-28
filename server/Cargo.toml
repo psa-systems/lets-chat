@@ -3,6 +3,10 @@ name = "lets-chat-server"
 version.workspace = true
 edition.workspace = true
 default-run = "lets-chat"
+# OFF so a new tests/*.rs cannot silently become its own test binary; every
+# integration test target is either a module of tests/it/main.rs or an explicit
+# [[test]] below. (PSPEC-1.2.2)
+autotests = false
 
 [[bin]]
 name = "lets-chat"
@@ -18,13 +22,67 @@ required-features = ["saas"]
 name = "lets_chat"
 path = "src/lib.rs"
 
-# the integration tests are one binary (tests/it/main.rs) instead of one
-# per tests/*.rs, so a src change relinks and writes 1 binary, not ~230. Cargo
-# still auto-discovers the few tests/*.rs that keep their own process (env
-# mutation / a global subscriber), which is why they stay at tests/ root.
+# the integration tests are one binary (tests/it/main.rs) instead of one per
+# tests/*.rs, so a src change relinks and writes 1 binary, not ~230. The handful
+# of tests/*.rs that keep their own process (env mutation, a global tracing
+# subscriber, or a current-directory change) are declared explicitly below, each
+# with a one-line note naming the process state it owns. `autotests = false` (in
+# [package]) turns OFF auto-discovery of tests/*.rs, so a new root file cannot
+# silently become its own binary: it is either added as a module of
+# tests/it/main.rs (the default) or declared here. (PSPEC-1.2.2)
 [[test]]
 name = "it"
 path = "tests/it/main.rs"
+
+# global tracing subscriber (process-wide default)
+[[test]]
+name = "lc1122_voice_call_id_queries"
+path = "tests/lc1122_voice_call_id_queries.rs"
+
+# current-directory change
+[[test]]
+name = "lc776_asset_cache"
+path = "tests/lc776_asset_cache.rs"
+
+# current-directory change
+[[test]]
+name = "lc777_compression"
+path = "tests/lc777_compression.rs"
+
+# global tracing subscriber (process-wide default)
+[[test]]
+name = "lc780_broadcast_render_context"
+path = "tests/lc780_broadcast_render_context.rs"
+
+# global tracing subscriber (process-wide default)
+[[test]]
+name = "lc782_batched_row_lookups"
+path = "tests/lc782_batched_row_lookups.rs"
+
+# global tracing subscriber (process-wide default)
+[[test]]
+name = "lc786_dm_peer_lookups"
+path = "tests/lc786_dm_peer_lookups.rs"
+
+# process env var mutation (set_var / remove_var)
+[[test]]
+name = "routes_media_bridge_avatar_proxy_gate_off"
+path = "tests/routes_media_bridge_avatar_proxy_gate_off.rs"
+
+# process env var mutation (set_var / remove_var)
+[[test]]
+name = "stage_control"
+path = "tests/stage_control.rs"
+
+# process env var mutation (set_var / remove_var)
+[[test]]
+name = "stt_load"
+path = "tests/stt_load.rs"
+
+# process env var mutation (set_var)
+[[test]]
+name = "transcripts"
+path = "tests/transcripts.rs"
 
 [features]
 default = ["standalone"]
@@ -56,7 +114,6 @@ sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "migrate", "chr
 # IP -> country lookup for login-location alerts; reads the same
 # IP2Location LITE .BIN the ecosystem already deploys.
 ip2location = "0.6.1"
-argon2 = "0.5"
 rand = "0.8"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 dashmap = "6.2.1"
@@ -145,6 +202,10 @@ image = { version = "0.25.10", default-features = false, features = ["jpeg", "pn
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
+# only the account-delete test hashes a password (argon2) to prove the row is
+# gone after deletion; no server/src path uses it. Dev-only so the serving
+# binary does not link it. (PSPEC-1.1.1 note)
+argon2 = "0.5"
 # a real WebSocket client for the close-reason log test. Already in the
 # tree through axum's `ws` feature (same version), so this adds no new download.
 tokio-tungstenite = "0.29"

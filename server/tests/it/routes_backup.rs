@@ -26,24 +26,16 @@ use tower::ServiceExt;
 /// produces a destination file. File-backed DBs match production
 /// behavior and side-step the quirk.
 async fn file_pool(dir: &std::path::Path, domain: &str) -> SqlitePool {
-    use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqliteSynchronous};
-    use std::str::FromStr;
     use std::time::Duration;
 
     let path = dir.join(format!("{domain}.db"));
-    let url = format!("sqlite:{}", path.display());
-    let opts = SqliteConnectOptions::from_str(&url)
-        .unwrap()
-        .create_if_missing(true)
-        .journal_mode(SqliteJournalMode::Wal)
-        // technique: this is a throwaway test DB, so it has
-        // no reason to pay commit fsync latency. `synchronous = OFF` drops the
-        // fsyncs that make the pool-open + migration slow on a disk-saturated
-        // runner (the PoolTimedOut that failed unrelated PRs during an LVM
-        // resync). It only sacrifices durability across a crash, which a
-        // single-run test never needs; writes stay visible to reads in-process.
-        .synchronous(SqliteSynchronous::Off)
-        .busy_timeout(Duration::from_secs(5));
+    // Route through the one shared opener (db::sqlite_connect_options): because
+    // `dir` is under the temp dir, it selects journal_mode = MEMORY +
+    // synchronous = OFF, so this throwaway test DB pays no commit fsync latency
+    // (the PoolTimedOut that failed unrelated PRs on a disk-saturated runner).
+    // Durability is sacrificed across a crash, which a single-run test never
+    // needs; writes stay visible to reads in-process. (PSPEC-1.4.1 / 1.4.2)
+    let opts = lets_chat::db::sqlite_connect_options(&path);
     let pool = SqlitePoolOptions::new()
         .max_connections(4)
         .min_connections(1)
