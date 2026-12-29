@@ -8,7 +8,7 @@ use crate::views::layout::{SidebarPeer, SidebarRoom, SwitcherEntry};
 /// public marketing landing page shown at `/` to logged-out visitors
 /// (authenticated users go straight to the chat home). Mirrors the Bunyip /
 /// Mokosh landing pattern: hero with the messenger-bird mascot, a features
-/// grid, and a "Sign in with Bunyip" call to action.
+/// grid, and a "Sign in" call to action.
 #[derive(Template)]
 #[template(path = "landing.html")]
 pub struct LandingPage<'a> {

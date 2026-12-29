@@ -9,7 +9,7 @@ login-page-title = Sign in
 login-forgot-link = Forgot password?
 login-no-account = No account?
 login-logo-alt = Logo
-login-bunyip-submit = Sign in with Bunyip
+login-submit = Sign in
 login-bunyip-redirect-notice = You will be redirected to { $host } to sign in.
 
 ## Sign-in approval (bunyip/approve)

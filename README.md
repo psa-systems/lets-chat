@@ -6,7 +6,7 @@ Self-hosted team chat: rooms, DMs, calls, and an HTTP API, shipped as a single R
 
 ## Try it
 
-Live staging: **<https://chat.a8n.systems>**. Sign in with Bunyip; a throwaway account created at <https://a8n.systems> works.
+Live staging: **<https://chat.a8n.systems>**. Sign in; a throwaway account created at <https://a8n.systems> works.
 
 > Staging shows features **in development**, not a polished demo. It tracks the latest build from `main`, and its data can be reset or redeployed without notice - rooms, messages, and uploads are throwaway. Do not reuse a real password.
 

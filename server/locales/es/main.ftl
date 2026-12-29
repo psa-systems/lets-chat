@@ -60,5 +60,4 @@ textsize-large = Grande
 login-title = Iniciar sesión
 login-username = Usuario
 login-password = Contraseña
-login-submit = Iniciar sesión
 login-register-link = Crear una cuenta
