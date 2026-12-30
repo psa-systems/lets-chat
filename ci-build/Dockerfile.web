@@ -82,8 +82,8 @@ RUN bun install --frozen-lockfile \
     && cp node_modules/livekit-client/dist/livekit-client.umd.js assets/vendor/livekit-client.umd.min.js \
     && bun run tailwindcss --input assets/tailwind.css --output assets/tailwind-built.css --minify \
     && (cd assets \
-        && bun build main.css --minify --outdir . \
-        && bun build $(ls *.js | grep -vE 'test\.js$|^sw\.js$') --minify --format=cjs --outdir . \
+        && bun build main.css --minify --outdir . --allow-overwrite \
+        && bun build $(ls *.js | grep -vE 'test\.js$|^sw\.js$') --minify --format=cjs --outdir . --allow-overwrite \
         && if grep -lE '(^|[;}])(export[ {*]|import[ {*"'"'"'])' $(ls *.js | grep -vE 'test\.js$|^sw\.js$'); then \
              echo 'ERROR: a served script contains a top-level export/import statement; classic <script> load will SyntaxError' >&2; \
              exit 1; \

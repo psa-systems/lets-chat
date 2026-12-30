@@ -119,9 +119,13 @@ jobs:
           VERSION: ${{ steps.get-version.outputs.version }}
         run: |
           set -euo pipefail
-          # The host-target (aarch64) bundle. tauri stamps its own version into
-          # the filename, so glob rather than hard-code it.
-          dmg="$(ls desktop/target/release/bundle/dmg/*.dmg | head -n1)"
+          # The host-target (aarch64) bundle. `desktop` is a member of the root
+          # cargo workspace and the build passes no --target, so tauri writes the
+          # bundle to the workspace-root target dir (target/release/bundle/, the
+          # same path the Linux/Windows docker builds copy from), not desktop/.
+          # tauri stamps its own version into the filename, so glob rather than
+          # hard-code it.
+          dmg="$(ls target/release/bundle/dmg/*.dmg | head -n1)"
           echo "dmg: ${dmg}"
           # Stable filename so the desktop self-updater's manifest can hard-code
           # the path, parallel to the Windows/Linux uploads.
