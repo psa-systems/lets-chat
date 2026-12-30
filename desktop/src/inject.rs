@@ -73,6 +73,9 @@ impl ControlState {
     /// the input focus or the page is unresponsive. Idempotent.
     pub fn kill(&self) {
         let mut inner = self.0.lock().unwrap();
+        // Disarm first so the injector stops applying any input the controller
+        // already enqueued; release_all's releases still apply (is_release).
+        sys::set_armed(false);
         release_all(&mut inner);
         inner.active = false;
     }
@@ -142,6 +145,7 @@ pub fn rc_session(active: bool, state: State<'_, ControlState>) {
                  unavailable (macOS: grant Accessibility in System Settings > \
                  Privacy & Security; Linux: an X11 session is required)"
             );
+            sys::set_armed(false);
             release_all(&mut inner);
             inner.active = false;
             return;
@@ -151,7 +155,9 @@ pub fn rc_session(active: bool, state: State<'_, ControlState>) {
         // would otherwise only be flushed on the next disarm.
         release_all(&mut inner);
         inner.active = true;
+        sys::set_armed(true);
     } else {
+        sys::set_armed(false);
         release_all(&mut inner);
         inner.active = false;
     }
@@ -482,13 +488,13 @@ pub const BRIDGE_JS: &str = r#"
   // advertise to the page that this client HAS a native
   // injector, so when it is the one being controlled it can tell the
   // controller their input will actually land. A plain browser leaves this
-  // undefined (falsy). The advertisement has to be earned, not assumed: the
-  // IPC bridge only reaches `rc_session` on an origin that currently holds
-  // the allow-rc-* capability (main.rs), which is not true for every page
-  // this script runs in (eg. a stale/unmatched origin after a URL change
-  // that this window has not navigated through yet). So probe with a no-op
-  // `rc_session(false)` call - already idempotent, safe to call speculatively
-  // - and only flip the flag on if that call actually resolves.
+  // undefined (falsy). The advertisement has to be earned, not assumed: probe
+  // `rc_injectable`, which both proves the origin holds the allow-rc-*
+  // capability (the IPC rejects it otherwise - not every page this script runs
+  // in has it, eg. a stale/unmatched origin after a URL change) AND reports
+  // whether this platform can actually inject right now (Windows always; macOS
+  // only with the Accessibility grant; Linux only in an X11 session). Flip the
+  // flag on only when both hold.
   try { window.__lcNativeControl = false; } catch (e) {}
   function inv(cmd, args) {
     try {
@@ -793,6 +799,10 @@ mod sys {
     pub fn injectable() -> bool {
         true
     }
+
+    // Windows injects synchronously under the caller's lock, so there is no
+    // queued backlog to gate; the armed state is tracked by ControlState alone.
+    pub fn set_armed(_on: bool) {}
 }
 
 // macOS + Linux/X11 controlled-side injection via enigo. The webview
@@ -803,13 +813,14 @@ mod sys {
 // messages, so `rc_input`/`release_all`/the kill path drive it unchanged.
 #[cfg(not(windows))]
 mod sys {
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc::{self, Sender};
     use std::sync::OnceLock;
 
     use enigo::{Axis, Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings};
 
     // Plain-data events to the injector thread (all Send; the Enigo is not).
-    enum Msg {
+    pub(crate) enum Msg {
         Move(f64, f64),
         Button(f64, f64, i64, bool),
         ButtonCurrent(i64, bool),
@@ -817,33 +828,69 @@ mod sys {
         Key(Key, bool),
     }
 
+    // Mirrors ControlState.active across the thread boundary. The injector
+    // reads it before applying any NEW input (move/press/wheel) so a kill that
+    // flips it off stops the backlog the controller already enqueued from
+    // injecting, even though those messages are still in the channel. Releases
+    // always apply, so held keys/buttons are never stranded down.
+    static ARMED: AtomicBool = AtomicBool::new(false);
+
+    pub fn set_armed(on: bool) {
+        ARMED.store(on, Ordering::SeqCst);
+    }
+
+    // A release (key-up / button-up) must apply regardless of ARMED; any new
+    // input is gated. Pure; unit-tested.
+    pub(crate) fn is_release(msg: &Msg) -> bool {
+        matches!(
+            msg,
+            Msg::Key(_, false) | Msg::Button(_, _, _, false) | Msg::ButtonCurrent(_, false)
+        )
+    }
+
     static TX: OnceLock<Option<Sender<Msg>>> = OnceLock::new();
 
-    // Lazily spawn the injector thread; None if the thread or Enigo could not
-    // start (headless, missing display). Callers then no-op; a session is also
-    // gated upstream on `injectable()`.
+    // Lazily spawn the injector thread, returning its sender only once the
+    // thread has actually constructed its Enigo. None if the thread or Enigo
+    // could not start (headless, missing display, enigo backend failure), which
+    // makes `injectable()` false so a session is never armed against a dead
+    // injector that would drop input silently.
     fn tx() -> Option<&'static Sender<Msg>> {
         TX.get_or_init(spawn_injector).as_ref()
     }
 
     fn spawn_injector() -> Option<Sender<Msg>> {
         let (tx, rx) = mpsc::channel::<Msg>();
+        // Synchronous construction handshake: the thread builds Enigo and
+        // reports success before we hand back a usable sender.
+        let (ready_tx, ready_rx) = mpsc::channel::<bool>();
         std::thread::Builder::new()
             .name("rc-injector".into())
             .spawn(move || {
                 let mut enigo = match Enigo::new(&Settings::default()) {
-                    Ok(e) => e,
+                    Ok(e) => {
+                        let _ = ready_tx.send(true);
+                        e
+                    }
                     Err(e) => {
                         eprintln!("lets-chat-desktop: remote-control injector unavailable: {e}");
+                        let _ = ready_tx.send(false);
                         return;
                     }
                 };
                 while let Ok(msg) = rx.recv() {
-                    apply(&mut enigo, msg);
+                    // Drop queued new input once disarmed (kill / revoke); still
+                    // apply releases so nothing is left held down.
+                    if is_release(&msg) || ARMED.load(Ordering::SeqCst) {
+                        apply(&mut enigo, msg);
+                    }
                 }
             })
             .ok()?;
-        Some(tx)
+        match ready_rx.recv() {
+            Ok(true) => Some(tx),
+            _ => None,
+        }
     }
 
     fn apply(enigo: &mut Enigo, msg: Msg) {
@@ -997,10 +1044,17 @@ mod sys {
         Some(k)
     }
 
-    // Whether this platform can inject right now. macOS requires the
-    // Accessibility grant; Linux requires an X11 session (Wayland has no XTEST
-    // equivalent). Gates both arming and the capability signal.
+    // Whether this platform can inject right now: the OS permits it (macOS
+    // Accessibility grant; Linux X11 session, Wayland has no XTEST equivalent)
+    // AND the injector thread actually constructed its Enigo. Requiring the
+    // latter means an X11-present-but-enigo-fails host reports false rather
+    // than arming a session that would drop input into a dead injector. Gates
+    // both arming and the capability signal.
     pub fn injectable() -> bool {
+        os_permits_injection() && tx().is_some()
+    }
+
+    fn os_permits_injection() -> bool {
         #[cfg(target_os = "macos")]
         {
             return macos_accessibility_trusted();
@@ -1150,6 +1204,23 @@ mod tests {
         assert_eq!(sys::wheel_notches(0.0, -100.0), (-1, 0));
         assert_eq!(sys::wheel_notches(200.0, 0.0), (0, 2));
         assert_eq!(sys::wheel_notches(0.0, 40.0), (0, 0));
+    }
+
+    // Safety invariant for the kill-switch fix: releases (key-up / button-up)
+    // always apply so nothing is left held, while new input (move / press /
+    // wheel) is gated by ARMED and dropped after a kill.
+    #[cfg(not(windows))]
+    #[test]
+    fn is_release_classifies_only_up_events() {
+        use enigo::Key;
+        use sys::Msg;
+        assert!(sys::is_release(&Msg::Key(Key::Return, false)));
+        assert!(sys::is_release(&Msg::Button(0.0, 0.0, 0, false)));
+        assert!(sys::is_release(&Msg::ButtonCurrent(0, false)));
+        assert!(!sys::is_release(&Msg::Key(Key::Return, true)));
+        assert!(!sys::is_release(&Msg::Button(0.0, 0.0, 0, true)));
+        assert!(!sys::is_release(&Msg::Move(0.1, 0.1)));
+        assert!(!sys::is_release(&Msg::Wheel(0.0, 10.0)));
     }
 
     // Linux X11-vs-Wayland classification: inject only on a real X11 session.
