@@ -1025,6 +1025,9 @@ mod sys {
             "End" => Key::End,
             "PageUp" => Key::PageUp,
             "PageDown" => Key::PageDown,
+            // macOS keyboards have no Insert key; enigo::Key::Insert is not
+            // defined on macOS, so there the code is dropped (falls to None).
+            #[cfg(not(target_os = "macos"))]
             "Insert" => Key::Insert,
             "Delete" => Key::Delete,
             // Numpad -> their character equivalents.
