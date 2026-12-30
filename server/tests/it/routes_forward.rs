@@ -134,6 +134,89 @@ async fn forward_reposts_into_destination_room() {
 }
 
 #[tokio::test]
+async fn forward_block_rule_rejects_forward() {
+    let t = setup().await;
+    db::anti_spam::insert_rule(
+        &t.chat,
+        "*.evil.com",
+        db::anti_spam::FilterAction::Block,
+        &t.admin_id,
+    )
+    .await
+    .unwrap();
+    let msg =
+        db::chat::insert_message(&t.chat, 1, &t.admin_id, "visit https://x.evil.com/path now")
+            .await
+            .unwrap();
+    let dest = public_room(&t, "destination").await;
+    let before = db::chat::list_messages(&t.chat, dest).await.unwrap().len();
+
+    let (status, body) = send(
+        &t.app,
+        &t.member_session,
+        Method::POST,
+        &format!("/messages/{msg}/forward/{dest}"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body.contains("disallowed"), "body: {body}");
+
+    let after = db::chat::list_messages(&t.chat, dest).await.unwrap();
+    assert_eq!(
+        after.len(),
+        before,
+        "a blocked forward must not insert a row in the destination room"
+    );
+}
+
+#[tokio::test]
+async fn forward_quarantine_rule_holds_forward() {
+    let t = setup().await;
+    db::anti_spam::insert_rule(
+        &t.chat,
+        "*.spammy.net",
+        db::anti_spam::FilterAction::Quarantine,
+        &t.admin_id,
+    )
+    .await
+    .unwrap();
+    let msg = db::chat::insert_message(&t.chat, 1, &t.admin_id, "see https://foo.spammy.net")
+        .await
+        .unwrap();
+    let dest = public_room(&t, "destination").await;
+
+    let (status, _) = send(
+        &t.app,
+        &t.member_session,
+        Method::POST,
+        &format!("/messages/{msg}/forward/{dest}"),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::NO_CONTENT,
+        "quarantined forward returns 204"
+    );
+
+    // The row exists in the destination room but is quarantined (invisible).
+    let visible = db::chat::list_messages(&t.chat, dest).await.unwrap();
+    assert!(
+        visible.iter().all(|m| !m.body.contains("spammy.net")),
+        "quarantined forward must not appear in list_messages"
+    );
+    let quarantined: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM messages WHERE room_id = ? AND quarantined = 1")
+            .bind(dest)
+            .fetch_one(&t.chat)
+            .await
+            .unwrap();
+    assert_eq!(
+        quarantined, 1,
+        "forwarded row must be inserted with quarantined = 1"
+    );
+}
+
+#[tokio::test]
 async fn forward_forbidden_into_inaccessible_room() {
     let t = setup().await;
     let msg = db::chat::insert_message(&t.chat, 1, &t.admin_id, "secret-worthy")
