@@ -774,6 +774,41 @@ pub(crate) async fn handle_support(
             super::room::apply_link_filter(state, asker, room.id, echo_id, &link_decision)
                 .await?
                 .is_some();
+    } else if let Some((rule, host)) = &link_decision {
+        // the plain `/support <question>` slash command (echo_asker=false)
+        // writes no asker-authored row to quarantine, but the bot's quoted
+        // header below still carries `question` verbatim, so a Quarantine
+        // match must still suppress it there; log the catch the same way
+        // `apply_link_filter` does for an inserted row, just without a row
+        // to flip.
+        match rule.action {
+            db::anti_spam::FilterAction::Block => unreachable!("blocked before insert"),
+            db::anti_spam::FilterAction::Quarantine => {
+                db::moderation::log_mod_action(
+                    &state.chat,
+                    "link_quarantine",
+                    &asker.id,
+                    "system",
+                    Some(&rule.pattern),
+                    Some(room.id),
+                    Some(host),
+                )
+                .await?;
+                quarantined = true;
+            }
+            db::anti_spam::FilterAction::Warn => {
+                db::moderation::log_mod_action(
+                    &state.chat,
+                    "link_warn",
+                    &asker.id,
+                    "system",
+                    Some(&rule.pattern),
+                    Some(room.id),
+                    Some(host),
+                )
+                .await?;
+            }
+        }
     }
 
     let asker_label = match asker.display_name.as_deref() {
