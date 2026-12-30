@@ -8,6 +8,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+## [v0.23.1] - 2026-12-30
+
+Build fixes only; no server behavior change from v0.23.0. This is the first v0.23 image operators can actually deploy: the v0.23.0 tag never produced a server image because the web image build broke on bun 1.5.0 (in the bumped builder image) refusing to minify the served CSS and JS over their own input files. The macOS desktop `.dmg`, which built under v0.23.0 but failed to upload, now publishes too.
+
+### Changed
+
+- **Upgrade action (unchanged from v0.23.0): if you are upgrading from v0.22.0, run `lets-chat refresh-migration-checksums` with the server stopped before starting this build.** v0.23.1 contains all of v0.23.0, including the comment-only scrub of two already-shipped migration files, so the checksum reconciliation the v0.23.0 entry below describes still applies. No schema change; a fresh database is unaffected.
+
 ## [v0.23.0] - 2026-12-30
 
 ### Security
