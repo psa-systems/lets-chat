@@ -102,3 +102,9 @@ webview2-com = "0.39.1"
 # the MOUSEEVENTF_*/KEYEVENTF_* flags used by the remote-control injector
 # (src/inject.rs).
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Input_KeyboardAndMouse"] }
+
+# Non-Windows controlled-side input injection for remote control (src/inject.rs).
+# Windows keeps its hand-rolled SendInput path above; macOS and Linux/X11
+# synthesize input through enigo. Compiled only off Windows.
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+enigo = "0.6.1"
