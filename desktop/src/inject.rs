@@ -59,8 +59,9 @@ pub struct ControlState(Mutex<Inner>);
 #[derive(Default)]
 struct Inner {
     active: bool,
-    /// Held scan codes, with their extended-key flag.
-    held_keys: HashSet<(u16, bool)>,
+    /// Held keys, by `KeyboardEvent.code` (the platform-neutral wire value);
+    /// each platform's `sys::key` maps the code to its own keycode.
+    held_keys: HashSet<String>,
     /// Held mouse buttons, keyed by the controller's web button id (0/1/2).
     held_buttons: HashSet<i64>,
 }
@@ -167,16 +168,15 @@ pub fn rc_input(frame: String, state: State<'_, ControlState>) {
         }
         "w" => sys::wheel(f.x, f.y, f.dx, f.dy),
         "k" => {
-            if let Some((scan, ext)) = scan_code(&f.c) {
-                sys::key(scan, ext, true);
-                inner.held_keys.insert((scan, ext));
+            // Track only codes the platform actually synthesized, so release_all
+            // never carries a code this OS does not map.
+            if sys::key(&f.c, true) {
+                inner.held_keys.insert(f.c.clone());
             }
         }
         "K" => {
-            if let Some((scan, ext)) = scan_code(&f.c) {
-                sys::key(scan, ext, false);
-                inner.held_keys.remove(&(scan, ext));
-            }
+            sys::key(&f.c, false);
+            inner.held_keys.remove(&f.c);
         }
         _ => {}
     }
@@ -204,8 +204,8 @@ pub fn set_registry_token(token: String) {
 /// Synthesize a key-up / button-up for everything currently held, then clear
 /// the held sets. Runs at the start of every disarm.
 fn release_all(inner: &mut Inner) {
-    for &(scan, ext) in inner.held_keys.iter() {
-        sys::key(scan, ext, false);
+    for code in inner.held_keys.iter() {
+        sys::key(code, false);
     }
     inner.held_keys.clear();
     for &b in inner.held_buttons.iter() {
@@ -221,6 +221,11 @@ fn release_all(inner: &mut Inner) {
 /// `None`) rather than guessed. Modifier *state* is not consulted - the
 /// controller sends discrete down/up for the modifier keys themselves, so the
 /// OS tracks Shift/Ctrl/Alt from those injected events.
+///
+/// Kept module-level (not inside the Windows `sys` module) so its table is
+/// unit-testable on any platform; only the Windows `sys::key` consumes it, so
+/// off Windows it is dead code.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn scan_code(code: &str) -> Option<(u16, bool)> {
     // (scan, extended)
     let v: (u16, bool) = match code {
@@ -718,7 +723,13 @@ mod sys {
         }
     }
 
-    pub fn key(scan: u16, extended: bool, down: bool) {
+    // Map the neutral `KeyboardEvent.code` to a PS/2 scan code and synthesize
+    // it. Returns whether the code was recognized (and thus synthesized), so
+    // the caller only tracks keys this platform actually pressed.
+    pub fn key(code: &str, down: bool) -> bool {
+        let Some((scan, extended)) = super::scan_code(code) else {
+            return false;
+        };
         let mut flags = KEYEVENTF_SCANCODE;
         if extended {
             flags |= KEYEVENTF_EXTENDEDKEY;
@@ -738,6 +749,7 @@ mod sys {
                 },
             },
         });
+        true
     }
 }
 
@@ -750,5 +762,31 @@ mod sys {
     pub fn mouse_button(_x: f64, _y: f64, _b: i64, _down: bool) {}
     pub fn mouse_button_current(_b: i64, _down: bool) {}
     pub fn wheel(_x: f64, _y: f64, _dx: f64, _dy: f64) {}
-    pub fn key(_scan: u16, _extended: bool, _down: bool) {}
+    pub fn key(_code: &str, _down: bool) -> bool {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Regression guard for the Task-1 seam refactor: the e.code -> (scan,
+    // extended) table the Windows key path depends on is unchanged. A few
+    // representative rows across the categories, plus the drop-the-unknown
+    // contract.
+    #[test]
+    fn scan_code_maps_known_codes_and_drops_unknown() {
+        assert_eq!(scan_code("KeyA"), Some((0x1E, false)));
+        assert_eq!(scan_code("Digit0"), Some((0x0B, false)));
+        assert_eq!(scan_code("Enter"), Some((0x1C, false)));
+        assert_eq!(scan_code("NumpadEnter"), Some((0x1C, true)));
+        assert_eq!(scan_code("ControlLeft"), Some((0x1D, false)));
+        assert_eq!(scan_code("ControlRight"), Some((0x1D, true)));
+        assert_eq!(scan_code("ArrowUp"), Some((0x48, true)));
+        assert_eq!(scan_code("Numpad8"), Some((0x48, false)));
+        // Unknown codes are dropped, never guessed.
+        assert_eq!(scan_code("Nonexistent"), None);
+        assert_eq!(scan_code(""), None);
+    }
 }
