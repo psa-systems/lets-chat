@@ -30,7 +30,7 @@ The development home for this repository is <https://dev.a8n.run/psa-systems/let
 
 ## Security
 
-Please do not report a suspected vulnerability through the public issue tracker, on Forgejo or on either mirror: filing it there publishes it. Contact a maintainer privately instead. A published disclosure address and a `SECURITY.md` are being set up and this section will link to them.
+Please do not report a suspected vulnerability through the public issue tracker, on Forgejo or on either mirror: filing it there publishes it. Report it privately to `Security@PSA.Systems` instead. See [SECURITY.md](SECURITY.md) for the full policy.
 
 ## License
 

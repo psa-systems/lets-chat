@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Wrapper: runs cargo for the desktop crate inside the shared org
-# rust-builder image. The image (`ghcr.io/niceguyit/rust-builder-glibc`)
-# bakes in Rust 1.98.1 + rustfmt + clippy and every GTK/WebKit/Soup/SSL system
+# rust-builder image. The image (`dev.a8n.run/pandoras-box/rust-builder-glibc`)
+# bakes in Rust 1.100.1 + rustfmt + clippy and every GTK/WebKit/Soup/SSL system
 # library the Tao+Wry desktop crate needs, so no apt step is required at run
 # time and the local check matches the CI build environment one-for-one.
 # Image tag must stay aligned with `ci-build/Dockerfile.desktop-linux`.
@@ -74,7 +74,7 @@ EXTRA_ARGS+=(
 # namespace the cache/target volumes by the invoking uid. Must match
 # dev/cargo's expression exactly so a same-uid build through either wrapper
 # shares the compiled deps, while a build by another uid mounts its own volumes.
-vol_prefix="lets-chat-rewrite-${HOST_UID}"
+vol_prefix="dev-lets-chat-${HOST_UID}"
 
 docker run --rm --init \
     -v "$PWD:/work" \
@@ -85,7 +85,7 @@ docker run --rm --init \
     -e CARGO_HOME=/usr/local/cargo \
     -e CARGO_TARGET_DIR=/cargo-target \
     "${EXTRA_ARGS[@]}" \
-    ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie \
+    dev.a8n.run/pandoras-box/rust-builder-glibc:v1.5.0-rust1.100.1-trixie \
     bash -c '
         set -euo pipefail
         for d in /usr/local/cargo/registry /usr/local/cargo/git /cargo-target; do

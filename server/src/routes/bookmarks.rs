@@ -180,17 +180,15 @@ pub(crate) async fn build_saved_rows(
             .filter(|r| !blocked.contains(&r.author_user_id))
             .collect();
 
-    // resolve each DM row's peer up front so the peer id can join the
-    // author ids in ONE bulk display-name lookup. Pre- the peer id was
+    // resolve every DM row's peer up front in ONE query so the peer id can join
+    // the author ids in a single bulk display-name lookup. Pre- the peer id was
     // never resolved, so the DM caption fell back to the raw UUID.
-    let mut peer_by_room: std::collections::HashMap<i64, String> = std::collections::HashMap::new();
-    for r in &rows {
-        if r.room_type == "dm" && !peer_by_room.contains_key(&r.room_id) {
-            if let Some(peer_id) = db::chat::get_dm_peer(&state.chat, r.room_id, &user.id).await? {
-                peer_by_room.insert(r.room_id, peer_id);
-            }
-        }
-    }
+    let dm_room_ids: Vec<i64> = rows
+        .iter()
+        .filter(|r| r.room_type == "dm")
+        .map(|r| r.room_id)
+        .collect();
+    let peer_by_room = db::chat::dm_peers_for_rooms(&state.chat, &user.id, &dm_room_ids).await?;
 
     // Resolve author + DM-peer labels in a single bulk auth lookup.
     let mut id_set: std::collections::HashSet<&str> =

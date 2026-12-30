@@ -1,4 +1,4 @@
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Redirect, Response};
 use serde::Deserialize;
@@ -195,11 +195,15 @@ async fn get_voice_room(
         can_manage_sidebar_categories,
         sidebar_current_enclave,
     ) = super::load_chrome(state, user, Some(enclave_id)).await?;
+    // Resolve every huddle participant in one bulk query rather than a per-user
+    // lookup against the auth pool.
+    let voice_user_ids = state.hub.voice_room_users(room.id);
+    let uid_refs: Vec<&str> = voice_user_ids.iter().map(String::as_str).collect();
+    let voice_users = db::auth::users_by_ids(&state.auth, &uid_refs).await?;
     let mut participants = Vec::new();
-    for uid in state.hub.voice_room_users(room.id) {
-        let record = db::auth::find_user_by_id(&state.auth, &uid).await?;
+    for uid in voice_user_ids {
+        let record = voice_users.get(&uid);
         let label = record
-            .as_ref()
             .map(|r| {
                 r.display_name
                     .clone()
@@ -207,7 +211,7 @@ async fn get_voice_room(
                     .unwrap_or_else(|| r.username.clone())
             })
             .unwrap_or_else(|| "(unknown)".to_string());
-        let (avatar_ext, status, custom_status) = match &record {
+        let (avatar_ext, status, custom_status) = match record {
             Some(r) => (
                 r.avatar_ext.clone(),
                 super::effective_status(state, &uid, &r.status),
@@ -285,48 +289,38 @@ async fn get_voice_room(
         // in-call chat is live-only - the panel starts empty and fills
         // from the NewMessage WS pipeline as messages arrive during the call.
         messages: &[],
+        timeline_older_url: None,
     };
     Ok(html(&page)?.into_response())
 }
 
-pub async fn get_room(
-    State(state): State<AppState>,
-    AuthUser(user): AuthUser,
-    Path(room_id): Path<i64>,
-) -> Result<Response, AppError> {
-    let room = db::chat::get_room(&state.chat, room_id)
-        .await?
-        .ok_or(AppError::NotFound)?;
+/// newest messages on a timeline's first paint, and per "load older" page.
+pub(crate) const TIMELINE_PAGE: i64 = 50;
+/// how far back a first page may stretch to reach the viewer's unread
+/// watermark or an `?at=` permalink target.
+pub(crate) const TIMELINE_STRETCH_CAP: i64 = 500;
 
-    let is_admin = user.role == "admin";
-    if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
-        return Err(AppError::Forbidden);
-    }
-
-    // Voice channels render a WebRTC mesh page instead of a message list.
-    if room.is_voice {
-        return get_voice_room(&state, &user, &room).await;
-    }
-
-    // Capture the viewer's watermark BEFORE marking-as-read at the end of
-    // the handler, so the first message strictly above the watermark can
-    // render an "Unread messages" divider.
-    let prior_watermark = db::chat::get_dm_read_state(&state.chat, &user.id, room_id)
-        .await?
-        .map(|s| s.last_read_message_id)
-        .unwrap_or(0);
-
-    // Load messages, then resolve each author's username from the auth DB.
-    // Cache lookups by user_id to avoid duplicate queries for the same author.
-    // Filter out messages authored by anyone the viewer has blocked (or who
-    // has blocked the viewer) so the room hides them everywhere, not just in
-    // DMs.
+/// build the `MessageView` rows for one timeline page of a room or DM.
+/// `raw` is ascending; rows above `prior_watermark` get the unread divider.
+/// Shared by the room page, the DM page and the "load older" fragment.
+pub(crate) async fn build_timeline(
+    state: &AppState,
+    user: &User,
+    room: &crate::models::Room,
+    raw: Vec<db::chat::RawMessage>,
+    prior_watermark: i64,
+) -> Result<Vec<MessageView>, AppError> {
+    let room_id = room.id;
+    // DMs carry no mentions, acks, #channel links, shame tags or quote suppression.
+    let is_dm = room.room_type == "dm";
+    // Resolve each author once (cached by user_id). Rows by anyone blocked in
+    // either direction are hidden everywhere, not just in DMs.
     let blocked_authors = db::auth::list_blocked_ids_either_way(&state.auth, &user.id).await?;
-    let raw_messages: Vec<_> = db::chat::list_messages(&state.chat, room_id)
-        .await?
+    let raw_messages: Vec<_> = raw
         .into_iter()
         .filter(|m| !blocked_authors.contains(&m.user_id))
         .collect();
+    let page_ids: std::collections::HashSet<i64> = raw_messages.iter().map(|m| m.id).collect();
     let mut author_cache: HashMap<String, super::AuthorMeta> = HashMap::new();
 
     // Load the enclave's custom emoji set once for the whole page. Reactions
@@ -334,16 +328,19 @@ pub async fn get_room(
     let custom_emojis =
         db::custom_emojis::refs_for_room_and_user(&state.chat, room_id, &user.id).await?;
     // same-enclave #channel link targets, resolved once for the page.
-    let channel_refs = super::channel_refs_for_room(&state, room_id, &user).await?;
+    let channel_refs = if is_dm {
+        Vec::new()
+    } else {
+        super::channel_refs_for_room(state, room_id, user).await?
+    };
 
-    // Reactions for every message in the room, in a single query. Group them
-    // by message_id so we can attach to each MessageView below. resolve
-    // every reactor's display name for the whole page in ONE auth query, then
-    // build each pill's "who reacted" title from that map.
-    let room_reactions = db::chat::list_room_reactions(&state.chat, room_id, &user.id).await?;
+    // Reactions in one room query, kept for this page's rows only.
+    // every reactor's display name resolves in ONE auth query for the page.
+    let mut room_reactions = db::chat::list_room_reactions(&state.chat, room_id, &user.id).await?;
+    room_reactions.retain(|(mid, _)| page_ids.contains(mid));
     let reaction_only: Vec<crate::models::reaction::Reaction> =
         room_reactions.iter().map(|(_, r)| r.clone()).collect();
-    let reactor_titles = super::build_reactor_titles(&state, &reaction_only).await;
+    let reactor_titles = super::build_reactor_titles(state, &reaction_only).await;
     let mut reactions_by_message: HashMap<i64, Vec<ReactionView>> = HashMap::new();
     for ((mid, r), title) in room_reactions.into_iter().zip(reactor_titles) {
         reactions_by_message
@@ -374,8 +371,11 @@ pub async fn get_room(
 
     // Bulk-load mention rows so each MessageView can render @username chips
     // without an N+1 query.
-    let mut mentions_by_message =
-        db::mentions::mentions_for_messages(&state.chat, &state.auth, &message_ids).await?;
+    let mut mentions_by_message = if is_dm {
+        Default::default()
+    } else {
+        db::mentions::mentions_for_messages(&state.chat, &state.auth, &message_ids).await?
+    };
 
     // Bulk-load the set of currently-pinned message ids so the bubble's
     // hover menu shows Pin vs Unpin without an N+1 lookup.
@@ -385,7 +385,11 @@ pub async fn get_room(
         db::bookmarks::bookmarked_message_ids_in_room(&state.chat, &user.id, room_id).await?;
     // ids in this room that require acknowledgement (usually empty), so
     // the per-message ack rollup runs only for flagged messages.
-    let ack_required_ids = db::acks::required_ids_for_room(&state.chat, room_id).await?;
+    let ack_required_ids = if is_dm {
+        Default::default()
+    } else {
+        db::acks::required_ids_for_room(&state.chat, room_id).await?
+    };
 
     // Resolve quote-reply previews for every message that quotes one, in a
     // single bulk lookup keyed by the quoted message's id.
@@ -402,7 +406,8 @@ pub async fn get_room(
     // shame-tag prototype - is it on for this enclave, and which of
     // these messages are default-hidden (community votes past threshold, or a
     // moderator override)? Both in one batch so the timeline stays O(1) queries.
-    let shame_enabled = db::enclave::shame_tags_enabled_for_room(&state.chat, room_id).await?;
+    let shame_enabled =
+        !is_dm && db::enclave::shame_tags_enabled_for_room(&state.chat, room_id).await?;
     let mut shame_hidden_by_message = if shame_enabled {
         db::shame_tags::hidden_states_for_messages(&state.chat, &message_ids).await?
     } else {
@@ -424,7 +429,7 @@ pub async fn get_room(
             entry.clone()
         } else {
             let entry = super::resolve_msg_author(
-                &state,
+                state,
                 &m.user_id,
                 m.webhook_id,
                 m.email_inbox_id,
@@ -452,7 +457,7 @@ pub async fn get_room(
         // Slack-style suppression - if this message quote-replies the row
         // directly above it, drop the redundant inline reference. `quote_id` is
         // Copy (Option<i64>), so comparing here does not disturb the later move.
-        let suppress_quote_preview = m.quote_id.is_some() && m.quote_id == prev_msg_id;
+        let suppress_quote_preview = !is_dm && m.quote_id.is_some() && m.quote_id == prev_msg_id;
         prev_msg_id = Some(m.id);
         // day separator above the first message and on each UTC day
         // change. `created_at` is "YYYY-MM-DD HH:MM:SS"; the date is its first
@@ -498,7 +503,7 @@ pub async fn get_room(
             is_pinned: pinned_ids.contains(&m.id),
             is_bookmarked: bookmarked_ids.contains(&m.id),
             ack: if ack_required_ids.contains(&m.id) {
-                super::build_ack_view(&state, m.id, &user.id).await?
+                super::build_ack_view(state, m.id, &user.id).await?
             } else {
                 None
             },
@@ -544,6 +549,58 @@ pub async fn get_room(
     // collapse runs of consecutive call/system events into one quiet,
     // expandable block so they stop drowning the human conversation.
     crate::views::room::group_system_events(&mut messages);
+    Ok(messages)
+}
+
+/// `?at={message_id}` stretches the first timeline page back to a
+/// permalink target so `#msg-{id}` resolves even when it is not recent.
+#[derive(Deserialize)]
+pub struct TimelineQuery {
+    pub at: Option<i64>,
+}
+
+pub async fn get_room(
+    State(state): State<AppState>,
+    AuthUser(user): AuthUser,
+    Path(room_id): Path<i64>,
+    Query(TimelineQuery { at }): Query<TimelineQuery>,
+) -> Result<Response, AppError> {
+    let room = db::chat::get_room(&state.chat, room_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+
+    let is_admin = user.role == "admin";
+    if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
+        return Err(AppError::Forbidden);
+    }
+
+    // Voice channels render a WebRTC mesh page instead of a message list.
+    if room.is_voice {
+        return get_voice_room(&state, &user, &room).await;
+    }
+
+    // Capture the viewer's watermark BEFORE marking-as-read at the end of
+    // the handler, so the first message strictly above the watermark can
+    // render an "Unread messages" divider.
+    let prior_watermark = db::chat::get_dm_read_state(&state.chat, &user.id, room_id)
+        .await?
+        .map(|s| s.last_read_message_id)
+        .unwrap_or(0);
+
+    // one bounded page, stretched back to the unread watermark or an
+    // `?at=` target; older pages load through `get_older_messages`.
+    let reach = at.or((prior_watermark > 0).then_some(prior_watermark));
+    let (raw_messages, has_older) = db::chat::list_timeline_page(
+        &state.chat,
+        room_id,
+        None,
+        reach,
+        TIMELINE_PAGE,
+        TIMELINE_STRETCH_CAP,
+    )
+    .await?;
+    let timeline_older = raw_messages.first().map(|m| m.id).filter(|_| has_older);
+    let messages = build_timeline(&state, &user, &room, raw_messages, prior_watermark).await?;
 
     // Mark the latest message as read for this viewer and notify other tabs
     // of the same user (and any other subscribers in the room) so badges
@@ -671,7 +728,12 @@ pub async fn get_room(
     let huddle_enabled = room.room_type != "dm";
     let mut huddle_participants = Vec::new();
     if huddle_enabled {
-        for uid in state.hub.voice_room_users(room_id) {
+        // Resolve everyone on the line in one bulk query rather than a per-user
+        // lookup against the auth pool.
+        let voice_user_ids = state.hub.voice_room_users(room_id);
+        let uid_refs: Vec<&str> = voice_user_ids.iter().map(String::as_str).collect();
+        let voice_users = db::auth::users_by_ids(&state.auth, &uid_refs).await?;
+        for uid in voice_user_ids {
             // never list the viewer themselves in the pre-join lobby. If
             // they were really on the line they would be joined (voice.js shows
             // the in-call grid, not this lobby), so seeing yourself here is always
@@ -681,9 +743,8 @@ pub async fn get_room(
             if uid == user.id {
                 continue;
             }
-            let record = db::auth::find_user_by_id(&state.auth, &uid).await?;
+            let record = voice_users.get(&uid);
             let label = record
-                .as_ref()
                 .map(|r| {
                     r.display_name
                         .clone()
@@ -691,7 +752,7 @@ pub async fn get_room(
                         .unwrap_or_else(|| r.username.clone())
                 })
                 .unwrap_or_else(|| "(unknown)".to_string());
-            let (avatar_ext, status, custom_status) = match &record {
+            let (avatar_ext, status, custom_status) = match record {
                 Some(r) => (
                     r.avatar_ext.clone(),
                     super::effective_status(&state, &uid, &r.status),
@@ -755,6 +816,7 @@ pub async fn get_room(
         sidebar_peers: &sidebar_peers,
         switcher: &switcher,
         messages: &messages,
+        timeline_older_url: timeline_older_url(room_id, timeline_older),
         asset_version: &state.asset_version,
         mute_mode,
         pinned_strip_html,
@@ -933,6 +995,95 @@ pub(crate) async fn check_send_gates(
     Ok((enclave_id_opt, new_member_enclave))
 }
 
+/// Evaluate the admin link-filter against `body`, honoring the on/off setting.
+/// Returns the matched (rule, host) or `None` (filter off or no hit). Shared by
+/// every send path so a normal message and a thread reply treat links alike.
+pub(crate) async fn link_filter_decision(
+    state: &AppState,
+    body: &str,
+) -> Result<Option<(db::anti_spam::LinkFilterRule, String)>, AppError> {
+    let on = db::settings::get_setting(&state.settings, "link_filter_enabled")
+        .await?
+        .as_deref()
+        == Some("true");
+    if !on {
+        return Ok(None);
+    }
+    Ok(db::anti_spam::find_match(&state.chat, &crate::links::extract_hosts(body)).await?)
+}
+
+/// Reject up-front, before any insert, when the link-filter decision is `Block`.
+pub(crate) fn reject_blocked_link(
+    decision: &Option<(db::anti_spam::LinkFilterRule, String)>,
+) -> Result<(), AppError> {
+    if let Some((rule, _)) = decision {
+        if rule.action == db::anti_spam::FilterAction::Block {
+            return Err(AppError::BadRequest(format!(
+                "this message contains a link to a disallowed domain ({})",
+                rule.pattern
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Apply the post-insert half of a link-filter decision for message `new_id`.
+/// `Quarantine` flips the row's quarantined bit, records the catch, logs the mod
+/// action, and returns the silent `NO_CONTENT` + `X-LC-Echo-Drop` response the
+/// caller must return WITHOUT broadcasting (the message is held invisibly for
+/// review). `Warn` logs an audit entry and returns `None` so the send proceeds.
+/// `Block` is unreachable here ([`reject_blocked_link`] rejects it before insert).
+pub(crate) async fn apply_link_filter(
+    state: &AppState,
+    user: &User,
+    room_id: i64,
+    new_id: i64,
+    decision: &Option<(db::anti_spam::LinkFilterRule, String)>,
+) -> Result<Option<Response>, AppError> {
+    let Some((rule, host)) = decision else {
+        return Ok(None);
+    };
+    match rule.action {
+        db::anti_spam::FilterAction::Block => unreachable!("blocked before insert"),
+        db::anti_spam::FilterAction::Quarantine => {
+            sqlx::query("UPDATE messages SET quarantined = 1 WHERE id = ?")
+                .bind(new_id)
+                .execute(&state.chat)
+                .await?;
+            db::anti_spam::insert_quarantine(&state.chat, new_id, &rule.pattern, host).await?;
+            db::moderation::log_mod_action(
+                &state.chat,
+                "link_quarantine",
+                &user.id,
+                "system",
+                Some(&rule.pattern),
+                Some(room_id),
+                Some(host),
+            )
+            .await?;
+            let mut response = StatusCode::NO_CONTENT.into_response();
+            response.headers_mut().insert(
+                axum::http::header::HeaderName::from_static("x-lc-echo-drop"),
+                axum::http::HeaderValue::from_static("1"),
+            );
+            Ok(Some(response))
+        }
+        db::anti_spam::FilterAction::Warn => {
+            db::moderation::log_mod_action(
+                &state.chat,
+                "link_warn",
+                &user.id,
+                "system",
+                Some(&rule.pattern),
+                Some(room_id),
+                Some(host),
+            )
+            .await?;
+            Ok(None)
+        }
+    }
+}
+
 pub async fn post_message(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
@@ -1012,23 +1163,8 @@ pub async fn post_message(
     // message id, and `warn` falls through to a normal send + audit
     // log entry. Skipped entirely when the toggle is off, so the
     // common case pays a single setting fetch.
-    let link_filter_on = db::settings::get_setting(&state.settings, "link_filter_enabled")
-        .await?
-        .as_deref()
-        == Some("true");
-    let link_decision = if link_filter_on {
-        db::anti_spam::find_match(&state.chat, &crate::links::extract_hosts(body)).await?
-    } else {
-        None
-    };
-    if let Some((rule, _)) = &link_decision {
-        if rule.action == db::anti_spam::FilterAction::Block {
-            return Err(AppError::BadRequest(format!(
-                "this message contains a link to a disallowed domain ({})",
-                rule.pattern
-            )));
-        }
-    }
+    let link_decision = link_filter_decision(&state, body).await?;
+    reject_blocked_link(&link_decision)?;
 
     // Validate the quoted message (if any) before the insert. The quoted row
     // must exist, live in the same room as this send, not itself be a thread
@@ -1079,67 +1215,11 @@ pub async fn post_message(
     }
     super::touch_user_and_maybe_broadcast(&state, &user.id).await;
 
-    // handle the link-filter decision now that we have a
-    // message id. `quarantine` flips the row's quarantined bit and
-    // records the catch in `link_filter_quarantine`, then returns
-    // the empty composer fragment without broadcasting - the message
-    // is invisible to everyone (including the author on a refresh,
-    // since `list_messages` filters quarantined rows) until an admin
-    // reviews. `warn` lets the message through but writes an audit
-    // entry the admin can see in the mod log.
-    if let Some((rule, host)) = &link_decision {
-        match rule.action {
-            db::anti_spam::FilterAction::Block => unreachable!("blocked above"),
-            db::anti_spam::FilterAction::Quarantine => {
-                sqlx::query("UPDATE messages SET quarantined = 1 WHERE id = ?")
-                    .bind(new_id)
-                    .execute(&state.chat)
-                    .await?;
-                db::anti_spam::insert_quarantine(&state.chat, new_id, &rule.pattern, host).await?;
-                db::moderation::log_mod_action(
-                    &state.chat,
-                    "link_quarantine",
-                    &user.id,
-                    "system",
-                    Some(&rule.pattern),
-                    Some(room_id),
-                    Some(host),
-                )
-                .await?;
-                // quarantine holds the message silently. Form is
-                // `hx-swap="none"` so any returned body is discarded;
-                // return NO_CONTENT to skip the ~5 KB ComposerFragment
-                // render. (Pre- returned a rendered fragment for
-                // nothing; same byte-on-wire + CPU cost as the success
-                // path.)
-                //
-                // this is the one 2xx path that never broadcasts a
-                // NewMessage, so the author's optimistic placeholder would
-                // sit as "Sending..." forever. The X-LC-Echo-Drop header
-                // tells the composer to remove the placeholder. Removal
-                // (not a "held for review" label) keeps quarantine's
-                // existing posture: the filter's existence is not revealed
-                // to the poster.
-                let mut response = StatusCode::NO_CONTENT.into_response();
-                response.headers_mut().insert(
-                    axum::http::header::HeaderName::from_static("x-lc-echo-drop"),
-                    axum::http::HeaderValue::from_static("1"),
-                );
-                return Ok(response);
-            }
-            db::anti_spam::FilterAction::Warn => {
-                db::moderation::log_mod_action(
-                    &state.chat,
-                    "link_warn",
-                    &user.id,
-                    "system",
-                    Some(&rule.pattern),
-                    Some(room_id),
-                    Some(host),
-                )
-                .await?;
-            }
-        }
+    // handle the link-filter decision now that we have a message id. Quarantine
+    // returns a silent NO_CONTENT + echo-drop (the message is held invisibly for
+    // review, never broadcast); warn logs an audit entry and falls through.
+    if let Some(resp) = apply_link_filter(&state, &user, room_id, new_id, &link_decision).await? {
+        return Ok(resp);
     }
 
     // sanitize the optimistic-echo client id (drop, never reject).
@@ -2248,6 +2328,11 @@ async fn resolve_tokens_for_room(
                 {
                     let member_ids =
                         db::user_groups::list_member_ids(&state.chat, group_id).await?;
+                    // Resolve the group's members in one bulk query rather than a
+                    // per-member lookup against the auth pool.
+                    let member_refs: Vec<&str> = member_ids.iter().map(String::as_str).collect();
+                    let member_users =
+                        db::auth::display_names_for_ids(&state.auth, &member_refs).await?;
                     for uid in member_ids {
                         if uid == author_id {
                             continue;
@@ -2255,10 +2340,10 @@ async fn resolve_tokens_for_room(
                         if !candidate_set.contains(uid.as_str()) {
                             continue;
                         }
-                        if let Some(rec) = db::auth::find_user_by_id(&state.auth, &uid).await? {
+                        if let Some((username, _)) = member_users.get(&uid) {
                             targets.push(db::mentions::MentionRef {
-                                user_id: rec.id,
-                                username: rec.username,
+                                user_id: uid.clone(),
+                                username: username.clone(),
                             });
                         }
                     }
@@ -3375,14 +3460,16 @@ pub async fn post_thread_reply(
         return Err(AppError::Forbidden);
     }
 
-    if room.room_type == "dm" {
-        let members = db::chat::list_room_member_ids(&state.chat, room_id).await?;
-        if let Some(peer_id) = members.iter().find(|id| **id != user.id) {
-            if db::auth::is_blocked_either_way(&state.auth, &user.id, peer_id).await? {
-                return Err(AppError::Forbidden);
-            }
-        }
-    }
+    // the full send gates - rate limit, per-enclave burst, enclave ban, posting
+    // policy, slowmode, new-member cooldown, DM block - identical to post_message,
+    // so a thread reply is accepted exactly when a normal message in this room
+    // would be (the DM-block check now lives inside check_send_gates).
+    let (_enclave_id, new_member_enclave) = check_send_gates(&state, &user, &room).await?;
+
+    // link filter, same as post_message: reject a blocked link before the insert;
+    // quarantine / warn is applied post-insert below.
+    let link_decision = link_filter_decision(&state, body).await?;
+    reject_blocked_link(&link_decision)?;
 
     let parent = db::chat::get_message(&state.chat, parent_id)
         .await?
@@ -3398,6 +3485,13 @@ pub async fn post_thread_reply(
 
     let new_id = db::chat::insert_reply(&state.chat, room_id, &user.id, body, parent_id).await?;
     super::touch_user_and_maybe_broadcast(&state, &user.id).await;
+
+    // apply the link-filter decision now that the reply has an id. Quarantine
+    // returns a silent NO_CONTENT + echo-drop and never broadcasts (held for
+    // review); warn is logged, then falls through to the normal reply broadcast.
+    if let Some(resp) = apply_link_filter(&state, &user, room_id, new_id, &link_decision).await? {
+        return Ok(resp);
+    }
 
     let raw = db::chat::get_message(&state.chat, new_id)
         .await?
@@ -3454,6 +3548,21 @@ pub async fn post_thread_reply(
     // once the thread has enough replies, generate a short title in the
     // background (off the request path; no-op if already titled or no LLM).
     super::thread_title::maybe_title_thread(&state, room_id, parent_id);
+
+    // graduate the poster to "trusted" once they have posted enough, same as
+    // post_message: a reply counts as a post. Only a member who was "new" at the
+    // top of this send reaches here; established members and DMs pay nothing.
+    if let Some(eid) = new_member_enclave {
+        if db::enclave::maybe_graduate(&state.chat, eid, &user.id).await? {
+            state.hub.broadcast_to_topic(
+                &format!("enclave:{eid}"),
+                &ChatEvent::EnclaveMemberRoleChanged {
+                    enclave_id: eid,
+                    user_id: user.id.clone(),
+                },
+            );
+        }
+    }
 
     // Empty 204 - composer clears via hx-on::before-request, no body needed.
     Ok(axum::http::StatusCode::NO_CONTENT.into_response())
@@ -3587,9 +3696,11 @@ pub async fn close_history_panel() -> Result<Html, AppError> {
 }
 
 /// GET /m/:message_id - message permalink. Resolves the message's
-/// canonical page and 302-redirects there with a `#msg-{id}` fragment so the
-/// client (`partials/auto_scroll.html`) scrolls to and highlights it:
-/// `/dm/{peer}#msg-{id}` for a DM, `/room/{room_id}#msg-{id}` otherwise.
+/// canonical page and 302-redirects there with an `?at={id}` query and a
+/// `#msg-{id}` fragment so the bounded first timeline page stretches back to
+/// include the target and the client (`partials/auto_scroll.html`) scrolls to
+/// and highlights it: `/dm/{peer}?at={id}#msg-{id}` for a DM,
+/// `/room/{room_id}?at={id}#msg-{id}` otherwise.
 ///
 /// Returns 404 (not 403) for a missing, deleted, quarantined, or
 /// inaccessible message: the permalink must never reveal that a message
@@ -3614,14 +3725,147 @@ pub async fn get_message_permalink(
     };
     let target = if room.room_type == "dm" {
         match db::chat::get_dm_peer(&state.chat, msg.room_id, &user.id).await? {
-            Some(peer_id) => format!("/dm/{peer_id}#msg-{message_id}"),
+            Some(peer_id) => format!("/dm/{peer_id}?at={message_id}#msg-{message_id}"),
             // The viewer is not a participant in this DM; treat as not found.
             None => return Err(AppError::NotFound),
         }
     } else {
-        format!("/room/{}#msg-{message_id}", msg.room_id)
+        format!("/room/{}?at={message_id}#msg-{message_id}", msg.room_id)
     };
     Ok(Redirect::to(&target))
+}
+
+/// Shared gate for the jump-to-date endpoints: an accessible room, plus the
+/// viewer's blocked set so days and targets skip hidden authors.
+async fn jump_gate(
+    state: &AppState,
+    user: &User,
+    room_id: i64,
+) -> Result<std::collections::HashSet<String>, AppError> {
+    let is_admin = user.role == "admin";
+    if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
+        return Err(AppError::Forbidden);
+    }
+    Ok(db::auth::list_blocked_ids_either_way(&state.auth, &user.id).await?)
+}
+
+/// GET /room/{room_id}/days - every UTC day with a visible message in the room,
+/// so the jump-to-date calendar covers history not yet loaded.
+pub async fn get_room_days(
+    State(state): State<AppState>,
+    AuthUser(user): AuthUser,
+    Path(room_id): Path<i64>,
+) -> Result<axum::Json<serde_json::Value>, AppError> {
+    let blocked = jump_gate(&state, &user, room_id).await?;
+    let days = db::chat::list_message_days(&state.chat, room_id, &blocked).await?;
+    Ok(axum::Json(serde_json::json!({ "days": days })))
+}
+
+#[derive(Deserialize)]
+pub struct JumpQuery {
+    pub day: String,
+}
+
+/// GET /room/{room_id}/jump?day=YYYY-MM-DD - redirect to the first message on or
+/// after `day` through the `?at=` permalink path, which stretches the first
+/// page back to include it. No match lands on the room; a bad day is a 400.
+pub async fn get_room_jump(
+    State(state): State<AppState>,
+    AuthUser(user): AuthUser,
+    Path(room_id): Path<i64>,
+    Query(JumpQuery { day }): Query<JumpQuery>,
+) -> Result<Redirect, AppError> {
+    let blocked = jump_gate(&state, &user, room_id).await?;
+    if chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").is_err() {
+        return Err(AppError::BadRequest("day must be YYYY-MM-DD".into()));
+    }
+    let target = db::chat::first_message_on_or_after(&state.chat, room_id, &day, &blocked).await?;
+    Ok(Redirect::to(&match target {
+        Some(id) => format!("/room/{room_id}?at={id}#msg-{id}"),
+        None => format!("/room/{room_id}"),
+    }))
+}
+
+/// the "load older" endpoint for a room or DM timeline sentinel.
+pub(crate) fn timeline_older_url(room_id: i64, oldest_loaded: Option<i64>) -> Option<String> {
+    oldest_loaded.map(|cursor| format!("/room/{room_id}/timeline?before={cursor}"))
+}
+
+/// GET /room/{room_id}/timeline?before={id} - one page of a room or DM
+/// timeline older than `before`, as the same rows the page renders, preceded by
+/// the next sentinel while history remains. The `before` row is re-rendered out
+/// of band against its new predecessor so grouping and day separators stay
+/// right across the join.
+pub async fn get_timeline_older(
+    State(state): State<AppState>,
+    AuthUser(user): AuthUser,
+    Path(room_id): Path<i64>,
+    Query(q): Query<OlderRepliesQuery>,
+) -> Result<Html, AppError> {
+    let is_admin = user.role == "admin";
+    if !db::chat::is_room_accessible(&state.chat, room_id, &user.id, is_admin).await? {
+        return Err(AppError::Forbidden);
+    }
+    let room = db::chat::get_room(&state.chat, room_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    // Same refusal as the DM page: no history from a peer blocked either way.
+    if room.room_type == "dm" {
+        if let Some(peer) = db::chat::get_dm_peer(&state.chat, room_id, &user.id).await? {
+            if db::auth::is_blocked_either_way(&state.auth, &user.id, &peer).await? {
+                return Err(AppError::Forbidden);
+            }
+        }
+    }
+    let Some(before) = q.before else {
+        return Err(AppError::BadRequest("missing before cursor".into()));
+    };
+    let (mut raw, has_older) = db::chat::list_timeline_page(
+        &state.chat,
+        room_id,
+        Some(before),
+        None,
+        TIMELINE_PAGE,
+        TIMELINE_STRETCH_CAP,
+    )
+    .await?;
+    let older_page_url =
+        timeline_older_url(room_id, raw.first().map(|m| m.id).filter(|_| has_older));
+    // The `before` row joins the build so it groups against the page's last row.
+    let page_len = raw.len();
+    if page_len > 0 {
+        if let Some(b) =
+            db::chat::list_messages_paginated(&state.chat, room_id, Some(before + 1), 1)
+                .await?
+                .pop()
+                .filter(|b| b.id == before && !b.is_system)
+        {
+            raw.push(b);
+        }
+    }
+    let has_boundary_raw = raw.len() > page_len;
+    // i64::MAX: an older page never carries the unread divider.
+    let mut messages = build_timeline(&state, &user, &room, raw, i64::MAX).await?;
+    let mut boundary = None;
+    if has_boundary_raw && messages.last().is_some_and(|m| m.id == before) {
+        boundary = messages.pop();
+    }
+    // The boundary's divider is a sibling outside its row: drop it when the row
+    // no longer starts a day, and never re-emit it from the OOB render.
+    let drop_day_divider = boundary
+        .as_ref()
+        .filter(|b| b.day_label.is_none())
+        .map(|b| b.id);
+    if let Some(b) = boundary.as_mut() {
+        b.day_label = None;
+        b.show_unread_divider = false;
+    }
+    html(&crate::views::room::TimelineOlderFragment {
+        messages: &messages,
+        boundary: boundary.as_ref(),
+        drop_day_divider,
+        older_page_url,
+    })
 }
 
 /// GET /room/:room_id/composer-quote/:message_id - returns the inline

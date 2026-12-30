@@ -129,21 +129,49 @@ pub fn bridge_avatars_dir() -> PathBuf {
     p
 }
 
+/// Build [`SqliteConnectOptions`] for a SQLite file at `path`, choosing
+/// durability by location. A file under the OS temp dir is a throwaway
+/// (test / scratch) DB and opens with `journal_mode = MEMORY` +
+/// `synchronous = OFF`, so it pays no commit fsync latency, which is what
+/// surfaced as `PoolTimedOut` on a disk-saturated CI runner. Every other path
+/// keeps the durable default: WAL (readers proceed while a writer holds the
+/// file) + NORMAL + a `busy_timeout` so contending writers wait for the lock
+/// instead of returning SQLITE_BUSY. The choice is by path, not a `cfg(test)`
+/// or feature flag, so the serving binary and the tests share one code path.
+/// (PSPEC-1.4.2)
+pub fn sqlite_connect_options(path: &std::path::Path) -> SqliteConnectOptions {
+    let (journal, sync) = if is_under_temp_dir(path) {
+        (SqliteJournalMode::Memory, SqliteSynchronous::Off)
+    } else {
+        (SqliteJournalMode::Wal, SqliteSynchronous::Normal)
+    };
+    SqliteConnectOptions::new()
+        .filename(path)
+        .create_if_missing(true)
+        .journal_mode(journal)
+        .synchronous(sync)
+        .busy_timeout(Duration::from_secs(5))
+}
+
+/// True when `path` resolves under `std::env::temp_dir()`. The DB file may not
+/// exist yet, so canonicalize the parent dir (not the file) to follow a
+/// symlinked temp dir (e.g. macOS `/var` -> `/private/var`); fall back to a
+/// plain prefix check when canonicalization fails.
+fn is_under_temp_dir(path: &std::path::Path) -> bool {
+    let tmp = std::env::temp_dir();
+    let tmp = tmp.canonicalize().unwrap_or_else(|_| tmp.clone());
+    let base = path.parent().unwrap_or(path);
+    match base.canonicalize() {
+        Ok(p) => p.starts_with(&tmp),
+        Err(_) => path.starts_with(std::env::temp_dir()),
+    }
+}
+
 async fn init_pool(name: &str, migrator: sqlx::migrate::Migrator) -> SqlitePool {
     let dir = data_dir();
     std::fs::create_dir_all(dir).expect("Failed to create data directory");
-    // WAL allows readers to proceed while a writer holds the file, and
-    // `busy_timeout` makes contending writers wait for the lock instead
-    // of immediately returning SQLITE_BUSY. Without these the auth pool
-    // hits "database is locked" any time activity-touch, session
-    // last-seen, and a normal write collide in the same instant.
-    let url = format!("sqlite:{dir}/{name}.db");
-    let opts = SqliteConnectOptions::from_str(&url)
-        .unwrap_or_else(|e| panic!("invalid {name} db url: {e}"))
-        .create_if_missing(true)
-        .journal_mode(SqliteJournalMode::Wal)
-        .synchronous(SqliteSynchronous::Normal)
-        .busy_timeout(Duration::from_secs(5));
+    let path = PathBuf::from(dir).join(format!("{name}.db"));
+    let opts = sqlite_connect_options(&path);
     // Pre-open a small set of connections so the first burst of requests
     // does not pay the SQLite open + PRAGMA cost serially, and shorten
     // the acquire timeout so a saturated pool surfaces as a fast 500 in

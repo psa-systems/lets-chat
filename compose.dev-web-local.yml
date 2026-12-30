@@ -23,7 +23,7 @@ name: dev-web-local-${USER}
 
 services:
   app:
-    image: ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie
+    image: dev.a8n.run/pandoras-box/rust-builder-glibc:v1.5.0-rust1.100.1-trixie
     container_name: dev-lets-chat-web-local-${USER}
     init: true
     restart: "no"

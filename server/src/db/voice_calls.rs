@@ -4,7 +4,7 @@
 //! [`open`] when the room goes 0 -> 1 participant and [`close`] when it goes
 //! 1 -> 0; [`crate::routes::ws::record_voice_event`] stamps each event with the
 //! room's currently-open call, which each call site supplies (via [`open_id`]
-//! when it has no cheaper way to get it;). The admin `/admin/voice-log`
+//! when it has no cheaper way to get it). The admin `/admin/voice-log`
 //! view reads [`list_recent`] (one row per call with counts) and drills into one
 //! call with [`list_events`]. Like [`crate::db::voice_events`] this is a
 //! traceability record, bounded by age, never a content log.

@@ -141,6 +141,23 @@ impl UpdateError {
     pub fn is_not_found(&self) -> bool {
         matches!(self, UpdateError::Registry(e) if e.is_not_found())
     }
+
+    /// True when this build has no published tag to poll at all, because
+    /// `platform_tag()` found no entry in `PUBLISHED_PLATFORM_TAGS` for this
+    /// OS/arch. Like `is_unauthorized`/`is_not_found`, this cannot clear
+    /// itself: no amount of retrying resolves a coordinate the binary was
+    /// never given.
+    pub fn is_unsupported_platform(&self) -> bool {
+        matches!(self, UpdateError::UnsupportedPlatform)
+    }
+
+    /// True for the permanent failure classes `spawn_startup_check` raises as
+    /// a user-visible notification rather than retrying silently. Kept in one
+    /// place so a test can assert each permanent variant is covered here,
+    /// independent of the dispatch's own match arms.
+    pub fn is_permanent(&self) -> bool {
+        self.is_unauthorized() || self.is_not_found() || self.is_unsupported_platform()
+    }
 }
 
 fn env_non_empty(name: &str) -> Option<String> {
@@ -397,14 +414,34 @@ pub fn spawn_startup_check(app: tauri::AppHandle) {
                  or report this to whoever operates your Let's Chat server.",
             );
         }
+        // this build has no entry in `PUBLISHED_PLATFORM_TAGS` for its
+        // OS/arch, so it polls nothing. That is the same shape as the 404
+        // above from the user's point of view - a permanently unpollable
+        // coordinate - so it gets the same treatment rather than the silent
+        // transient catch-all below.
+        Err(e) if e.is_unsupported_platform() => {
+            eprintln!("lets-chat-desktop: update check unsupported on this platform: {e}");
+            notify(
+                &app,
+                "Let's Chat updates unavailable",
+                "This copy is running on a platform Let's Chat does not publish \
+                 updates for, so it cannot update itself. Reinstall from the Let's \
+                 Chat download page, or report this to whoever operates your Let's \
+                 Chat server.",
+            );
+        }
         Err(e) => {
             // Deliberate suppression of the USER-facing signal only: a startup
             // update check is best-effort, and a transient outage must not pop
             // a notification on every launch. The cause is still logged, and no
             // caller reads a failed check as "up to date" - this thread is the
-            // only consumer of the result. Both classes that cannot clear
-            // themselves (entitlement refusal, missing artifact) are handled
-            // above, so what reaches here is genuinely retryable.
+            // only consumer of the result. Every class that cannot clear itself
+            // (entitlement refusal, missing artifact, unsupported platform) is
+            // handled above, so what reaches here is genuinely retryable.
+            debug_assert!(
+                !e.is_permanent(),
+                "a permanent UpdateError variant reached the transient catch-all: {e}"
+            );
             eprintln!("lets-chat-desktop: update check failed: {e}");
         }
     });
@@ -640,6 +677,29 @@ mod tests {
         assert_eq!(
             name, package,
             "the updater polls package `{name}` but the release publishes `{package}`"
+        );
+    }
+
+    /// `spawn_startup_check` must raise `UnsupportedPlatform` as the same kind
+    /// of permanent, user-visible notice as `is_unauthorized`/`is_not_found`,
+    /// not drop it into the transient catch-all that is retried silently on
+    /// every launch. `is_permanent` is the predicate the catch-all's
+    /// `debug_assert` checks, so a future permanent `UpdateError` variant that
+    /// forgets to extend it fails loudly instead of shipping a silent no-op.
+    #[test]
+    fn unsupported_platform_is_permanent_not_transient() {
+        let e = UpdateError::UnsupportedPlatform;
+        assert!(
+            e.is_unsupported_platform(),
+            "UnsupportedPlatform must report itself as such"
+        );
+        assert!(
+            e.is_permanent(),
+            "UnsupportedPlatform must be a permanent failure, not retryable"
+        );
+        assert!(
+            !e.is_unauthorized() && !e.is_not_found(),
+            "UnsupportedPlatform is its own permanent class, distinct from the other two"
         );
     }
 

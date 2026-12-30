@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard versioned avatar URLs in templates and client JS ( F11,).
+# Guard versioned avatar URLs in templates and client JS (see F11).
 #
 # `/avatars/{id}` answers `Cache-Control: no-cache` + ETag, so a bare URL forces
 # a conditional request (plus a `find_user_by_id` and a `stat`) on every page

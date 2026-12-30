@@ -320,7 +320,7 @@
     // (set on local start AND on the auto-activation when another participant
     // turns it on, since both go through setToggle). CSS reveals the in-call chat
     // "messages are saved to the transcript" notice only while this is set, which
-    // is exactly when mirrors a sent message into the transcript.
+    // is exactly when a sent message mirrors into the transcript.
     document.body.classList.toggle('lc-transcribing', !!on);
   }
 

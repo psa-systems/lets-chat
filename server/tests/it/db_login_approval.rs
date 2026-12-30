@@ -204,7 +204,7 @@ async fn consume_is_conditional_single_winner() {
 /// code guesses when submissions arrive concurrently?
 ///
 /// `verify` reads `attempts`, compares the code, and only then bumps. That is a
-/// read-then-act pattern, the same shape closed for the consume path.
+/// read-then-act pattern, the same shape a later fix closed for the consume path.
 /// The observable is the recorded attempt count: every submission that got its
 /// code compared also bumped, so `attempts` after the burst is exactly the
 /// number of guesses the challenge allowed.

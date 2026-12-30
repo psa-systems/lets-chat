@@ -118,9 +118,12 @@ pub async fn run_triage(
     )
     .await?;
     if created {
-        state
-            .hub
-            .broadcast_to_topic("admin", &ChatEvent::AdminReportChanged);
+        state.hub.broadcast_to_topic(
+            "admin",
+            &ChatEvent::AdminReportChanged {
+                render: Default::default(),
+            },
+        );
     }
     Ok(Some(category))
 }

@@ -1753,6 +1753,78 @@ pub async fn list_blocked_ids_either_way(
         .collect())
 }
 
+/// Batched form of [`is_blocked_either_way`]: the subset of `candidate_ids`
+/// blocked in either direction with `viewer_id`, in one query.
+pub async fn blocked_peer_ids(
+    pool: &SqlitePool,
+    viewer_id: &str,
+    candidate_ids: &[&str],
+) -> Result<HashSet<String>, sqlx::Error> {
+    if candidate_ids.is_empty() {
+        return Ok(HashSet::new());
+    }
+    let placeholders = std::iter::repeat_n("?", candidate_ids.len())
+        .collect::<Vec<_>>()
+        .join(",");
+    let sql = format!(
+        "SELECT blocked_id AS other_id FROM user_blocks \
+         WHERE blocker_id = ? AND blocked_id IN ({placeholders}) \
+         UNION \
+         SELECT blocker_id AS other_id FROM user_blocks \
+         WHERE blocked_id = ? AND blocker_id IN ({placeholders})"
+    );
+    let mut q = sqlx::query(&sql).bind(viewer_id);
+    for id in candidate_ids {
+        q = q.bind(id);
+    }
+    q = q.bind(viewer_id);
+    for id in candidate_ids {
+        q = q.bind(id);
+    }
+    let rows = q.fetch_all(pool).await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| r.get::<String, _>("other_id"))
+        .collect())
+}
+
+/// Batched form of [`list_blocked_ids_either_way`]: each viewer's either-way
+/// blocked set, in one query per 500 viewers. Every viewer is present in the
+/// result, with an empty set when nothing blocks them.
+pub async fn blocked_ids_either_way_for_viewers(
+    pool: &SqlitePool,
+    viewer_ids: &[String],
+) -> Result<std::collections::HashMap<String, HashSet<String>>, sqlx::Error> {
+    let mut out: std::collections::HashMap<String, HashSet<String>> = viewer_ids
+        .iter()
+        .map(|id| (id.clone(), HashSet::new()))
+        .collect();
+    for chunk in viewer_ids.chunks(500) {
+        let placeholders = std::iter::repeat_n("?", chunk.len())
+            .collect::<Vec<_>>()
+            .join(",");
+        let sql = format!(
+            "SELECT blocker_id, blocked_id FROM user_blocks \
+             WHERE blocker_id IN ({placeholders}) OR blocked_id IN ({placeholders})"
+        );
+        let mut q = sqlx::query(&sql);
+        for id in chunk.iter().chain(chunk.iter()) {
+            q = q.bind(id);
+        }
+        for r in q.fetch_all(pool).await? {
+            let blocker: String = r.get("blocker_id");
+            let blocked: String = r.get("blocked_id");
+            if let Some(set) = out.get_mut(&blocker) {
+                set.insert(blocked.clone());
+            }
+            if let Some(set) = out.get_mut(&blocked) {
+                set.insert(blocker);
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// the row that owns `email` (case-insensitive), with the flags the SSO
 /// resolver needs to classify it. `users.email` is uniquely indexed, so at most
 /// one row can match.
@@ -1961,7 +2033,7 @@ pub async fn mark_email_verified(
 /// address is verified. `IS NULL` keeps it idempotent - the first verified SSO
 /// login sets it, later logins are no-ops (no `updated_at` churn).
 ///
-/// adds the `email` guard: the stamp asserts that THIS address was
+/// A follow-up adds the `email` guard: the stamp asserts that THIS address was
 /// verified, so it may only be written when the stored address is the one the OP
 /// vouched for. Without it a user could set an arbitrary unverified profile
 /// email, log in, and have their own login stamp that stranger's address as
@@ -2509,8 +2581,8 @@ pub async fn insert_login_approval(
 /// matter how many submissions arrive at once. The previous read-then-compare
 /// -then-bump sequence did not bound anything: concurrent submissions all read
 /// `attempts` before any of them incremented it, so a burst of 40 requests got
-/// 40 comparisons against a cap of 5. Same read-then-act shape closed on
-/// the consume path.
+/// 40 comparisons against a cap of 5. A later fix closed the same
+/// read-then-act shape on the consume path.
 ///
 /// Returns `None` when the token is unknown, expired, already consumed, or has
 /// no attempts left. The returned `attempts` is this caller's slot number, so

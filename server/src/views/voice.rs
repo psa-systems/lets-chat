@@ -69,4 +69,6 @@ pub struct VoicePage<'a> {
     /// carries `data-lc-live-room`), so no per-message server render is needed
     /// here.
     pub messages: &'a [crate::views::room::MessageView],
+    /// shared `room/messages.html` field; the live-only chat never pages.
+    pub timeline_older_url: Option<String>,
 }

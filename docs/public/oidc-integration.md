@@ -11,7 +11,7 @@ The lets-chat server is a confidential OIDC client. At startup it fetches OpenID
 Create a client on the Bunyip OP with:
 
 - Client type: confidential, `client_secret_basic` authentication
-- Allowed redirect URI: exactly `<LETS_CHAT_PUBLIC_URL>/auth/bunyip/callback`
+- Allowed redirect URI: exactly `<LETS_CHAT_BASE_URL>/auth/bunyip/callback`
 - Allowed grant types: `authorization_code`
 - Required scopes: `openid` plus any profile claims lets-chat should receive (email, name)
 
@@ -35,7 +35,7 @@ The desktop app embeds the same web UI inside a native shell. The browser-cookie
 
 The first account to sign in is promoted to administrator. There is no "install admin" env var and no bootstrap link. Decide ahead of time who signs in first.
 
-Dev builds have a convenience path through `LETS_CHAT_BOOTSTRAP_ADMIN` that seeds an admin row before SSO completes; it is off in release builds and never set in production.
+Debug builds read `SETUP_DEFAULT_ADMIN=email:password` and seed an unlinked admin row that the first sign-in with that verified email claims (the password half is ignored). Release builds refuse to seed, so the variable cannot create an admin in production.
 
 ## Validating the setup
 

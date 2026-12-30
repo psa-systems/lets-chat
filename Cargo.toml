@@ -14,34 +14,34 @@ version = "0.22.0"
 # Floor raised to 1.0.157 for RUSTSEC-2026-0649 / -0650 (fixed in 1.0.157) and
 # RUSTSEC-2026-0659 (fixed in 1.0.156). Ported from storefront's dep fix.
 serde_json = "1.0.157"
-chrono-tz = "0.10"
-futures = "0.3"
-tracing = "0.1"
+chrono-tz = "0.10.4"
+futures = "0.3.34"
+tracing = "0.1.44"
 
 [workspace.dependencies.dioxus]
-version = "0.7.7"
+version = "0.7.10"
 features = [
     "fullstack",
     "router",
 ]
 
 [workspace.dependencies.serde]
-version = "1"
+version = "1.0.230"
 features = ["derive"]
 
 [workspace.dependencies.chrono]
-version = "0.4"
+version = "0.4.46"
 features = ["serde"]
 
 [workspace.dependencies.uuid]
-version = "1"
+version = "1.29.3"
 features = [
     "v4",
     "serde",
 ]
 
 [workspace.dependencies.tokio]
-version = "1"
+version = "1.54.2"
 features = ["full"]
 
 [profile.dev]

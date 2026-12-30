@@ -10,7 +10,7 @@
    same endpoints the settings member search uses. window.__lcOpenInviteModal(id)
    retargets the search at the CURRENT enclave before opening, because the shell
    is not re-rendered on a boosted enclave switch (same reason as the add-room
-   modal,). Gated identically to the opener (manage + enclave context). #}
+   modal). Gated identically to the opener (manage + enclave context). #}
 {% if can_manage_sidebar_categories %}{% if let Some(eid) = sidebar_current_enclave %}
 <div data-lc-invite-modal class="hidden modal-backdrop" role="dialog" aria-modal="true"
      aria-labelledby="lc-invite-title" aria-hidden="true">

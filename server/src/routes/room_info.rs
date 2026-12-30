@@ -205,7 +205,7 @@ pub async fn get_page(
     };
     let can_manage_overrides = crate::perms::room_can_manage_overrides(enclave_role, &user.role);
     // enclave owner/admin (or site admin) can delete the room from this
-    // page. The delete-room affordance was orphaned when removed the
+    // page. The delete-room affordance was orphaned when a prior change removed the
     // enclave landing menu; this restores it on the room's own info page, gated
     // by the same `enclave_can_manage` that `post_delete_room` enforces.
     let can_manage = crate::perms::enclave_can_manage(enclave_role, &user.role);
@@ -468,7 +468,7 @@ pub async fn get_description_edit(
 /// length bound - the only limit was Axum's ~2 MiB `DefaultBodyLimit`, so a
 /// privileged-but-untrusted room moderator could feed a multi-MiB body to the
 /// renderer on every save (and to every viewer on every page load). Cap them
-/// the way chat messages are capped (, `room::check_message_length`),
+/// the way chat messages are capped (see `room::check_message_length`),
 /// with a doc-appropriate bound: generous for a wiki page, ~32x below the
 /// framework body limit, and small enough to keep render + storage + broadcast
 /// cheap. `markdown::render` is synchronous and called inline everywhere (the

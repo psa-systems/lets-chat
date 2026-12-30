@@ -371,7 +371,7 @@ async fn resolve_or_provision_user(
     // Every other shape is refused, because the local email is a self-service
     // string and must never re-point an identity at someone else's account.
     // briefly relinked a row whose bunyip_sub had ROTATED; that silent
-    // relink was the takeover primitive removes, so a rotated sub is now
+    // relink was the takeover primitive a later fix removed, so a rotated sub is now
     // an explicit conflict that an admin resolves by unlinking the row.
     if userinfo.email_verified == Some(true) {
         if let Some(email) = userinfo

@@ -57,6 +57,10 @@ data/
 # belong here, NOT under docs/ - docs/ is the published surface.
 # =============================================================================
 /internal/
+# Agent tooling writes plans/specs under docs/superpowers/ by default; ignore it
+# so build-history output cannot be re-committed into the published docs/ surface
+# (it belongs in /internal/superpowers/).
+/docs/superpowers/
 
 ################################################################################
 # Generated

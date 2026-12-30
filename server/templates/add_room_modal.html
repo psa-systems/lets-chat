@@ -2,7 +2,7 @@
    OUTSIDE the live-swapped #sidebar / #sidebar-nav region, so a WebSocket
    sidebar OOB swap (EnclaveRoomAdded etc.) can no longer destroy the open form
    and the half-typed name mid-typing - the bug that made the second room in an
-   enclave impossible to create after moved create-chat into the live
+   enclave impossible to create after a prior change moved create-chat into the live
    sidebar nav. The sidebar `+` button opens it via window.__lcOpenAddRoom().
 
    Native POST (no fetch): a full-page submit preserves the existing

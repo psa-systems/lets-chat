@@ -118,12 +118,16 @@ pub(crate) async fn resolve_member_views(
         Some(m) => db::enclave::trust_map(&state.chat, m.enclave_id).await?,
         None => std::collections::HashMap::new(),
     };
+    // Resolve every member label in one bulk query rather than a per-row
+    // lookup against the auth pool.
+    let member_ids: Vec<&str> = members.iter().map(|m| m.user_id.as_str()).collect();
+    let names = db::auth::display_names_for_ids(&state.auth, &member_ids).await?;
     let mut out = Vec::with_capacity(members.len());
     for m in members {
-        let label = match db::auth::find_user_by_id(&state.auth, &m.user_id).await? {
-            Some(rec) => match rec.display_name.as_deref() {
+        let label = match names.get(&m.user_id) {
+            Some((username, display_name)) => match display_name.as_deref() {
                 Some(n) if !n.trim().is_empty() => n.to_string(),
-                _ => format!("@{}", rec.username),
+                _ => format!("@{username}"),
             },
             None => m.user_id.clone(),
         };
@@ -604,16 +608,22 @@ pub async fn post_discover_join(
     {
         return Ok(Redirect::to(&format!("/enclave/{id}")));
     }
-    db::enclave::add_member(&state.chat, id, &user.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: id,
-            user_id: user.id.clone(),
-        },
-    );
-    post_welcome_message(&state, id, &user).await;
+    // Announce only when this request actually inserted the membership. The
+    // pre-check above races a concurrent join (double-click / client retry);
+    // both pass it, both reach here, but only the winning INSERT returns true,
+    // so the welcome + broadcast fire once rather than once per request.
+    let inserted = db::enclave::add_member(&state.chat, id, &user.id, EnclaveRole::Member).await?;
+    if inserted {
+        broadcast_enclave_topic(
+            &state,
+            id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: id,
+                user_id: user.id.clone(),
+            },
+        );
+        post_welcome_message(&state, id, &user).await;
+    }
     Ok(Redirect::to(&format!("/enclave/{id}")))
 }
 
@@ -711,16 +721,22 @@ pub async fn post_join_by_code(
     {
         return Ok(Redirect::to(&format!("/enclave/{}", enclave.id)));
     }
-    db::enclave::add_member(&state.chat, enclave.id, &user.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        enclave.id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: enclave.id,
-            user_id: user.id.clone(),
-        },
-    );
-    post_welcome_message(&state, enclave.id, &user).await;
+    // Announce only when this request actually inserted the membership (see
+    // post_discover_join): a concurrent join past the pre-check must not
+    // double-post the welcome or re-broadcast the add.
+    let inserted =
+        db::enclave::add_member(&state.chat, enclave.id, &user.id, EnclaveRole::Member).await?;
+    if inserted {
+        broadcast_enclave_topic(
+            &state,
+            enclave.id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: enclave.id,
+                user_id: user.id.clone(),
+            },
+        );
+        post_welcome_message(&state, enclave.id, &user).await;
+    }
     Ok(Redirect::to(&format!("/enclave/{}", enclave.id)))
 }
 
@@ -905,23 +921,24 @@ pub async fn post_invitation_accept(
     if inv.invitee_id != user.id {
         return Err(AppError::Forbidden);
     }
-    // an invite for a user who is already a member only clears the
-    // invite (INSERT OR IGNORE), so it must not post a second welcome.
-    let was_member = db::enclave::get_membership(&state.chat, inv.enclave_id, &user.id)
-        .await?
-        .is_some();
-    let (eid, _) = db::enclave::accept_invitation(&state.chat, id).await?;
-    if !was_member {
+    let (eid, _, inserted) = db::enclave::accept_invitation(&state.chat, id).await?;
+    // Announce only when this accept actually inserted the membership. An invite
+    // for a user who is already a member just clears the invite (INSERT OR
+    // IGNORE is a no-op), and two concurrent accepts of the same invitation
+    // (double-click, retry, a second tab) both reach here; gating the welcome +
+    // EnclaveMemberAdded broadcast on the insert means they fire once, not once
+    // per request, matching post_discover_join / post_join_by_code / post_add_bot.
+    if inserted {
         post_welcome_message(&state, eid, &user).await;
+        broadcast_enclave_topic(
+            &state,
+            eid,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: eid,
+                user_id: user.id.clone(),
+            },
+        );
     }
-    broadcast_enclave_topic(
-        &state,
-        eid,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: eid,
-            user_id: user.id.clone(),
-        },
-    );
     state.hub.broadcast_to_user(
         &user.id,
         &ChatEvent::EnclaveInvitationResolved {
@@ -999,14 +1016,18 @@ pub async fn get_settings(
         .collect();
     let emojis = db::custom_emojis::list_for_enclave(&state.chat, id).await?;
 
-    // resolve a display label per banned user for the ban-list section.
-    let mut bans: Vec<crate::views::enclave::EnclaveBanView> = Vec::new();
-    for b in db::enclave::list_enclave_bans(&state.chat, id).await? {
-        let label = db::auth::find_user_by_id(&state.auth, &b.user_id)
-            .await?
-            .map(|r| match r.display_name.as_deref() {
+    // resolve a display label per banned user for the ban-list section, in one
+    // bulk query rather than a per-row lookup against the auth pool.
+    let raw_bans = db::enclave::list_enclave_bans(&state.chat, id).await?;
+    let ban_ids: Vec<&str> = raw_bans.iter().map(|b| b.user_id.as_str()).collect();
+    let ban_names = db::auth::display_names_for_ids(&state.auth, &ban_ids).await?;
+    let mut bans: Vec<crate::views::enclave::EnclaveBanView> = Vec::with_capacity(raw_bans.len());
+    for b in raw_bans {
+        let label = ban_names
+            .get(&b.user_id)
+            .map(|(username, display_name)| match display_name.as_deref() {
                 Some(n) if !n.trim().is_empty() => n.to_string(),
-                _ => format!("@{}", r.username),
+                _ => format!("@{username}"),
             })
             .unwrap_or_else(|| b.user_id.clone());
         bans.push(crate::views::enclave::EnclaveBanView {
@@ -1017,25 +1038,35 @@ pub async fn get_settings(
         });
     }
 
-    // resolve groups for the enclave alongside their member
-    // labels so the settings page can render the CRUD UI without
-    // extra fetches per row.
+    // resolve groups for the enclave alongside their member labels so the
+    // settings page can render the CRUD UI. Every group's membership loads in
+    // one query, and every member label resolves in one more, rather than a
+    // per-group roster query with a nested per-member lookup.
     let raw_groups = db::user_groups::list_for_enclave(&state.chat, id).await?;
+    let group_ids: Vec<i64> = raw_groups.iter().map(|g| g.id).collect();
+    let members_by_group = db::user_groups::member_ids_for_groups(&state.chat, &group_ids).await?;
+    let group_member_ids: Vec<&str> = members_by_group
+        .values()
+        .flat_map(|ids| ids.iter().map(String::as_str))
+        .collect();
+    let group_names = db::auth::display_names_for_ids(&state.auth, &group_member_ids).await?;
     let mut groups: Vec<crate::views::enclave::EnclaveGroupView> =
         Vec::with_capacity(raw_groups.len());
     for g in raw_groups {
-        let ids = db::user_groups::list_member_ids(&state.chat, g.id).await?;
-        let mut labels: Vec<String> = Vec::with_capacity(ids.len());
-        for uid in &ids {
-            let label = db::auth::find_user_by_id(&state.auth, uid)
-                .await?
-                .map(|r| match r.display_name.as_deref() {
-                    Some(n) if !n.trim().is_empty() => n.to_string(),
-                    _ => format!("@{}", r.username),
-                })
-                .unwrap_or_else(|| uid.clone());
-            labels.push(label);
-        }
+        let empty = Vec::new();
+        let ids = members_by_group.get(&g.id).unwrap_or(&empty);
+        let labels: Vec<String> = ids
+            .iter()
+            .map(|uid| {
+                group_names
+                    .get(uid)
+                    .map(|(username, display_name)| match display_name.as_deref() {
+                        Some(n) if !n.trim().is_empty() => n.to_string(),
+                        _ => format!("@{username}"),
+                    })
+                    .unwrap_or_else(|| uid.clone())
+            })
+            .collect();
         groups.push(crate::views::enclave::EnclaveGroupView {
             id: g.id,
             name: g.name,
@@ -1412,15 +1443,20 @@ pub async fn post_add_bot(
     {
         return saved_or_redirect(&headers, id, "updated");
     }
-    db::enclave::add_member(&state.chat, id, &bot.id, EnclaveRole::Member).await?;
-    broadcast_enclave_topic(
-        &state,
-        id,
-        &ChatEvent::EnclaveMemberAdded {
-            enclave_id: id,
-            user_id: bot.id.clone(),
-        },
-    );
+    // Announce only when this request actually inserted the membership (see
+    // post_discover_join): a concurrent add-bot past the membership
+    // pre-check must not re-broadcast the add.
+    let inserted = db::enclave::add_member(&state.chat, id, &bot.id, EnclaveRole::Member).await?;
+    if inserted {
+        broadcast_enclave_topic(
+            &state,
+            id,
+            &ChatEvent::EnclaveMemberAdded {
+                enclave_id: id,
+                user_id: bot.id.clone(),
+            },
+        );
+    }
     // The broadcast above refreshes the member list over the WS, so an htmx
     // submit only needs the inline status.
     saved_or_redirect(&headers, id, "updated")

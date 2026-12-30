@@ -97,18 +97,16 @@ fn resolve_remind_at(form: &CreateForm) -> Result<String, AppError> {
     Err(AppError::BadRequest("pick a reminder time".into()))
 }
 
-/// Build the deep link + label for one reminder row. DMs resolve the peer.
-async fn context_for(
-    state: &AppState,
-    user_id: &str,
+/// Build the deep link + label for one reminder row. DMs resolve the peer from
+/// a pre-fetched `room_id -> peer` map (bulk-loaded by the caller) rather than a
+/// per-row `get_dm_peer`. A missing entry falls back to the room-id deep link,
+/// exactly as a failed/empty per-row lookup did.
+fn context_for(
+    peer_by_room: &std::collections::HashMap<i64, String>,
     row: &db::reminders::ReminderRow,
 ) -> (String, String) {
     if row.room_type == "dm" {
-        let peer = db::chat::get_dm_peer(&state.chat, row.room_id, user_id)
-            .await
-            .ok()
-            .flatten();
-        match peer {
+        match peer_by_room.get(&row.room_id) {
             Some(p) => (
                 "Direct message".to_string(),
                 format!("/dm/{p}#msg-{}", row.message_id),
@@ -126,12 +124,11 @@ async fn context_for(
     }
 }
 
-async fn to_list_row(
-    state: &AppState,
-    user_id: &str,
+fn to_list_row(
+    peer_by_room: &std::collections::HashMap<i64, String>,
     row: db::reminders::ReminderRow,
 ) -> ReminderListRow {
-    let (context_label, context_path) = context_for(state, user_id, &row).await;
+    let (context_label, context_path) = context_for(peer_by_room, &row);
     ReminderListRow {
         id: row.id,
         snippet: row.snippet,
@@ -151,13 +148,22 @@ pub async fn get_reminders(
     let fired_raw =
         db::reminders::list_recent_fired_for_user(&state.chat, &user.id, RECENT_FIRED_LIMIT)
             .await?;
+    // Resolve every DM row's peer in one bulk query rather than a per-row
+    // `get_dm_peer` inside the context helper.
+    let dm_room_ids: Vec<i64> = pending_raw
+        .iter()
+        .chain(fired_raw.iter())
+        .filter(|r| r.room_type == "dm")
+        .map(|r| r.room_id)
+        .collect();
+    let peer_by_room = db::chat::dm_peers_for_rooms(&state.chat, &user.id, &dm_room_ids).await?;
     let mut pending = Vec::with_capacity(pending_raw.len());
     for r in pending_raw {
-        pending.push(to_list_row(&state, &user.id, r).await);
+        pending.push(to_list_row(&peer_by_room, r));
     }
     let mut fired = Vec::with_capacity(fired_raw.len());
     for r in fired_raw {
-        fired.push(to_list_row(&state, &user.id, r).await);
+        fired.push(to_list_row(&peer_by_room, r));
     }
 
     let (

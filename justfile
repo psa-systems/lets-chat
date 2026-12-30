@@ -8,7 +8,7 @@ app := "lets-chat"
 # This repo has no compose.dev.yml, so the containerized pre-commit checks run in
 # the org rust-builder image (the same one ./dev/cargo uses) via `docker run`.
 pre_commit_mode := "docker"
-dev_image := "ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie"
+dev_image := "dev.a8n.run/pandoras-box/rust-builder-glibc:v1.5.0-rust1.100.1-trixie"
 
 # The shared hook runs one clippy/compile/test pass in a container. This repo's
 # full matrix (standalone + SaaS server, desktop, both clippy passes, fmt, and
@@ -31,12 +31,13 @@ pre_commit_compile := "false"
 # statically linked test binaries); --jobs is passed only when it is set.
 cargo_jobs_arg := if env("CARGO_BUILD_JOBS", "") == "" { "" } else { "--jobs " + env("CARGO_BUILD_JOBS") }
 test_args := "-p lets-chat-server " + cargo_jobs_arg
-# cap test-runtime concurrency so the many SQLite pools each integration
-# test opens do not storm a busy host and time out (PoolTimedOut). This is the
-# libtest harness thread count, separate from the build/link parallelism above;
-# override with LC_TEST_THREADS when a host can take more.
-test_threads := env("LC_TEST_THREADS", "4")
-test_threads_arg := "-- --test-threads " + test_threads
+# No default libtest thread pin: temp-dir SQLite pools open with
+# journal_mode = MEMORY + synchronous = OFF (db::sqlite_connect_options), so the
+# fsyncs that caused PoolTimedOut on a busy host are gone and the harness uses
+# its default per-core concurrency. LC_TEST_THREADS is an opt-in override for a
+# host that still needs a cap. (PSPEC-1.5.1)
+test_threads := env("LC_TEST_THREADS", "")
+test_threads_arg := if test_threads == "" { "" } else { "-- --test-threads " + test_threads }
 
 # `check` also reads templates, browser assets, migrations and the CI guard
 # scripts, none of which the scope guard's Rust-relevant set (*.rs, Cargo.*,
@@ -51,6 +52,24 @@ release_layout := "virtual-workspace"
 # The cspell version the check-spelling recipe and the specification-push
 # pre-push hook run; must match the version the CI check-spelling action pins.
 cspell_version := "10.5.2"
+
+# Paths `check-internal-names` skips, extending common's default. The public
+# product domains (a8n.systems / psa.systems / chat.*) have been dropped from
+# the INTERNAL_NAMES_HOSTS pattern, so files that only carried those no longer
+# need exempting and were removed from this list. What remains is LOAD-BEARING
+# values that stay in the pattern and cannot be scrubbed: reserved/private IP
+# literals (10.0.0.x, fc00::, fe80::, fd00::1) in the SSRF / private-IP security
+# code and its fixtures and in ip-policy; the internal `.run` hosts and machine
+# names (yt.a8n.run, dev.a8n.run, a8n.run, c-01) in the operator/user docs and
+# a couple of code/config files; plus common's default skips. Incidental bare
+# host names (nc-01) were scrubbed rather than exempted.
+internal_names_exempt_paths := ".forgejo/workflows/ .gitmodules renovate.json Dockerfile* compose*.yml " + \
+    "docs/ README.md CHANGELOG.md justfile " + \
+    "desktop/src/net_guard.rs desktop/src/update.rs desktop/installer/README.md " + \
+    "ip-policy/src/lib.rs " + \
+    "server/src/ssrf.rs server/src/geoip.rs server/src/http_client.rs server/src/setup_admin.rs " + \
+    "services/transcription-agent/README.md ci-build/check-release-pin.nu " + \
+    "server/tests/it/setup_admin.rs server/tests/it/lc152_resolver_property_pair.rs server/tests/it/db_sessions.rs server/tests/it/lc152_per_site_error_propagation.rs"
 
 # Let this repo's own recipes (check, test, run, build, dev-clean, ...) override
 # the same-named ones common.just also defines. Required for the local `default`
@@ -201,7 +220,7 @@ check-desktop:
 # Run clippy lints (standalone server + desktop).
 [group('check')]
 check-clippy:
-    # Note: `-D warnings` matches the CI runner so any new lint that the Rust 1.98.1
+    # Note: `-D warnings` matches the CI runner so any new lint that the Rust 1.100.1
     # clippy promotes to a warning fails the local check too, instead of slipping
     # past `just check` and only blowing up after a push.
     ./dev/cargo clippy -p lets-chat-server --all-targets -- -D warnings
@@ -540,7 +559,7 @@ verify: build-css vendor-js
     # target volume, so nothing recompiles in the container), fails fast if the
     # container exits, and checks for the sign-in link the login page always
     # renders.
-    let container = "lets-chat-rewrite-server"
+    let container = "dev-lets-chat-server"
     print "Building release binary..."
     ./dev/cargo build --release -p lets-chat-server
     print ""
@@ -607,13 +626,17 @@ dev-clean:
         }
     }
     # Fixed-name volumes from the ad-hoc `docker run` wrappers (dev/cargo,
-    # dev/server-up). These are NOT compose-managed, so `compose down` above
-    # never touches them; remove by name, guarded so a missing one is a no-op.
+    # dev/cargo-desktop, dev/server-up, dev/bun). These are NOT compose-managed,
+    # so `compose down` above never touches them; remove by name, guarded so a
+    # missing one is a no-op. The cargo/target volumes are namespaced by the
+    # invoking uid, so only this user's own volumes are listed.
+    let uid = (^id --user | str trim)
     let vols = [
-        "lets-chat-rewrite-cargo-registry"
-        "lets-chat-rewrite-cargo-git"
-        "lets-chat-rewrite-target"
-        "lets-chat-rewrite-data"
+        $"dev-lets-chat-($uid)-cargo-registry"
+        $"dev-lets-chat-($uid)-cargo-git"
+        $"dev-lets-chat-($uid)-target"
+        "dev-lets-chat-data"
+        "dev-lets-chat-bun-cache"
     ]
     let existing = docker volume ls --quiet | lines
     for vol in $vols {

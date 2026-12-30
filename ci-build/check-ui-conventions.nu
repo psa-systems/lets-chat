@@ -26,8 +26,7 @@
 #
 # Files are read with `open --raw`, never `grep -r`, so no rule depends on
 # grep's binary heuristic: one raw control byte would make it skip a whole file
-# silently. The `no-raw-nul-bytes` rule below keeps that class closed at source
-#.
+# silently. The `no-raw-nul-bytes` rule below keeps that class closed at source.
 
 # Tailwind utilities that take a color, and the full default hue set; same pair
 # as ci-build/check-asset-color-tokens.nu, which guards the JS half.
@@ -173,7 +172,7 @@ const TEXT_EXTENSIONS = ["rs" "html" "js" "css" "ftl" "md" "nu" "toml" "yml" "ya
 # Each allowlist entry is a name this rule would otherwise flag, paired with
 # why it is deliberately exempt. The desktop-only names have no server .env
 # surface at all; the former SaaS/dev-only gaps (SMTP, SSO, DEV_NO_SSO, PUSH_CONTACT) were
-# closed by with commented template entries, so they need no allowlist.
+# closed by replacing them with commented template entries, so they need no allowlist.
 const ENV_VAR_ALLOWLIST = {
     LETS_CHAT_SERVER_URL: "desktop-only (docs/configuration.md Desktop app section); deliberately absent from the server templates, see docs/configuration.md Desktop app section"
     LETS_CHAT_DEFAULT_SERVER_URL: "desktop-only build-time default baked by publish-release.yml via option_env!, not a server runtime var; see LETS_CHAT_SERVER_URL above"
@@ -750,7 +749,7 @@ def rules [] {
         {
             id: "no-palette-literals-in-templates"
             pending: null
-            fix: $"use the semantic tokens from tailwind.config.js \(bg-surface-elevated, text-content, border-border, bg-danger, ...\); the one deliberately-dark call stage line must carry a comment with the ($PALETTE_ALLOW) marker naming why \(, and for the same rule over the browser assets\)"
+            fix: $"use the semantic tokens from tailwind.config.js \(bg-surface-elevated, text-content, border-border, bg-danger, ...\); the one deliberately-dark call stage line must carry a comment with the ($PALETTE_ALLOW) marker naming why \(and for the same rule over the browser assets\)"
             check: {|| palette-literals (template-files) }
         }
         {

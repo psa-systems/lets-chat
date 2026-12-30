@@ -1,5 +1,5 @@
 -- trackable follow-up tasks. A follow-up list is anchored to a
--- `messages` row (mirroring polls,): the message body is a short header
+-- `messages` row (mirroring polls): the message body is a short header
 -- and the interactive checklist renders beneath it. Items are extracted from a
 -- call transcript's "## Action items" summary section, but the list itself is a
 -- plain per-room card so it works for any room. Each item can be self-claimed

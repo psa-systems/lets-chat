@@ -1635,18 +1635,26 @@ pub async fn post_revoke_invite(
 
 async fn build_invite_views(state: &AppState) -> Result<Vec<AdminInviteView>, AppError> {
     let codes = db::auth::list_invite_codes(&state.auth).await?;
+    // Resolve every creator + redeemer username in one bulk query rather than a
+    // per-row lookup against the auth pool.
+    let mut ids: Vec<&str> = Vec::with_capacity(codes.len() * 2);
+    for c in &codes {
+        ids.push(c.created_by.as_str());
+        if let Some(uid) = c.used_by.as_deref() {
+            ids.push(uid);
+        }
+    }
+    let names = db::auth::display_names_for_ids(&state.auth, &ids).await?;
     let mut views = Vec::with_capacity(codes.len());
     for c in codes {
-        let created_by_username = db::auth::find_user_by_id(&state.auth, &c.created_by)
-            .await?
-            .map(|r| r.username)
+        let created_by_username = names
+            .get(&c.created_by)
+            .map(|(username, _)| username.clone())
             .unwrap_or_else(|| "(unknown)".to_string());
-        let used_by_username = match c.used_by.as_deref() {
-            Some(uid) => db::auth::find_user_by_id(&state.auth, uid)
-                .await?
-                .map(|r| r.username),
-            None => None,
-        };
+        let used_by_username = c
+            .used_by
+            .as_deref()
+            .and_then(|uid| names.get(uid).map(|(username, _)| username.clone()));
         views.push(AdminInviteView {
             id: c.id,
             code: c.code,
@@ -3878,18 +3886,22 @@ async fn render_bridges_page(
         sidebar_current_enclave,
     ) = super::load_chrome(state, user, None).await?;
     let raw = db::bridges::list_all(&state.chat).await?;
-    // Resolve room name + bot username for each bridge. Joins span two DBs
-    // (rooms live in chat.db; users live in auth.db), so we run lookups per
-    // row. The admin bridges list is expected to stay small.
+    // Resolve room name (chat pool) + bot username (auth pool) for every bridge
+    // in one bulk query each. The joins span two DBs (rooms live in chat.db;
+    // users live in auth.db), so each pool is queried once, not per row.
+    let room_ids: Vec<i64> = raw.iter().map(|b| b.room_id).collect();
+    let rooms_by_id = db::chat::rooms_by_ids(&state.chat, &room_ids).await?;
+    let bot_ids: Vec<&str> = raw.iter().map(|b| b.bot_user_id.as_str()).collect();
+    let bot_names = db::auth::display_names_for_ids(&state.auth, &bot_ids).await?;
     let mut bridges: Vec<BridgeRowView> = Vec::with_capacity(raw.len());
     for b in &raw {
-        let room_name = db::chat::get_room(&state.chat, b.room_id)
-            .await?
-            .map(|r| r.name)
+        let room_name = rooms_by_id
+            .get(&b.room_id)
+            .map(|r| r.name.clone())
             .unwrap_or_else(|| format!("#{}", b.room_id));
-        let bot_username = db::auth::find_user_by_id(&state.auth, &b.bot_user_id)
-            .await?
-            .map(|u| u.username)
+        let bot_username = bot_names
+            .get(&b.bot_user_id)
+            .map(|(username, _)| username.clone())
             .unwrap_or_else(|| "(unknown)".to_string());
         bridges.push(BridgeRowView {
             id: b.id,

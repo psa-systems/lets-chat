@@ -131,3 +131,34 @@ pub async fn list_member_ids(pool: &SqlitePool, group_id: i64) -> Result<Vec<Str
         .map(|r| r.get::<String, _>("user_id"))
         .collect())
 }
+
+/// Batched form of [`list_member_ids`]: group id -> its member user ids, for a
+/// set of groups, in one query. A group with no members is absent from the map;
+/// callers treat a missing entry as an empty roster. Used by the enclave
+/// settings page to resolve every group's membership without a per-group query.
+pub async fn member_ids_for_groups(
+    pool: &SqlitePool,
+    group_ids: &[i64],
+) -> Result<std::collections::HashMap<i64, Vec<String>>, sqlx::Error> {
+    if group_ids.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let placeholders = std::iter::repeat_n("?", group_ids.len())
+        .collect::<Vec<_>>()
+        .join(",");
+    let sql = format!(
+        "SELECT group_id, user_id FROM user_group_members WHERE group_id IN ({placeholders})"
+    );
+    let mut q = sqlx::query(&sql);
+    for id in group_ids {
+        q = q.bind(id);
+    }
+    let rows = q.fetch_all(pool).await?;
+    let mut map: std::collections::HashMap<i64, Vec<String>> = std::collections::HashMap::new();
+    for r in rows {
+        map.entry(r.get::<i64, _>("group_id"))
+            .or_default()
+            .push(r.get::<String, _>("user_id"));
+    }
+    Ok(map)
+}

@@ -39,7 +39,7 @@
   var RECENT_MAX = 16;
   // Some emoji render text-style unless followed by (U+FE0F). The picker
   // grid emits the qualified form while an older MRU entry may hold the bare
-  // code point; canonicalise so the two dedupe (mirrors layout.html,).
+  // code point; canonicalise so the two dedupe (mirrors layout.html).
   var VS16 = '❤✊✋✌☝☺☹☕☘✂✈⚠♠♣♥♦';
   function canon(g) {
     if (typeof g !== 'string' || !g) return g;
@@ -138,7 +138,7 @@
     arr.unshift(glyph);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(arr.slice(0, RECENT_MAX))); } catch (e) { /* storage off */ }
   }
-  // Rebuild the quick row on EVERY open (; it used to be seeded once per
+  // Rebuild the quick row on EVERY open (it used to be seeded once per
   // root from the frequent list alone, so the emoji just used never appeared):
   // device-local recents first, so the row changes the instant you react; then
   // the cross-device frequent seed; then the defaults to fill the row.

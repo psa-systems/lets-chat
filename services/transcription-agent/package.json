@@ -12,8 +12,8 @@
     "typecheck": "bunx tsc --noEmit"
   },
   "dependencies": {
-    "@livekit/agents": "1.11.1",
-    "@livekit/rtc-node": "1.2.3"
+    "@livekit/agents": "1.12.0",
+    "@livekit/rtc-node": "1.2.4"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

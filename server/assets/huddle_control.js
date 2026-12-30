@@ -431,7 +431,7 @@
   var CONTROL_EVENTS = window.LetsChatRtc.control.events;
   window.LetsChatRtc.watchBus('lc-control-bus', 'data-lc-control-event', onControlEvent);
   window.LetsChatRtc.watchBus('lc-voice-bus', 'data-lc-voice-event', onVoiceEvent);
-  // the desktop app's global kill hotkey (Ctrl/Cmd+Alt+F9,) ends
+  // the desktop app's global kill hotkey (Ctrl/Cmd+Alt+F9) ends
   // a huddle grant exactly like the Stop button, so the sharer is never stuck
   // with an armed injector the hotkey cannot reach.
   document.addEventListener(CONTROL_EVENTS.KILL, function () {

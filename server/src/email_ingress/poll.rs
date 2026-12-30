@@ -660,6 +660,8 @@ fn matches_bulk_precedence(value: &mail_parser::HeaderValue<'_>) -> bool {
 fn tls_connector() -> TlsConnector {
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    // Deprecated in rustls 0.23.48 with the ring provider; uses the one main.rs installs.
+    #[allow(deprecated)]
     let config = rustls::ClientConfig::builder()
         .with_root_certificates(roots)
         .with_no_client_auth();

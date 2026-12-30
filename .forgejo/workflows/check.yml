@@ -55,6 +55,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Profile chapter 1 (PSPEC-1.1.4): every job of the workflow builds the same
+# dev-profile artifacts and computes the same dependency cache key.
+env:
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_INCREMENTAL: "0"
+
 jobs:
   classify:
     name: classify diff
@@ -71,7 +77,7 @@ jobs:
 
       - name: Classify diff
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
 
   # The nu/grep guards + browser JS tests. Ungated (several guards exist to run
   # on doc/template/asset changes, so this must not depend on classify) and on
@@ -106,6 +112,22 @@ jobs:
         run: |
           just --list
           just check-justfile
+
+      - name: Tracker-ref guard
+        # PSTD-1.2.5 / SPEC-4.7.9: no tracker issue reference (a project key, a
+        # dash and digits) may appear in a tracked file. check-tracker-refs runs
+        # as a local pre-push hook, but a PR merged server-side through the
+        # Forgejo UI/API never runs local hooks, so a ref-carrying branch could
+        # merge and reintroduce tracker refs onto develop, breaking the next
+        # contributor's pre-push until develop is scrubbed again. Run it here so
+        # such a PR fails CI instead. The script reads the key pattern from the
+        # environment; the value is sensitive (PSTD-1.2.8), so it comes from a CI
+        # secret, never a tracked file. check-tracker-refs scans with a bounded
+        # pattern, so it is not subject to the whole-tree regex-backtracking
+        # crash that affects check-internal-names.
+        env:
+          INTERNAL_NAMES_PROJECT_KEYS: ${{ secrets.INTERNAL_NAMES_PROJECT_KEYS }}
+        run: just check-tracker-refs
 
       - name: Migration immutability guard
         # Committed migrations are immutable: sqlx verifies each migration's
@@ -225,7 +247,7 @@ jobs:
         run: nu ci-build/check-confirm-apostrophe.nu
 
       - name: Swap-safe inline script guard
-        # boosts navigation, swapping <main id="main"> instead of
+        # This guard boosts navigation, swapping <main id="main"> instead of
         # loading a new page, so every inline <script> inside it re-runs on
         # every navigation. A handler registered on document, a repeating
         # timer or an observer stacks a second copy each time, and nothing
@@ -303,7 +325,7 @@ jobs:
           submodules: true
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
 
       - name: Cache Rust build
         uses: https://github.com/Swatinem/rust-cache@v2
@@ -312,7 +334,7 @@ jobs:
 
       - name: Build parallelism from the runner
         # Exports CARGO_BUILD_JOBS; warns and falls back low when the runner did not set it.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
 
       - name: Check formatting
         run: cargo fmt --check
@@ -340,23 +362,24 @@ jobs:
       # now mirrors `just check` (server only) and never links desktop. The
       # desktop crate is validated by build-desktop-linux.yml on push to main /
       # release (see the header comment for why it cannot run here).
-      # `--test-threads 4` caps the libtest harness so the many SQLite
-      # pools each integration test opens do not storm a high-core runner and
-      # time out (PoolTimedOut, seen on unrelated PRs). This is runtime test
-      # concurrency, separate from CARGO_BUILD_JOBS (build/link parallelism).
+      # No libtest thread pin: the temp-dir SQLite pools now open with
+      # journal_mode = MEMORY + synchronous = OFF (db::sqlite_connect_options),
+      # so they no longer pay the fsyncs that caused PoolTimedOut on a busy
+      # runner, and the harness can use its default (per-core) concurrency.
+      # LC_TEST_THREADS stays an opt-in override in the justfile. (PSPEC-1.5.1)
       - name: Tests (server, standalone)
-        run: cargo test -p lets-chat-server -- --test-threads 4
+        run: cargo test -p lets-chat-server
 
       # the saas build ships (BUILD_MODE=saas) but CI only compiled it
       # (Clippy/Build steps above) and never ran its tests, so `just test-saas`
       # rotted red on main - two admin-surface tests assumed the standalone-only
       # /admin routes. Run the saas suite here so it cannot silently break again.
       - name: Tests (server, saas)
-        run: cargo test -p lets-chat-server --no-default-features --features saas -- --test-threads 4
+        run: cargo test -p lets-chat-server --no-default-features --features saas
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
 
   # Fail the build when cargo-audit finds a known advisory against Cargo.lock,
   # so a vulnerable dependency cannot land silently ( follow-up: ported
@@ -403,7 +426,7 @@ jobs:
     # push and PR including a specification-head one (PSTD-1.1.9), but skips a
     # title/label-only re-run (PSTD-1.1.14).
     if: ${{ github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
-    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/check-secrets.yml@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/check-secrets.yml@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     with:
       # Brand favicons wrap a base64-encoded PNG; a substring of that blob trips
@@ -428,7 +451,7 @@ jobs:
         uses: https://code.forgejo.org/actions/checkout@v5
 
       - name: Check spelling
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
         with:
           # Pinned MAJOR.MINOR.PATCH, never a range or `latest`.
           version: "10.5.2"
@@ -467,4 +490,4 @@ jobs:
           fetch-depth: 1
 
       - name: Check specification scope
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@60ba4c8dc9f63703a1b97ae664b2952180093fe5 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@e91b5f90f378aa15f3ad5aef85f85028be769098 # main

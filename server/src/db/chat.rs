@@ -131,7 +131,7 @@ fn map_room(row: &sqlx::sqlite::SqliteRow) -> Room {
 ///
 /// this used to be `room_type = 'public' OR member`, with no enclave
 /// condition, so it returned channels from enclaves the caller is not in - the
-/// same drift fixed for the unread queries. It feeds the forward-message
+/// same drift a follow-up fixed for the unread queries. It feeds the forward-message
 /// destination picker and the rooms API, so those listed rooms the caller would
 /// be refused on open. Visibility now comes from [`accessible_rooms_sql`], the
 /// shared predicate that mirrors [`is_room_accessible`].
@@ -244,6 +244,9 @@ pub async fn room_enclave_id(
     Ok(row.and_then(|r| r.get::<Option<i64>, _>("enclave_id")))
 }
 
+/// Every visible top-level message in a room, ascending and unbounded. No
+/// render path calls this (the timeline is paginated); tests use it to
+/// read a whole room back.
 pub async fn list_messages(
     pool: &sqlx::SqlitePool,
     room_id: i64,
@@ -261,16 +264,107 @@ pub async fn list_messages(
     Ok(rows.into_iter().map(row_to_raw).collect())
 }
 
-/// cursor-paginated read of top-level messages in a room. Forked
-/// from `list_messages` (which the web/HTMX room render still uses,
-/// unbounded + ascending) so the API can return bounded pages without
-/// touching the page-render's shape.
+/// one page of the web timeline, ascending, plus whether older rows
+/// exist. The newest `limit` rows older than `before_id`; when `reach_id` is
+/// older than that page, the page stretches back to include it, up to `cap`
+/// rows (the unread watermark or an `?at=` permalink target).
+pub async fn list_timeline_page(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    before_id: Option<i64>,
+    reach_id: Option<i64>,
+    limit: i64,
+    cap: i64,
+) -> Result<(Vec<RawMessage>, bool), sqlx::Error> {
+    let mut rows = list_messages_paginated(pool, room_id, before_id, limit).await?;
+    let oldest = rows.last().map(|m| m.id);
+    if let (Some(reach), Some(oldest)) = (reach_id, oldest) {
+        if reach < oldest && rows.len() as i64 == limit {
+            let stretched = sqlx::query(
+                "SELECT id, room_id, user_id, body, created_at, edited_at, parent_id, quote_id, is_system, webhook_id, email_inbox_id, bridge_id, bridge_foreign_name, bridge_kind, bridge_foreign_avatar \
+                 FROM messages \
+                 WHERE room_id = ? AND id >= ? AND id < ? AND deleted_at IS NULL AND quarantined = 0 AND parent_id IS NULL \
+                 ORDER BY id DESC LIMIT ?",
+            )
+            .bind(room_id)
+            .bind(reach)
+            .bind(before_id.unwrap_or(i64::MAX))
+            .bind(cap)
+            .fetch_all(pool)
+            .await?;
+            rows = stretched.into_iter().map(row_to_raw).collect();
+        }
+    }
+    let has_older = match rows.last() {
+        Some(m) => sqlx::query_scalar::<_, i64>(
+            "SELECT EXISTS(SELECT 1 FROM messages \
+             WHERE room_id = ? AND id < ? AND deleted_at IS NULL AND quarantined = 0 AND parent_id IS NULL)",
+        )
+        .bind(room_id)
+        .bind(m.id)
+        .fetch_one(pool)
+        .await?
+            != 0,
+        None => false,
+    };
+    rows.reverse();
+    Ok((rows, has_older))
+}
+
+/// The distinct UTC days ("YYYY-MM-DD", ascending) that have a visible
+/// top-level message in a room, skipping authors in `blocked`. Feeds the
+/// jump-to-date calendar for the whole room, not just the loaded pages.
+pub async fn list_message_days(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    blocked: &std::collections::HashSet<String>,
+) -> Result<Vec<String>, sqlx::Error> {
+    let not_blocked = not_blocked_author_sql("user_id", blocked);
+    let sql = format!(
+        "SELECT DISTINCT substr(created_at, 1, 10) AS day FROM messages \
+         WHERE room_id = ? AND deleted_at IS NULL AND quarantined = 0 AND parent_id IS NULL \
+         {not_blocked} ORDER BY day"
+    );
+    let mut q = sqlx::query(&sql).bind(room_id);
+    for id in blocked {
+        q = q.bind(id);
+    }
+    let rows = q.fetch_all(pool).await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| r.get::<String, _>("day"))
+        .collect())
+}
+
+/// The first visible top-level message on or after UTC `day` ("YYYY-MM-DD"),
+/// skipping authors in `blocked`. Resolves a jump-to-date target server-side.
+pub async fn first_message_on_or_after(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    day: &str,
+    blocked: &std::collections::HashSet<String>,
+) -> Result<Option<i64>, sqlx::Error> {
+    let not_blocked = not_blocked_author_sql("user_id", blocked);
+    let sql = format!(
+        "SELECT id FROM messages \
+         WHERE room_id = ? AND created_at >= ? AND deleted_at IS NULL AND quarantined = 0 \
+         AND parent_id IS NULL {not_blocked} ORDER BY created_at, id LIMIT 1"
+    );
+    let mut q = sqlx::query_scalar::<_, i64>(&sql).bind(room_id).bind(day);
+    for id in blocked {
+        q = q.bind(id);
+    }
+    q.fetch_optional(pool).await
+}
+
+/// cursor-paginated read of top-level messages in a room. Serves the
+/// JSON API directly and the web timeline through [`list_timeline_page`].
 ///
 /// `before_id`: optional cursor; results are strictly older than this id.
 /// `limit`: capped to `MAX_PAGINATED_LIMIT` by the caller. Returned in
 /// `id DESC` order so the API caller can walk backwards through history
 /// by feeding the oldest returned `id` back as `before_id` on the next
-/// request. Same visibility filter as `list_messages`.
+/// request. Only visible top-level rows (no deleted, quarantined or replies).
 pub async fn list_messages_paginated(
     pool: &sqlx::SqlitePool,
     room_id: i64,
@@ -1427,6 +1521,36 @@ pub async fn list_room_member_ids(
     Ok(rows.into_iter().map(|r| r.get("user_id")).collect())
 }
 
+/// Batched form of [`list_room_member_ids`]: room id -> its member user ids,
+/// for a set of rooms, in one query. A room with no members is absent from the
+/// map (callers treat a missing entry as an empty roster). Used by list surfaces
+/// that otherwise resolve each row's members with their own query.
+pub async fn member_ids_for_rooms(
+    pool: &sqlx::SqlitePool,
+    room_ids: &[i64],
+) -> Result<std::collections::HashMap<i64, Vec<String>>, sqlx::Error> {
+    if room_ids.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let placeholders = std::iter::repeat_n("?", room_ids.len())
+        .collect::<Vec<_>>()
+        .join(",");
+    let sql =
+        format!("SELECT room_id, user_id FROM room_members WHERE room_id IN ({placeholders})");
+    let mut q = sqlx::query(&sql);
+    for id in room_ids {
+        q = q.bind(id);
+    }
+    let rows = q.fetch_all(pool).await?;
+    let mut map: std::collections::HashMap<i64, Vec<String>> = std::collections::HashMap::new();
+    for r in rows {
+        map.entry(r.get::<i64, _>("room_id"))
+            .or_default()
+            .push(r.get::<String, _>("user_id"));
+    }
+    Ok(map)
+}
+
 /// the user_ids of every member of the enclave that owns `room_id`.
 /// A public room is reachable only by members of its enclave (see
 /// `is_room_accessible`), so its live events fan out to exactly this set - not
@@ -1872,6 +1996,47 @@ pub async fn get_unread_count(
     }
     let row = q.fetch_one(pool).await?;
     Ok(row.get("unread"))
+}
+
+/// Batched form of [`get_unread_count`] for many viewers of one room: each
+/// member's unread top-level messages grouped by author, so the caller applies
+/// each viewer's own blocked set without one query per viewer.
+pub async fn unread_by_author_for_members(
+    pool: &sqlx::SqlitePool,
+    room_id: i64,
+    member_ids: &[String],
+) -> Result<std::collections::HashMap<String, Vec<(String, i64)>>, sqlx::Error> {
+    let mut out: std::collections::HashMap<String, Vec<(String, i64)>> =
+        std::collections::HashMap::new();
+    // Chunked to stay well under SQLite's bound-parameter limit.
+    for chunk in member_ids.chunks(500) {
+        let values = std::iter::repeat_n("(?)", chunk.len())
+            .collect::<Vec<_>>()
+            .join(",");
+        let sql = format!(
+            "WITH mem(user_id) AS (VALUES {values}) \
+             SELECT mem.user_id AS viewer, m.user_id AS author, COUNT(m.id) AS unread \
+             FROM mem \
+             LEFT JOIN dm_read_state s ON s.room_id = ? AND s.user_id = mem.user_id \
+             JOIN messages m ON m.room_id = ? \
+               AND m.user_id != mem.user_id \
+               AND m.deleted_at IS NULL AND m.quarantined = 0 \
+               AND m.parent_id IS NULL \
+               AND m.id > COALESCE(s.last_read_message_id, 0) \
+             GROUP BY mem.user_id, m.user_id"
+        );
+        let mut q = sqlx::query(&sql);
+        for id in chunk {
+            q = q.bind(id);
+        }
+        let rows = q.bind(room_id).bind(room_id).fetch_all(pool).await?;
+        for r in rows {
+            out.entry(r.get::<String, _>("viewer"))
+                .or_default()
+                .push((r.get::<String, _>("author"), r.get::<i64, _>("unread")));
+        }
+    }
+    Ok(out)
 }
 
 /// Find the highest own-authored message id in a DM that the peer has read,

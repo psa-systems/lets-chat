@@ -454,11 +454,11 @@ pub fn render_event(event: &ChatEvent) -> Option<String> {
         | ChatEvent::AdminRoomChanged { .. }
         // rendered per recipient in the WS send task (report queue OOB);
         // in saas the event never fires, so the None here is the saas behavior.
-        | ChatEvent::AdminReportChanged
+        | ChatEvent::AdminReportChanged { .. }
         // rendered per recipient in the WS send task (admin support queue OOB).
-        | ChatEvent::AdminSupportChanged
+        | ChatEvent::AdminSupportChanged { .. }
         // rendered in the WS send task (admin voice-log OOB, standalone-only).
-        | ChatEvent::AdminVoiceLogChanged
+        | ChatEvent::AdminVoiceLogChanged { .. }
         // rendered per recipient in the WS send task (support panel OOB).
         | ChatEvent::SupportThreadChanged { .. }
         // rendered per recipient in the WS send task (/saved list OOB).

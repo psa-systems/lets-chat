@@ -108,10 +108,13 @@ pub async fn get_members_panel(
     }
 
     // Build (rank, row) pairs so the roster can sort elevated members first
-    // without carrying the raw role string into the view.
+    // without carrying the raw role string into the view. Resolve every member
+    // in one bulk query rather than a per-row lookup against the auth pool.
+    let id_refs: Vec<&str> = member_ids.iter().map(String::as_str).collect();
+    let users = db::auth::users_by_ids(&state.auth, &id_refs).await?;
     let mut ranked: Vec<(u8, MemberRow)> = Vec::with_capacity(member_ids.len());
     for id in &member_ids {
-        let Some(rec) = db::auth::find_user_by_id(&state.auth, id).await? else {
+        let Some(rec) = users.get(id) else {
             continue;
         };
         // A banned user is not really "in" the room; skip, as the mention and
@@ -131,12 +134,12 @@ pub async fn get_members_panel(
         ranked.push((
             rank(role),
             MemberRow {
-                user_id: rec.id,
+                user_id: rec.id.clone(),
                 label,
-                username: rec.username,
-                avatar_ext: rec.avatar_ext,
+                username: rec.username.clone(),
+                avatar_ext: rec.avatar_ext.clone(),
                 status,
-                custom_status: rec.custom_status,
+                custom_status: rec.custom_status.clone(),
                 badge: badge_view(role),
                 filter_key,
                 is_self,

@@ -6,7 +6,7 @@
 # clips an overflowing table instead of scrolling it: nothing upstream provides
 # horizontal scroll, so at 375px the trailing columns (including the nowrap
 # actions cell) were unreachable, with no scrollbar and no drag. The wrapper is
-# now `.lc-table-wrap` (`overflow-x: auto`, main.css). moved the last two
+# now `.lc-table-wrap` (`overflow-x: auto`, main.css). A follow-up moved the last two
 # admin tables onto the shared component and deleted the exemption list, so every
 # table under `server/templates/` outside the email templates uses it, with no
 # exemptions.

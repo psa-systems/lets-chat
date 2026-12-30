@@ -949,7 +949,7 @@ pub(crate) async fn load_sidebar(
             .collect();
         (sidebar_rooms, Vec::new())
     } else {
-        let dm_rooms = db::chat::list_user_dm_rooms(&state.chat, &user.id).await?;
+        let dm_rooms = dm_peer_rows(state, &user.id).await?;
         let dm_unreads_by_room: HashMap<i64, i64> =
             db::chat::list_dm_unread_counts(&state.chat, &user.id, &blocked)
                 .await?
@@ -958,35 +958,28 @@ pub(crate) async fn load_sidebar(
         let dm_mute_modes: HashMap<i64, db::notifications::MuteMode> =
             db::notifications::room_mute_modes_for_user(&state.chat, &user.id).await?;
         let mut sidebar_peers: Vec<SidebarPeer> = Vec::with_capacity(dm_rooms.len());
-        for (room, peer_id) in &dm_rooms {
-            // Skip DMs with users who are blocked in either direction. The
-            // peer record may still exist; we just don't surface the DM in
-            // the sidebar so the conversation is effectively hidden.
-            if db::auth::is_blocked_either_way(&state.auth, &user.id, peer_id).await? {
-                continue;
-            }
-            if let Some(record) = db::auth::find_user_by_id(&state.auth, peer_id).await? {
-                let effective = effective_status(state, &record.id, &record.status);
-                sidebar_peers.push(SidebarPeer {
-                    id: record.id.clone(),
-                    dm_room_id: room.id,
-                    username: record.username.clone(),
-                    display_name: record.display_name.clone(),
-                    avatar_ext: record.avatar_ext.clone(),
-                    unread: *dm_unreads_by_room.get(&room.id).unwrap_or(&0),
-                    mentions: *mention_counts.get(&room.id).unwrap_or(&0),
-                    status: effective,
-                    custom_status: record.custom_status.clone(),
-                    mute_mode: dm_mute_modes
-                        .get(&room.id)
-                        .copied()
-                        .unwrap_or(db::notifications::MuteMode::None)
-                        .as_str()
-                        .to_string(),
-                    active: false,
-                    has_draft: draft_room_ids.contains(&room.id),
-                });
-            }
+        // `dm_peer_rows` already drops peers blocked either way, hiding those DMs.
+        for (room, record) in &dm_rooms {
+            let effective = effective_status(state, &record.id, &record.status);
+            sidebar_peers.push(SidebarPeer {
+                id: record.id.clone(),
+                dm_room_id: room.id,
+                username: record.username.clone(),
+                display_name: record.display_name.clone(),
+                avatar_ext: record.avatar_ext.clone(),
+                unread: *dm_unreads_by_room.get(&room.id).unwrap_or(&0),
+                mentions: *mention_counts.get(&room.id).unwrap_or(&0),
+                status: effective,
+                custom_status: record.custom_status.clone(),
+                mute_mode: dm_mute_modes
+                    .get(&room.id)
+                    .copied()
+                    .unwrap_or(db::notifications::MuteMode::None)
+                    .as_str()
+                    .to_string(),
+                active: false,
+                has_draft: draft_room_ids.contains(&room.id),
+            });
         }
         (Vec::new(), sidebar_peers)
     };
@@ -1169,6 +1162,34 @@ fn split_starred_peers(
             .unwrap_or(i64::MAX)
     });
     (starred, rest)
+}
+
+/// The viewer's DM rooms paired with each peer's record, in
+/// `list_user_dm_rooms` order. Peers blocked either way, or whose row is gone,
+/// are dropped. Fixed three queries however many DMs the viewer has.
+pub(crate) async fn dm_peer_rows(
+    state: &AppState,
+    user_id: &str,
+) -> Result<Vec<(Room, crate::models::user::UserRecord)>, sqlx::Error> {
+    let dm_rooms = db::chat::list_user_dm_rooms(&state.chat, user_id).await?;
+    let peer_ids: Vec<&str> = dm_rooms.iter().map(|(_, p)| p.as_str()).collect();
+    let blocked = db::auth::blocked_peer_ids(&state.auth, user_id, &peer_ids).await?;
+    let unblocked: Vec<&str> = peer_ids
+        .iter()
+        .copied()
+        .filter(|p| !blocked.contains(*p))
+        .collect();
+    let users = db::auth::users_by_ids(&state.auth, &unblocked).await?;
+    let mut out = Vec::with_capacity(dm_rooms.len());
+    for (room, peer_id) in dm_rooms {
+        if blocked.contains(&peer_id) {
+            continue;
+        }
+        if let Some(rec) = users.get(&peer_id) {
+            out.push((room, rec.clone()));
+        }
+    }
+    Ok(out)
 }
 
 /// Convenience wrapper that returns sidebar lists plus the switcher entries
@@ -1499,7 +1520,7 @@ pub(crate) async fn broadcast_room_message(
     // who dropped into the voice channel / huddle without a room_members (or
     // enclave_members) row would see only their OWN echo (delivered by the author
     // branch above) and none of the other participants' messages - the receiver
-    // side of the same gap fixed for the author. voice_room_users are
+    // side of the same gap a follow-up fixed for the author. voice_room_users are
     // already authorized occupants of the call, so delivering the room's events
     // to them is correct; `contains` keeps a member participant from a double send.
     for uid in state.hub.voice_room_users(room.id) {
@@ -1615,6 +1636,11 @@ pub fn build_router(state: AppState) -> Router {
             "/room/{room_id}/thread/{message_id}",
             get(room::get_thread_panel),
         )
+        // an older page of the room or DM timeline for its sentinel.
+        .route("/room/{room_id}/timeline", get(room::get_timeline_older))
+        // jump-to-date over the whole room, not just the loaded pages.
+        .route("/room/{room_id}/days", get(room::get_room_days))
+        .route("/room/{room_id}/jump", get(room::get_room_jump))
         // POST posts a reply; GET returns an older page of replies for
         // the panel's load-older sentinel.
         .route(

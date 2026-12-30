@@ -1,7 +1,6 @@
 #!/usr/bin/env nu
 
-# Guard: confirmation text is attribute text, never a JavaScript string literal
-#.
+# Guard: confirmation text is attribute text, never a JavaScript string literal.
 #
 # Askama escapes every `{{ }}` through askama_escape, which maps `'` to
 # `&#x27;`. The HTML parser decodes that back to a bare `'` before an event

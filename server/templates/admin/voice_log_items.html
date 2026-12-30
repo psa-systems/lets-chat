@@ -24,7 +24,7 @@
         <td class="text-xs text-content-muted whitespace-nowrap"><time datetime="{{ e.created_at|iso }}" title="{{ e.created_at }}">{{ e.created_at }}</time></td>
         <td>
           {# `dropped` (an ungraceful disconnect) and `error` (a client-reported
-             ICE/track failure,) are the audio-fault signals an admin
+             ICE/track failure) are the audio-fault signals an admin
              scans for, so they get the danger badge; the rest are quiet. #}
           {% if e.kind == "dropped" || e.kind == "error" %}
           <span class="rounded bg-danger-surface text-danger text-xs px-1.5 py-0.5 uppercase tracking-wide font-mono">{{ e.kind }}</span>

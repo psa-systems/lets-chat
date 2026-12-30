@@ -217,7 +217,7 @@ pub async fn resolve_locale(req: axum::extract::Request, next: Next) -> Response
     // keep the `lc-mode` cookie (which the no-flash bootstrap reads
     // before paint) in sync with the saved `users.theme_mode`. This is what
     // carries the preference cross-device: a fresh device has no cookie, so the
-    // first authed response stamps it from the server pref. adds the
+    // first authed response stamps it from the server pref. A follow-up adds the
     // same treatment for `lc-palette` / `users.theme_palette`.
     let user_mode = user.and_then(|u| u.theme_mode.clone());
     let user_palette = user.and_then(|u| u.theme_palette.clone());

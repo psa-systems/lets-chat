@@ -1,7 +1,9 @@
 //! message permalink route (`GET /m/{message_id}`).
 //!
 //! Pins the redirect contract: a room message resolves to
-//! `/room/{room_id}#msg-{id}`, a DM message to `/dm/{peer_id}#msg-{id}`, and a
+//! `/room/{room_id}?at={id}#msg-{id}`, a DM message to
+//! `/dm/{peer_id}?at={id}#msg-{id}` (the `?at={id}` stretches the bounded first
+//! timeline page back to the target), and a
 //! missing or inaccessible message returns 404 (never 403 - the permalink must
 //! not confirm a message exists in a room the viewer cannot see). Also pins
 //! that the hover menu renders the copy-link control on the room page.
@@ -133,9 +135,11 @@ async fn permalink_to_room_message_redirects_with_fragment() {
 
     let (status, location, _) = get(&t.app, &t.alice_session, &format!("/m/{mid}")).await;
     assert!(status.is_redirection(), "expected a redirect, got {status}");
+    // `?at={id}` stretches the now-bounded first timeline page back to the
+    // target so the `#msg-{id}` fragment resolves even for an older message.
     assert_eq!(
         location.as_deref(),
-        Some(format!("/room/1#msg-{mid}").as_str())
+        Some(format!("/room/1?at={mid}#msg-{mid}").as_str())
     );
 }
 
@@ -152,7 +156,7 @@ async fn permalink_to_dm_message_redirects_to_dm_with_peer() {
     assert!(status.is_redirection(), "expected a redirect, got {status}");
     assert_eq!(
         location.as_deref(),
-        Some(format!("/dm/{}#msg-{mid}", t.bob_id).as_str())
+        Some(format!("/dm/{}?at={mid}#msg-{mid}", t.bob_id).as_str())
     );
 }
 
