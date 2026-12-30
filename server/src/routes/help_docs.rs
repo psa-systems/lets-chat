@@ -770,9 +770,10 @@ pub(crate) async fn handle_support(
     let mut quarantined = false;
     if echo_asker {
         let echo_id = db::chat::insert_message(&state.chat, room.id, &asker.id, question).await?;
-        quarantined = super::room::apply_link_filter(state, asker, room.id, echo_id, &link_decision)
-            .await?
-            .is_some();
+        quarantined =
+            super::room::apply_link_filter(state, asker, room.id, echo_id, &link_decision)
+                .await?
+                .is_some();
     }
 
     let asker_label = match asker.display_name.as_deref() {
