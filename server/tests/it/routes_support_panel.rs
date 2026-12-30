@@ -364,7 +364,7 @@ async fn support_echo_with_no_filter_match_is_unaffected() {
     assert!(echo.0.contains("reset my password"));
     assert_eq!(
         echo.1, 0,
-        "no filter match must leave the echo unquarantined"
+        "no filter match must leave the echo not quarantined"
     );
 }
 
