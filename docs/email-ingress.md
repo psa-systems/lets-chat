@@ -91,6 +91,7 @@ Every dropped message logs at `WARN` with `target: "email_ingress::drop"`. The `
 | `reply_expired`    | A `reply-<token>@<ingress-domain>` reply matched no live reply token: the 7-day TTL elapsed, or the token was already consumed by an earlier reply (one-shot). | The user replied too late, or replied twice to the same notification. They can post a fresh message or reply to a newer notification.                                                                                                                                        |
 | `duplicate`        | The message's RFC 5322 `Message-ID:` was already processed (exactly-once dedup); nothing is posted.                                                            | Normal on a wire-identical replay (e.g. a crash between post and `\Seen`). No action - the dedup is working as designed.                                                                                                                                                     |
 | `internal_error`   | Catch-all (DB, disk, IMAP transport).                                                                                                                          | Check `detail`; usually a transient. If persistent, investigate the lets-chat data dir or the IMAP provider.                                                                                                                                                                 |
+| `link_filter_blocked` | The reply body (reply-by-email path only) matched a `Block` rule in the admin link filter.                                                                 | Deliberate drop, same policy as the HTTP post path. Check `detail` for the matched host and rule.                                                                                                                                                                            |
 
 Attachment drops are logged separately at `INFO` with `target: "email_ingress::attachment_drop"` and `reason` ∈ {`over_size`, `disallowed_mime`, `sniff_failed`, `image_pipeline`, `io`, `db`}. The parent message still posts; the bad attachment is the only thing dropped.
 
@@ -173,8 +174,9 @@ The reply actor mirrors the HTTP `post_message` path point-for-point:
 4. `is_room_accessible` (enclave membership / DM membership / public-eligible). Drops `address_no_match` if the user was removed from the enclave between mint and reply.
 5. `can_post_with_policy` (read-only / moderators-only / admins-only gates). Drops `address_no_match` for non-eligible callers.
 6. DM block (either direction). Drops `address_no_match` if either party blocked the other after mint.
+7. The admin link filter, evaluated against the stripped reply body: a `Block` match drops `link_filter_blocked` before any row is inserted. A `Quarantine` or `Warn` match is applied after the insert, same as the HTTP post path.
 
-A gate failure does NOT consume the token, so a fixable error (rate limit, transient state) leaves the user's reply window intact. The token is consumed (`db::reply_tokens::consume`) only after a successful post; this is the one-shot replay defense.
+A gate failure (1-6) does NOT consume the token, so a fixable error (rate limit, transient state) leaves the user's reply window intact. A `Block` link-filter match (7) behaves the same way: no row, token untouched. The token is consumed (`db::reply_tokens::consume`) only after a successful post - including a `Quarantine` match, where the row is inserted (invisible, pending review) but never broadcast, and a `Warn` match, which posts and broadcasts normally with a mod-action log entry. This is the one-shot replay defense.
 
 ### Quote and signature stripping
 

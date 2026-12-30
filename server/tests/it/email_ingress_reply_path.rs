@@ -234,3 +234,122 @@ async fn reply_strips_quoted_original_and_signature() {
         "the reply body must be stripped of the quoted original and the signature",
     );
 }
+
+#[tokio::test]
+async fn reply_matching_block_rule_drops_without_inserting_a_row() {
+    let fx = setup().await;
+    db::anti_spam::insert_rule(
+        &fx.state.chat,
+        "evil.example.com",
+        db::anti_spam::FilterAction::Block,
+        &fx.alice_id,
+    )
+    .await
+    .unwrap();
+
+    let token = db::reply_tokens::mint_token();
+    db::reply_tokens::insert(
+        &fx.state.chat,
+        &token,
+        &fx.alice_id,
+        fx.original_id,
+        "2099-01-01 00:00:00",
+    )
+    .await
+    .unwrap();
+
+    let pre_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM messages WHERE room_id = ?")
+        .bind(fx.room_id)
+        .fetch_one(&fx.state.chat)
+        .await
+        .unwrap();
+
+    let raw = email_with_to(
+        &format!("reply-{token}@{INGRESS_DOMAIN}"),
+        "check out http://evil.example.com/x",
+    );
+    let outcome = process_polled_message(&fx.state, &SECRET, INGRESS_DOMAIN, &raw).await;
+    let ProcessOutcome::Dropped { reason, .. } = outcome else {
+        panic!("expected Dropped for a blocked link, got {outcome:?}");
+    };
+    assert_eq!(reason.as_str(), "link_filter_blocked");
+
+    let post_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM messages WHERE room_id = ?")
+        .bind(fx.room_id)
+        .fetch_one(&fx.state.chat)
+        .await
+        .unwrap();
+    assert_eq!(
+        pre_count, post_count,
+        "a reply matching a Block rule must not insert a message row",
+    );
+}
+
+#[tokio::test]
+async fn reply_matching_quarantine_rule_inserts_quarantined_row_without_broadcast() {
+    let fx = setup().await;
+    db::anti_spam::insert_rule(
+        &fx.state.chat,
+        "*.spammy.net",
+        db::anti_spam::FilterAction::Quarantine,
+        &fx.alice_id,
+    )
+    .await
+    .unwrap();
+
+    let token = db::reply_tokens::mint_token();
+    db::reply_tokens::insert(
+        &fx.state.chat,
+        &token,
+        &fx.alice_id,
+        fx.original_id,
+        "2099-01-01 00:00:00",
+    )
+    .await
+    .unwrap();
+
+    let raw = email_with_to(
+        &format!("reply-{token}@{INGRESS_DOMAIN}"),
+        "see https://foo.spammy.net",
+    );
+    let outcome = process_polled_message(&fx.state, &SECRET, INGRESS_DOMAIN, &raw).await;
+    let ProcessOutcome::Posted { message_id } = outcome else {
+        panic!("expected Posted (quarantined rows are still inserted), got {outcome:?}");
+    };
+
+    let quarantined: i64 = sqlx::query_scalar("SELECT quarantined FROM messages WHERE id = ?")
+        .bind(message_id)
+        .fetch_one(&fx.state.chat)
+        .await
+        .unwrap();
+    assert_eq!(
+        quarantined, 1,
+        "a reply matching a Quarantine rule must flip quarantined = 1",
+    );
+
+    let visible = db::chat::list_messages(&fx.state.chat, fx.room_id)
+        .await
+        .unwrap();
+    assert!(
+        visible.iter().all(|m| m.id != message_id),
+        "a quarantined reply must not appear in the visible timeline (= not broadcast)",
+    );
+
+    let pending = db::anti_spam::list_pending_quarantine(&fx.state.chat)
+        .await
+        .unwrap();
+    assert!(
+        pending.iter().any(|p| p.message_id == message_id),
+        "a quarantined reply must be logged in the moderation queue",
+    );
+
+    // Token was still consumed: the post succeeded (row inserted), it was
+    // only the broadcast that was skipped.
+    let resolved = db::reply_tokens::resolve(&fx.state.chat, &token)
+        .await
+        .unwrap();
+    assert!(
+        resolved.is_none(),
+        "a quarantined reply still consumes the one-shot token",
+    );
+}
