@@ -324,10 +324,13 @@ async fn dispatch_known(
             }
             "poll" => {
                 let (question, options) = super::polls::parse_command(rest)?;
-                super::polls::create_poll(
+                if let Some(resp) = super::polls::create_poll(
                     state, room, user, &question, &options, false, false, None,
                 )
-                .await?;
+                .await?
+                {
+                    return Ok(Some(resp));
+                }
             }
             "remind" => {
                 handle_remind(state, room, user, rest).await?;
