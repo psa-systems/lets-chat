@@ -132,6 +132,20 @@ impl NotifyTargets {
 pub fn rc_session(active: bool, state: State<'_, ControlState>) {
     let mut inner = state.0.lock().unwrap();
     if active {
+        // Refuse to arm when this platform cannot actually inject (macOS
+        // Accessibility not granted, or a non-X11 Linux session). The page
+        // learns this from `rc_injectable` and should not have offered control,
+        // but gate here too so a stale grant never half-starts a dead session.
+        if !sys::injectable() {
+            eprintln!(
+                "lets-chat-desktop: remote control not armed - input injection is \
+                 unavailable (macOS: grant Accessibility in System Settings > \
+                 Privacy & Security; Linux: an X11 session is required)"
+            );
+            release_all(&mut inner);
+            inner.active = false;
+            return;
+        }
         // Start clean: drop any held state left over from a prior session that
         // never received a disarm (e.g. a missed lc:control-end). Stale entries
         // would otherwise only be flushed on the next disarm.
@@ -141,6 +155,17 @@ pub fn rc_session(active: bool, state: State<'_, ControlState>) {
         release_all(&mut inner);
         inner.active = false;
     }
+}
+
+/// Whether this desktop client can actually inject OS input right now. The
+/// page probes this to set its native-control capability: Windows always true,
+/// macOS true only with the Accessibility grant, Linux true only in an X11
+/// session. Reachable only from the configured server origin (same remote
+/// capability as `rc_session`), so a plain/unmatched page gets a rejected IPC
+/// and treats control as unavailable.
+#[tauri::command]
+pub fn rc_injectable() -> bool {
+    sys::injectable()
 }
 
 /// Inject a single input frame. Drops the event unless a session is active -
@@ -472,10 +497,22 @@ pub const BRIDGE_JS: &str = r#"
     } catch (e) {}
     return Promise.reject(new Error('Tauri IPC bridge not available'));
   }
-  inv('rc_session', { active: false }).then(function () {
-    try { window.__lcNativeControl = true; } catch (e) {}
+  inv('rc_injectable', {}).then(function (ok) {
+    // `ok` reflects real injectability (Windows: always; macOS: Accessibility
+    // granted; Linux: X11 session), not merely that the IPC capability exists.
+    // So an ungranted Mac or a Wayland session advertises native:false and the
+    // controller is never told control will work when it cannot.
+    try { window.__lcNativeControl = !!ok; } catch (e) {}
+    if (!ok) {
+      try {
+        console.warn('Let\'s Chat: remote-control input is unavailable on this machine. ' +
+          'On macOS, grant Accessibility to Let\'s Chat in System Settings > Privacy & Security. ' +
+          'On Linux, an X11 session is required (Wayland is not supported).');
+      } catch (e) {}
+    }
   }).catch(function () {
-    // No allow-rc-* grant on this origin: leave the flag falsy.
+    // No allow-rc-* grant on this origin (eg. a stale/unmatched origin):
+    // leave the flag falsy.
   });
   document.addEventListener('lc:control-start', function () { inv('rc_session', { active: true }); });
   document.addEventListener('lc:control-end', function () { inv('rc_session', { active: false }); });
@@ -751,19 +788,297 @@ mod sys {
         });
         true
     }
+
+    // SendInput needs no runtime grant, so Windows can always inject.
+    pub fn injectable() -> bool {
+        true
+    }
 }
 
-// Non-Windows: input synthesis is not implemented yet (Linux uinput/XTEST and
-// macOS CGEvent are later subtasks). The bridge + gating still work; injection
-// is a silent no-op so a non-Windows controlled peer simply does nothing.
+// macOS + Linux/X11 controlled-side injection via enigo. The webview
+// cannot inject OS input; the gated input stream is synthesized here. enigo's
+// backends are not Send and may need their own run loop, so the single `Enigo`
+// lives on a dedicated injector thread fed by a channel; the public seam
+// functions (identical to the Windows module's) just enqueue plain-data
+// messages, so `rc_input`/`release_all`/the kill path drive it unchanged.
 #[cfg(not(windows))]
 mod sys {
-    pub fn move_mouse(_x: f64, _y: f64) {}
-    pub fn mouse_button(_x: f64, _y: f64, _b: i64, _down: bool) {}
-    pub fn mouse_button_current(_b: i64, _down: bool) {}
-    pub fn wheel(_x: f64, _y: f64, _dx: f64, _dy: f64) {}
-    pub fn key(_code: &str, _down: bool) -> bool {
-        false
+    use std::sync::mpsc::{self, Sender};
+    use std::sync::OnceLock;
+
+    use enigo::{Axis, Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings};
+
+    // Plain-data events to the injector thread (all Send; the Enigo is not).
+    enum Msg {
+        Move(f64, f64),
+        Button(f64, f64, i64, bool),
+        ButtonCurrent(i64, bool),
+        Wheel(f64, f64),
+        Key(Key, bool),
+    }
+
+    static TX: OnceLock<Option<Sender<Msg>>> = OnceLock::new();
+
+    // Lazily spawn the injector thread; None if the thread or Enigo could not
+    // start (headless, missing display). Callers then no-op; a session is also
+    // gated upstream on `injectable()`.
+    fn tx() -> Option<&'static Sender<Msg>> {
+        TX.get_or_init(spawn_injector).as_ref()
+    }
+
+    fn spawn_injector() -> Option<Sender<Msg>> {
+        let (tx, rx) = mpsc::channel::<Msg>();
+        std::thread::Builder::new()
+            .name("rc-injector".into())
+            .spawn(move || {
+                let mut enigo = match Enigo::new(&Settings::default()) {
+                    Ok(e) => e,
+                    Err(e) => {
+                        eprintln!("lets-chat-desktop: remote-control injector unavailable: {e}");
+                        return;
+                    }
+                };
+                while let Ok(msg) = rx.recv() {
+                    apply(&mut enigo, msg);
+                }
+            })
+            .ok()?;
+        Some(tx)
+    }
+
+    fn apply(enigo: &mut Enigo, msg: Msg) {
+        match msg {
+            Msg::Move(x, y) => {
+                let (px, py) = to_pixels(enigo, x, y);
+                let _ = enigo.move_mouse(px, py, Coordinate::Abs);
+            }
+            Msg::Button(x, y, b, down) => {
+                let (px, py) = to_pixels(enigo, x, y);
+                let _ = enigo.move_mouse(px, py, Coordinate::Abs);
+                if let Some(btn) = web_button(b) {
+                    let _ = enigo.button(btn, dir(down));
+                }
+            }
+            Msg::ButtonCurrent(b, down) => {
+                if let Some(btn) = web_button(b) {
+                    let _ = enigo.button(btn, dir(down));
+                }
+            }
+            Msg::Wheel(dx, dy) => {
+                let (v, h) = wheel_notches(dx, dy);
+                if v != 0 {
+                    let _ = enigo.scroll(v, Axis::Vertical);
+                }
+                if h != 0 {
+                    let _ = enigo.scroll(h, Axis::Horizontal);
+                }
+            }
+            Msg::Key(k, down) => {
+                let _ = enigo.key(k, dir(down));
+            }
+        }
+    }
+
+    fn dir(down: bool) -> Direction {
+        if down {
+            Direction::Press
+        } else {
+            Direction::Release
+        }
+    }
+
+    fn web_button(b: i64) -> Option<Button> {
+        match b {
+            0 => Some(Button::Left),
+            1 => Some(Button::Middle),
+            2 => Some(Button::Right),
+            _ => None,
+        }
+    }
+
+    fn to_pixels(enigo: &Enigo, x: f64, y: f64) -> (i32, i32) {
+        let (w, h) = enigo.main_display().unwrap_or((1, 1));
+        (norm_to_px(x, w), norm_to_px(y, h))
+    }
+
+    // Normalized [0,1] -> absolute pixel on an axis of `dim` pixels. v=1.0 maps
+    // to the last pixel. Pure; unit-tested.
+    pub(crate) fn norm_to_px(v: f64, dim: i32) -> i32 {
+        (v.clamp(0.0, 1.0) * (dim.max(1) - 1) as f64).round() as i32
+    }
+
+    // Web wheel deltas -> integer scroll notches, (vertical, horizontal).
+    // ~100px of web delta is one notch. enigo's positive vertical scroll is
+    // toward the user (down), matching web deltaY>0, so no inversion. Pure;
+    // unit-tested. (Sign/scale are a verify-on-a-real-display item.)
+    pub(crate) fn wheel_notches(dx: f64, dy: f64) -> (i32, i32) {
+        ((dy / 100.0).round() as i32, (dx / 100.0).round() as i32)
+    }
+
+    // KeyboardEvent.code -> enigo::Key. Named keys map to enigo variants;
+    // printable physical codes map to their US character via Key::Unicode (the
+    // controlled OS applies Shift from the separate modifier key events). enigo
+    // offers no portable physical-keycode path, so a non-US layout on the
+    // controlled machine types the US character for that physical key - the
+    // documented layout caveat (see the design doc). Unknown codes return None and
+    // are dropped, matching the Windows scan_code contract.
+    pub(crate) fn map_key(code: &str) -> Option<Key> {
+        let k = match code {
+            // Letters (lowercase; Shift is sent as its own key event).
+            _ if code.len() == 4 && code.starts_with("Key") => {
+                Key::Unicode(code.as_bytes()[3].to_ascii_lowercase() as char)
+            }
+            // Number row.
+            _ if code.len() == 6 && code.starts_with("Digit") => {
+                Key::Unicode(code.as_bytes()[5] as char)
+            }
+            "Enter" | "NumpadEnter" => Key::Return,
+            "Escape" => Key::Escape,
+            "Backspace" => Key::Backspace,
+            "Tab" => Key::Tab,
+            "Space" => Key::Space,
+            "CapsLock" => Key::CapsLock,
+            // Punctuation (unshifted US character).
+            "Minus" => Key::Unicode('-'),
+            "Equal" => Key::Unicode('='),
+            "BracketLeft" => Key::Unicode('['),
+            "BracketRight" => Key::Unicode(']'),
+            "Backslash" => Key::Unicode('\\'),
+            "Semicolon" => Key::Unicode(';'),
+            "Quote" => Key::Unicode('\''),
+            "Backquote" => Key::Unicode('`'),
+            "Comma" => Key::Unicode(','),
+            "Period" => Key::Unicode('.'),
+            "Slash" => Key::Unicode('/'),
+            // Function keys.
+            "F1" => Key::F1,
+            "F2" => Key::F2,
+            "F3" => Key::F3,
+            "F4" => Key::F4,
+            "F5" => Key::F5,
+            "F6" => Key::F6,
+            "F7" => Key::F7,
+            "F8" => Key::F8,
+            "F9" => Key::F9,
+            "F10" => Key::F10,
+            "F11" => Key::F11,
+            "F12" => Key::F12,
+            // Modifiers.
+            "ShiftLeft" => Key::LShift,
+            "ShiftRight" => Key::RShift,
+            "ControlLeft" | "ControlRight" => Key::Control,
+            "AltLeft" | "AltRight" => Key::Alt,
+            "MetaLeft" | "MetaRight" => Key::Meta,
+            // Navigation.
+            "ArrowUp" => Key::UpArrow,
+            "ArrowDown" => Key::DownArrow,
+            "ArrowLeft" => Key::LeftArrow,
+            "ArrowRight" => Key::RightArrow,
+            "Home" => Key::Home,
+            "End" => Key::End,
+            "PageUp" => Key::PageUp,
+            "PageDown" => Key::PageDown,
+            "Insert" => Key::Insert,
+            "Delete" => Key::Delete,
+            // Numpad -> their character equivalents.
+            _ if code.len() == 7
+                && code.starts_with("Numpad")
+                && code.as_bytes()[6].is_ascii_digit() =>
+            {
+                Key::Unicode(code.as_bytes()[6] as char)
+            }
+            "NumpadDecimal" => Key::Unicode('.'),
+            "NumpadAdd" => Key::Unicode('+'),
+            "NumpadSubtract" => Key::Unicode('-'),
+            "NumpadMultiply" => Key::Unicode('*'),
+            "NumpadDivide" => Key::Unicode('/'),
+            _ => return None,
+        };
+        Some(k)
+    }
+
+    // Whether this platform can inject right now. macOS requires the
+    // Accessibility grant; Linux requires an X11 session (Wayland has no XTEST
+    // equivalent). Gates both arming and the capability signal.
+    pub fn injectable() -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            return macos_accessibility_trusted();
+        }
+        #[cfg(target_os = "linux")]
+        {
+            return linux_injectable();
+        }
+        #[allow(unreachable_code)]
+        {
+            true
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn macos_accessibility_trusted() -> bool {
+        // AXIsProcessTrusted(): true once the user has granted Accessibility to
+        // the app in System Settings > Privacy & Security. The only macOS FFI
+        // we add - the permission probe, not input synthesis (that is enigo).
+        #[link(name = "ApplicationServices", kind = "framework")]
+        extern "C" {
+            fn AXIsProcessTrusted() -> bool;
+        }
+        unsafe { AXIsProcessTrusted() }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn linux_injectable() -> bool {
+        let session = std::env::var("XDG_SESSION_TYPE").ok();
+        let wayland = std::env::var("WAYLAND_DISPLAY").ok();
+        let x11 = std::env::var("DISPLAY").ok();
+        is_x11(session.as_deref(), wayland.as_deref(), x11.as_deref())
+    }
+
+    // Pure session classification: X11 only when it is not a Wayland session
+    // and an X DISPLAY exists. Unit-tested.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn is_x11(
+        session_type: Option<&str>,
+        wayland_display: Option<&str>,
+        display: Option<&str>,
+    ) -> bool {
+        let is_wayland =
+            session_type == Some("wayland") || wayland_display.is_some_and(|w| !w.is_empty());
+        !is_wayland && display.is_some_and(|d| !d.is_empty())
+    }
+
+    // ---- public seam (matches the Windows module) ----
+    pub fn move_mouse(x: f64, y: f64) {
+        if let Some(tx) = tx() {
+            let _ = tx.send(Msg::Move(x, y));
+        }
+    }
+    pub fn mouse_button(x: f64, y: f64, b: i64, down: bool) {
+        if let Some(tx) = tx() {
+            let _ = tx.send(Msg::Button(x, y, b, down));
+        }
+    }
+    pub fn mouse_button_current(b: i64, down: bool) {
+        if let Some(tx) = tx() {
+            let _ = tx.send(Msg::ButtonCurrent(b, down));
+        }
+    }
+    pub fn wheel(_x: f64, _y: f64, dx: f64, dy: f64) {
+        if let Some(tx) = tx() {
+            let _ = tx.send(Msg::Wheel(dx, dy));
+        }
+    }
+    pub fn key(code: &str, down: bool) -> bool {
+        match map_key(code) {
+            Some(k) => {
+                if let Some(tx) = tx() {
+                    let _ = tx.send(Msg::Key(k, down));
+                }
+                true
+            }
+            None => false,
+        }
     }
 }
 
@@ -788,5 +1103,68 @@ mod tests {
         // Unknown codes are dropped, never guessed.
         assert_eq!(scan_code("Nonexistent"), None);
         assert_eq!(scan_code(""), None);
+    }
+
+    // enigo (macOS/Linux) key mapping. Uses matches! so it does not rely on
+    // enigo::Key's trait impls.
+    #[cfg(not(windows))]
+    #[test]
+    fn map_key_covers_letters_named_and_unknown() {
+        use enigo::Key;
+        assert!(matches!(sys::map_key("KeyA"), Some(Key::Unicode('a'))));
+        assert!(matches!(sys::map_key("KeyZ"), Some(Key::Unicode('z'))));
+        assert!(matches!(sys::map_key("Digit7"), Some(Key::Unicode('7'))));
+        assert!(matches!(sys::map_key("Enter"), Some(Key::Return)));
+        assert!(matches!(sys::map_key("NumpadEnter"), Some(Key::Return)));
+        assert!(matches!(sys::map_key("ShiftLeft"), Some(Key::LShift)));
+        assert!(matches!(sys::map_key("ShiftRight"), Some(Key::RShift)));
+        assert!(matches!(sys::map_key("ArrowUp"), Some(Key::UpArrow)));
+        assert!(matches!(sys::map_key("Minus"), Some(Key::Unicode('-'))));
+        assert!(matches!(sys::map_key("Numpad3"), Some(Key::Unicode('3'))));
+        assert!(matches!(sys::map_key("F11"), Some(Key::F11)));
+        assert!(sys::map_key("Nonexistent").is_none());
+        assert!(sys::map_key("Key").is_none());
+        assert!(sys::map_key("").is_none());
+    }
+
+    // Normalized [0,1] -> pixel on an axis. Endpoints and clamping.
+    #[cfg(not(windows))]
+    #[test]
+    fn norm_to_px_maps_endpoints_and_clamps() {
+        assert_eq!(sys::norm_to_px(0.0, 1920), 0);
+        assert_eq!(sys::norm_to_px(1.0, 1920), 1919);
+        assert_eq!(sys::norm_to_px(0.5, 1921), 960);
+        // Out-of-range is clamped, never negative or past the last pixel.
+        assert_eq!(sys::norm_to_px(-0.5, 1920), 0);
+        assert_eq!(sys::norm_to_px(2.0, 1920), 1919);
+        // Degenerate dimension never divides by a negative.
+        assert_eq!(sys::norm_to_px(0.5, 0), 0);
+    }
+
+    // Web wheel deltas -> integer notches: ~100px per notch, vertical not
+    // inverted (web deltaY>0 == enigo scroll down).
+    #[cfg(not(windows))]
+    #[test]
+    fn wheel_notches_bucket_deltas() {
+        assert_eq!(sys::wheel_notches(0.0, 100.0), (1, 0));
+        assert_eq!(sys::wheel_notches(0.0, -100.0), (-1, 0));
+        assert_eq!(sys::wheel_notches(200.0, 0.0), (0, 2));
+        assert_eq!(sys::wheel_notches(0.0, 40.0), (0, 0));
+    }
+
+    // Linux X11-vs-Wayland classification: inject only on a real X11 session.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn is_x11_requires_x_display_and_no_wayland() {
+        // Plain X11 session.
+        assert!(sys::is_x11(Some("x11"), None, Some(":0")));
+        // Wayland by session type, even with an Xwayland DISPLAY present.
+        assert!(!sys::is_x11(Some("wayland"), Some("wayland-0"), Some(":0")));
+        // Wayland by WAYLAND_DISPLAY alone.
+        assert!(!sys::is_x11(None, Some("wayland-0"), Some(":0")));
+        // No display at all (headless).
+        assert!(!sys::is_x11(None, None, None));
+        // Empty strings do not count as present.
+        assert!(!sys::is_x11(None, Some(""), Some("")));
     }
 }
