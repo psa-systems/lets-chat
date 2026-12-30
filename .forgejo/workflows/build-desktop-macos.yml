@@ -9,6 +9,11 @@
 name: Build desktop (macOS)
 
 on:
+  # Manual trigger for verifying the native macOS build on a branch (eg. a
+  # desktop change that only compiles on macOS). The upload step is gated to
+  # push events, so a dispatched branch build compiles the app and dmg but
+  # never publishes - it cannot clobber the production `latest` artifact.
+  workflow_dispatch:
   # Mirror build-desktop-windows.yml: a release is at once a push to `main` and
   # the tagged commit. A tagged build publishes under its semver tag; every
   # other main push publishes under the moving `latest` package, so the two
@@ -113,6 +118,10 @@ jobs:
             cargo tauri build --bundles app,dmg
 
       - name: Upload the dmg to Generic Packages
+        # Only publish on a real push (main / tag). A manual workflow_dispatch
+        # on a branch builds to prove it compiles but must not overwrite the
+        # production `latest` artifact.
+        if: github.event_name == 'push'
         shell: bash
         env:
           FORGEJO_TOKEN: ${{ secrets.PSA_SYSTEMS_PRIVATE_PACKAGE_PAT }}
