@@ -69,15 +69,23 @@ pub enum OciError {
     },
 }
 
+/// Plain-English guidance shown when the update server refuses the request
+/// (HTTP 401/403). Shared verbatim by the stderr line (via the `Unauthorized`
+/// Display, which appends the URL and status) and the desktop notification in
+/// `update.rs`, so both say the same thing. States what happened and the two
+/// likely causes in order, each with its next step.
+pub const UPDATE_UNAUTHORIZED_MESSAGE: &str =
+    "Let's Chat could not download updates because the update server refused the request. \
+     If you are not signed in yet, sign in to Let's Chat and then restart the app. If you \
+     are already signed in, your account does not have access to the desktop app updates; \
+     contact an administrator.";
+
 impl std::fmt::Display for OciError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             OciError::Unauthorized { url, status } => write!(
                 f,
-                "not authorized to download Let's Chat updates from {url} (HTTP {status}). \
-                 These binaries are membership-gated: sign in to Let's Chat in the app window \
-                 so it can pick up a fresh registry credential, then try again. If it still \
-                 fails, your account is not entitled to the desktop binaries."
+                "{UPDATE_UNAUTHORIZED_MESSAGE} (update server: {url}, HTTP {status})"
             ),
             OciError::NotFound { url } => write!(
                 f,
@@ -445,8 +453,17 @@ mod tests {
                 "HTTP {status} should be an auth error"
             );
             let msg = err.to_string();
-            assert!(msg.contains("not authorized"), "{msg}");
+            // Plain-English guidance: both causes and their next steps.
             assert!(msg.contains("sign in"), "{msg}");
+            assert!(msg.contains("restart the app"), "{msg}");
+            assert!(msg.contains("contact an administrator"), "{msg}");
+            // Diagnostic suffix: the URL and HTTP status stay on the line.
+            assert!(msg.contains("registry.example.com"), "{msg}");
+            assert!(msg.contains(&status.to_string()), "{msg}");
+            // Jargon and the duplicated phrasing are gone.
+            assert!(!msg.contains("membership-gated"), "{msg}");
+            assert!(!msg.contains("registry credential"), "{msg}");
+            assert!(!msg.contains("not authorized"), "{msg}");
         }
         let other = classify("https://x/y", GuardError::HttpStatus(500));
         assert!(!other.is_unauthorized());
