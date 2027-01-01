@@ -271,6 +271,44 @@ async fn invitation_accept_posts_welcome_but_not_for_existing_member() {
     assert_eq!(system_messages(&t.chat).await.len(), 1);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_invitation_accepts_post_one_welcome() {
+    // Two near-simultaneous accepts of the same invitation (double-click, retry,
+    // a second tab) both reach the welcome + EnclaveMemberAdded broadcast; only
+    // the accept whose INSERT OR IGNORE actually added the row may announce.
+    let t = app().await;
+    let owner = db::enclave::get_enclave(&t.chat, t.enclave_id)
+        .await
+        .unwrap()
+        .unwrap()
+        .created_by;
+    let inv = db::enclave::create_invitation(&t.chat, t.enclave_id, &t.newbie_id, &owner)
+        .await
+        .unwrap();
+    let uri = format!("/invitations/{inv}/accept");
+    let (_a, _b) = tokio::join!(
+        send(&t.app, &t.newbie_session, Method::POST, &uri, ""),
+        send(&t.app, &t.newbie_session, Method::POST, &uri, ""),
+    );
+    // Exactly one welcome, regardless of which request won the insert (the loser
+    // either no-ops the insert or 404s on the already-deleted invite).
+    assert_eq!(
+        system_messages(&t.chat).await.len(),
+        1,
+        "concurrent accepts must post exactly one welcome"
+    );
+    let members: i64 = sqlx::query(
+        "SELECT COUNT(*) AS c FROM enclave_members WHERE enclave_id = ? AND user_id = ?",
+    )
+    .bind(t.enclave_id)
+    .bind(&t.newbie_id)
+    .fetch_one(&t.chat)
+    .await
+    .unwrap()
+    .get("c");
+    assert_eq!(members, 1, "exactly one membership row");
+}
+
 #[tokio::test]
 async fn general_backfill_posts_no_welcome() {
     let t = app().await;

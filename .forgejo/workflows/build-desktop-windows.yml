@@ -4,6 +4,11 @@
 name: Build desktop (Windows)
 
 on:
+  # Manual trigger for verifying the Windows cross-build on a branch. Both
+  # upload steps are gated to push events, so a dispatched branch build
+  # compiles without publishing and cannot clobber the production `latest`
+  # artifact.
+  workflow_dispatch:
   # Releases are cut by create-release.yml, which creates the release via the
   # Forgejo API. On this Forgejo instance, that API call raises BOTH a
   # `release: published` event and the ordinary `push: tags: v*` event below
@@ -207,6 +212,9 @@ jobs:
           print $"Portable zip: artifacts/lets-chat-desktop-($version)-windows-x86_64.zip"
 
       - name: Upload binary to Generic Packages
+        # Publish only on a real push; a manual branch dispatch builds to verify
+        # it compiles but must not overwrite the production artifact.
+        if: github.event_name == 'push'
         shell: nu {0}
         env:
           FORGEJO_TOKEN: ${{ secrets.PSA_SYSTEMS_PRIVATE_PACKAGE_PAT }}
@@ -260,6 +268,8 @@ jobs:
           print $"Uploaded ($file) to generic registry as ($env.PACKAGE_NAME)/($version)"
 
       - name: Upload installer to Generic Packages
+        # Publish only on a real push (see the binary upload step above).
+        if: github.event_name == 'push'
         shell: nu {0}
         env:
           FORGEJO_TOKEN: ${{ secrets.PSA_SYSTEMS_PRIVATE_PACKAGE_PAT }}

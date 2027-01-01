@@ -329,11 +329,15 @@ async fn accept_invitation_inserts_member_and_deletes_invite() {
     let inv_id = lets_chat::db::enclave::create_invitation(&pool, id, "u2", "owner1")
         .await
         .unwrap();
-    let (eid, uid) = lets_chat::db::enclave::accept_invitation(&pool, inv_id)
+    let (eid, uid, inserted) = lets_chat::db::enclave::accept_invitation(&pool, inv_id)
         .await
         .unwrap();
     assert_eq!(eid, id);
     assert_eq!(uid, "u2");
+    assert!(
+        inserted,
+        "accepting a fresh invite inserts the membership row"
+    );
     let m = lets_chat::db::enclave::get_membership(&pool, id, "u2")
         .await
         .unwrap()

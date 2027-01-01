@@ -237,3 +237,31 @@ test('a user-cancel of the screen picker is swallowed, not rethrown', async () =
   const result = await t.sfu.toggleScreen();
   assert.equal(result, false, 'sharing stays off and no error propagates');
 });
+
+// A full reconnect on a weak link re-fires TrackSubscribed for a track we have
+// already attached. The audio attach must be idempotent so the hidden sink does
+// not accumulate duplicate <audio> for the same participant (a re-attach is how
+// audio recovers on reconnect; duplicates would stack and misbehave).
+test('a re-subscribed audio track does not accumulate duplicate sink elements', async () => {
+  const t = load();
+  const sink = new El('div');
+  const h = Object.assign(hooks(), { audioSink: () => sink });
+  await t.sfu.start({ roomId: 7 }, h);
+  const room = t.rooms[0];
+
+  // A remote audio track that models LiveKit attach()/detach(): attach() mints a
+  // fresh element; detach() returns (and forgets) the ones it had attached.
+  var attached = [];
+  const track = {
+    kind: 'audio',
+    attach() { const el = new El('audio'); attached.push(el); return el; },
+    detach() { const was = attached.slice(); attached = []; return was; },
+  };
+  const participant = { identity: 'u2', name: 'Bob' };
+
+  room.handlers.TrackSubscribed(track, {}, participant);
+  room.handlers.TrackSubscribed(track, {}, participant); // the reconnect re-fire
+
+  assert.equal(sink.querySelectorAll('[data-lc-audio-uid]').length, 1,
+    'exactly one audio element for the track, not one per re-subscribe');
+});

@@ -171,6 +171,12 @@
       // Audio is never shown; attach into the hidden sink so it plays. The
       // self participant's own audio is not subscribed by LiveKit, so this only
       // ever handles remote audio - no echo.
+      //
+      // Idempotent: a full reconnect (weak network) re-fires TrackSubscribed for
+      // a track we already attached. Detach any prior element for THIS track
+      // first so the sink does not accumulate duplicate <audio> for the same
+      // participant, and the fresh element carries the recovered media.
+      track.detach().forEach(function (prev) { prev.remove(); });
       var el = track.attach();
       el.autoplay = true;
       // tag the sink element with its participant so voice.js's
@@ -245,6 +251,17 @@
     // setMicrophoneEnabled call (e.g. the mic vanished mid-call).
     room.on(LK.RoomEvent.MediaDevicesError, function (e) {
       sfuDiag(cfg.roomId, 'sfu media: ' + (e && e.name ? e.name : (e && e.message) || 'error'));
+    });
+    // Reconnection on a weak link is otherwise invisible: the participant hears
+    // nothing while LiveKit re-establishes, and the only visible symptom is a
+    // manual leave-and-rejoin. Log both edges to the voice log so a
+    // "no audio at the start" report is diagnosable, and so a full reconnect
+    // (which re-fires TrackSubscribed -> attachTrack, now idempotent) is traceable.
+    room.on(LK.RoomEvent.Reconnecting, function () {
+      sfuDiag(cfg.roomId, 'sfu reconnecting');
+    });
+    room.on(LK.RoomEvent.Reconnected, function () {
+      sfuDiag(cfg.roomId, 'sfu reconnected');
     });
 
     // A remote joined / left: mirror onto the tile grid so the roster matches
