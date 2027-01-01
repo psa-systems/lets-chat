@@ -1030,6 +1030,10 @@ mod sys {
             #[cfg(not(target_os = "macos"))]
             "Insert" => Key::Insert,
             "Delete" => Key::Delete,
+            // macOS keyboards have no Menu key; enigo::Key::LMenu is not
+            // defined on macOS, so there the code is dropped (falls to None).
+            #[cfg(not(target_os = "macos"))]
+            "ContextMenu" => Key::LMenu,
             // Numpad -> their character equivalents.
             _ if code.len() == 7
                 && code.starts_with("Numpad")
@@ -1182,6 +1186,148 @@ mod tests {
         assert!(sys::map_key("Nonexistent").is_none());
         assert!(sys::map_key("Key").is_none());
         assert!(sys::map_key("").is_none());
+    }
+
+    // The ContextMenu (Menu/Application) key: Windows maps it via scan_code
+    // already (0x5D, extended); this asserts the enigo side mirrors that on
+    // non-macOS, where enigo::Key::LMenu is defined.
+    #[cfg(all(not(windows), not(target_os = "macos")))]
+    #[test]
+    fn map_key_maps_context_menu_on_non_macos() {
+        use enigo::Key;
+        assert!(matches!(sys::map_key("ContextMenu"), Some(Key::LMenu)));
+    }
+
+    // Parity guard: every key code `scan_code` (Windows) recognizes must also
+    // be recognized by `map_key` (macOS/Linux), except a codes with no enigo
+    // equivalent on macOS because the physical key does not exist on a Mac
+    // keyboard - named here explicitly. Add a code to this exclusion list only
+    // when that is true; otherwise a code added to one table and not its
+    // sibling now fails here instead of silently dropping input.
+    #[cfg(not(windows))]
+    #[test]
+    fn map_key_has_parity_with_scan_code_except_macos_exclusions() {
+        const MACOS_ONLY_EXCLUSIONS: &[&str] = &["Insert", "ContextMenu"];
+        const ALL_SCAN_CODES: &[&str] = &[
+            "KeyA",
+            "KeyB",
+            "KeyC",
+            "KeyD",
+            "KeyE",
+            "KeyF",
+            "KeyG",
+            "KeyH",
+            "KeyI",
+            "KeyJ",
+            "KeyK",
+            "KeyL",
+            "KeyM",
+            "KeyN",
+            "KeyO",
+            "KeyP",
+            "KeyQ",
+            "KeyR",
+            "KeyS",
+            "KeyT",
+            "KeyU",
+            "KeyV",
+            "KeyW",
+            "KeyX",
+            "KeyY",
+            "KeyZ",
+            "Digit1",
+            "Digit2",
+            "Digit3",
+            "Digit4",
+            "Digit5",
+            "Digit6",
+            "Digit7",
+            "Digit8",
+            "Digit9",
+            "Digit0",
+            "Enter",
+            "Escape",
+            "Backspace",
+            "Tab",
+            "Space",
+            "CapsLock",
+            "Minus",
+            "Equal",
+            "BracketLeft",
+            "BracketRight",
+            "Backslash",
+            "Semicolon",
+            "Quote",
+            "Backquote",
+            "Comma",
+            "Period",
+            "Slash",
+            "F1",
+            "F2",
+            "F3",
+            "F4",
+            "F5",
+            "F6",
+            "F7",
+            "F8",
+            "F9",
+            "F10",
+            "F11",
+            "F12",
+            "ShiftLeft",
+            "ShiftRight",
+            "ControlLeft",
+            "ControlRight",
+            "AltLeft",
+            "AltRight",
+            "MetaLeft",
+            "MetaRight",
+            "ContextMenu",
+            "ArrowUp",
+            "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+            "Home",
+            "End",
+            "PageUp",
+            "PageDown",
+            "Insert",
+            "Delete",
+            "Numpad0",
+            "Numpad1",
+            "Numpad2",
+            "Numpad3",
+            "Numpad4",
+            "Numpad5",
+            "Numpad6",
+            "Numpad7",
+            "Numpad8",
+            "Numpad9",
+            "NumpadDecimal",
+            "NumpadMultiply",
+            "NumpadSubtract",
+            "NumpadAdd",
+            "NumpadDivide",
+            "NumpadEnter",
+        ];
+
+        for &code in ALL_SCAN_CODES {
+            assert!(
+                scan_code(code).is_some(),
+                "{code} is missing from this test's own copy of scan_code's table"
+            );
+            if cfg!(target_os = "macos") && MACOS_ONLY_EXCLUSIONS.contains(&code) {
+                assert!(
+                    sys::map_key(code).is_none(),
+                    "{code} is named as a macOS exclusion but map_key still maps it there"
+                );
+            } else {
+                assert!(
+                    sys::map_key(code).is_some(),
+                    "{code} is mapped by scan_code but not by map_key"
+                );
+            }
+        }
     }
 
     // Normalized [0,1] -> pixel on an axis. Endpoints and clamping.
