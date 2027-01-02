@@ -373,6 +373,134 @@ async fn link_filter_disabled_lets_block_rule_pass() {
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
+// ── Link filter: polls + RSVP events ───────────────────────────────────────
+
+#[tokio::test]
+async fn link_filter_block_refuses_poll_with_blocked_host_in_option() {
+    let t = app().await;
+    db::anti_spam::insert_rule(
+        &t.chat,
+        "*.evil.com",
+        db::anti_spam::FilterAction::Block,
+        "admin",
+    )
+    .await
+    .unwrap();
+    let (status, body) = send(
+        &t.app,
+        Some(&t.member_session),
+        Method::POST,
+        "/room/1/poll",
+        // percent-encoded body; the %0A/%2F fragments are not words.
+        // cspell:disable-next-line
+        "question=Lunch%3F&options=Pizza%0Ahttps%3A%2F%2Fx.evil.com%2Fpath",
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body.contains("disallowed"), "body: {body}");
+    let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM polls")
+        .fetch_one(&t.chat)
+        .await
+        .unwrap();
+    assert_eq!(rows, 0, "no poll row inserted when blocked");
+}
+
+#[tokio::test]
+async fn link_filter_quarantine_hides_poll_and_event_until_approved() {
+    let t = app().await;
+    db::anti_spam::insert_rule(
+        &t.chat,
+        "*.spammy.net",
+        db::anti_spam::FilterAction::Quarantine,
+        "admin",
+    )
+    .await
+    .unwrap();
+
+    let (status, _) = send(
+        &t.app,
+        Some(&t.member_session),
+        Method::POST,
+        "/room/1/poll",
+        "question=see+https%3A%2F%2Ffoo.spammy.net&options=A%0AB",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "poll post returns 204");
+
+    let (status, _) = send(
+        &t.app,
+        Some(&t.member_session),
+        Method::POST,
+        "/room/1/event",
+        "title=see+https%3A%2F%2Ffoo.spammy.net&event_at=2030-01-02T18%3A30%3A00Z",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "event post returns 204");
+
+    let visible = db::chat::list_messages(&t.chat, 1).await.unwrap();
+    assert!(
+        visible.iter().all(|m| !m.body.contains("spammy.net")),
+        "quarantined poll/event must not appear in list_messages"
+    );
+    let pending = db::anti_spam::list_pending_quarantine(&t.chat)
+        .await
+        .unwrap();
+    assert_eq!(pending.len(), 2, "both the poll and the event are queued");
+    for p in &pending {
+        let quarantined: i64 = sqlx::query_scalar("SELECT quarantined FROM messages WHERE id = ?")
+            .bind(p.message_id)
+            .fetch_one(&t.chat)
+            .await
+            .unwrap();
+        assert_eq!(quarantined, 1, "quarantined row must have quarantined = 1");
+    }
+    let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM polls")
+        .fetch_one(&t.chat)
+        .await
+        .unwrap();
+    assert_eq!(
+        rows, 2,
+        "both rows were still inserted (quarantined, not blocked)"
+    );
+}
+
+#[tokio::test]
+async fn poll_and_event_with_no_filter_match_are_delivered_as_today() {
+    let t = app().await;
+    db::anti_spam::insert_rule(
+        &t.chat,
+        "*.evil.com",
+        db::anti_spam::FilterAction::Block,
+        "admin",
+    )
+    .await
+    .unwrap();
+
+    let (status, _) = send(
+        &t.app,
+        Some(&t.member_session),
+        Method::POST,
+        "/room/1/poll",
+        "question=Lunch%3F&options=Pizza%0ATacos",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, _) = send(
+        &t.app,
+        Some(&t.member_session),
+        Method::POST,
+        "/room/1/event",
+        "title=Launch+party&event_at=2030-01-02T18%3A30%3A00Z",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let visible = db::chat::list_messages(&t.chat, 1).await.unwrap();
+    assert!(visible.iter().any(|m| m.body == "Lunch?"));
+    assert!(visible.iter().any(|m| m.body == "Launch party"));
+}
+
 // ── Admin pages (standalone-only) ─────────────────────────────────────────
 
 #[cfg(feature = "standalone")]
