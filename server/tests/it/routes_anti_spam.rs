@@ -391,6 +391,8 @@ async fn link_filter_block_refuses_poll_with_blocked_host_in_option() {
         Some(&t.member_session),
         Method::POST,
         "/room/1/poll",
+        // percent-encoded body; the %0A/%2F fragments are not words.
+        // cspell:disable-next-line
         "question=Lunch%3F&options=Pizza%0Ahttps%3A%2F%2Fx.evil.com%2Fpath",
     )
     .await;
