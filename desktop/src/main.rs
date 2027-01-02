@@ -153,6 +153,7 @@ fn main() {
             set_server_url,
             inject::rc_session,
             inject::rc_input,
+            inject::rc_injectable,
             inject::set_registry_token,
             inject::desktop_notify,
             inject::desktop_set_badge
@@ -320,7 +321,8 @@ fn grant_remote_control_ipc(app: &tauri::AppHandle, server_url: &str) {
         .local(false)
         .remote(pattern)
         .permission("allow-rc-session")
-        .permission("allow-rc-input");
+        .permission("allow-rc-input")
+        .permission("allow-rc-injectable");
     if let Err(e) = app.add_capability(cap) {
         eprintln!("lets-chat-desktop: remote-control capability not added: {e}");
     }

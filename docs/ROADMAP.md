@@ -6,8 +6,6 @@ issue, which is the only place its state lives.
 
 ## Client-side navigation
 
-[](https://yt.a8n.run/issue/)
-
 Before this work, every in-app navigation was a full browser page load, and
 `server/src/routes/ws.rs` recorded the model directly. Three costs followed: a
 voice call could not survive a page move, because the unload destroyed the JS
@@ -26,23 +24,23 @@ navigation is still a full page load. Each is a no-op or a redundancy until
 the flip, which means the risky change arrives after its prerequisites are
 already in production rather than alongside them.
 
-1. [](https://yt.a8n.run/issue/) - per-connection WebSocket state
+1. Per-connection WebSocket state
    survives a navigation. `current_enclave`, `subscribed` and `dm_seen_msg`
    are stable today only because each navigation opens a fresh socket.
-2. [](https://yt.a8n.run/issue/) - inline page scripts become safe
+2. Inline page scripts become safe
    to re-run. 34 templates carry one; under a swap each re-runs and stacks
    handlers, and the failure is silent.
-3. [](https://yt.a8n.run/issue/) - the sidebar stays correct
+3. The sidebar stays correct
    without a page load. It sits outside the swap target, so the active-room
    highlight and unread counts would otherwise go stale.
-4. [](https://yt.a8n.run/issue/) - the flip. **Shipped**: boosted
+4. The flip. **Shipped**: boosted
    links target `#main` explicitly, never hx-boost's default of `body`, which
    would swap the `ws-connect` element and cycle the socket on every move. See
    [ui-conventions.md](ui-conventions.md#boosted-navigation-lc-837) for the
    current model.
-5. [](https://yt.a8n.run/issue/) - a joined voice channel or huddle
-   survives navigation. The dock-lifting machinery already exists from
-   ; phase 4 is what makes it reachable.
+5. A joined voice channel or huddle
+   survives navigation. The dock-lifting machinery already exists;
+   phase 4 is what makes it reachable.
 
 A note worth keeping, because it already cost a wrong issue: before phase 4
 shipped, several comments in the tree described an `hx-boost` model this

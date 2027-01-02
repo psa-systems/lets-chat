@@ -4,6 +4,7 @@
 //! live. v1 carries the body + attribution only (not attachments).
 
 use axum::extract::{Path, State};
+use axum::response::{IntoResponse, Response};
 
 use crate::auth::AuthUser;
 use crate::db;
@@ -84,7 +85,7 @@ pub async fn post_forward(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
     Path((message_id, dest_room_id)): Path<(i64, i64)>,
-) -> Result<Html, AppError> {
+) -> Result<Response, AppError> {
     let is_admin = user.role == "admin";
 
     let src = db::chat::get_message(&state.chat, message_id)
@@ -134,8 +135,24 @@ pub async fn post_forward(
         body = body.chars().take(super::room::MAX_MESSAGE_CHARS).collect();
     }
 
+    // link filter, same as post_message / post_thread_reply: reject a blocked
+    // link before the insert, applying the forwarded body actually being
+    // written, not the source message's original body.
+    let link_decision = super::room::link_filter_decision(&state, &body).await?;
+    super::room::reject_blocked_link(&link_decision)?;
+
     let new_id = db::chat::insert_message(&state.chat, dest.id, &user.id, &body).await?;
+
+    // quarantine / warn is applied post-insert, matching post_message: a
+    // Quarantine match returns the silent NO_CONTENT + echo-drop response
+    // instead of broadcasting.
+    if let Some(resp) =
+        super::room::apply_link_filter(&state, &user, dest.id, new_id, &link_decision).await?
+    {
+        return Ok(resp);
+    }
+
     super::room::finalize_message_send(&state, &dest, &user, new_id, &body, None).await?;
 
-    html(&ForwardConfirm { dest_label })
+    Ok(html(&ForwardConfirm { dest_label })?.into_response())
 }

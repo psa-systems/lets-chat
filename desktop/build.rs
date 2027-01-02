@@ -46,6 +46,9 @@ fn main() {
             "set_server_url",
             "rc_session",
             "rc_input",
+            // probed by the page to set its native-control capability; granted
+            // by main.rs's remote-control capability as allow-rc-injectable.
+            "rc_injectable",
             // the server page hands the native updater its registry
             // credential through this one; without the declaration there is no
             // `allow-set-registry-token` permission for main.rs to grant.

@@ -8,6 +8,39 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com). Sections:
 
 ## [Unreleased]
 
+## [v0.23.1] - 2026-12-30
+
+Build fixes only; no server behavior change from v0.23.0. This is the first v0.23 image operators can actually deploy: the v0.23.0 tag never produced a server image because the web image build broke on bun 1.5.0 (in the bumped builder image) refusing to minify the served CSS and JS over their own input files. The macOS desktop `.dmg`, which built under v0.23.0 but failed to upload, now publishes too.
+
+### Changed
+
+- **Upgrade action (unchanged from v0.23.0): if you are upgrading from v0.22.0, run `lets-chat refresh-migration-checksums` with the server stopped before starting this build.** v0.23.1 contains all of v0.23.0, including the comment-only scrub of two already-shipped migration files, so the checksum reconciliation the v0.23.0 entry below describes still applies. No schema change; a fresh database is unaffected.
+
+## [v0.23.0] - 2026-12-30
+
+### Security
+
+- Updated the transitive `zbus` dependency to clear RUSTSEC-2026-0724, flagged by the cargo-audit dependency-scan gate. No operator action beyond deploying this release.
+
+### Changed
+
+- **Upgrade action: run `lets-chat refresh-migration-checksums` before starting the new build.** A comment-only scrub rewrote two already-shipped migration files (`auth/0026_user_density.sql` and `chat/0080_followups.sql`). sqlx checksums each migration's full bytes and refuses to boot a database whose recorded checksum no longer matches (`migration <N> was previously applied but has been modified`), so a deployed database must have its recorded checksums reconciled first. Stop the server, run `lets-chat refresh-migration-checksums` (it rewrites `_sqlx_migrations.checksum` to match the shipped files and refuses a database from a different lineage), then start the new build. No schema change; a fresh database is unaffected. This is the same procedure the v0.22.0 upgrade required.
+- **Link filtering and send gates now cover more write paths.** The moderation link filter (quarantine/warn/block) is now applied to forwarded messages and thread replies, not just top-level posts, and thread replies now run the full send gates (rate limits, slowmode, posting policy, new-member cooldown, enclave ban, DM block). A deployment relying on these policies now sees them enforced consistently across every message write path.
+- **Private call presence and moderation are scoped to room membership.** Presence in a private voice room, and a host force-mute/unmute, now require the target to be a member of that room, so a non-member can neither appear in nor be acted on in a private call. Live reaction, acknowledgement and pin updates are also no longer delivered across a blocked user pair.
+
+### Added
+
+- **Jump to any date across a room's whole history.** The jump-to-date control now spans the entire room rather than only the loaded window, backed by a new covering index so the day scan stays fast on large rooms.
+- **The macOS desktop `.dmg` is now built and published automatically.** It is produced on a native CI runner and uploaded alongside the Linux and Windows release artifacts, replacing the former manual on-a-Mac build step. Published documentation also now updates on production with every release.
+
+### Fixed
+
+- Your own huddle tile no longer disappears after a flaky connection, and SFU call audio re-attaches cleanly on reconnect (with reconnection state now logged for diagnosis).
+- Invitation-accept, enclave-join and bot-add now announce a new member exactly once under concurrent requests: the welcome message and the member-added broadcast are gated on the actual membership insert.
+- macOS desktop users are now shown a clear notice that in-app self-update is unavailable, instead of a silent or failed update check.
+- Composer autocomplete suggestions now insert reliably when clicked.
+- Lower database load on the home dashboard, transcript archive, message-render, mention, admin and list surfaces: per-row user, room and DM-peer lookups are batched into a fixed number of queries.
+
 ## [v0.22.0] - 2026-12-10
 
 ### Security
