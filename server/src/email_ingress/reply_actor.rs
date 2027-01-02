@@ -32,6 +32,12 @@
 //! distinguish "user replied from a quarantined account" from "user
 //! replied to a room they were removed from."
 //!
+//! The admin link filter ([`crate::routes::room::link_filter_decision`]) is
+//! evaluated against the finalized reply body before insert, same as every
+//! other send path: `Block` drops the reply (`DropReason::LinkFilterBlocked`)
+//! with no row inserted; `Quarantine` inserts the row, flips `quarantined`,
+//! and skips the broadcast; `Warn` logs the mod action and posts normally.
+//!
 //! Token consumption: a reply token is one-shot. The actor deletes the
 //! token row only after a successful post; gate failures leave the
 //! token in place so a fixable error (rate limit, transient room state)
@@ -196,7 +202,32 @@ pub async fn post_reply_message(
         };
     }
 
-    // 6. Insert the message row + run the standard finalize broadcast.
+    // 6. The same admin link filter every other send path applies, evaluated
+    // against the body actually being inserted. A `Block` match drops the
+    // reply before any row exists, the same way a failed send gate above
+    // does; `Quarantine` / `Warn` are applied post-insert below.
+    let link_decision = match crate::routes::room::link_filter_decision(state, body).await {
+        Ok(d) => d,
+        Err(e) => {
+            return ReplyOutcome::Dropped {
+                reason: DropReason::InternalError,
+                detail: format!("link_filter_decision: {e}"),
+            };
+        }
+    };
+    if let Some((rule, host)) = &link_decision {
+        if rule.action == db::anti_spam::FilterAction::Block {
+            return ReplyOutcome::Dropped {
+                reason: DropReason::LinkFilterBlocked,
+                detail: format!(
+                    "reply body contains a link to a disallowed domain ({host}, rule {})",
+                    rule.pattern
+                ),
+            };
+        }
+    }
+
+    // 7. Insert the message row + run the standard finalize broadcast.
     // We pin the room from the original; no quote_id is constructed (the
     // email reply does not auto-thread on the original message).
     let new_id = match db::chat::insert_message(&state.chat, room.id, &user.id, body).await {
@@ -209,23 +240,50 @@ pub async fn post_reply_message(
         }
     };
 
-    if let Err(e) =
-        crate::routes::room::finalize_message_send(state, &room, &user, new_id, body, None).await
-    {
-        // Row is committed; broadcast/mention reconcile may be lossy.
-        // Same shape as the email-inbox actor's tolerance for finalize
-        // failures: the next page load shows the message.
-        tracing::warn!(
-            target: "email_ingress::reply",
-            user_id = %user.id,
-            room_id = room.id,
-            message_id = new_id,
-            error = ?e,
-            "reply-by-email post-insert finalize failed; row committed",
-        );
+    // Apply the post-insert half of the link-filter decision now that the
+    // row has an id. `Quarantine` flips the row's quarantined bit and logs
+    // the mod action; the broadcast below is skipped (the row stays in the
+    // database quarantined, consistent with the direct-post path). `Warn`
+    // or no match falls through to the normal finalize broadcast. Either
+    // way the token is still consumed below: the post itself succeeded.
+    let quarantined =
+        match crate::routes::room::apply_link_filter(state, &user, room.id, new_id, &link_decision)
+            .await
+        {
+            Ok(resp) => resp.is_some(),
+            Err(e) => {
+                tracing::warn!(
+                    target: "email_ingress::reply",
+                    user_id = %user.id,
+                    room_id = room.id,
+                    message_id = new_id,
+                    error = ?e,
+                    "reply-by-email apply_link_filter failed; row committed, broadcasting anyway",
+                );
+                false
+            }
+        };
+
+    if !quarantined {
+        if let Err(e) =
+            crate::routes::room::finalize_message_send(state, &room, &user, new_id, body, None)
+                .await
+        {
+            // Row is committed; broadcast/mention reconcile may be lossy.
+            // Same shape as the email-inbox actor's tolerance for finalize
+            // failures: the next page load shows the message.
+            tracing::warn!(
+                target: "email_ingress::reply",
+                user_id = %user.id,
+                room_id = room.id,
+                message_id = new_id,
+                error = ?e,
+                "reply-by-email post-insert finalize failed; row committed",
+            );
+        }
     }
 
-    // 7. Consume the token (one-shot). Failure here is non-fatal: the
+    // 8. Consume the token (one-shot). Failure here is non-fatal: the
     // post succeeded, the next sweep will reap the row, and even if a
     // forwarded notification email retries, the original message_id +
     // user_id binding limits replay impact. Logged so an operator can

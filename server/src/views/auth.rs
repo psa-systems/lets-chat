@@ -5,7 +5,7 @@ use askama::Template;
 #[allow(unused_imports)]
 use crate::i18n::filters;
 
-/// cutover: the login page is the "Sign in with Bunyip" shell. No form,
+/// cutover: the login page is the "Sign in" shell. No form,
 /// no fields. Existing branding fields stay so operators retain their custom
 /// logo / heading / body markdown over the SSO button.
 #[derive(Template)]

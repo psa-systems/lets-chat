@@ -115,7 +115,7 @@ pub async fn get_logout(
             .into_response());
     }
     // land on the public marketing page after logout, not the
-    // bare SSO /login shell. The landing carries the "Sign in with Bunyip" CTA.
+    // bare SSO /login shell. The landing carries the "Sign in" CTA.
     Ok((jar, Redirect::to("/")).into_response())
 }
 

@@ -293,6 +293,10 @@ async fn dispatch_known(
         if b.admin_only && user.role != "admin" {
             return Err(AppError::Forbidden);
         }
+        // Set when the link filter quarantined the command's own insert; the
+        // quarantine response (silent NO_CONTENT + echo-drop) is returned
+        // instead of the usual NO_CONTENT below, mirroring `post_message`.
+        let mut quarantined: Option<Response> = None;
         match cmd.as_str() {
             "help" => {
                 let custom = custom_for_user(state, user).await?;
@@ -306,7 +310,7 @@ async fn dispatch_known(
                     return Err(AppError::BadRequest("usage: /me <action>".into()));
                 }
                 // Italic body reads as an emote beneath the author's name.
-                post_message_body(state, room, user, &format!("_{rest}_")).await?;
+                quarantined = post_message_body(state, room, user, &format!("_{rest}_")).await?;
             }
             "shrug" => {
                 let prefix = if rest.is_empty() {
@@ -314,7 +318,7 @@ async fn dispatch_known(
                 } else {
                     format!("{rest} ")
                 };
-                post_message_body(
+                quarantined = post_message_body(
                     state,
                     room,
                     user,
@@ -324,16 +328,19 @@ async fn dispatch_known(
             }
             "poll" => {
                 let (question, options) = super::polls::parse_command(rest)?;
-                super::polls::create_poll(
+                if let Some(resp) = super::polls::create_poll(
                     state, room, user, &question, &options, false, false, None,
                 )
-                .await?;
+                .await?
+                {
+                    return Ok(Some(resp));
+                }
             }
             "remind" => {
-                handle_remind(state, room, user, rest).await?;
+                quarantined = handle_remind(state, room, user, rest).await?;
             }
             "kudos" => {
-                handle_kudos(state, room, user, rest).await?;
+                quarantined = handle_kudos(state, room, user, rest).await?;
             }
             "ask" => {
                 // in-channel AI assistant. Posts the answer as the
@@ -352,6 +359,9 @@ async fn dispatch_known(
                 super::help_docs::handle_human(state, room, user, rest).await?;
             }
             _ => return Ok(None),
+        }
+        if let Some(resp) = quarantined {
+            return Ok(Some(resp));
         }
         // form is `hx-swap="none"` so the rendered ComposerFragment
         // was discarded by htmx. Return 204; the side-effects (posted
@@ -372,7 +382,9 @@ async fn dispatch_known(
         if out.is_empty() {
             return Err(AppError::BadRequest("command produced no output".into()));
         }
-        post_message_body(state, room, user, out).await?;
+        if let Some(resp) = post_message_body(state, room, user, out).await? {
+            return Ok(Some(resp));
+        }
         // see note above; same waste pattern for custom commands.
         return Ok(Some(StatusCode::NO_CONTENT.into_response()));
     }
@@ -388,7 +400,9 @@ async fn dispatch_known(
                 "canned response produced no output".into(),
             ));
         }
-        post_message_body(state, room, user, out).await?;
+        if let Some(resp) = post_message_body(state, room, user, out).await? {
+            return Ok(Some(resp));
+        }
         return Ok(Some(StatusCode::NO_CONTENT.into_response()));
     }
 
@@ -397,25 +411,39 @@ async fn dispatch_known(
 }
 
 /// Insert a normal message and broadcast it (shared by /me, /shrug, custom).
+/// Subject to the admin link filter like any other send: a `Block` match
+/// rejects before the insert, a `Quarantine` match inserts the row, flips its
+/// `quarantined` bit, and returns the silent response to the caller instead
+/// of broadcasting it (`Ok(Some(_))`); anything else broadcasts normally and
+/// returns `Ok(None)`.
 async fn post_message_body(
     state: &AppState,
     room: &Room,
     user: &User,
     body: &str,
-) -> Result<(), AppError> {
+) -> Result<Option<Response>, AppError> {
+    let link_decision = super::room::link_filter_decision(state, body).await?;
+    super::room::reject_blocked_link(&link_decision)?;
     let new_id = db::chat::insert_message(&state.chat, room.id, &user.id, body).await?;
+    if let Some(resp) =
+        super::room::apply_link_filter(state, user, room.id, new_id, &link_decision).await?
+    {
+        return Ok(Some(resp));
+    }
     super::room::finalize_message_send(state, room, user, new_id, body, None).await?;
-    Ok(())
+    Ok(None)
 }
 
 /// `/remind <when> <text>`: post the note as a message, then set a reminder
-/// for the author about that message (reuses).
+/// for the author about that message (reuses). Subject to the link filter
+/// against `text` like [`post_message_body`]; a quarantine match returns the
+/// silent response and skips the broadcast and the reminder row.
 async fn handle_remind(
     state: &AppState,
     room: &Room,
     user: &User,
     rest: &str,
-) -> Result<(), AppError> {
+) -> Result<Option<Response>, AppError> {
     let (when, text) = rest
         .split_once(char::is_whitespace)
         .map(|(w, t)| (w, t.trim()))
@@ -426,13 +454,20 @@ async fn handle_remind(
     let minutes = parse_duration_minutes(when).ok_or_else(|| {
         AppError::BadRequest("reminder time must look like 15m, 1h, 3h, or 1d".into())
     })?;
+    let link_decision = super::room::link_filter_decision(state, text).await?;
+    super::room::reject_blocked_link(&link_decision)?;
     let new_id = db::chat::insert_message(&state.chat, room.id, &user.id, text).await?;
+    if let Some(resp) =
+        super::room::apply_link_filter(state, user, room.id, new_id, &link_decision).await?
+    {
+        return Ok(Some(resp));
+    }
     super::room::finalize_message_send(state, room, user, new_id, text, None).await?;
     let remind_at = (Utc::now() + Duration::minutes(minutes))
         .format("%Y-%m-%d %H:%M:%S")
         .to_string();
     db::reminders::insert(&state.chat, &user.id, new_id, &remind_at).await?;
-    Ok(())
+    Ok(None)
 }
 
 /// Max chars kept from a kudos reason (bounds the rendered message body, in
@@ -441,13 +476,16 @@ const KUDOS_REASON_MAX: usize = 500;
 
 /// `/kudos @user <reason>`: record a kudos and post a recognition message that
 /// mentions the receiver (so the existing mention pipeline notifies them). The
-/// reason is optional. Self-kudos and unknown users are rejected.
+/// reason is optional. Self-kudos and unknown users are rejected. Subject to
+/// the link filter against the composed `body` (which embeds the
+/// caller-supplied `reason`) like [`post_message_body`]; a quarantine match
+/// returns the silent response and skips the broadcast and the kudos record.
 async fn handle_kudos(
     state: &AppState,
     room: &Room,
     user: &User,
     rest: &str,
-) -> Result<(), AppError> {
+) -> Result<Option<Response>, AppError> {
     let rest = rest.trim();
     let (target, reason) = match rest.split_once(char::is_whitespace) {
         Some((t, r)) => (t, r.trim()),
@@ -475,7 +513,14 @@ async fn handle_kudos(
         None => format!("{prefix} @{}", receiver.username),
     };
 
+    let link_decision = super::room::link_filter_decision(state, &body).await?;
+    super::room::reject_blocked_link(&link_decision)?;
     let new_id = db::chat::insert_message(&state.chat, room.id, &user.id, &body).await?;
+    if let Some(resp) =
+        super::room::apply_link_filter(state, user, room.id, new_id, &link_decision).await?
+    {
+        return Ok(Some(resp));
+    }
     super::room::finalize_message_send(state, room, user, new_id, &body, None).await?;
 
     let enclave_id = super::enclave_for_room(state, room.id).await?;
@@ -489,7 +534,7 @@ async fn handle_kudos(
         Some(new_id),
     )
     .await?;
-    Ok(())
+    Ok(None)
 }
 
 /// Parse `15m` / `2h` / `1d` (and bare `m`/`h`/`d` suffixes) into minutes.

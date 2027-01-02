@@ -512,3 +512,163 @@ async fn autocomplete_hides_admin_only_from_non_admin() {
         "admin-only command hidden from non-admin autocomplete"
     );
 }
+
+// ── Link filter coverage for /me, /remind, /kudos ─────────────────────────
+
+#[tokio::test]
+async fn me_remind_kudos_are_rejected_by_a_block_rule() {
+    let t = app().await;
+    let room = make_room(&t).await;
+    db::anti_spam::insert_rule(
+        &t.chat,
+        "*.evil.com",
+        db::anti_spam::FilterAction::Block,
+        "admin",
+    )
+    .await
+    .unwrap();
+    let before = msg_count(&t.chat, room).await;
+
+    let (status, body) = post_msg(
+        &t.app,
+        &t.alice_session,
+        room,
+        "/me visit https://x.evil.com/path",
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "/me body: {body}");
+    assert!(body.contains("disallowed"), "/me body: {body}");
+
+    let (status, body) = post_msg(
+        &t.app,
+        &t.alice_session,
+        room,
+        "/remind 1h see https://x.evil.com/path",
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "/remind body: {body}");
+    assert!(body.contains("disallowed"), "/remind body: {body}");
+
+    let (status, body) = post_msg(
+        &t.app,
+        &t.alice_session,
+        room,
+        "/kudos @bob check https://x.evil.com/path",
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "/kudos body: {body}");
+    assert!(body.contains("disallowed"), "/kudos body: {body}");
+
+    assert_eq!(
+        msg_count(&t.chat, room).await,
+        before,
+        "a blocked link must insert no row for any of the three commands"
+    );
+    let pending = db::reminders::list_pending_for_user(&t.chat, &t.alice)
+        .await
+        .unwrap();
+    assert!(
+        pending.is_empty(),
+        "/remind must not set a reminder when blocked"
+    );
+}
+
+#[tokio::test]
+async fn me_remind_kudos_are_quarantined_by_a_quarantine_rule() {
+    let t = app().await;
+    let room = make_room(&t).await;
+    db::anti_spam::insert_rule(
+        &t.chat,
+        "*.spammy.net",
+        db::anti_spam::FilterAction::Quarantine,
+        "admin",
+    )
+    .await
+    .unwrap();
+
+    let (status, _) = post_msg(
+        &t.app,
+        &t.alice_session,
+        room,
+        "/me visit https://x.spammy.net/path",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "/me quarantine returns 204");
+
+    let (status, _) = post_msg(
+        &t.app,
+        &t.alice_session,
+        room,
+        "/remind 1h see https://x.spammy.net/path",
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::NO_CONTENT,
+        "/remind quarantine returns 204"
+    );
+
+    let (status, _) = post_msg(
+        &t.app,
+        &t.alice_session,
+        room,
+        "/kudos @bob check https://x.spammy.net/path",
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::NO_CONTENT,
+        "/kudos quarantine returns 204"
+    );
+
+    // All three inserted a row, but none is visible (quarantined = 1), so
+    // none of them was broadcast live.
+    let visible = db::chat::list_messages(&t.chat, room).await.unwrap();
+    assert!(
+        visible.iter().all(|m| !m.body.contains("spammy.net")),
+        "no quarantined body should be visible: {visible:?}"
+    );
+    let pending = db::anti_spam::list_pending_quarantine(&t.chat)
+        .await
+        .unwrap();
+    assert_eq!(
+        pending.len(),
+        3,
+        "all three sends must land in the quarantine review queue"
+    );
+
+    // Side effects tied to the broadcasted send must not fire either.
+    let reminders = db::reminders::list_pending_for_user(&t.chat, &t.alice)
+        .await
+        .unwrap();
+    assert!(
+        reminders.is_empty(),
+        "/remind must not set a reminder for a quarantined note"
+    );
+}
+
+#[tokio::test]
+async fn me_remind_kudos_unaffected_when_no_rule_matches() {
+    let t = app().await;
+    let room = make_room(&t).await;
+    // No anti-spam rule registered: all three must behave exactly as
+    // without the link filter.
+    let (status, _) = post_msg(&t.app, &t.alice_session, room, "/me waves hello").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(latest_body(&t.chat, room).await.unwrap(), "_waves hello_");
+
+    let (status, _) = post_msg(&t.app, &t.alice_session, room, "/remind 1h call mom").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(latest_body(&t.chat, room).await.unwrap(), "call mom");
+    let pending = db::reminders::list_pending_for_user(&t.chat, &t.alice)
+        .await
+        .unwrap();
+    assert_eq!(pending.len(), 1);
+
+    let (status, _) = post_msg(&t.app, &t.alice_session, room, "/kudos @bob nice work").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert!(latest_body(&t.chat, room)
+        .await
+        .unwrap()
+        .contains("nice work"));
+}

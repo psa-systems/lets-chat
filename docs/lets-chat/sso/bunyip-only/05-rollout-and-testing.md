@@ -20,7 +20,7 @@ order:
    add `bunyip_sub` (0029), delete still-unlinked rows (0030), add the unique
    index (0031), erase legacy secrets (0033). See
    [`04-lets-chat-server-cutover.md`](04-lets-chat-server-cutover.md) §4.5.
-5. Smoke-test "Sign in with Bunyip" end to end: a brand-new Bunyip identity
+5. Smoke-test "Sign in" end to end: a brand-new Bunyip identity
    provisions a fresh account, and an existing verified-email account is adopted
    onto its Bunyip subject (see [`03-account-provisioning.md`](03-account-provisioning.md) §3.1).
 6. Verify a password login can no longer succeed (the `password_hash` sentinel

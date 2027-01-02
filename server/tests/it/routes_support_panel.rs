@@ -211,6 +211,163 @@ async fn bubble_renders_and_send_drives_support() {
     assert!(count >= 2, "user echo + bot reply persisted, got {count}");
 }
 
+// ── Admin link filter on the echoed question ────────────────────────────────
+
+#[tokio::test]
+async fn support_echo_blocked_by_link_filter_is_rejected() {
+    let auth = common::pool("auth").await;
+    let chat = common::pool("chat").await;
+    let settings = common::pool("settings").await;
+    let (_uid, session) = member_session(&auth).await;
+    db::settings::set_setting(&settings, "llm_enabled", "true")
+        .await
+        .unwrap();
+    db::settings::set_setting(&settings, "link_filter_enabled", "true")
+        .await
+        .unwrap();
+    db::anti_spam::insert_rule(
+        &chat,
+        "*.evil.com",
+        db::anti_spam::FilterAction::Block,
+        "admin",
+    )
+    .await
+    .unwrap();
+    let app: Router = routes::build_router(state(auth.clone(), chat.clone(), settings, true));
+
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/support/panel/send")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .header(header::COOKIE, format!("session={session}"))
+        .body(Body::from("body=visit+https://x.evil.com/path+for+help"))
+        .unwrap();
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let body = body_string(res).await;
+    assert!(body.contains("disallowed"), "body: {body}");
+
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM messages")
+        .fetch_one(&chat)
+        .await
+        .unwrap();
+    assert_eq!(count, 0, "a blocked question must insert no echoed row");
+}
+
+#[tokio::test]
+async fn support_echo_quarantined_by_link_filter_hides_question_in_header() {
+    let auth = common::pool("auth").await;
+    let chat = common::pool("chat").await;
+    let settings = common::pool("settings").await;
+    let (uid, session) = member_session(&auth).await;
+    db::settings::set_setting(&settings, "llm_enabled", "true")
+        .await
+        .unwrap();
+    db::settings::set_setting(&settings, "link_filter_enabled", "true")
+        .await
+        .unwrap();
+    db::anti_spam::insert_rule(
+        &chat,
+        "*.spammy.net",
+        db::anti_spam::FilterAction::Quarantine,
+        "admin",
+    )
+    .await
+    .unwrap();
+    let app: Router = routes::build_router(state(auth.clone(), chat.clone(), settings, true));
+
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/support/panel/send")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .header(header::COOKIE, format!("session={session}"))
+        .body(Body::from("body=see+https://foo.spammy.net+for+the+answer"))
+        .unwrap();
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let bot = db::auth::find_user_by_username(&auth, "assistant")
+        .await
+        .unwrap()
+        .expect("assistant bot created");
+    let dm = db::chat::find_dm_room(&chat, &bot.id, &uid)
+        .await
+        .unwrap()
+        .expect("support DM room created");
+
+    let echo: (String, i64) =
+        sqlx::query_as("SELECT body, quarantined FROM messages WHERE room_id=? AND user_id=?")
+            .bind(dm.id)
+            .bind(&uid)
+            .fetch_one(&chat)
+            .await
+            .unwrap();
+    assert!(
+        echo.0.contains("spammy.net"),
+        "the stored row keeps the real question text"
+    );
+    assert_eq!(echo.1, 1, "the echoed row must be quarantined");
+
+    let header_row: (String,) =
+        sqlx::query_as("SELECT body FROM messages WHERE room_id=? AND user_id=?")
+            .bind(dm.id)
+            .bind(&bot.id)
+            .fetch_one(&chat)
+            .await
+            .unwrap();
+    assert!(
+        !header_row.0.contains("spammy.net"),
+        "the assistant's quoted header must not repeat the quarantined question, got: {}",
+        header_row.0
+    );
+}
+
+#[tokio::test]
+async fn support_echo_with_no_filter_match_is_unaffected() {
+    let auth = common::pool("auth").await;
+    let chat = common::pool("chat").await;
+    let settings = common::pool("settings").await;
+    let (uid, session) = member_session(&auth).await;
+    db::settings::set_setting(&settings, "llm_enabled", "true")
+        .await
+        .unwrap();
+    db::settings::set_setting(&settings, "link_filter_enabled", "true")
+        .await
+        .unwrap();
+    let app: Router = routes::build_router(state(auth.clone(), chat.clone(), settings, true));
+
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/support/panel/send")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .header(header::COOKIE, format!("session={session}"))
+        .body(Body::from("body=how+do+I+reset+my+password"))
+        .unwrap();
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let bot = db::auth::find_user_by_username(&auth, "assistant")
+        .await
+        .unwrap()
+        .expect("assistant bot created");
+    let dm = db::chat::find_dm_room(&chat, &bot.id, &uid)
+        .await
+        .unwrap()
+        .expect("support DM room created");
+    let echo: (String, i64) =
+        sqlx::query_as("SELECT body, quarantined FROM messages WHERE room_id=? AND user_id=?")
+            .bind(dm.id)
+            .bind(&uid)
+            .fetch_one(&chat)
+            .await
+            .unwrap();
+    assert!(echo.0.contains("reset my password"));
+    assert_eq!(
+        echo.1, 0,
+        "no filter match must leave the echo not quarantined"
+    );
+}
+
 #[tokio::test]
 async fn talk_to_a_human_files_a_ticket() {
     let auth = common::pool("auth").await;

@@ -83,7 +83,10 @@ fn validate(question: &str, options: &[String]) -> Result<Vec<String>, AppError>
 }
 
 /// Shared creation path: insert the poll (atomic) and broadcast the message.
-/// Used by both the modal handler and the slash command.
+/// Used by both the modal handler and the slash command. Subject to the same
+/// admin link filter as a normal message, evaluated against the question and
+/// options; returns `Some(response)` when the filter quarantines the poll, in
+/// which case the caller must return that response instead of broadcasting.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn create_poll(
     state: &AppState,
@@ -94,22 +97,30 @@ pub(crate) async fn create_poll(
     allows_multi: bool,
     anonymous: bool,
     closes_at: Option<String>,
-) -> Result<(), AppError> {
+) -> Result<Option<Response>, AppError> {
     let options = validate(question, options)?;
+    let question = question.trim();
+    let filter_text = format!("{question}\n{}", options.join("\n"));
+    let link_decision = super::room::link_filter_decision(state, &filter_text).await?;
+    super::room::reject_blocked_link(&link_decision)?;
     let message_id = db::polls::create(
         &state.chat,
         room.id,
         &user.id,
-        question.trim(),
+        question,
         &options,
         allows_multi,
         anonymous,
         closes_at.as_deref(),
     )
     .await?;
-    super::room::finalize_message_send(state, room, user, message_id, question.trim(), None)
-        .await?;
-    Ok(())
+    if let Some(resp) =
+        super::room::apply_link_filter(state, user, room.id, message_id, &link_decision).await?
+    {
+        return Ok(Some(resp));
+    }
+    super::room::finalize_message_send(state, room, user, message_id, question, None).await?;
+    Ok(None)
 }
 
 /// Parse a `/poll "Question" "Option A" "Option B" ...` command body (the
@@ -180,7 +191,7 @@ pub async fn post_create(
         ),
         _ => None,
     };
-    create_poll(
+    if let Some(resp) = create_poll(
         &state,
         &room,
         &user,
@@ -190,7 +201,10 @@ pub async fn post_create(
         form.anonymous.is_some(),
         closes_at,
     )
-    .await?;
+    .await?
+    {
+        return Ok(resp);
+    }
     Ok((axum::http::StatusCode::OK, "").into_response())
 }
 
@@ -244,6 +258,12 @@ pub async fn post_create_event(
         crate::i18n::translate_current("event-rsvp-maybe"),
         crate::i18n::translate_current("event-rsvp-no"),
     ];
+    let filter_text = match location {
+        Some(l) => format!("{title}\n{l}"),
+        None => title.to_string(),
+    };
+    let link_decision = super::room::link_filter_decision(&state, &filter_text).await?;
+    super::room::reject_blocked_link(&link_decision)?;
     let message_id = db::polls::create_event(
         &state.chat,
         room.id,
@@ -254,6 +274,11 @@ pub async fn post_create_event(
         location,
     )
     .await?;
+    if let Some(resp) =
+        super::room::apply_link_filter(&state, &user, room.id, message_id, &link_decision).await?
+    {
+        return Ok(resp);
+    }
     super::room::finalize_message_send(&state, &room, &user, message_id, title, None).await?;
     Ok((axum::http::StatusCode::OK, "").into_response())
 }

@@ -757,17 +757,69 @@ pub(crate) async fn handle_support(
         ));
     }
 
+    // the echoed question is a plain message row like any other, so it is
+    // subject to the same admin link filter as a direct post (see
+    // `routes::room::post_message`): a `Block` match is rejected up-front,
+    // before the insert, and a `Quarantine` match holds the inserted row for
+    // review without surfacing the question in the quoted header below.
+    let link_decision = super::room::link_filter_decision(state, question).await?;
+    super::room::reject_blocked_link(&link_decision)?;
+
     // the support panel echoes the question as the asker's own message.
     // Done only after every gate above so a rejected request writes no row.
+    let mut quarantined = false;
     if echo_asker {
-        db::chat::insert_message(&state.chat, room.id, &asker.id, question).await?;
+        let echo_id = db::chat::insert_message(&state.chat, room.id, &asker.id, question).await?;
+        quarantined =
+            super::room::apply_link_filter(state, asker, room.id, echo_id, &link_decision)
+                .await?
+                .is_some();
+    } else if let Some((rule, host)) = &link_decision {
+        // the plain `/support <question>` slash command (echo_asker=false)
+        // writes no asker-authored row to quarantine, but the bot's quoted
+        // header below still carries `question` verbatim, so a Quarantine
+        // match must still suppress it there; log the catch the same way
+        // `apply_link_filter` does for an inserted row, just without a row
+        // to flip.
+        match rule.action {
+            db::anti_spam::FilterAction::Block => unreachable!("blocked before insert"),
+            db::anti_spam::FilterAction::Quarantine => {
+                db::moderation::log_mod_action(
+                    &state.chat,
+                    "link_quarantine",
+                    &asker.id,
+                    "system",
+                    Some(&rule.pattern),
+                    Some(room.id),
+                    Some(host),
+                )
+                .await?;
+                quarantined = true;
+            }
+            db::anti_spam::FilterAction::Warn => {
+                db::moderation::log_mod_action(
+                    &state.chat,
+                    "link_warn",
+                    &asker.id,
+                    "system",
+                    Some(&rule.pattern),
+                    Some(room.id),
+                    Some(host),
+                )
+                .await?;
+            }
+        }
     }
 
     let asker_label = match asker.display_name.as_deref() {
         Some(n) if !n.trim().is_empty() => n,
         _ => &asker.username,
     };
-    let header = format!("> {asker_label}: {question}");
+    let header = if quarantined {
+        format!("> {asker_label}: (message held for review)")
+    } else {
+        format!("> {asker_label}: {question}")
+    };
 
     let bot = super::assistant::assistant_bot(state).await?;
     let placeholder = format!("{header}\n\n{THINKING_BODY}");

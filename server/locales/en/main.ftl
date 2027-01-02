@@ -63,5 +63,4 @@ textsize-large = Large
 login-title = Sign in
 login-username = Username
 login-password = Password
-login-submit = Sign in
 login-register-link = Create an account
