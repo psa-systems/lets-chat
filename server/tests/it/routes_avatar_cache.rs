@@ -120,7 +120,7 @@ fn header_str(resp: &axum::response::Response, name: header::HeaderName) -> Stri
 }
 
 /// (F11): a versioned request (`?v=...`) for a real avatar file is
-/// immutable, while the bare URL keeps's `no-cache` + ETag so any URL not
+/// immutable, while the bare URL keeps the `no-cache` + ETag so any URL not
 /// yet carrying a token still reflects an upload on the next request.
 #[tokio::test]
 async fn versioned_avatar_is_immutable_bare_stays_no_cache() {

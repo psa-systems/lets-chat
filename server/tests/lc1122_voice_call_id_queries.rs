@@ -8,7 +8,7 @@
 //! hidden inside `record_voice_event` itself.
 //!
 //! Uses a `tracing::Subscriber` installed as the global default ('s
-//! pattern, reused rather than shared since this test - like's - installs
+//! pattern, reused rather than shared since this test - like other tests - installs
 //! a process-wide subscriber and so keeps its own test binary, per the note in
 //! `tests/it/main.rs`): `sqlx-sqlite` runs every query on a dedicated
 //! per-connection worker thread, so a thread-local subscriber never sees it.

@@ -1,7 +1,7 @@
 //! admin views: per-room email-ingress inbox management.
 //! Mirrors `crate::views::webhooks` field-for-field; the only template
 //! shape divergence is the help text + the "address shown once" affordance
-//! (full `<token>@<domain>` instead of's `<base>/webhook/<secret>`).
+//! (full `<token>@<domain>` instead of the `<base>/webhook/<secret>`).
 
 #[allow(unused_imports)]
 use crate::i18n::filters;
