@@ -39,7 +39,7 @@ docker cp "$id:/out/lets-chat-desktop-setup-x86_64.exe" artifacts/
 docker rm "$id"
 ```
 
-## [](https://yt.a8n.run/issue/)
+## Built and proven
 
 - **NSIS-from-Linux toolchain** proven: `makensis v3.11` on Debian trixie
   compiles `lets-chat.nsi` (MUI2 pages, install/uninstall, ARP registry,

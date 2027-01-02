@@ -1,4 +1,4 @@
-//! boosted navigation, the server half.
+//! Tests for boosted navigation, the server half.
 //!
 //! Links in the nav panel carry `hx-boost` targeting `#main` (rendered from
 //! `partials/nav_boost.html`), so a boosted GET carries `HX-Request: true` like

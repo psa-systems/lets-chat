@@ -4,8 +4,8 @@
 -- transcription is captured CLIENT-SIDE (each participant transcribes their own
 -- microphone) and posted here. A `call_transcripts` row is one transcription
 -- session, opened when a participant turns transcription on for a call and
--- closed on hangup (or by the WS-disconnect backstop, mirroring's
--- remote_control_sessions). Each `transcript_segments` row is one final speech
+-- closed on hangup (or by the WS-disconnect backstop, mirroring
+-- `remote_control_sessions`). Each `transcript_segments` row is one final speech
 -- result; the speaker is simply the poster, because each browser only ever
 -- transcribes its own mic - no diarization needed.
 --

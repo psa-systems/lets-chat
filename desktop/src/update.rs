@@ -390,12 +390,11 @@ pub fn spawn_startup_check(app: tauri::AppHandle) {
         // an stderr nobody reads. The check runs at startup, possibly before
         // the user has signed in, so the message says what to do about it.
         Err(e) if e.is_unauthorized() => {
-            eprintln!("lets-chat-desktop: update check not authorized: {e}");
+            eprintln!("lets-chat-desktop: update check refused: {e}");
             notify(
                 &app,
                 "Let's Chat updates unavailable",
-                "This copy could not prove it is entitled to Let's Chat updates. \
-                 Sign in to Let's Chat in the app window, then try again.",
+                oci::UPDATE_UNAUTHORIZED_MESSAGE,
             );
         }
         // the registry answered 404, so this build is polling a
