@@ -8,15 +8,22 @@ on:
   schedule:
     - cron: "0 2 * * 6"
   workflow_dispatch:
+    inputs:
+      debug:
+        description: Raise LOG_LEVEL to debug for this run.
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   renovate:
     name: Renovate (caller)
-    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/renovate-reusable.yml@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
+    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/renovate-reusable.yml@468c05733c4b6032df3441cfcc27268f61198001 # main
     # Base label: the same one the reusable workflow's own job uses; it compiles nothing.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     with:
       target_repository: ${{ github.repository }}
+      debug: ${{ github.event_name == 'workflow_dispatch' && inputs.debug || false }}
     secrets:
       RENOVATE_CI_TOKEN: ${{ secrets.RENOVATE_CI_TOKEN }}
       PUBLIC_GITHUB_REPO_TOKEN: ${{ secrets.PUBLIC_GITHUB_REPO_TOKEN }}
