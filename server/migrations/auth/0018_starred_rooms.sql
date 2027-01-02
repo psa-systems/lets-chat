@@ -2,7 +2,7 @@
 -- user maintains their own list and ordering), so the table lives in
 -- auth.db alongside other per-user preferences. `room_id` references a
 -- chat.db `rooms.id`; cross-db FK is not enforceable in SQLite, so the
--- route layer scrubs orphan rows on room-leave (mirror of's
+-- route layer scrubs orphan rows on room-leave (mirrors the
 -- `forget_rooms` pattern).
 CREATE TABLE IF NOT EXISTS starred_rooms (
     user_id TEXT NOT NULL,

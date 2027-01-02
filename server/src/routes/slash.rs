@@ -439,7 +439,7 @@ async fn handle_remind(
 }
 
 /// Max chars kept from a kudos reason (bounds the rendered message body, in
-/// the spirit of's markdown length caps).
+/// the same spirit as the markdown length caps).
 const KUDOS_REASON_MAX: usize = 500;
 
 /// `/kudos @user <reason>`: record a kudos and post a recognition message that
