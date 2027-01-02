@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# boosted navigation is per anchor, and every anchor in the persistent
+# This check verifies boosted navigation is per anchor, and every anchor in the persistent
 # shell says which side it is on.
 #
 # Links in the nav panel (enclave switcher, sidebar, account menu) carry the
