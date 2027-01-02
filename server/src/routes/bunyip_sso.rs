@@ -1,4 +1,4 @@
-//! pure-RP "Sign in with Bunyip" SSO routes.
+//! pure-RP SSO routes behind the unbranded "Sign in" button.
 //!
 //! The cutover deletes lets-chat's local password path entirely; Bunyip is the
 //! sole sign-in surface. Only two handlers exist here:

@@ -1600,7 +1600,7 @@ pub(crate) async fn handle_not_found(
 pub fn build_router(state: AppState) -> Router {
     let router = Router::new()
         .route("/", get(home::get_home))
-        // cutover: /login renders the "Sign in with Bunyip" shell only.
+        // cutover: /login renders the "Sign in" shell only.
         // No POST, no form. Username + password handlers are deleted.
         .route("/login", get(auth::get_login))
         .route("/logout", get(auth::get_logout))

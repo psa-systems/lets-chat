@@ -791,12 +791,14 @@ async fn login_page_localizes_the_bunyip_button_and_redirect_notice() {
     let (status, body) = body_string(res).await;
     assert_eq!(status, StatusCode::OK);
     assert!(
-        body.contains("Iniciar sesión con Bunyip"),
+        body.contains(
+            r#"<a href="/auth/bunyip/start" class="btn btn-primary w-full">Iniciar sesión</a>"#
+        ),
         "sign-in button must render in the request locale: {body}"
     );
     assert!(
         !body.contains("Sign in with Bunyip"),
-        "sign-in button must not fall back to English: {body}"
+        "sign-in button must not name the provider: {body}"
     );
     assert!(
         body.contains("para iniciar sesión"),

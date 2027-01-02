@@ -16,7 +16,7 @@ docker run --publish 8080:8080 --volume lets-chat-data:/data \
   lets-chat
 ```
 
-Then open `http://localhost:8080` and click "Sign in with Bunyip". The first user to sign in is automatically promoted to Admin.
+Then open `http://localhost:8080` and click "Sign in". The first user to sign in is automatically promoted to Admin.
 
 > Authentication is Bunyip SSO only: the four `LETS_CHAT_BUNYIP_SSO_*` vars are **mandatory** and the server refuses to start without them. The OIDC client must be registered on your Bunyip OP with the `redirect_uri` above in its `redirect_uris`. There is no local-auth fallback.
 

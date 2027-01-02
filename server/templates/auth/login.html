@@ -22,7 +22,7 @@
        error themes with the rest of the app and matches the welcome flash. #}
     <div class="alert alert-danger text-left" role="alert">{{ err|t }}</div>
     {% endif %}
-    <a href="/auth/bunyip/start" class="btn btn-primary w-full">{{ "login-bunyip-submit"|t }}</a>
+    <a href="/auth/bunyip/start" class="btn btn-primary w-full">{{ "login-submit"|t }}</a>
     <p class="text-xs text-content-subtle">{{ "login-bunyip-redirect-notice"|ta("host", bunyip_issuer_host) }}</p>
     {# which environment an account signing in here is provisioned
        against. Only rendered off production, matching the shell badge. #}
