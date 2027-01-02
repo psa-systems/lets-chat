@@ -763,3 +763,88 @@ async fn pending_support_card_renders_on_home_when_ai_help_desk_is_on() {
         "with the AI help desk on, the Home dashboard card shows the pending request"
     );
 }
+
+// the plain `/support <question>` slash command (handle_support's
+// echo_asker=false path, slash.rs) writes no asker-authored row, so the only
+// place `question` can leak a quarantined link into the room is the
+// assistant's quoted header. Regression for the gap found in review: that
+// header must hide the question on a Quarantine match exactly like the
+// echoed-row (support panel) path does.
+#[tokio::test]
+async fn support_slash_command_quarantined_by_link_filter_hides_question_in_header() {
+    let auth = common::pool("auth").await;
+    let chat = common::pool("chat").await;
+    let settings = common::pool("settings").await;
+
+    let admin = db::auth::create_user(&auth, "admin", "h").await.unwrap();
+    sqlx::query("UPDATE users SET role='admin' WHERE id=?")
+        .bind(&admin)
+        .execute(&auth)
+        .await
+        .unwrap();
+    let member = db::auth::create_user(&auth, "member", "h").await.unwrap();
+    db::enclave::backfill_general_membership(&auth, &chat)
+        .await
+        .unwrap();
+    let session = db::auth::create_session(&auth, &member).await.unwrap();
+    enable_ai(&settings).await;
+    db::settings::set_setting(&settings, "link_filter_enabled", "true")
+        .await
+        .unwrap();
+    db::anti_spam::insert_rule(
+        &chat,
+        "*.spammy.net",
+        db::anti_spam::FilterAction::Quarantine,
+        "admin",
+    )
+    .await
+    .unwrap();
+
+    let app: Router =
+        routes::build_router(state_with_embeddings(auth.clone(), chat.clone(), settings));
+
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/room/1/messages")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .header(header::COOKIE, format!("session={session}"))
+        .body(Body::from(
+            "body=/support+see+https://foo.spammy.net+for+the+answer",
+        ))
+        .unwrap();
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::NO_CONTENT);
+
+    // echo_asker=false: the asker's own question is never inserted as a row.
+    let asker_rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM messages WHERE user_id=?")
+        .bind(&member)
+        .fetch_one(&chat)
+        .await
+        .unwrap();
+    assert_eq!(asker_rows, 0, "the slash command echoes no asker row");
+
+    let bot = db::auth::find_user_by_username(&auth, "assistant")
+        .await
+        .unwrap()
+        .expect("assistant bot created");
+    let header_row: String = sqlx::query_scalar(
+        "SELECT body FROM messages WHERE room_id=1 AND user_id=? ORDER BY id ASC LIMIT 1",
+    )
+    .bind(&bot.id)
+    .fetch_one(&chat)
+    .await
+    .unwrap();
+    assert!(
+        !header_row.contains("spammy.net"),
+        "the assistant's quoted header must not repeat the quarantined question, got: {header_row}"
+    );
+
+    let logged: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM mod_actions WHERE action='link_quarantine' AND target_user=?",
+    )
+    .bind(&member)
+    .fetch_one(&chat)
+    .await
+    .unwrap();
+    assert_eq!(logged, 1, "the quarantine catch is still logged for audit");
+}
