@@ -63,6 +63,8 @@ pub enum DropReason {
     /// Catch-all: DB error, disk full, anything that prevents posting.
     /// Detail must carry the specific cause for the log.
     InternalError,
+    /// The admin link filter matched a `Block` rule against the reply body.
+    LinkFilterBlocked,
 }
 
 impl DropReason {
@@ -76,6 +78,7 @@ impl DropReason {
             Self::ReplyExpired => "reply_expired",
             Self::Duplicate => "duplicate",
             Self::InternalError => "internal_error",
+            Self::LinkFilterBlocked => "link_filter_blocked",
         }
     }
 }

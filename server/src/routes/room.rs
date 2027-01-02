@@ -997,7 +997,9 @@ pub(crate) async fn check_send_gates(
 
 /// Evaluate the admin link-filter against `body`, honoring the on/off setting.
 /// Returns the matched (rule, host) or `None` (filter off or no hit). Shared by
-/// every send path so a normal message and a thread reply treat links alike.
+/// every send path - a normal message, a thread reply, and an inbound email
+/// reply ([`crate::email_ingress::reply_actor::post_reply_message`]) - so a
+/// link in any of them is treated alike.
 pub(crate) async fn link_filter_decision(
     state: &AppState,
     body: &str,
