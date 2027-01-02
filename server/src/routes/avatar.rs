@@ -20,7 +20,7 @@ pub struct AvatarQuery {
 
 /// Cache-Control for the avatar response. A versioned request (`?v=...`) is safe
 /// to cache forever - the URL changes when the image does - so it skips
-/// revalidation entirely. A bare request keeps's `no-cache` + ETag, so a
+/// revalidation entirely. A bare request keeps the `no-cache` + ETag, so a
 /// not-yet-versioned URL still reflects an upload on the next request.
 fn cache_control(versioned: bool) -> &'static str {
     if versioned {

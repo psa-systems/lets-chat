@@ -352,7 +352,8 @@ impl Hub {
         if let Some(mut set) = self.voice_rooms.get_mut(&room_id) {
             set.remove(&conn_id);
         }
-        self.voice_rooms.retain(|_, set| !set.is_empty());
+        self.voice_rooms
+            .remove_if(&room_id, |_, set| set.is_empty());
         let conn = self.connections.get(&conn_id)?;
         Some((room_id, conn.user_id.clone(), conn.username.clone()))
     }
@@ -426,7 +427,8 @@ impl Hub {
             if let Some(mut set) = self.voice_screens.get_mut(&room_id) {
                 set.remove(user_id);
             }
-            self.voice_screens.retain(|_, set| !set.is_empty());
+            self.voice_screens
+                .remove_if(&room_id, |_, set| set.is_empty());
         }
     }
 
@@ -457,7 +459,7 @@ impl Hub {
                 q.retain(|u| u != user_id);
                 changed = q.len() != before;
             }
-            self.voice_hands.retain(|_, q| !q.is_empty());
+            self.voice_hands.remove_if(&room_id, |_, q| q.is_empty());
             changed
         }
     }
@@ -513,7 +515,8 @@ impl Hub {
                 set.retain(|u| u != user_id);
                 changed = set.len() != before;
             }
-            self.voice_force_muted.retain(|_, s| !s.is_empty());
+            self.voice_force_muted
+                .remove_if(&room_id, |_, s| s.is_empty());
             changed
         }
     }
@@ -546,7 +549,7 @@ impl Hub {
             q.remove(idx);
             idx
         };
-        self.voice_hands.retain(|_, q| !q.is_empty());
+        self.voice_hands.remove_if(&room_id, |_, q| q.is_empty());
         self.voice_hand_holds.insert(
             (room_id, user_id.to_string()),
             (idx, Instant::now() + VOICE_HAND_HOLD_GRACE),
@@ -766,7 +769,8 @@ impl Hub {
             s.speakers.remove(user_id);
             s.hands.remove(user_id);
         }
-        self.stages.retain(|_, s| !s.participants.is_empty());
+        self.stages
+            .remove_if(&room_id, |_, s| s.participants.is_empty());
     }
 
     /// Remove `user_id` from every stage they are in. Called on the user's last
@@ -1305,6 +1309,31 @@ mod tests {
         hub.set_voice_hand(2, "y", true);
         assert_eq!(hub.voice_hands(1).join(","), "x");
         assert_eq!(hub.voice_hands(2).join(","), "y");
+    }
+
+    // Lowering a room's last raised hand prunes that room's map entry outright
+    // (keyed removal), while a sibling room that still has a raised hand keeps
+    // its entry untouched. Guards the switch from a whole-map retain to a
+    // keyed remove_if: a single-room mutation must not depend on, or disturb,
+    // any other room's entry.
+    #[test]
+    fn lowering_the_last_hand_prunes_only_that_room_entry() {
+        let hub = Hub::new();
+        assert!(hub.set_voice_hand(7, "alice", true));
+        assert!(hub.set_voice_hand(9, "bob", true));
+        assert!(hub.voice_hands.contains_key(&7));
+        assert!(hub.voice_hands.contains_key(&9));
+
+        // Lowering room 7's only hand empties it: the entry is dropped, not
+        // left behind as an empty queue.
+        assert!(hub.set_voice_hand(7, "alice", false));
+        assert!(
+            !hub.voice_hands.contains_key(&7),
+            "an emptied room must leave no voice_hands entry behind"
+        );
+        // Room 9 is untouched by room 7's prune.
+        assert!(hub.voice_hands.contains_key(&9));
+        assert_eq!(hub.voice_hands(9).join(","), "bob");
     }
 
     // A reconnect within the grace window restores a held hand at its
